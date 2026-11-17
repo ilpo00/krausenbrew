@@ -1,0 +1,22 @@
+# Software factory runtime state (see docs/software-factory.md)
+/factory/jobs/
+/.worktrees/
+
+# OS / editor
+.DS_Store
+.obsidian/workspace*.json
+
+# Env and secrets
+.env
+.env*.local
+
+# Dependencies and builds
+node_modules/
+.next/
+.vercel/
+
+# Third-party reference material (copyrighted, keep local only)
+docs/*.pdf
+
+# Held back pending user decision: derived from reading Grainfather's shipped JS bundle
+docs/phase-2/grainfather-engine.md

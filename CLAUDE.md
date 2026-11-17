@@ -1,0 +1,56 @@
+# CLAUDE.md
+
+Guidance for Claude Code sessions working in this repository.
+
+Don't flatter me. Use radical candor. Tell me what I need to know even if I don't want to hear it.
+
+## What Krausenbrew is
+
+A homebrewing app: **design a recipe**, **manage ingredients**, **run the brew day** from it, **follow the batch to completion**. It replaces the Grainfather brewing community for its users: match Grainfather on calculation correctness, beat it on experience.
+
+The project is also a portfolio piece about **how** the work is done. Every phase leaves a readable artifact behind (a decision record, a spec, a test suite).
+
+## Where we are
+
+**Design phases, no app code yet.** The phase plan, its exit gates and the open decisions are in [docs/00-foundations.md](docs/00-foundations.md). Don't scaffold an app, install packages or deploy unless an issue explicitly asks for it.
+
+Planned stack (provisional until the phase 3 ADRs): Next.js App Router on Vercel, Supabase (Postgres + RLS, social sign-in), GitHub Issues + Project board, calc engine as a pure TypeScript package.
+
+## Read first
+
+1. [wiki/index.md](wiki/index.md): every settled decision and convention. `wiki/AGENTS.md` is the wiki's schema; follow it when writing there.
+2. [docs/00-foundations.md](docs/00-foundations.md): phase plan, decisions D1–D10.
+3. The document for your area: `docs/phase-2/` (brewing calculations, ingredient data, standards, golden fixtures), [docs/software-factory.md](docs/software-factory.md) (dev workflow).
+
+## Invariants already settled
+
+Changing one of these is a decision, not a refactor. Record it in `wiki/decisions/` first.
+
+1. **The calc engine computes every number.** OG, FG, ABV, IBU, colour and volumes come from deterministic, tested code. An LLM may propose ingredients and process, **never** a number. See [[calc-engine-owns-the-numbers]].
+2. **Grainfather is the calibration oracle, not a data source.** Parity is proven by golden fixtures exported from the user's own recipes. Grainfather's ingredient database is never copied. See [[grainfather-as-oracle]].
+3. **Ingredient and style data are used only within their licence.** Every data source has a verified licence/terms entry in `docs/phase-2/ingredient-data-sources.md` before it's used. Copyrighted reference material (PDFs, papers) stays out of git (`docs/*.pdf` is ignored).
+4. **Docs live in the repo.** Long-term context goes in `wiki/`, never in a place cloud sessions can't see. See [[docs-in-repo]].
+
+Carried over from liesi; they become binding when the relevant phase lands:
+- Recipes are private/unlisted by default; publishing is a separate explicit act.
+- The brew-day surface is a separate product from the recipe page and shares no components with it.
+- Timers are wall-clock (`endsAt - Date.now()`), never interval counters. The screen stays awake (wake lock re-acquired on `visibilitychange`).
+
+## Agent-ready rules (cloud-first)
+
+Work must be doable from a Claude Code cloud session started on a phone:
+
+1. Everything a session needs is in the repo. No knowledge lives only on a laptop.
+2. Once code exists, `npm install && npm test` passes in a fresh clone **without secrets**.
+3. An issue is **Ready** only when its acceptance criteria can be verified by an agent without asking the user.
+4. The PR's Vercel preview is the review surface.
+
+## Working with other sessions
+
+- One **coordinator** session assigns work; **worker** sessions do one task each. A worker touches only the files its brief names.
+- Commit or push only when the brief or the user says so. Never commit to `main` directly once the GitHub remote exists; use a branch + PR.
+- Before changing the wiki, read `wiki/AGENTS.md`. Update `wiki/index.md` and append to `wiki/log.md` in the same change.
+
+## Software factory
+
+Installed under `.claude/` and `factory/`, **idle** until phase 8 (`factory/checks.sh` exits 1 on purpose). Adaptation plan and open proposals: [docs/software-factory.md](docs/software-factory.md). Don't run `/factory run` or create GitHub labels for it until the user approves.
