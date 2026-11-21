@@ -1,7 +1,18 @@
 # Krausenbrew: Software Factory
 
-> Status: **draft for review** · 2026-11-17
+> Status: **draft, decisions folded in** · 2026-11-17, updated 2026-11-21
 > Covers phase 8 of `docs/00-foundations.md` early, so the dev system is understood before it's needed, and gives input to decision **D10**. The factory is **installed but idle**: nothing in it can run until the items marked *blocker* below are done.
+
+## 0. Decisions (user, 2026-11-21)
+
+| Question | Decision | Consequence here |
+|---|---|---|
+| Own repo | Done: `ilpo00/krausenbrew` (private) | B1 closed. `merge_method` set to `squash` |
+| D10, v1 retrospective | v1 was only tried briefly; no long-run lessons | A5 (coordinator/workers) is designed fresh, not ported |
+| Job trail in `main` | **No.** `main` gets only tested, documented commits; features live on branches | A6 changed: job files stay off `main` (see A6) |
+| Docs mode | **Idle.** Order: high-level plan → design sprint (prototype + wireframes first) → then code | A15 declined for now. The factory stays idle through the design sprint |
+| Merge policy | **Auto-merge low-risk; the user approves high-risk** (e.g. auth). Target ~95% autonomy | A16 applied: approver merges `low`/`medium`, escalates `high`, `security` and the Krausenbrew list |
+| Models | **Opus 5.5 (high effort) orchestrates. No Fable. Sonnet/Haiku below. Pro plan: keep it lean** | Intake, spec, builder, approver, security → Sonnet. Code (low risk), UX, UI → Haiku. B3's Fable reason is gone |
 
 Source: [zazencodes Software Factory v2](https://github.com/zazencodes/zazencodes-season-3/tree/main/src/software-factory-claude-code-v2) (GPLv3), copied at project level on 2026-11-17.
 
@@ -22,6 +33,8 @@ approver (Opus)       APPROVE → sync with main, gate again, gh pr merge
                       ESCALATE → PR marked ready, label factory:needs-human
 ```
 
+Models above are upstream's. Krausenbrew's are in A18.
+
 At most `max_rounds` (3) build → gate → review rounds per job, then a human gets it.
 
 ### What was installed
@@ -29,11 +42,11 @@ At most `max_rounds` (3) build → gate → review rounds per job, then a human 
 | Path | What it is | Runs shell? |
 |---|---|---|
 | `.claude/skills/factory/SKILL.md` | The `/factory` orchestrator. Spawns agents, calls scripts, writes nothing itself | via scripts |
-| `.claude/agents/intake.md` | Fable. No shell. Decides, rescopes, rates risk | no |
-| `.claude/agents/spec-writer.md` | Opus. Writes `spec.md` | read-only git |
-| `.claude/agents/builder.md` | Opus. Edits code, commits, `git push`, `gh pr create --draft`. **Has a `Stop` hook** that runs `factory/bin/gate --hook` (i.e. `checks.sh`) when the builder finishes | yes |
+| `.claude/agents/intake.md` | Sonnet (upstream: Fable). No shell. Decides, rescopes, rates risk | no |
+| `.claude/agents/spec-writer.md` | Sonnet (upstream: Opus). Writes `spec.md` | read-only git |
+| `.claude/agents/builder.md` | Sonnet (upstream: Opus). Edits code, commits, `git push`, `gh pr create --draft`. **Has a `Stop` hook** that runs `factory/bin/gate --hook` (i.e. `checks.sh`) when the builder finishes | yes |
 | `.claude/agents/reviewer-{code,security,ux,ui}.md` | Read the diff, write one verdict file. ux/ui start a dev server and drive `agent-browser` | read-only + dev server |
-| `.claude/agents/approver.md` | Opus. APPROVE or ESCALATE | read-only |
+| `.claude/agents/approver.md` | Sonnet (upstream: Opus). APPROVE or ESCALATE | read-only |
 | `factory/bin/job` | The only writer of job state. Owns every GitHub side effect: issue comments, labels, `git worktree add`, `gh pr ready/close/merge`, `git push --delete factory/*`. Reads `~/.claude/projects/*/subagents/*.jsonl` to compute cost | **yes** |
 | `factory/bin/gate` | Runs `checks.sh` in the job's worktree. Fails any branch that modifies `protected_paths` | yes |
 | `factory/bin/route` | Pure lookup in `config.json` | no |
@@ -77,9 +90,10 @@ Not copied (as INSTALL.md instructs): README, DESIGN, INSTALL, LICENSE, examples
 
 | # | Adaptation | Status |
 |---|---|---|
-| B1 | **Give Krausenbrew its own git repo + GitHub remote.** `/Users/ilmariv/Krausenbrew` currently sits inside a git repo rooted at `/Users/ilmariv` with no remote. `factory/bin/job` would create worktrees and branches in the *home* repo. `git init` in `Krausenbrew/`, then create the GitHub repo (private per D5) | proposed — needs user OK |
-| B2 | **Fix a crash on unknown models.** `cost_usd()` in `factory/bin/job` calls `die()` when a transcript's model isn't in `prices_usd_per_mtok`, and `sync()` (which every `advance` calls) computes cost. `config.json` prices `claude-fable-5-1`, but `model: fable` most likely now resolves to `claude-fable-5-2` (current Fable). If so, the first `advance` after intake fails. Fix: make an unpriced model a warning that counts as $0 (and add current model IDs once prices are confirmed) | proposed — needs user OK (code change to GPL script) |
-| B3 | **Claude Code ≥ 2.1.257** for Fable intake. The Mac has 2.1.241. Cloud sessions are presumably current; verify | proposed — needs user OK |
+| B1 | **Give Krausenbrew its own git repo + GitHub remote.** | **done** (`ilpo00/krausenbrew`, private) |
+| B5 | **`main` isn't protected.** GitHub refuses branch protection and rulesets on a free *private* repo (API returns 403, "Upgrade to GitHub Pro or make this repository public"). The "only tested commits on main" rule is therefore enforced only by convention and by the factory merging through `gh pr merge` after its own gate. Nothing stops a session or a person pushing to `main` directly. Fix: GitHub Pro (~$4/mo), or make the repo public (D5 says private until pilot) | **needs user decision** |
+| B2 | **Make an unpriced model non-fatal.** `cost_usd()` in `factory/bin/job` calls `die()` when a transcript's model isn't in `prices_usd_per_mtok`, and every `advance` computes cost. Today's models (Opus/Sonnet/Haiku 5.5) are priced, so this no longer bites, but the next model release would stop the factory mid-job. Fix: warn and count $0 | proposed — needs user OK (small code change to GPL script) |
+| B3 | **Claude Code ≥ 2.1.257.** Upstream needs it for Fable intake, which is now off, but the builder's `Stop` hook in agent frontmatter may also need a recent version. The Mac has 2.1.241: update it before running the factory there (cloud sessions are presumably current) | proposed — needs user OK |
 | B4 | **Verify `gh` works in a cloud session.** Every GitHub side effect goes through the `gh` CLI. Confirm a cloud session has `gh` authenticated with push + label rights, or the spine must switch to whatever GitHub access cloud sessions provide | proposed — phase 8 spike |
 
 ### Applied now (low-risk, reversible)
@@ -96,7 +110,7 @@ Not copied (as INSTALL.md instructs): README, DESIGN, INSTALL, LICENSE, examples
 | # | Adaptation | Status |
 |---|---|---|
 | A5 | **Coordinator + per-issue workers.** Split the orchestrator's job in two. The **coordinator** session (cloud, from the phone; Remote Control as fallback) owns the board: it runs intake on new issues, moves accepted ones to Ready, and starts **one worker cloud session per Ready issue**. Each worker runs `/factory run <n>` for that single issue (spec → build → gate → review → approve) with subagents, on its own `factory/<job-id>` branch, inside its own VM, so no `.worktrees/` and no port juggling. Concurrency = number of cards in *In progress*, enforced by the coordinator, not by scanning local `job.json` files. Needs a small rewrite of `job queue`/`require_slot` and a `--single-issue` path that skips `git worktree add` and uses the session's checkout. **Open risk:** whether a cloud session can start other cloud sessions. If it can't, the coordinator posts a one-line "start worker for #n" prompt and you tap it on the phone | proposed — needs user OK |
-| A6 | **State lives in GitHub, not on a disk.** (a) Commit each job's folder (`issue.md`, `intake.md`, `spec.md`, `build.md`, `round-*/`, `decision.md`) to its PR branch under `factory/jobs/<id>/`, so it survives the VM, any worker can resume from the branch, and it merges into `main` as the **portfolio trail** foundations §1 asks for. (b) The Project board's *Status* field mirrors the stage. Remove `/factory/jobs/` from `.gitignore`. Cost stays best-effort: it's read from local transcripts and only covers the session that ran the agents | proposed — needs user OK |
+| A6 | **State lives in GitHub, not on a disk, and never on `main`.** (a) At each transition the factory posts that step's file (intake, spec, build, each review, decision) as a PR comment, or an issue comment before a PR exists. The PR thread becomes the readable trail, and a worker resuming in a fresh VM rebuilds `factory/jobs/<id>/` from those comments plus the branch. (b) The Project board's *Status* field mirrors the stage. `factory/jobs/` stays gitignored. Cost stays best-effort: it's read from local transcripts and only covers the session that ran the agents. *Changed 2026-11-21: committing job files to the branch was declined because squash-merging would carry them into `main`* | proposed — needs user OK |
 | A7 | **Review on the Vercel preview, not localhost.** ux/ui reviewers (and builder evidence) read the PR's Vercel preview URL from the deployment status (`gh pr checks` / deployments API) and browse it, instead of starting a dev server on port 51xx. Drop `ports`. Keep `agent-browser` only if it's available in the cloud image; otherwise use whatever browser tool cloud sessions have | proposed — needs user OK |
 | A8 | **Board instead of dashboard.** Keep `dashboard.html` for Remote Control/local use, but the phone view is the GitHub Project board plus the PR's comments. Every agent file already starts with a `## Summary`. Post that summary as a PR comment at each transition, so the PR reads like the dashboard card | proposed — needs user OK |
 
@@ -112,7 +126,7 @@ Not copied (as INSTALL.md instructs): README, DESIGN, INSTALL, LICENSE, examples
 
 | # | Adaptation | Status |
 |---|---|---|
-| A12 | **Root `CLAUDE.md`** (foundations §7 names CLAUDE.md; the factory accepts either it or AGENTS.md). Add INSTALL.md's "Software factory" section, adapted to A5–A8, plus: "read `wiki/index.md` first; `wiki/AGENTS.md` is the wiki's schema". Note the name clash: liesi keeps its schema in `wiki/AGENTS.md`, so the *root* file should be `CLAUDE.md` to avoid two AGENTS.md files with different jobs | proposed — needs user OK (repo skeleton is the coordinator's call) |
+| A12 | *(Done 2026-11-21 by another session: root `CLAUDE.md` exists with a "Software factory" section and "read `wiki/index.md` first.")* **Root `CLAUDE.md`** (foundations §7 names CLAUDE.md; the factory accepts either it or AGENTS.md). Add INSTALL.md's "Software factory" section, adapted to A5–A8, plus: "read `wiki/index.md` first; `wiki/AGENTS.md` is the wiki's schema". Note the name clash: liesi keeps its schema in `wiki/AGENTS.md`, so the *root* file should be `CLAUDE.md` to avoid two AGENTS.md files with different jobs | proposed — needs user OK (repo skeleton is the coordinator's call) |
 | A13 | **Spec-writer cites the wiki.** Context section must name the `wiki/decisions/` and `wiki/concepts/` pages the change rests on. The code reviewer fails a change that contradicts one (the approver already escalates it, A2) | proposed — needs user OK |
 | A14 | **Wiki step after merge, not per PR.** The approver's `decision.md` gets a `Wiki:` line: `none`, or the decision/convention this job settled. If not `none`, the coordinator opens a `type:docs` issue to record it under the liesi schema (keeps the rule "update the wiki when a decision is made, not on every PR") | proposed — needs user OK |
 
@@ -120,17 +134,19 @@ Not copied (as INSTALL.md instructs): README, DESIGN, INSTALL, LICENSE, examples
 
 | # | Adaptation | Status |
 |---|---|---|
-| A15 | **Docs mode (optional, before phase 8).** Phases 1–7 produce documents, not code, but they could flow through the same issue → PR → review loop. `checks.sh` would become a wiki lint (frontmatter present, `[[wikilinks]]` resolve, every page in `index.md`). The code reviewer would review docs for sources and contradictions, and the approver would always ESCALATE. That would exercise the cloud/coordinator plumbing (A5–A8) on safe work long before app code exists. Otherwise the factory stays fully idle until phase 8 | proposed — needs user OK |
-| A16 | **Merge policy while trust is built.** Upstream auto-merges whatever the approver APPROVEs. Proposal: approver always ESCALATEs for the first ~10 jobs (one-line switch in `approver.md`), then auto-merge only `risk: low` with no `ui`/`security` surface, behind branch protection that requires the Vercel check | proposed — needs user OK |
+| A15 | **Docs mode (optional, before phase 8).** Phases 1–7 produce documents, not code, but they could flow through the same issue → PR → review loop. `checks.sh` would become a wiki lint (frontmatter present, `[[wikilinks]]` resolve, every page in `index.md`). The code reviewer would review docs for sources and contradictions, and the approver would always ESCALATE. That would exercise the cloud/coordinator plumbing (A5–A8) on safe work long before app code exists. Otherwise the factory stays fully idle until phase 8 | **declined for now** (2026-11-21): idle through the plan and design sprint |
+| A16 | **Merge policy.** The approver merges `low` and `medium` risk work that meets its checks. It always ESCALATEs `RISK: high`, the `security` surface, and the escalation list (money/auth/identity, deploy/CI, schema migrations, new dependencies, calc formulas and fixtures, RLS, `wiki/decisions/`, AI features). Note: "adds a dependency" will escalate most early jobs. Drop it from the list once the stack is scaffolded if it costs too much autonomy | **applied** (`approver.md`) |
+| A18 | **Lean models for the Pro plan.** No Fable anywhere. Intake, spec-writer, builder, approver and security reviewer run on Sonnet. Code review (low risk), UX and UI run on Haiku; code review on medium/high is Sonnet (`config.json` routing). Opus 5.5 at high effort is the *coordinator* session's model, which you pick when starting the session: agent frontmatter can't set the orchestrator's model. Recommendation: run *worker* sessions on Sonnet too, because the pipeline steps are mechanical (scripts decide; agents reply in one line). Spend Opus only where judgment is the whole job | **applied** (agents + config); worker model **proposed** |
+| A19 | **Budget for a Pro plan.** One job is about 6–8 subagent runs (intake, spec, build, gate, 1–4 reviewers, approver), more with extra rounds. All of it, cloud sessions included, draws on the same Pro usage limits. Keep `concurrency: 1`. Expect a handful of jobs per usage window, not a queue drained overnight. If the limits bind, cut first: skip intake for issues that already meet the Ready template (A11), and let a low-risk job skip the approver when every review passes | proposed — needs user OK |
 | A17 | **GPL notice.** The factory files are GPLv3. If the repo goes public (D5), keep the licence with them: add `factory/LICENSE` (the upstream GPL text) and a header note. App code is separate and unaffected unless it's derived from these files | proposed — needs user OK |
 
 ---
 
 ## 4. What I'd create on GitHub (not created)
 
-Once B1 is approved:
+The repo exists (`ilpo00/krausenbrew`). Still to create, when the factory leaves idle or earlier for the backlog:
 
-- **Repo** `krausenbrew` (private until pilot, per D5). Default branch `main`, branch protection: PR required, Vercel preview check required.
+- **Branch protection** on `main` (PR required, Vercel preview check required). Blocked by B5.
 - **Labels**:
   - factory: `factory` (#5319E7), `factory:needs-info` (#FBCA04), `factory:needs-human` (#D93F0B)
   - `area:calc`, `area:recipe`, `area:brewday`, `area:ferment`, `area:auth`, `area:infra`, `area:docs`
@@ -144,9 +160,8 @@ Once B1 is approved:
 
 ## 5. Questions for you
 
-1. **Own repo now (B1)?** Can I `git init` Krausenbrew as its own repo and create the private GitHub repo, or does that wait for D1 (name/trademark check)?
-2. **D10, v1 retrospective:** what from your v1 factory worked or failed? In particular, did you run one orchestrator with subagents (as upstream does) or separate sessions per job? That decides A5.
-3. **Job trail in `main` (A6)?** OK to commit each job's intake/spec/build/review/decision files into the repo as the portfolio trail, or would you rather keep them only as PR comments?
-4. **Docs mode (A15)?** Run phases 1–7 through the factory loop now (docs only, always escalated), or keep it fully idle until phase 8?
-5. **Merge policy (A16)?** Escalate everything at first, or allow auto-merge for low-risk changes from day one?
-6. **Fable at intake:** it can bill to usage credits depending on your plan. Keep Fable, or run intake on Opus?
+Answered 2026-11-21 (see §0). Still open:
+
+1. **B5, protecting `main`:** pay for GitHub Pro, make the repo public early, or accept convention-only protection until the pilot?
+2. **A5–A8, A9–A11, A13–A14, A19:** approve the cloud/coordinator design and backlog conventions as a package, so they're ready when the factory leaves idle? None of them needs doing before the design sprint.
+3. **B2:** OK to patch the cost crash in `factory/bin/job` (warn instead of stop)?

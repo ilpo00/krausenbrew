@@ -4,3 +4,12 @@ Append-only. Newest at the bottom.
 
 ## [2026-11-17] init | wiki created
 Schema adapted from liesi. Ingested foundations, phase-2 research and the software-factory plan. Recorded four settled decisions: calc engine owns the numbers, Grainfather as oracle, docs in repo, product name.
+
+## [2026-11-17] decision | Grainfather engine reconstruction stays local
+Added the clean-room rule to [[grainfather-as-oracle]]. `docs/phase-2/grainfather-engine.md` stays git-ignored for good.
+
+## [2026-11-17] decision | Phase 0 answers D2–D10
+Recorded in [[phase-0-decisions]]. D8 (monetisation) is deferred; D6 (PWA first) needs a platform analysis before phase 3.
+
+## [2026-11-17] decision | D3 fallback is an email code
+Magic link replaced by a 6-digit email OTP, per the PWA analysis (N5). Updated [[phase-0-decisions]].
