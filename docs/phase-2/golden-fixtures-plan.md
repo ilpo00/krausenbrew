@@ -1,6 +1,6 @@
 # Phase 2 · Golden fixtures plan
 
-> **Update 2026-11-17:** each Grainfather recipe page embeds the stored recipe and Grainfather's computed values at full float precision (see [grainfather-engine.md](grainfather-engine.md)). So `GF-USER` fixtures can be harvested read-only from the user's 43 recipes, with tolerances of about 1e-9 instead of display rounding. Probe recipes are needed only for coverage gaps.
+> **Update 2026-11-17:** each Grainfather recipe page holds the stored recipe and Grainfather's computed values at full float precision. The user's 43 recipes have been harvested read-only as `GF-USER` fixtures (see `fixtures/README.md`), with tolerances of about 1e-9 instead of display rounding. Probe recipes are needed only for coverage gaps.
 
 > Status: **research draft** · 2026-11-17 · Owner: phase-2 research session
 > Goal (foundations §4.2): "parity with the incumbent, proven by tests". Grainfather is the **calibration oracle**: we record what it displays for real recipes and require `packages/brew-calc` to match within a tolerance. Every deviation we keep on purpose becomes a written decision.

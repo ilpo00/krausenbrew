@@ -1,0 +1,11 @@
+{
+  "note": "Expected values from Grainfather's current web app (recomputed 2026-11-17, prefs: Tinseth, FG adjustment on) for recipes whose stored values are stale or from another Grainfather client. Use these instead of the stored og/fg/srm/ibu/calories.",
+  "recipes": {
+    "425636": {"og": 1.0495232976798348, "fg": 1.006623740946605, "srm": 3.6810865257130794, "ibu": 60.10035506052086, "calories": 162, "reason": "hop stand without temperature; stored used legacy flat factor"},
+    "473040": {"og": 1.061734903882502, "fg": 1.0178259534960723, "srm": 9.677543026824269, "ibu": 21.765917171103638, "calories": 210, "reason": "hop stand without temperature; stored used legacy flat factor"},
+    "473044": {"og": 1.0600495091422781, "fg": 1.0107338497591822, "srm": 7.833410458212886, "ibu": 65.18980308019334, "calories": 200, "reason": "hop stand without temperature; stored used legacy flat factor"},
+    "505881": {"og": 1.0568366683905523, "fg": 1.0088807294360238, "srm": 5.814413833491349, "ibu": 68.50506337406708, "calories": 188, "reason": "hop stand without temperature; stored used legacy factor"},
+    "602430": {"og": 1.056476576968449, "fg": 0.9952700866788924, "srm": 4.073771514280496, "ibu": 21.595106135643977, "calories": 180, "reason": "stored FG used last in-range mash step; web engine uses lowest"},
+    "970328": {"og": 1.0467979989403455, "fg": 1.0059082473662186, "srm": 11.891512812077256, "ibu": 26.343723962290934, "calories": 152, "reason": "stored FG used last in-range mash step; web engine uses lowest"}
+  }
+}
