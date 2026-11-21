@@ -15,7 +15,7 @@ The calc engine is proven correct by **golden fixtures**: the user's own Grainfa
 - Copying a vendor's database is a licence and ethics problem. Ingredient data comes from maltster, hop and yeast-lab sources with verified terms.
 
 ## Consequences
-- Deviations from Grainfather are allowed only as recorded decisions (e.g. a Grainfather arithmetic slip the engine deliberately doesn't reproduce).
+- Deviations from Grainfather are allowed only as recorded decisions (e.g. a Grainfather arithmetic slip the engine deliberately doesn't reproduce). First one: [[water-acid-constants]].
 - Known risk: Grainfather may default to an mIBU method, not Tinseth. That affects IBU tolerance. See [[phase-2-research]].
 - Fixture format, tolerances and the probe-recipe plan: `docs/phase-2/golden-fixtures-plan.md`.
 

@@ -64,7 +64,7 @@ Nine user recipes carry a saved water-calculator result. That is the ion ppm, re
 | Rager | exact | exact | exact |
 | Garetz | exact | exact | exact |
 | Daniel | exact | exact | exact |
-| mIBU | exact (5e-14) | exact (7e-14), after a port fix; see below | exact (6e-14), solubility limit active |
+| mIBU | exact (5e-14) | exact (7e-14), after a port fix; see below | exact (6e-14) |
 
 "Exact" means ≤ 5e-13 on the total and on every hop.
 
@@ -104,6 +104,39 @@ Nine user recipes carry a saved water-calculator result. That is the ion ppm, re
 - The equipment form pre-fills the ice-bath decay factor as **0.061**, while the calculation falls back to 0.0618 only when the field is empty.
 - The probe profile was left set to ice bath. It is safe to delete in Grainfather, along with all KB-PROBE recipes.
 
+## mIBU options (2026-11-21)
+`gf-probe-mibu-options.json` holds five probes, saved under mIBU with one account option changed per round. They are 1327408 (M1), 1327409 (M2), 1326558 (05) and 1326554 (02) on Brew Monk 30L with immersion, and 1327418 (C1) on KB-PROBE equipment with an ice bath. The settings read from the server before each round are recorded in the file. Afterwards every setting was restored to the user's original (Tinseth, solubility on, hold off, advanced pellet off, verified) and probes 02 and 05 were re-saved under Tinseth.
+
+| Round | Change | Result |
+|---|---|---|
+| sol_off | Alpha-acid solubility correction **off** | 5 / 5 exact |
+| hold_on | Maintain constant hop-stand temperature **on** | 5 / 5 exact |
+| adv_on | Advanced pellet handling **on** | 5 / 5 exact |
+
+"Exact" means ≤ 4.5e-13 on the total and every hop. **Correction to an earlier note:** the solubility limit is not reached in probe 05, because switching it off leaves 05 unchanged. It is reached in probe 02 (67.38 → 69.30 IBU when off), and that case also matches.
+
+## Water acids and dilution (2026-11-21)
+`gf-probe-water.json` holds KB-PROBE-M4 (1327412), given style 1A and the user's "Hanavesi" source water. It contains the water-calculator snapshot stored after each round: Calculate → Add Water Additions → Confirm → Save. Mash and sparge water are 19.15 L and 9.34 L.
+
+| Round | Covers | Result |
+|---|---|---|
+| lactic88_03_02 | Lactic 88 %, 25 % RO dilution, recommended salts (gypsum, CaCl₂, canning salt) | mash + sparge exact (0.01) |
+| phosphoric10 | Phosphoric 10 %, 1 / 0.5 mL | exact |
+| sulfuric10 | Sulfuric 10 %; adds sulfate | exact |
+| hydrochloric10 | Hydrochloric 10 %; adds chloride | exact |
+| lactic88_2_1 | Manually entered salts incl. slaked lime and baking soda; lactic 2 / 1 mL | **unexplained**: all ions match except alkalinity and RA, stored as 0 (ours 66.5 / 15.7 ppm). That snapshot's acid entry has no normality field. |
+
+How the stored results are formed:
+- Dilution scales the **undiluted** source profile by (1 − dilution %).
+- Acid alkalinity removed = 50 × mL × normality / water L. Sulfuric adds `anionPer_mEq × mL × N / L` to sulfate; hydrochloric adds the same to chloride.
+- Alkalinity **can go negative**; it is not clamped.
+
+**Grainfather inconsistency (needs a decision record).** Phosphoric, sulfuric and hydrochloric were all stored with **lactic acid's constants**: normality 11.78 and anion 89 mg/mEq. When only the acid type and strength are changed in the UI, Grainfather keeps the previous acid's constants and computes with them. So a 10 % sulfuric addition adds sulfate as if each mEq weighed 89 mg (lactate); sulfate is 48. Krausenbrew has to decide between two options:
+1. Use chemically correct constants per acid. This is correct, but differs from Grainfather for these cases.
+2. Reproduce Grainfather.
+
+**Decided 2026-11-21: option 1, correct constants** (see `wiki/decisions/water-acid-constants.md`). The `sulfuric10`, `hydrochloric10` and `phosphoric10` rounds are kept as evidence, not as parity targets.
+
 ## Still not covered
-- mIBU's **advanced pellet handling** and **hold hop-stand temperature** options, and the solubility correction switched **off**. All three are account-wide settings.
-- Water: acid additions, RO dilution, slaked lime, canning salt.
+- The alkalinity contribution of baking soda and slaked lime. It only occurs in the unexplained snapshot; their Ca and Na contributions do match.
+- Grainfather's recommended-salt and recommended-acid solver (how it picks gram amounts). That is a recommendation, not a displayed calculation, so it is out of scope unless Krausenbrew wants the same feature.

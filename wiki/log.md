@@ -16,3 +16,6 @@ Magic link replaced by a 6-digit email OTP, per the PWA analysis (N5). Updated [
 
 ## [2026-11-21] decision | main protected by convention until pilot
 No GitHub Pro yet. Added D11 to [[phase-0-decisions]]; factory B5 closed.
+
+## [2026-11-21] decision | water acids use correct constants
+Grainfather keeps the previous acid's normality and anion weight when the acid type changes. The user chose correct per-acid constants. Recorded in [[water-acid-constants]], linked from [[grainfather-as-oracle]].
