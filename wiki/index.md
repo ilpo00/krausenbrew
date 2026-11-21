@@ -7,9 +7,10 @@ Catalog of every page. Read this first for "why" questions. The schema is in `AG
 | Page | What it settles |
 |---|---|
 | [[calc-engine-owns-the-numbers]] | Every brewing number comes from deterministic code, never an LLM |
-| [[grainfather-as-oracle]] | Parity with Grainfather is proven by golden fixtures; its database is never copied |
+| [[grainfather-as-oracle]] | Parity proven by golden fixtures; clean-room rule: Grainfather's code and database never enter the repo |
 | [[docs-in-repo]] | Long-term context lives in `wiki/` in the repo, with Obsidian as the reader |
 | [[product-name]] | Krausenbrew, the name check, and the one trademark to watch |
+| [[phase-0-decisions]] | Pilot audience, sign-in, dev DB, repo visibility, PWA-first, RAPT, cloud-first, factory as experiment |
 
 ## Concepts
 

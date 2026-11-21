@@ -1,0 +1,43 @@
+name: Task
+description: A unit of work an agent or a person can pick up and verify.
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be true when this is done, and why it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: "One per line: the behaviour + how to verify it without asking anyone (a test, a command, a page to check, a file that must exist). An issue without these is not Ready."
+      placeholder: |
+        - [ ] ... — verify: ...
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Links to wiki decisions, docs or earlier issues this rests on.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [calc, recipe, brewday, ferment, auth, infra, docs, design]
+    validations:
+      required: true
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      options: [feature, bug, decision, research, docs]
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      options: [s, m, l]

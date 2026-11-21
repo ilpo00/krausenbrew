@@ -33,6 +33,17 @@ Each phase has one deliverable and an exit gate. A phase is done when its gate i
 
 **Why phase 2 runs early, in parallel with phase 1:** everything downstream depends on whether the calculations are trustworthy. A pretty app with an IBU number 15% off is worse than Grainfather, and the target user will notice on their first brew. Learn what is hard here before committing to UX or architecture.
 
+### 2.1 Stages (added 2026-11-21)
+
+The phases are grouped into four delivery stages. **GitHub milestones follow the stages**, and each issue names its phase with an `area:`/`type:` label and in its text.
+
+| Milestone | Phases | Outcome |
+|---|---|---|
+| **M0 · Foundations** | 0, 2 | Ways of working, repo, the calc approach proven against Grainfather (43/43 recipes match) |
+| **M1 · High-level plan** | 1, 5, 6 | Value proposition, v1 scope and roadmap, pilot definition. Run as an interview with the user |
+| **M2 · Design sprint** | 4, with 3 in parallel | Wireframes and prototypes of the main elements (recipe design, brew day, fermentation), plus architecture ADRs |
+| **M3 · v1 build** | 7, 8 | Release management and v1 built through the factory |
+
 ---
 
 ## 3. Decisions already made (provisional) and their implications
@@ -111,20 +122,20 @@ Nothing here is proprietary. Grainfather, Brewfather and BeerSmith all implement
 
 ---
 
-## 6. Open decisions (needed to close phase 0)
+## 6. Decisions (phase 0)
 
-| # | Decision | Recommendation |
+| # | Decision | Outcome (2026-11-17) |
 |---|---|---|
-| D1 | Product name **Krausenbrew**: confirm, then check domain and trademark | **Checked 2026-11-17, see §6.1.** No conflicting brewing-software use found; one EU "Krausen" mark covers class 9. Low risk, not zero |
-| D2 | Audience at pilot: just you, you + brewing friends, or open community? | You + 5–10 brewers you know |
-| D3 | Sign-in providers | Google + Apple, plus email magic link as fallback |
-| D4 | Dev database strategy for cloud sessions (§3.2) | Hosted dev project now; Supabase Branching once paying |
-| D5 | Repo public or private | Private until pilot, public at pilot launch |
-| D6 | Web/PWA vs native | PWA first; native only if the brew-day surface demands it |
-| D7 | Device integrations (Grainfather controller, Tilt, iSpindel, RAPT Pill) | Roadmap "later", but keep a fermentation-reading data model from the start |
-| D8 | Monetisation | Undecided is fine; any AI feature needs a cost ceiling (liesi lesson) |
-| D9 | Remote Control vs cloud sessions (§7) | Cloud-first; RC as fallback |
-| D10 | What carries over from Software Factory v1 | Needs your input: what worked, what didn't |
+| D1 | Product name | ✅ **Krausenbrew.** Desk-checked, see §6.1 and [[product-name]] |
+| D2 | Audience at pilot | ✅ **The user + a couple of brewing friends.** Small, trusted, high-touch feedback |
+| D3 | Sign-in providers | ✅ **Google + Apple, with a 6-digit email code (OTP) as fallback.** Changed from magic link: on iOS a link opens Safari, not the installed PWA (see docs/phase-3/platform-pwa-vs-native.md, N5) |
+| D4 | Dev database for cloud sessions | ✅ **Hosted Supabase dev project now**; Branching once on a paid plan |
+| D5 | Repo visibility | ✅ **Private.** Revisit at pilot launch, when the portfolio needs it public |
+| D6 | Web/PWA vs native | ✅ **PWA first.** ⏳ Needs an analysis: what the brew-day surface and fermentation tracking require (wake lock, background timers, notifications, offline, BLE), what iOS Safari PWAs can and can't do, and the trigger for going native. Input to phase 3 |
+| D7 | Device integrations | ✅ **RAPT (Pill) is the first integration, not in the pilot.** The data model stores fermentation readings (gravity, temp, time, source) from the start |
+| D8 | Monetisation | ⏳ **Open, revisit later.** Constraints already known: BJCP style data must stay free; several ingredient sources are non-commercial only; AI features need a cost ceiling |
+| D9 | Remote Control vs cloud | ✅ **Cloud-first**, Remote Control as fallback |
+| D10 | Software Factory v1 learnings | ✅ **None to carry over: v1 was never used in practice.** Krausenbrew is the testbed for the concept, so adopt the factory incrementally and measure it |
 
 ### 6.1 Name check: Krausenbrew (2026-11-17)
 
@@ -170,12 +181,12 @@ Not legal advice. This is a desk check to decide whether the name is worth commi
 |---|---|---|
 | 0.1 | Foundations doc (this) | ✅ draft |
 | 0.2 | Name check (D1) | ✅ §6.1 |
-| 0.3 | Own git repo, `.gitignore` | ✅ `main`, no commits yet |
+| 0.3 | Own git repo, `.gitignore` | ✅ |
 | 0.4 | Root `CLAUDE.md` (agent-ready rules, invariants) | ✅ |
 | 0.5 | `wiki/` with schema, index, log, first decisions | ✅ 4 decisions |
-| 0.6 | Answers to D2–D10 | ⏳ user |
-| 0.7 | First commit + private GitHub repo (D5) | ⏳ needs OK |
-| 0.8 | Labels, milestones (= phases), Project board, issue form (factory A9–A11) | ⏳ after 0.7 |
+| 0.6 | Answers to D2–D10 | ✅ except D8 (deferred) and the D6 analysis |
+| 0.7 | First commit + private GitHub repo (D5) | ✅ `ilpo00/krausenbrew` |
+| 0.8 | Labels, milestones (= stages, §2.1), Project board, issue form | ✅ 2026-11-21 (factory labels deferred until the factory leaves idle) |
 | 0.9 | Factory adaptation decisions A5–A17 | ⏳ user, informed by D10 |
 | 0.10 | Vercel ↔ GitHub link (no deploy of an app; there is none) | ⏳ after 0.7, can wait until phase 7 |
 
