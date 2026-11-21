@@ -55,7 +55,7 @@ What the FAQ says:
 
 ## 4. Can the Grainfather community export BeerXML?
 
-**Answer: yes, confirmed hands-on on 2026-11-17.** The recipe page's **Export** dialog on community.grainfather.com offers "Download PDF", "Download XML" and "Download Shopping List", plus an Email tab. No file has been downloaded or inspected yet, so whether the Appendix A tags are filled is still open. The recipe page also embeds the full recipe as JSON, which is a richer source than BeerXML (see [grainfather-engine.md](grainfather-engine.md)).
+**Answer: yes, confirmed hands-on on 2026-11-17.** The recipe page's **Export** dialog on community.grainfather.com offers "Download PDF", "Download XML" and "Download Shopping List", plus an Email tab. No file has been downloaded or inspected yet, so whether the Appendix A tags are filled is still open. The recipe page also embeds the full recipe as JSON, which is a richer source than BeerXML (see `fixtures/README.md`).
 
 *Original assessment:* very likely yes, by vendor statement, but not confirmed hands-on.
 

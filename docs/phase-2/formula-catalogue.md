@@ -1,6 +1,6 @@
 # Phase 2 · Formula catalogue
 
-> **Update 2026-11-17:** Grainfather's actual engine was found in its public web bundle and reproduced exactly (differences of about 1e-13). See [grainfather-engine.md](grainfather-engine.md). Where this catalogue says a Grainfather behaviour is [unverified], that file is authoritative. In particular, the user's account uses **Tinseth**, not mIBU. The Lovibond coefficient is **1.3546**. Gravity, colour and IBU divide by batch + losses. Water chemistry has no mash-pH model.
+> **Update 2026-11-17:** these formulas were verified against Grainfather's stored values for the user's 43 recipes (see `fixtures/README.md`). Where this catalogue marks Grainfather behaviour [unverified], the fixtures are the reference. Findings: the user's account uses **Tinseth**, not mIBU. The Lovibond-to-SRM coefficient is **1.3546**. Gravity, colour and IBU are calculated on batch size + losses. Grainfather's water calculator has no mash-pH model. Each formula's source remains the published reference cited in its section.
 
 > Status: **research draft** · 2026-11-17 · Owner: phase-2 research session
 > Scope: every number Krausenbrew shows. For each: formula, inputs and units, primary source, how Grainfather / Brewfather / BeerSmith differ, and a suggested test tolerance.

@@ -1,0 +1,1190 @@
+{
+ "harvested_at": "2026-11-17T18:51:50.914Z",
+ "source": "KB-PROBE recipes created via BeerXML import in the user account, read back read-only",
+ "preferences": {
+  "fill_boiler_with_strike_water": "true",
+  "remove_dry_yeast_from_fridge": "true",
+  "measure_hops": "true",
+  "heat_sparge_water": "true",
+  "enter_mash_ph": "false",
+  "enter_mash_time": "true",
+  "enter_pre_boil_gravity": "true",
+  "clean_and_sanitise_fermenter": "true",
+  "enter_boil_time": "true",
+  "enter_post_boil_gravity": "true",
+  "check_fermenter_temp_before_pitching_yeast": "true",
+  "pitch_yeast": "true",
+  "enter_fermenter_volume": "true",
+  "enter_final_gravity": "true",
+  "check_gravity": "true",
+  "beer_styles": "{\"session\":false,\"malty\":true,\"fermentation_ester\":false,\"roasty\":false,\"hoppy\":true,\"sour\":true,\"barrel_aged\":false,\"specialty_regional\":true,\"fruited_and_spiced\":false,\"cider\":false,\"mead\":false}",
+  "unit_type_id": "10",
+  "equipment_profile_id": "43130",
+  "boil_temperature": "100.0",
+  "grain_temperature": "22",
+  "source_water_profile_id": "22482",
+  "beer_color_unit": "0",
+  "pressure_unit": "2",
+  "gravity_unit": "0",
+  "slope_fg_atten": "-0.0225",
+  "center_mash_temp_fg": "67.5",
+  "bitterness_formula": "0",
+  "show_water_calculator_tutorial": "false",
+  "apply_alpha_acid_solubility_limit_correction": "true",
+  "mibu_hold_hopstand_temp_constant": "false",
+  "mibu_advanced_pellet_handling": "false",
+  "fg_adjustment_enabled": "true",
+  "batch_number": "48",
+  "use_metric_adjuncts_for_us": "false"
+ },
+ "recipes": [
+  {
+   "id": 1326553,
+   "name": "KB-PROBE-01 fermentable usage",
+   "description": null,
+   "notes": "Krausenbrew calculation probe. Safe to delete.",
+   "batch_size": 20,
+   "boil_size": "26",
+   "boil_time": 60,
+   "efficiency": 0.75,
+   "og": 1.0678548298997,
+   "fg": 1.0168018059855,
+   "srm": 9.2259258392639,
+   "ibu": 29.684099812303,
+   "bggu": 0.43746480326001,
+   "abv": 6.7007093887355,
+   "calories": 231,
+   "is_active": true,
+   "is_public": false,
+   "unit_type_id": 10,
+   "parent_recipe_id": null,
+   "recipe_type_id": 10,
+   "bjcp_style_id": null,
+   "created_at": "2026-11-17T18:48:39.000000Z",
+   "updated_at": "2026-11-17T18:48:40.000000Z",
+   "losses": 0.2,
+   "source": "web",
+   "deleted_at": null,
+   "style_id": null,
+   "equipment_profile_id": 43130,
+   "is_first_unique": true,
+   "source_water_profile_id": null,
+   "target_water_profile_id": null,
+   "water_calculator": null,
+   "import_xml_source": "other",
+   "is_archived": false,
+   "tags": [],
+   "is_searchable": false,
+   "brew_session_count": 0,
+   "status": "current",
+   "recipe_style": {
+    "style_type": "bjcp_beer"
+   },
+   "meta_values": {},
+   "equipment_profile": {
+    "id": 43130,
+    "name": "Brew Monk 30L",
+    "unit_type_id": 10,
+    "trub_and_chiller_loss": 0.2,
+    "wort_shrinkage": 0.04,
+    "mash_tun_loss": 0,
+    "boil_loss": 3.6,
+    "mash_grain_absorption": 1.043,
+    "sparge_grain_absorption": 0,
+    "created_at": "2020-04-07T05:43:12.000000Z",
+    "updated_at": "2020-04-07T05:43:12.000000Z",
+    "deleted_at": null,
+    "lauter_tun_loss": 0,
+    "mash_tun_deadspace": 7,
+    "mash_thickness": 2.7,
+    "mash_volume": 35,
+    "boil_volume": 30,
+    "equipment_profile_type_id": 10,
+    "controller_type_id": 40,
+    "description": null,
+    "sparge_vessel_volume": null,
+    "efficiency": 0.794,
+    "recirculation_system_id": 20,
+    "number_of_vessels": 1,
+    "notes": null,
+    "system_equipment_profile_id": 45,
+    "brand": "Brew Monk",
+    "no_sparge": false,
+    "sparge_water_alert": null,
+    "sparge_progress_counter": null,
+    "boil_power_control": null,
+    "strike_temp_mode": true,
+    "default_connection_type_id": null,
+    "kettle_diameter": 45,
+    "cooling_method_id": 10,
+    "cooling_method_immersion_param": 0.13,
+    "cooling_method_counterflow_param": null,
+    "cooling_method_icebath_param": null,
+    "boil_power_output": 100,
+    "batch_size": 23
+   },
+   "fermentables": [
+    {
+     "id": 5297049,
+     "name": "Pale Ale Malt",
+     "amount": 4,
+     "ppg": 36.971,
+     "lovibond": 3,
+     "fermentable_usage_type_id": 10,
+     "fermentable_id": null,
+     "recipe_id": 1326553,
+     "category": null,
+     "supplier": "Custom Fermentable",
+     "usage_type": {
+      "id": 10,
+      "name": "Mash"
+     }
+    },
+    {
+     "id": 5297051,
+     "name": "Light Dry Malt Extract",
+     "amount": 0.5,
+     "ppg": 43.903,
+     "lovibond": 8,
+     "fermentable_usage_type_id": 20,
+     "fermentable_id": null,
+     "recipe_id": 1326553,
+     "category": null,
+     "supplier": "Custom Fermentable",
+     "usage_type": {
+      "id": 20,
+      "name": "Extract"
+     }
+    },
+    {
+     "id": 5297050,
+     "name": "Crystal 60",
+     "amount": 0.3,
+     "ppg": 34.198,
+     "lovibond": 60,
+     "fermentable_usage_type_id": 30,
+     "fermentable_id": null,
+     "recipe_id": 1326553,
+     "category": null,
+     "supplier": "Custom Fermentable",
+     "usage_type": {
+      "id": 30,
+      "name": "Steep"
+     }
+    },
+    {
+     "id": 5297052,
+     "name": "Cane Sugar",
+     "amount": 0.3,
+     "ppg": 46.214,
+     "lovibond": 0,
+     "fermentable_usage_type_id": 40,
+     "fermentable_id": null,
+     "recipe_id": 1326553,
+     "category": null,
+     "supplier": "Custom Fermentable",
+     "usage_type": {
+      "id": 40,
+      "name": "Late Addition"
+     }
+    },
+    {
+     "id": 5297053,
+     "name": "Lactose",
+     "amount": 0.25,
+     "ppg": 35.123,
+     "lovibond": 0,
+     "fermentable_usage_type_id": 20,
+     "fermentable_id": null,
+     "recipe_id": 1326553,
+     "category": null,
+     "supplier": "Custom Fermentable",
+     "usage_type": {
+      "id": 20,
+      "name": "Extract"
+     }
+    },
+    {
+     "id": 5297054,
+     "name": "Maltodextrin",
+     "amount": 0.1,
+     "ppg": 36.047,
+     "lovibond": 0,
+     "fermentable_usage_type_id": 40,
+     "fermentable_id": null,
+     "recipe_id": 1326553,
+     "category": null,
+     "supplier": "Custom Fermentable",
+     "usage_type": {
+      "id": 40,
+      "name": "Late Addition"
+     }
+    }
+   ],
+   "hops": [
+    {
+     "id": 5649208,
+     "name": "Magnum",
+     "amount": 20,
+     "aa": 13,
+     "time": 60,
+     "ibu": 29.684099812303,
+     "order": 0,
+     "hop_type_id": 20,
+     "hop_usage_type_id": 20,
+     "hop_id": null,
+     "recipe_id": 1326553,
+     "temperature": null,
+     "type": {
+      "id": 20,
+      "name": "Pellet"
+     },
+     "usage_type": {
+      "id": 20,
+      "name": "Boil",
+      "unit": "min"
+     }
+    }
+   ],
+   "yeasts": [
+    {
+     "id": 1422564,
+     "name": "US-05",
+     "attenuation": 0.78,
+     "yeast_id": null,
+     "recipe_id": 1326553,
+     "amount": 11,
+     "unit": "g",
+     "product_code": null
+    }
+   ],
+   "adjuncts": [],
+   "fermentation_steps": [],
+   "mash_steps": [
+    {
+     "id": 3162403,
+     "name": "Mash In",
+     "temperature": 66,
+     "time": 60,
+     "order": 0,
+     "recipe_id": 1326553
+    }
+   ],
+   "type": {
+    "id": 10,
+    "name": "All Grain"
+   },
+   "unit_type": {
+    "id": 10,
+    "name": "Metric"
+   }
+  },
+  {
+   "id": 1326554,
+   "name": "KB-PROBE-02 hop usage",
+   "description": null,
+   "notes": "Krausenbrew calculation probe. Safe to delete.",
+   "batch_size": 20,
+   "boil_size": "26",
+   "boil_time": 60,
+   "efficiency": 0.75,
+   "og": 1.0515497572192,
+   "fg": 1.0096011422821,
+   "srm": 4.8777530235918,
+   "ibu": 71.683956739204,
+   "bggu": 1.3905779698321,
+   "abv": 5.5057557104969,
+   "calories": 170,
+   "is_active": true,
+   "is_public": false,
+   "unit_type_id": 10,
+   "parent_recipe_id": null,
+   "recipe_type_id": 10,
+   "bjcp_style_id": null,
+   "created_at": "2026-11-17T18:49:46.000000Z",
+   "updated_at": "2026-11-17T18:49:47.000000Z",
+   "losses": 0.2,
+   "source": "web",
+   "deleted_at": null,
+   "style_id": null,
+   "equipment_profile_id": 43130,
+   "is_first_unique": true,
+   "source_water_profile_id": null,
+   "target_water_profile_id": null,
+   "water_calculator": null,
+   "import_xml_source": "other",
+   "is_archived": false,
+   "tags": [],
+   "is_searchable": false,
+   "brew_session_count": 0,
+   "status": "current",
+   "recipe_style": {
+    "style_type": "bjcp_beer"
+   },
+   "meta_values": {},
+   "equipment_profile": {
+    "id": 43130,
+    "name": "Brew Monk 30L",
+    "unit_type_id": 10,
+    "trub_and_chiller_loss": 0.2,
+    "wort_shrinkage": 0.04,
+    "mash_tun_loss": 0,
+    "boil_loss": 3.6,
+    "mash_grain_absorption": 1.043,
+    "sparge_grain_absorption": 0,
+    "created_at": "2020-04-07T05:43:12.000000Z",
+    "updated_at": "2020-04-07T05:43:12.000000Z",
+    "deleted_at": null,
+    "lauter_tun_loss": 0,
+    "mash_tun_deadspace": 7,
+    "mash_thickness": 2.7,
+    "mash_volume": 35,
+    "boil_volume": 30,
+    "equipment_profile_type_id": 10,
+    "controller_type_id": 40,
+    "description": null,
+    "sparge_vessel_volume": null,
+    "efficiency": 0.794,
+    "recirculation_system_id": 20,
+    "number_of_vessels": 1,
+    "notes": null,
+    "system_equipment_profile_id": 45,
+    "brand": "Brew Monk",
+    "no_sparge": false,
+    "sparge_water_alert": null,
+    "sparge_progress_counter": null,
+    "boil_power_control": null,
+    "strike_temp_mode": true,
+    "default_connection_type_id": null,
+    "kettle_diameter": 45,
+    "cooling_method_id": 10,
+    "cooling_method_immersion_param": 0.13,
+    "cooling_method_counterflow_param": null,
+    "cooling_method_icebath_param": null,
+    "boil_power_output": 100,
+    "batch_size": 23
+   },
+   "fermentables": [
+    {
+     "id": 5297055,
+     "name": "Pale Ale Malt",
+     "amount": 4.5,
+     "ppg": 36.971,
+     "lovibond": 3,
+     "fermentable_usage_type_id": 10,
+     "fermentable_id": null,
+     "recipe_id": 1326554,
+     "category": null,
+     "supplier": "Custom Fermentable",
+     "usage_type": {
+      "id": 10,
+      "name": "Mash"
+     }
+    }
+   ],
+   "hops": [
+    {
+     "id": 5649210,
+     "name": "Hallertau",
+     "amount": 30,
+     "aa": 4,
+     "time": 60,
+     "ibu": 2.9732628863864,
+     "order": 0,
+     "hop_type_id": 20,
+     "hop_usage_type_id": 10,
+     "hop_id": null,
+     "recipe_id": 1326554,
+     "temperature": null,
+     "type": {
+      "id": 20,
+      "name": "Pellet"
+     },
+     "usage_type": {
+      "id": 10,
+      "name": "Mash",
+      "unit": "min"
+     }
+    },
+    {
+     "id": 5649209,
+     "name": "Magnum",
+     "amount": 15,
+     "aa": 13,
+     "time": 60,
+     "ibu": 26.573537047079,
+     "order": 0,
+     "hop_type_id": 20,
+     "hop_usage_type_id": 15,
+     "hop_id": null,
+     "recipe_id": 1326554,
+     "temperature": null,
+     "type": {
+      "id": 20,
+      "name": "Pellet"
+     },
+     "usage_type": {
+      "id": 15,
+      "name": "First Wort",
+      "unit": "min"
+     }
+    },
+    {
+     "id": 5649212,
+     "name": "Cascade",
+     "amount": 20,
+     "aa": 6,
+     "time": 30,
+     "ibu": 11.425131080229,
+     "order": 0,
+     "hop_type_id": 20,
+     "hop_usage_type_id": 20,
+     "hop_id": null,
+     "recipe_id": 1326554,
+     "temperature": null,
+     "type": {
+      "id": 20,
+      "name": "Pellet"
+     },
+     "usage_type": {
+      "id": 20,
+      "name": "Boil",
+      "unit": "min"
+     }
+    },
+    {
+     "id": 5649211,
+     "name": "Cascade",
+     "amount": 20,
+     "aa": 6,
+     "time": 30,
+     "ibu": 10.386482800208,
+     "order": 0,
+     "hop_type_id": 10,
+     "hop_usage_type_id": 20,
+     "hop_id": null,
+     "recipe_id": 1326554,
+     "temperature": null,
+     "type": {
+      "id": 10,
+      "name": "Leaf"
+     },
+     "usage_type": {
+      "id": 20,
+      "name": "Boil",
+      "unit": "min"
+     }
+    },
+    {
+     "id": 5649213,
+     "name": "Cascade",
+     "amount": 20,
+     "aa": 6,
+     "time": 15,
+     "ibu": 6.7060981194601,
+     "order": 0,
+     "hop_type_id": 30,
+     "hop_usage_type_id": 20,
+     "hop_id": null,
+     "recipe_id": 1326554,
+     "temperature": null,
+     "type": {
+      "id": 30,
+      "name": "Plug"
+     },
+     "usage_type": {
+      "id": 20,
+      "name": "Boil",
+      "unit": "min"
+     }
+    },
+    {
+     "id": 5649214,
+     "name": "Citra",
+     "amount": 30,
+     "aa": 12,
+     "time": 20,
+     "ibu": 2.7612000291927,
+     "order": 0,
+     "hop_type_id": 20,
+     "hop_usage_type_id": 30,
+     "hop_id": null,
+     "recipe_id": 1326554,
+     "temperature": 70,
+     "type": {
+      "id": 20,
+      "name": "Pellet"
+     },
+     "usage_type": {
+      "id": 30,
+      "name": "Hop Stand",
+      "unit": "min"
+     }
+    },
+    {
+     "id": 5649215,
+     "name": "Mosaic",
+     "amount": 30,
+     "aa": 12,
+     "time": 15,
+     "ibu": 10.858244776649,
+     "order": 0,
+     "hop_type_id": 20,
+     "hop_usage_type_id": 30,
+     "hop_id": null,
+     "recipe_id": 1326554,
+     "temperature": null,
+     "type": {
+      "id": 20,
+      "name": "Pellet"
+     },
+     "usage_type": {
+      "id": 30,
+      "name": "Hop Stand",
+      "unit": "min"
+     }
+    },
+    {
+     "id": 5649216,
+     "name": "Citra",
+     "amount": 50,
+     "aa": 12,
+     "time": 3,
+     "ibu": 0,
+     "order": 0,
+     "hop_type_id": 20,
+     "hop_usage_type_id": 40,
+     "hop_id": null,
+     "recipe_id": 1326554,
+     "temperature": null,
+     "type": {
+      "id": 20,
+      "name": "Pellet"
+     },
+     "usage_type": {
+      "id": 40,
+      "name": "Dry Hop",
+      "unit": "days"
+     }
+    }
+   ],
+   "yeasts": [
+    {
+     "id": 1422565,
+     "name": "US-05",
+     "attenuation": 0.78,
+     "yeast_id": null,
+     "recipe_id": 1326554,
+     "amount": 11,
+     "unit": "g",
+     "product_code": null
+    }
+   ],
+   "adjuncts": [],
+   "fermentation_steps": [],
+   "mash_steps": [
+    {
+     "id": 3162404,
+     "name": "Mash In",
+     "temperature": 66,
+     "time": 60,
+     "order": 0,
+     "recipe_id": 1326554
+    }
+   ],
+   "type": {
+    "id": 10,
+    "name": "All Grain"
+   },
+   "unit_type": {
+    "id": 10,
+    "name": "Metric"
+   }
+  },
+  {
+   "id": 1326555,
+   "name": "KB-PROBE-03 FG two yeasts step mash",
+   "description": null,
+   "notes": "Krausenbrew calculation probe. Safe to delete.",
+   "batch_size": 20,
+   "boil_size": "26",
+   "boil_time": 60,
+   "efficiency": 0.75,
+   "og": 1.0521939374641,
+   "fg": 1.0077638481978,
+   "srm": 3.1611778416205,
+   "ibu": 17.2439124947,
+   "bggu": 0.33038152192586,
+   "abv": 5.8314492162064,
+   "calories": 172,
+   "is_active": true,
+   "is_public": false,
+   "unit_type_id": 10,
+   "parent_recipe_id": null,
+   "recipe_type_id": 10,
+   "bjcp_style_id": null,
+   "created_at": "2026-11-17T18:50:27.000000Z",
+   "updated_at": "2026-11-17T18:50:27.000000Z",
+   "losses": 0.2,
+   "source": "web",
+   "deleted_at": null,
+   "style_id": null,
+   "equipment_profile_id": 43130,
+   "is_first_unique": true,
+   "source_water_profile_id": null,
+   "target_water_profile_id": null,
+   "water_calculator": null,
+   "import_xml_source": "other",
+   "is_archived": false,
+   "tags": [],
+   "is_searchable": false,
+   "brew_session_count": 0,
+   "status": "current",
+   "recipe_style": {
+    "style_type": "bjcp_beer"
+   },
+   "meta_values": {},
+   "equipment_profile": {
+    "id": 43130,
+    "name": "Brew Monk 30L",
+    "unit_type_id": 10,
+    "trub_and_chiller_loss": 0.2,
+    "wort_shrinkage": 0.04,
+    "mash_tun_loss": 0,
+    "boil_loss": 3.6,
+    "mash_grain_absorption": 1.043,
+    "sparge_grain_absorption": 0,
+    "created_at": "2020-04-07T05:43:12.000000Z",
+    "updated_at": "2020-04-07T05:43:12.000000Z",
+    "deleted_at": null,
+    "lauter_tun_loss": 0,
+    "mash_tun_deadspace": 7,
+    "mash_thickness": 2.7,
+    "mash_volume": 35,
+    "boil_volume": 30,
+    "equipment_profile_type_id": 10,
+    "controller_type_id": 40,
+    "description": null,
+    "sparge_vessel_volume": null,
+    "efficiency": 0.794,
+    "recirculation_system_id": 20,
+    "number_of_vessels": 1,
+    "notes": null,
+    "system_equipment_profile_id": 45,
+    "brand": "Brew Monk",
+    "no_sparge": false,
+    "sparge_water_alert": null,
+    "sparge_progress_counter": null,
+    "boil_power_control": null,
+    "strike_temp_mode": true,
+    "default_connection_type_id": null,
+    "kettle_diameter": 45,
+    "cooling_method_id": 10,
+    "cooling_method_immersion_param": 0.13,
+    "cooling_method_counterflow_param": null,
+    "cooling_method_icebath_param": null,
+    "boil_power_output": 100,
+    "batch_size": 23
+   },
+   "fermentables": [
+    {
+     "id": 5297056,
+     "name": "Pilsner Malt",
+     "amount": 4.5,
+     "ppg": 37.433,
+     "lovibond": 1.6,
+     "fermentable_usage_type_id": 10,
+     "fermentable_id": null,
+     "recipe_id": 1326555,
+     "category": null,
+     "supplier": "Custom Fermentable",
+     "usage_type": {
+      "id": 10,
+      "name": "Mash"
+     }
+    }
+   ],
+   "hops": [
+    {
+     "id": 5649218,
+     "name": "Saaz",
+     "amount": 40,
+     "aa": 3.5,
+     "time": 60,
+     "ibu": 17.2439124947,
+     "order": 0,
+     "hop_type_id": 20,
+     "hop_usage_type_id": 20,
+     "hop_id": null,
+     "recipe_id": 1326555,
+     "temperature": null,
+     "type": {
+      "id": 20,
+      "name": "Pellet"
+     },
+     "usage_type": {
+      "id": 20,
+      "name": "Boil",
+      "unit": "min"
+     }
+    }
+   ],
+   "yeasts": [
+    {
+     "id": 1422567,
+     "name": "Yeast B",
+     "attenuation": 0.8,
+     "yeast_id": null,
+     "recipe_id": 1326555,
+     "amount": 11,
+     "unit": "g",
+     "product_code": null
+    },
+    {
+     "id": 1422566,
+     "name": "Yeast A",
+     "attenuation": 0.7,
+     "yeast_id": null,
+     "recipe_id": 1326555,
+     "amount": 11,
+     "unit": "g",
+     "product_code": null
+    }
+   ],
+   "adjuncts": [],
+   "fermentation_steps": [],
+   "mash_steps": [
+    {
+     "id": 3162405,
+     "name": "Protein",
+     "temperature": 52,
+     "time": 10,
+     "order": 0,
+     "recipe_id": 1326555
+    },
+    {
+     "id": 3162406,
+     "name": "Beta",
+     "temperature": 63,
+     "time": 30,
+     "order": 1,
+     "recipe_id": 1326555
+    },
+    {
+     "id": 3162407,
+     "name": "Alpha",
+     "temperature": 69,
+     "time": 20,
+     "order": 2,
+     "recipe_id": 1326555
+    },
+    {
+     "id": 3162408,
+     "name": "Edge",
+     "temperature": 72.5,
+     "time": 5,
+     "order": 3,
+     "recipe_id": 1326555
+    },
+    {
+     "id": 3162409,
+     "name": "Mash Out",
+     "temperature": 76,
+     "time": 10,
+     "order": 4,
+     "recipe_id": 1326555
+    }
+   ],
+   "type": {
+    "id": 10,
+    "name": "All Grain"
+   },
+   "unit_type": {
+    "id": 10,
+    "name": "Metric"
+   }
+  },
+  {
+   "id": 1326556,
+   "name": "KB-PROBE-04 FG no in-range step",
+   "description": null,
+   "notes": "Krausenbrew calculation probe. Safe to delete.",
+   "batch_size": 20,
+   "boil_size": "26",
+   "boil_time": 60,
+   "efficiency": 0.75,
+   "og": 1.0521939374641,
+   "fg": 1.013048484366,
+   "srm": 3.1611778416205,
+   "ibu": 17.2439124947,
+   "bggu": 0.33038152192586,
+   "abv": 5.1378407191246,
+   "calories": 174,
+   "is_active": true,
+   "is_public": false,
+   "unit_type_id": 10,
+   "parent_recipe_id": null,
+   "recipe_type_id": 10,
+   "bjcp_style_id": null,
+   "created_at": "2026-11-17T18:51:01.000000Z",
+   "updated_at": "2026-11-17T18:51:03.000000Z",
+   "losses": 0.2,
+   "source": "web",
+   "deleted_at": null,
+   "style_id": null,
+   "equipment_profile_id": 43130,
+   "is_first_unique": true,
+   "source_water_profile_id": null,
+   "target_water_profile_id": null,
+   "water_calculator": null,
+   "import_xml_source": "other",
+   "is_archived": false,
+   "tags": [],
+   "is_searchable": false,
+   "brew_session_count": 0,
+   "status": "current",
+   "recipe_style": {
+    "style_type": "bjcp_beer"
+   },
+   "meta_values": {},
+   "equipment_profile": {
+    "id": 43130,
+    "name": "Brew Monk 30L",
+    "unit_type_id": 10,
+    "trub_and_chiller_loss": 0.2,
+    "wort_shrinkage": 0.04,
+    "mash_tun_loss": 0,
+    "boil_loss": 3.6,
+    "mash_grain_absorption": 1.043,
+    "sparge_grain_absorption": 0,
+    "created_at": "2020-04-07T05:43:12.000000Z",
+    "updated_at": "2020-04-07T05:43:12.000000Z",
+    "deleted_at": null,
+    "lauter_tun_loss": 0,
+    "mash_tun_deadspace": 7,
+    "mash_thickness": 2.7,
+    "mash_volume": 35,
+    "boil_volume": 30,
+    "equipment_profile_type_id": 10,
+    "controller_type_id": 40,
+    "description": null,
+    "sparge_vessel_volume": null,
+    "efficiency": 0.794,
+    "recirculation_system_id": 20,
+    "number_of_vessels": 1,
+    "notes": null,
+    "system_equipment_profile_id": 45,
+    "brand": "Brew Monk",
+    "no_sparge": false,
+    "sparge_water_alert": null,
+    "sparge_progress_counter": null,
+    "boil_power_control": null,
+    "strike_temp_mode": true,
+    "default_connection_type_id": null,
+    "kettle_diameter": 45,
+    "cooling_method_id": 10,
+    "cooling_method_immersion_param": 0.13,
+    "cooling_method_counterflow_param": null,
+    "cooling_method_icebath_param": null,
+    "boil_power_output": 100,
+    "batch_size": 23
+   },
+   "fermentables": [
+    {
+     "id": 5297057,
+     "name": "Pilsner Malt",
+     "amount": 4.5,
+     "ppg": 37.433,
+     "lovibond": 1.6,
+     "fermentable_usage_type_id": 10,
+     "fermentable_id": null,
+     "recipe_id": 1326556,
+     "category": null,
+     "supplier": "Custom Fermentable",
+     "usage_type": {
+      "id": 10,
+      "name": "Mash"
+     }
+    }
+   ],
+   "hops": [
+    {
+     "id": 5649219,
+     "name": "Saaz",
+     "amount": 40,
+     "aa": 3.5,
+     "time": 60,
+     "ibu": 17.2439124947,
+     "order": 0,
+     "hop_type_id": 20,
+     "hop_usage_type_id": 20,
+     "hop_id": null,
+     "recipe_id": 1326556,
+     "temperature": null,
+     "type": {
+      "id": 20,
+      "name": "Pellet"
+     },
+     "usage_type": {
+      "id": 20,
+      "name": "Boil",
+      "unit": "min"
+     }
+    }
+   ],
+   "yeasts": [
+    {
+     "id": 1422569,
+     "name": "Yeast A",
+     "attenuation": 0.75,
+     "yeast_id": null,
+     "recipe_id": 1326556,
+     "amount": 11,
+     "unit": "g",
+     "product_code": null
+    }
+   ],
+   "adjuncts": [],
+   "fermentation_steps": [],
+   "mash_steps": [
+    {
+     "id": 3162410,
+     "name": "Low",
+     "temperature": 58,
+     "time": 30,
+     "order": 0,
+     "recipe_id": 1326556
+    },
+    {
+     "id": 3162411,
+     "name": "High",
+     "temperature": 72.5,
+     "time": 30,
+     "order": 1,
+     "recipe_id": 1326556
+    },
+    {
+     "id": 3162412,
+     "name": "Mash Out",
+     "temperature": 78,
+     "time": 10,
+     "order": 2,
+     "recipe_id": 1326556
+    }
+   ],
+   "type": {
+    "id": 10,
+    "name": "All Grain"
+   },
+   "unit_type": {
+    "id": 10,
+    "name": "Metric"
+   }
+  },
+  {
+   "id": 1326558,
+   "name": "KB-PROBE-05 big beer long boil no yeast",
+   "description": null,
+   "notes": "Krausenbrew calculation probe. Safe to delete.",
+   "batch_size": 20,
+   "boil_size": "26",
+   "boil_time": 90,
+   "efficiency": 0.7,
+   "og": 1.0988988312767,
+   "fg": 1.0247247078192,
+   "srm": 19.821987210439,
+   "ibu": 50.898496644561,
+   "bggu": 0.51465215501015,
+   "abv": 9.7353537038043,
+   "calories": 349,
+   "is_active": true,
+   "is_public": false,
+   "unit_type_id": 10,
+   "parent_recipe_id": null,
+   "recipe_type_id": 10,
+   "bjcp_style_id": null,
+   "created_at": "2026-11-17T18:51:34.000000Z",
+   "updated_at": "2026-11-17T18:51:37.000000Z",
+   "losses": 0.2,
+   "source": "web",
+   "deleted_at": null,
+   "style_id": null,
+   "equipment_profile_id": 43130,
+   "is_first_unique": true,
+   "source_water_profile_id": null,
+   "target_water_profile_id": null,
+   "water_calculator": null,
+   "import_xml_source": "other",
+   "is_archived": false,
+   "tags": [],
+   "is_searchable": false,
+   "brew_session_count": 0,
+   "status": "current",
+   "recipe_style": {
+    "style_type": "bjcp_beer"
+   },
+   "meta_values": {},
+   "equipment_profile": {
+    "id": 43130,
+    "name": "Brew Monk 30L",
+    "unit_type_id": 10,
+    "trub_and_chiller_loss": 0.2,
+    "wort_shrinkage": 0.04,
+    "mash_tun_loss": 0,
+    "boil_loss": 3.6,
+    "mash_grain_absorption": 1.043,
+    "sparge_grain_absorption": 0,
+    "created_at": "2020-04-07T05:43:12.000000Z",
+    "updated_at": "2020-04-07T05:43:12.000000Z",
+    "deleted_at": null,
+    "lauter_tun_loss": 0,
+    "mash_tun_deadspace": 7,
+    "mash_thickness": 2.7,
+    "mash_volume": 35,
+    "boil_volume": 30,
+    "equipment_profile_type_id": 10,
+    "controller_type_id": 40,
+    "description": null,
+    "sparge_vessel_volume": null,
+    "efficiency": 0.794,
+    "recirculation_system_id": 20,
+    "number_of_vessels": 1,
+    "notes": null,
+    "system_equipment_profile_id": 45,
+    "brand": "Brew Monk",
+    "no_sparge": false,
+    "sparge_water_alert": null,
+    "sparge_progress_counter": null,
+    "boil_power_control": null,
+    "strike_temp_mode": true,
+    "default_connection_type_id": null,
+    "kettle_diameter": 45,
+    "cooling_method_id": 10,
+    "cooling_method_immersion_param": 0.13,
+    "cooling_method_counterflow_param": null,
+    "cooling_method_icebath_param": null,
+    "boil_power_output": 100,
+    "batch_size": 23
+   },
+   "fermentables": [
+    {
+     "id": 5297060,
+     "name": "Maris Otter",
+     "amount": 8,
+     "ppg": 37.433,
+     "lovibond": 3,
+     "fermentable_usage_type_id": 10,
+     "fermentable_id": null,
+     "recipe_id": 1326558,
+     "category": null,
+     "supplier": "Custom Fermentable",
+     "usage_type": {
+      "id": 10,
+      "name": "Mash"
+     }
+    },
+    {
+     "id": 5297061,
+     "name": "Munich",
+     "amount": 1,
+     "ppg": 36.971,
+     "lovibond": 9,
+     "fermentable_usage_type_id": 10,
+     "fermentable_id": null,
+     "recipe_id": 1326558,
+     "category": null,
+     "supplier": "Custom Fermentable",
+     "usage_type": {
+      "id": 10,
+      "name": "Mash"
+     }
+    },
+    {
+     "id": 5297062,
+     "name": "Chocolate Malt",
+     "amount": 0.2,
+     "ppg": 27.728,
+     "lovibond": 350,
+     "fermentable_usage_type_id": 10,
+     "fermentable_id": null,
+     "recipe_id": 1326558,
+     "category": null,
+     "supplier": "Custom Fermentable",
+     "usage_type": {
+      "id": 10,
+      "name": "Mash"
+     }
+    }
+   ],
+   "hops": [
+    {
+     "id": 5649225,
+     "name": "Magnum",
+     "amount": 40,
+     "aa": 13,
+     "time": 90,
+     "ibu": 45.028494072408,
+     "order": 0,
+     "hop_type_id": 20,
+     "hop_usage_type_id": 20,
+     "hop_id": null,
+     "recipe_id": 1326558,
+     "temperature": null,
+     "type": {
+      "id": 20,
+      "name": "Pellet"
+     },
+     "usage_type": {
+      "id": 20,
+      "name": "Boil",
+      "unit": "min"
+     }
+    },
+    {
+     "id": 5649226,
+     "name": "EKG",
+     "amount": 40,
+     "aa": 5,
+     "time": 10,
+     "ibu": 5.8700025721526,
+     "order": 0,
+     "hop_type_id": 20,
+     "hop_usage_type_id": 20,
+     "hop_id": null,
+     "recipe_id": 1326558,
+     "temperature": null,
+     "type": {
+      "id": 20,
+      "name": "Pellet"
+     },
+     "usage_type": {
+      "id": 20,
+      "name": "Boil",
+      "unit": "min"
+     }
+    }
+   ],
+   "yeasts": [],
+   "adjuncts": [],
+   "fermentation_steps": [],
+   "mash_steps": [
+    {
+     "id": 3162415,
+     "name": "Mash In",
+     "temperature": 65,
+     "time": 75,
+     "order": 0,
+     "recipe_id": 1326558
+    }
+   ],
+   "type": {
+    "id": 10,
+    "name": "All Grain"
+   },
+   "unit_type": {
+    "id": 10,
+    "name": "Metric"
+   }
+  }
+ ]
+}

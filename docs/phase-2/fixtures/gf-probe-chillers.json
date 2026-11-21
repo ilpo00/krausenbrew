@@ -1,0 +1,1851 @@
+{
+ "harvested_at": "2026-11-21T11:44:37.020Z",
+ "note": "Chiller probes C1-C3 on equipment profile \"KB-PROBE equipment\" (kettle 40 cm, boil-off 3.6 L/h), saved with account bitterness_formula=4 (mIBU). Rounds: none (cooling 0), counterflow (20, 5 L/min), icebath (30, decay 0.08). Solubility correction on, hold-temp off, advanced pellet off.",
+ "byCooling": {
+  "none": {
+   "1327418": {
+    "id": 1327418,
+    "name": "KB-PROBE-C1 chiller: boil60 + stand20 at 80C",
+    "description": "KB probe rev none",
+    "notes": "Krausenbrew mIBU probe. Safe to delete.",
+    "batch_size": 20,
+    "boil_size": "26",
+    "boil_time": 60,
+    "efficiency": 0.75,
+    "og": 1.0515497572192,
+    "fg": 1.0096011422821,
+    "srm": 4.8777530235918,
+    "ibu": 39.858033702495,
+    "bggu": 0.77319537186209,
+    "abv": 5.5057557104969,
+    "calories": 170,
+    "is_active": true,
+    "is_public": false,
+    "unit_type_id": 10,
+    "parent_recipe_id": 1327408,
+    "recipe_type_id": 10,
+    "bjcp_style_id": null,
+    "created_at": "2026-11-21T11:39:58.000000Z",
+    "updated_at": "2026-11-21T11:41:40.000000Z",
+    "losses": 0.2,
+    "source": "web",
+    "deleted_at": null,
+    "style_id": null,
+    "equipment_profile_id": 149443,
+    "is_first_unique": false,
+    "magento_sku": null,
+    "magento_available_countries": null,
+    "source_water_profile_id": null,
+    "target_water_profile_id": null,
+    "water_calculator": null,
+    "import_xml_source": "other",
+    "view_count": 0,
+    "last_viewed_at": null,
+    "is_archived": false,
+    "tags": [],
+    "ranking_score": null,
+    "copy_count": 0,
+    "is_searchable": false,
+    "ranking_score_position": null,
+    "is_bookmarked_by_user": false,
+    "is_liked_by_user": false,
+    "brew_session_count": 0,
+    "status": "current",
+    "recipe_style": {
+     "style_type": "bjcp_beer"
+    },
+    "meta_values": {},
+    "recipe_likes": 0,
+    "recipe_dislikes": 0,
+    "equipment_profile": {
+     "id": 149443,
+     "name": "KB-PROBE equipment",
+     "unit_type_id": 10,
+     "trub_and_chiller_loss": 0.2,
+     "wort_shrinkage": 0.04,
+     "mash_tun_loss": 0,
+     "boil_loss": 3.6,
+     "mash_grain_absorption": 1.043,
+     "sparge_grain_absorption": 0,
+     "created_at": "2026-11-21T11:39:02.000000Z",
+     "updated_at": "2026-11-21T11:39:02.000000Z",
+     "deleted_at": null,
+     "lauter_tun_loss": 0,
+     "mash_tun_deadspace": 7,
+     "mash_thickness": 2.7,
+     "mash_volume": 35,
+     "boil_volume": 30,
+     "equipment_profile_type_id": 10,
+     "particle_product_id": null,
+     "particle_device_id": null,
+     "controller_type_id": 40,
+     "description": null,
+     "sparge_vessel_volume": null,
+     "efficiency": 0.794,
+     "recirculation_system_id": 20,
+     "number_of_vessels": 1,
+     "notes": null,
+     "system_equipment_profile_id": 45,
+     "brand": "Brew Monk",
+     "no_sparge": false,
+     "sparge_water_alert": null,
+     "sparge_progress_counter": null,
+     "boil_power_control": null,
+     "strike_temp_mode": true,
+     "default_connection_type_id": null,
+     "kettle_diameter": 40,
+     "cooling_method_id": 0,
+     "cooling_method_immersion_param": 0.13,
+     "cooling_method_counterflow_param": null,
+     "cooling_method_icebath_param": 0.061,
+     "boil_power_output": 100,
+     "batch_size": 23,
+     "esp_chip_id": null
+    },
+    "fermentables": [
+     {
+      "id": 5300500,
+      "name": "Pale Ale Malt",
+      "amount": 4.5,
+      "ppg": 36.971,
+      "lovibond": 3,
+      "fermentable_usage_type_id": 10,
+      "fermentable_id": null,
+      "recipe_id": 1327418,
+      "category": null,
+      "supplier": "Custom Fermentable",
+      "usage_type": {
+       "id": 10,
+       "name": "Mash"
+      }
+     }
+    ],
+    "hops": [
+     {
+      "id": 5652450,
+      "name": "Magnum",
+      "amount": 20,
+      "aa": 13,
+      "time": 60,
+      "ibu": 33.846204515381,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 20,
+      "hop_id": null,
+      "recipe_id": 1327418,
+      "temperature": null,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 20,
+       "name": "Boil",
+       "unit": "min"
+      }
+     },
+     {
+      "id": 5652451,
+      "name": "Citra",
+      "amount": 30,
+      "aa": 12,
+      "time": 20,
+      "ibu": 6.0118291871142,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 30,
+      "hop_id": null,
+      "recipe_id": 1327418,
+      "temperature": 80,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 30,
+       "name": "Hop Stand",
+       "unit": "min"
+      }
+     }
+    ],
+    "yeasts": [
+     {
+      "id": 1423506,
+      "name": "US-05",
+      "attenuation": 0.78,
+      "yeast_id": null,
+      "recipe_id": 1327418,
+      "amount": 11,
+      "unit": "g",
+      "product_code": null
+     }
+    ],
+    "adjuncts": [],
+    "fermentation_steps": [],
+    "mash_steps": [
+     {
+      "id": 3164410,
+      "name": "Mash In",
+      "temperature": 66,
+      "time": 60,
+      "order": 0,
+      "recipe_id": 1327418
+     }
+    ],
+    "type": {
+     "id": 10,
+     "name": "All Grain"
+    },
+    "unit_type": {
+     "id": 10,
+     "name": "Metric"
+    },
+    "parent_recipe": {
+     "id": 1327408,
+     "name": "KB-PROBE-M1 boil60 + stand20 at 80C",
+     "is_public": false,
+     "brew_session_count": 0,
+     "status": "current",
+     "recipe_style": {
+      "style_type": "bjcp_beer"
+     },
+     "meta_values": {},
+     "recipe_likes": 0,
+     "recipe_dislikes": 0,
+     "equipment_profile": null
+    }
+   },
+   "1327419": {
+    "id": 1327419,
+    "name": "KB-PROBE-C2 chiller: boil60 + boil0",
+    "description": "KB probe rev none",
+    "notes": "Krausenbrew mIBU probe. Safe to delete.",
+    "batch_size": 20,
+    "boil_size": "26",
+    "boil_time": 60,
+    "efficiency": 0.75,
+    "og": 1.0515497572192,
+    "fg": 1.0096011422821,
+    "srm": 4.8777530235918,
+    "ibu": 52.000787355006,
+    "bggu": 1.0087494133851,
+    "abv": 5.5057557104969,
+    "calories": 170,
+    "is_active": true,
+    "is_public": false,
+    "unit_type_id": 10,
+    "parent_recipe_id": 1327408,
+    "recipe_type_id": 10,
+    "bjcp_style_id": null,
+    "created_at": "2026-11-21T11:40:30.000000Z",
+    "updated_at": "2026-11-21T11:41:51.000000Z",
+    "losses": 0.2,
+    "source": "web",
+    "deleted_at": null,
+    "style_id": null,
+    "equipment_profile_id": 149443,
+    "is_first_unique": false,
+    "magento_sku": null,
+    "magento_available_countries": null,
+    "source_water_profile_id": null,
+    "target_water_profile_id": null,
+    "water_calculator": null,
+    "import_xml_source": "other",
+    "view_count": 0,
+    "last_viewed_at": null,
+    "is_archived": false,
+    "tags": [],
+    "ranking_score": null,
+    "copy_count": 0,
+    "is_searchable": false,
+    "ranking_score_position": null,
+    "is_bookmarked_by_user": false,
+    "is_liked_by_user": false,
+    "brew_session_count": 0,
+    "status": "current",
+    "recipe_style": {
+     "style_type": "bjcp_beer"
+    },
+    "meta_values": {},
+    "recipe_likes": 0,
+    "recipe_dislikes": 0,
+    "equipment_profile": {
+     "id": 149443,
+     "name": "KB-PROBE equipment",
+     "unit_type_id": 10,
+     "trub_and_chiller_loss": 0.2,
+     "wort_shrinkage": 0.04,
+     "mash_tun_loss": 0,
+     "boil_loss": 3.6,
+     "mash_grain_absorption": 1.043,
+     "sparge_grain_absorption": 0,
+     "created_at": "2026-11-21T11:39:02.000000Z",
+     "updated_at": "2026-11-21T11:39:02.000000Z",
+     "deleted_at": null,
+     "lauter_tun_loss": 0,
+     "mash_tun_deadspace": 7,
+     "mash_thickness": 2.7,
+     "mash_volume": 35,
+     "boil_volume": 30,
+     "equipment_profile_type_id": 10,
+     "particle_product_id": null,
+     "particle_device_id": null,
+     "controller_type_id": 40,
+     "description": null,
+     "sparge_vessel_volume": null,
+     "efficiency": 0.794,
+     "recirculation_system_id": 20,
+     "number_of_vessels": 1,
+     "notes": null,
+     "system_equipment_profile_id": 45,
+     "brand": "Brew Monk",
+     "no_sparge": false,
+     "sparge_water_alert": null,
+     "sparge_progress_counter": null,
+     "boil_power_control": null,
+     "strike_temp_mode": true,
+     "default_connection_type_id": null,
+     "kettle_diameter": 40,
+     "cooling_method_id": 0,
+     "cooling_method_immersion_param": 0.13,
+     "cooling_method_counterflow_param": null,
+     "cooling_method_icebath_param": 0.061,
+     "boil_power_output": 100,
+     "batch_size": 23,
+     "esp_chip_id": null
+    },
+    "fermentables": [
+     {
+      "id": 5300501,
+      "name": "Pale Ale Malt",
+      "amount": 4.5,
+      "ppg": 36.971,
+      "lovibond": 3,
+      "fermentable_usage_type_id": 10,
+      "fermentable_id": null,
+      "recipe_id": 1327419,
+      "category": null,
+      "supplier": "Custom Fermentable",
+      "usage_type": {
+       "id": 10,
+       "name": "Mash"
+      }
+     }
+    ],
+    "hops": [
+     {
+      "id": 5652452,
+      "name": "Magnum",
+      "amount": 20,
+      "aa": 13,
+      "time": 60,
+      "ibu": 34.592523644592,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 20,
+      "hop_id": null,
+      "recipe_id": 1327419,
+      "temperature": null,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 20,
+       "name": "Boil",
+       "unit": "min"
+      }
+     },
+     {
+      "id": 5652453,
+      "name": "Citra",
+      "amount": 30,
+      "aa": 12,
+      "time": 0,
+      "ibu": 17.408263710414,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 20,
+      "hop_id": null,
+      "recipe_id": 1327419,
+      "temperature": null,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 20,
+       "name": "Boil",
+       "unit": "min"
+      }
+     }
+    ],
+    "yeasts": [
+     {
+      "id": 1423507,
+      "name": "US-05",
+      "attenuation": 0.78,
+      "yeast_id": null,
+      "recipe_id": 1327419,
+      "amount": 11,
+      "unit": "g",
+      "product_code": null
+     }
+    ],
+    "adjuncts": [],
+    "fermentation_steps": [],
+    "mash_steps": [
+     {
+      "id": 3164411,
+      "name": "Mash In",
+      "temperature": 66,
+      "time": 60,
+      "order": 0,
+      "recipe_id": 1327419
+     }
+    ],
+    "type": {
+     "id": 10,
+     "name": "All Grain"
+    },
+    "unit_type": {
+     "id": 10,
+     "name": "Metric"
+    },
+    "parent_recipe": {
+     "id": 1327408,
+     "name": "KB-PROBE-M1 boil60 + stand20 at 80C",
+     "is_public": false,
+     "brew_session_count": 0,
+     "status": "current",
+     "recipe_style": {
+      "style_type": "bjcp_beer"
+     },
+     "meta_values": {},
+     "recipe_likes": 0,
+     "recipe_dislikes": 0,
+     "equipment_profile": null
+    }
+   },
+   "1327420": {
+    "id": 1327420,
+    "name": "KB-PROBE-C3 chiller: stand20 no temp",
+    "description": "KB probe rev none",
+    "notes": "Krausenbrew mIBU probe. Safe to delete.",
+    "batch_size": 20,
+    "boil_size": "26",
+    "boil_time": 60,
+    "efficiency": 0.75,
+    "og": 1.0515497572192,
+    "fg": 1.0096011422821,
+    "srm": 4.8777530235918,
+    "ibu": 3.6403061231235,
+    "bggu": 0.070617328179541,
+    "abv": 5.5057557104969,
+    "calories": 170,
+    "is_active": true,
+    "is_public": false,
+    "unit_type_id": 10,
+    "parent_recipe_id": 1327409,
+    "recipe_type_id": 10,
+    "bjcp_style_id": null,
+    "created_at": "2026-11-21T11:41:03.000000Z",
+    "updated_at": "2026-11-21T11:42:01.000000Z",
+    "losses": 0.2,
+    "source": "web",
+    "deleted_at": null,
+    "style_id": null,
+    "equipment_profile_id": 149443,
+    "is_first_unique": false,
+    "magento_sku": null,
+    "magento_available_countries": null,
+    "source_water_profile_id": null,
+    "target_water_profile_id": null,
+    "water_calculator": null,
+    "import_xml_source": "other",
+    "view_count": 0,
+    "last_viewed_at": null,
+    "is_archived": false,
+    "tags": [],
+    "ranking_score": null,
+    "copy_count": 0,
+    "is_searchable": false,
+    "ranking_score_position": null,
+    "is_bookmarked_by_user": false,
+    "is_liked_by_user": false,
+    "brew_session_count": 0,
+    "status": "current",
+    "recipe_style": {
+     "style_type": "bjcp_beer"
+    },
+    "meta_values": {},
+    "recipe_likes": 0,
+    "recipe_dislikes": 0,
+    "equipment_profile": {
+     "id": 149443,
+     "name": "KB-PROBE equipment",
+     "unit_type_id": 10,
+     "trub_and_chiller_loss": 0.2,
+     "wort_shrinkage": 0.04,
+     "mash_tun_loss": 0,
+     "boil_loss": 3.6,
+     "mash_grain_absorption": 1.043,
+     "sparge_grain_absorption": 0,
+     "created_at": "2026-11-21T11:39:02.000000Z",
+     "updated_at": "2026-11-21T11:39:02.000000Z",
+     "deleted_at": null,
+     "lauter_tun_loss": 0,
+     "mash_tun_deadspace": 7,
+     "mash_thickness": 2.7,
+     "mash_volume": 35,
+     "boil_volume": 30,
+     "equipment_profile_type_id": 10,
+     "particle_product_id": null,
+     "particle_device_id": null,
+     "controller_type_id": 40,
+     "description": null,
+     "sparge_vessel_volume": null,
+     "efficiency": 0.794,
+     "recirculation_system_id": 20,
+     "number_of_vessels": 1,
+     "notes": null,
+     "system_equipment_profile_id": 45,
+     "brand": "Brew Monk",
+     "no_sparge": false,
+     "sparge_water_alert": null,
+     "sparge_progress_counter": null,
+     "boil_power_control": null,
+     "strike_temp_mode": true,
+     "default_connection_type_id": null,
+     "kettle_diameter": 40,
+     "cooling_method_id": 0,
+     "cooling_method_immersion_param": 0.13,
+     "cooling_method_counterflow_param": null,
+     "cooling_method_icebath_param": 0.061,
+     "boil_power_output": 100,
+     "batch_size": 23,
+     "esp_chip_id": null
+    },
+    "fermentables": [
+     {
+      "id": 5300502,
+      "name": "Pale Ale Malt",
+      "amount": 4.5,
+      "ppg": 36.971,
+      "lovibond": 3,
+      "fermentable_usage_type_id": 10,
+      "fermentable_id": null,
+      "recipe_id": 1327420,
+      "category": null,
+      "supplier": "Custom Fermentable",
+      "usage_type": {
+       "id": 10,
+       "name": "Mash"
+      }
+     }
+    ],
+    "hops": [
+     {
+      "id": 5652454,
+      "name": "Citra",
+      "amount": 30,
+      "aa": 12,
+      "time": 20,
+      "ibu": 3.6403061231235,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 30,
+      "hop_id": null,
+      "recipe_id": 1327420,
+      "temperature": null,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 30,
+       "name": "Hop Stand",
+       "unit": "min"
+      }
+     }
+    ],
+    "yeasts": [
+     {
+      "id": 1423509,
+      "name": "US-05",
+      "attenuation": 0.78,
+      "yeast_id": null,
+      "recipe_id": 1327420,
+      "amount": 11,
+      "unit": "g",
+      "product_code": null
+     }
+    ],
+    "adjuncts": [],
+    "fermentation_steps": [],
+    "mash_steps": [
+     {
+      "id": 3164412,
+      "name": "Mash In",
+      "temperature": 66,
+      "time": 60,
+      "order": 0,
+      "recipe_id": 1327420
+     }
+    ],
+    "type": {
+     "id": 10,
+     "name": "All Grain"
+    },
+    "unit_type": {
+     "id": 10,
+     "name": "Metric"
+    },
+    "parent_recipe": {
+     "id": 1327409,
+     "name": "KB-PROBE-M2 stand20 at 80C only",
+     "is_public": false,
+     "brew_session_count": 0,
+     "status": "current",
+     "recipe_style": {
+      "style_type": "bjcp_beer"
+     },
+     "meta_values": {},
+     "recipe_likes": 0,
+     "recipe_dislikes": 0,
+     "equipment_profile": null
+    }
+   }
+  },
+  "counterflow": {
+   "1327418": {
+    "id": 1327418,
+    "name": "KB-PROBE-C1 chiller: boil60 + stand20 at 80C",
+    "description": "KB probe rev counterflow",
+    "notes": "Krausenbrew mIBU probe. Safe to delete.",
+    "batch_size": 20,
+    "boil_size": "26",
+    "boil_time": 60,
+    "efficiency": 0.75,
+    "og": 1.0515497572192,
+    "fg": 1.0096011422821,
+    "srm": 4.8777530235918,
+    "ibu": 39.488576960978,
+    "bggu": 0.76602837901,
+    "abv": 5.5057557104969,
+    "calories": 170,
+    "is_active": true,
+    "is_public": false,
+    "unit_type_id": 10,
+    "parent_recipe_id": 1327408,
+    "recipe_type_id": 10,
+    "bjcp_style_id": null,
+    "created_at": "2026-11-21T11:39:58.000000Z",
+    "updated_at": "2026-11-21T11:42:52.000000Z",
+    "losses": 0.2,
+    "source": "web",
+    "deleted_at": null,
+    "style_id": null,
+    "equipment_profile_id": 149443,
+    "is_first_unique": false,
+    "magento_sku": null,
+    "magento_available_countries": null,
+    "source_water_profile_id": null,
+    "target_water_profile_id": null,
+    "water_calculator": null,
+    "import_xml_source": "other",
+    "view_count": 0,
+    "last_viewed_at": null,
+    "is_archived": false,
+    "tags": [],
+    "ranking_score": null,
+    "copy_count": 0,
+    "is_searchable": false,
+    "ranking_score_position": null,
+    "is_bookmarked_by_user": false,
+    "is_liked_by_user": false,
+    "brew_session_count": 0,
+    "status": "current",
+    "recipe_style": {
+     "style_type": "bjcp_beer"
+    },
+    "meta_values": {},
+    "recipe_likes": 0,
+    "recipe_dislikes": 0,
+    "equipment_profile": {
+     "id": 149443,
+     "name": "KB-PROBE equipment",
+     "unit_type_id": 10,
+     "trub_and_chiller_loss": 0.2,
+     "wort_shrinkage": 0.04,
+     "mash_tun_loss": 0,
+     "boil_loss": 3.6,
+     "mash_grain_absorption": 1.043,
+     "sparge_grain_absorption": 0,
+     "created_at": "2026-11-21T11:39:02.000000Z",
+     "updated_at": "2026-11-21T11:42:42.000000Z",
+     "deleted_at": null,
+     "lauter_tun_loss": 0,
+     "mash_tun_deadspace": 7,
+     "mash_thickness": 2.7,
+     "mash_volume": 35,
+     "boil_volume": 30,
+     "equipment_profile_type_id": 10,
+     "particle_product_id": null,
+     "particle_device_id": null,
+     "controller_type_id": 40,
+     "description": null,
+     "sparge_vessel_volume": null,
+     "efficiency": 0.794,
+     "recirculation_system_id": 20,
+     "number_of_vessels": 1,
+     "notes": null,
+     "system_equipment_profile_id": 45,
+     "brand": "Brew Monk",
+     "no_sparge": false,
+     "sparge_water_alert": null,
+     "sparge_progress_counter": null,
+     "boil_power_control": null,
+     "strike_temp_mode": true,
+     "default_connection_type_id": null,
+     "kettle_diameter": 40,
+     "cooling_method_id": 20,
+     "cooling_method_immersion_param": 0.13,
+     "cooling_method_counterflow_param": 5,
+     "cooling_method_icebath_param": 0.061,
+     "boil_power_output": 100,
+     "batch_size": 23,
+     "esp_chip_id": null
+    },
+    "fermentables": [
+     {
+      "id": 5300500,
+      "name": "Pale Ale Malt",
+      "amount": 4.5,
+      "ppg": 36.971,
+      "lovibond": 3,
+      "fermentable_usage_type_id": 10,
+      "fermentable_id": null,
+      "recipe_id": 1327418,
+      "category": null,
+      "supplier": "Custom Fermentable",
+      "usage_type": {
+       "id": 10,
+       "name": "Mash"
+      }
+     }
+    ],
+    "hops": [
+     {
+      "id": 5652450,
+      "name": "Magnum",
+      "amount": 20,
+      "aa": 13,
+      "time": 60,
+      "ibu": 33.823496928494,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 20,
+      "hop_id": null,
+      "recipe_id": 1327418,
+      "temperature": null,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 20,
+       "name": "Boil",
+       "unit": "min"
+      }
+     },
+     {
+      "id": 5652451,
+      "name": "Citra",
+      "amount": 30,
+      "aa": 12,
+      "time": 20,
+      "ibu": 5.6650800324841,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 30,
+      "hop_id": null,
+      "recipe_id": 1327418,
+      "temperature": 80,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 30,
+       "name": "Hop Stand",
+       "unit": "min"
+      }
+     }
+    ],
+    "yeasts": [
+     {
+      "id": 1423506,
+      "name": "US-05",
+      "attenuation": 0.78,
+      "yeast_id": null,
+      "recipe_id": 1327418,
+      "amount": 11,
+      "unit": "g",
+      "product_code": null
+     }
+    ],
+    "adjuncts": [],
+    "fermentation_steps": [],
+    "mash_steps": [
+     {
+      "id": 3164410,
+      "name": "Mash In",
+      "temperature": 66,
+      "time": 60,
+      "order": 0,
+      "recipe_id": 1327418
+     }
+    ],
+    "type": {
+     "id": 10,
+     "name": "All Grain"
+    },
+    "unit_type": {
+     "id": 10,
+     "name": "Metric"
+    },
+    "parent_recipe": {
+     "id": 1327408,
+     "name": "KB-PROBE-M1 boil60 + stand20 at 80C",
+     "is_public": false,
+     "brew_session_count": 0,
+     "status": "current",
+     "recipe_style": {
+      "style_type": "bjcp_beer"
+     },
+     "meta_values": {},
+     "recipe_likes": 0,
+     "recipe_dislikes": 0,
+     "equipment_profile": null
+    }
+   },
+   "1327419": {
+    "id": 1327419,
+    "name": "KB-PROBE-C2 chiller: boil60 + boil0",
+    "description": "KB probe rev counterflow",
+    "notes": "Krausenbrew mIBU probe. Safe to delete.",
+    "batch_size": 20,
+    "boil_size": "26",
+    "boil_time": 60,
+    "efficiency": 0.75,
+    "og": 1.0515497572192,
+    "fg": 1.0096011422821,
+    "srm": 4.8777530235918,
+    "ibu": 37.163363928043,
+    "bggu": 0.72092219115642,
+    "abv": 5.5057557104969,
+    "calories": 170,
+    "is_active": true,
+    "is_public": false,
+    "unit_type_id": 10,
+    "parent_recipe_id": 1327408,
+    "recipe_type_id": 10,
+    "bjcp_style_id": null,
+    "created_at": "2026-11-21T11:40:30.000000Z",
+    "updated_at": "2026-11-21T11:43:03.000000Z",
+    "losses": 0.2,
+    "source": "web",
+    "deleted_at": null,
+    "style_id": null,
+    "equipment_profile_id": 149443,
+    "is_first_unique": false,
+    "magento_sku": null,
+    "magento_available_countries": null,
+    "source_water_profile_id": null,
+    "target_water_profile_id": null,
+    "water_calculator": null,
+    "import_xml_source": "other",
+    "view_count": 0,
+    "last_viewed_at": null,
+    "is_archived": false,
+    "tags": [],
+    "ranking_score": null,
+    "copy_count": 0,
+    "is_searchable": false,
+    "ranking_score_position": null,
+    "is_bookmarked_by_user": false,
+    "is_liked_by_user": false,
+    "brew_session_count": 0,
+    "status": "current",
+    "recipe_style": {
+     "style_type": "bjcp_beer"
+    },
+    "meta_values": {},
+    "recipe_likes": 0,
+    "recipe_dislikes": 0,
+    "equipment_profile": {
+     "id": 149443,
+     "name": "KB-PROBE equipment",
+     "unit_type_id": 10,
+     "trub_and_chiller_loss": 0.2,
+     "wort_shrinkage": 0.04,
+     "mash_tun_loss": 0,
+     "boil_loss": 3.6,
+     "mash_grain_absorption": 1.043,
+     "sparge_grain_absorption": 0,
+     "created_at": "2026-11-21T11:39:02.000000Z",
+     "updated_at": "2026-11-21T11:42:42.000000Z",
+     "deleted_at": null,
+     "lauter_tun_loss": 0,
+     "mash_tun_deadspace": 7,
+     "mash_thickness": 2.7,
+     "mash_volume": 35,
+     "boil_volume": 30,
+     "equipment_profile_type_id": 10,
+     "particle_product_id": null,
+     "particle_device_id": null,
+     "controller_type_id": 40,
+     "description": null,
+     "sparge_vessel_volume": null,
+     "efficiency": 0.794,
+     "recirculation_system_id": 20,
+     "number_of_vessels": 1,
+     "notes": null,
+     "system_equipment_profile_id": 45,
+     "brand": "Brew Monk",
+     "no_sparge": false,
+     "sparge_water_alert": null,
+     "sparge_progress_counter": null,
+     "boil_power_control": null,
+     "strike_temp_mode": true,
+     "default_connection_type_id": null,
+     "kettle_diameter": 40,
+     "cooling_method_id": 20,
+     "cooling_method_immersion_param": 0.13,
+     "cooling_method_counterflow_param": 5,
+     "cooling_method_icebath_param": 0.061,
+     "boil_power_output": 100,
+     "batch_size": 23,
+     "esp_chip_id": null
+    },
+    "fermentables": [
+     {
+      "id": 5300501,
+      "name": "Pale Ale Malt",
+      "amount": 4.5,
+      "ppg": 36.971,
+      "lovibond": 3,
+      "fermentable_usage_type_id": 10,
+      "fermentable_id": null,
+      "recipe_id": 1327419,
+      "category": null,
+      "supplier": "Custom Fermentable",
+      "usage_type": {
+       "id": 10,
+       "name": "Mash"
+      }
+     }
+    ],
+    "hops": [
+     {
+      "id": 5652452,
+      "name": "Magnum",
+      "amount": 20,
+      "aa": 13,
+      "time": 60,
+      "ibu": 33.680584454468,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 20,
+      "hop_id": null,
+      "recipe_id": 1327419,
+      "temperature": null,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 20,
+       "name": "Boil",
+       "unit": "min"
+      }
+     },
+     {
+      "id": 5652453,
+      "name": "Citra",
+      "amount": 30,
+      "aa": 12,
+      "time": 0,
+      "ibu": 3.4827794735752,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 20,
+      "hop_id": null,
+      "recipe_id": 1327419,
+      "temperature": null,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 20,
+       "name": "Boil",
+       "unit": "min"
+      }
+     }
+    ],
+    "yeasts": [
+     {
+      "id": 1423507,
+      "name": "US-05",
+      "attenuation": 0.78,
+      "yeast_id": null,
+      "recipe_id": 1327419,
+      "amount": 11,
+      "unit": "g",
+      "product_code": null
+     }
+    ],
+    "adjuncts": [],
+    "fermentation_steps": [],
+    "mash_steps": [
+     {
+      "id": 3164411,
+      "name": "Mash In",
+      "temperature": 66,
+      "time": 60,
+      "order": 0,
+      "recipe_id": 1327419
+     }
+    ],
+    "type": {
+     "id": 10,
+     "name": "All Grain"
+    },
+    "unit_type": {
+     "id": 10,
+     "name": "Metric"
+    },
+    "parent_recipe": {
+     "id": 1327408,
+     "name": "KB-PROBE-M1 boil60 + stand20 at 80C",
+     "is_public": false,
+     "brew_session_count": 0,
+     "status": "current",
+     "recipe_style": {
+      "style_type": "bjcp_beer"
+     },
+     "meta_values": {},
+     "recipe_likes": 0,
+     "recipe_dislikes": 0,
+     "equipment_profile": null
+    }
+   },
+   "1327420": {
+    "id": 1327420,
+    "name": "KB-PROBE-C3 chiller: stand20 no temp",
+    "description": "KB probe rev counterflow",
+    "notes": "Krausenbrew mIBU probe. Safe to delete.",
+    "batch_size": 20,
+    "boil_size": "26",
+    "boil_time": 60,
+    "efficiency": 0.75,
+    "og": 1.0515497572192,
+    "fg": 1.0096011422821,
+    "srm": 4.8777530235918,
+    "ibu": 3.6403061231235,
+    "bggu": 0.070617328179541,
+    "abv": 5.5057557104969,
+    "calories": 170,
+    "is_active": true,
+    "is_public": false,
+    "unit_type_id": 10,
+    "parent_recipe_id": 1327409,
+    "recipe_type_id": 10,
+    "bjcp_style_id": null,
+    "created_at": "2026-11-21T11:41:03.000000Z",
+    "updated_at": "2026-11-21T11:43:13.000000Z",
+    "losses": 0.2,
+    "source": "web",
+    "deleted_at": null,
+    "style_id": null,
+    "equipment_profile_id": 149443,
+    "is_first_unique": false,
+    "magento_sku": null,
+    "magento_available_countries": null,
+    "source_water_profile_id": null,
+    "target_water_profile_id": null,
+    "water_calculator": null,
+    "import_xml_source": "other",
+    "view_count": 0,
+    "last_viewed_at": null,
+    "is_archived": false,
+    "tags": [],
+    "ranking_score": null,
+    "copy_count": 0,
+    "is_searchable": false,
+    "ranking_score_position": null,
+    "is_bookmarked_by_user": false,
+    "is_liked_by_user": false,
+    "brew_session_count": 0,
+    "status": "current",
+    "recipe_style": {
+     "style_type": "bjcp_beer"
+    },
+    "meta_values": {},
+    "recipe_likes": 0,
+    "recipe_dislikes": 0,
+    "equipment_profile": {
+     "id": 149443,
+     "name": "KB-PROBE equipment",
+     "unit_type_id": 10,
+     "trub_and_chiller_loss": 0.2,
+     "wort_shrinkage": 0.04,
+     "mash_tun_loss": 0,
+     "boil_loss": 3.6,
+     "mash_grain_absorption": 1.043,
+     "sparge_grain_absorption": 0,
+     "created_at": "2026-11-21T11:39:02.000000Z",
+     "updated_at": "2026-11-21T11:42:42.000000Z",
+     "deleted_at": null,
+     "lauter_tun_loss": 0,
+     "mash_tun_deadspace": 7,
+     "mash_thickness": 2.7,
+     "mash_volume": 35,
+     "boil_volume": 30,
+     "equipment_profile_type_id": 10,
+     "particle_product_id": null,
+     "particle_device_id": null,
+     "controller_type_id": 40,
+     "description": null,
+     "sparge_vessel_volume": null,
+     "efficiency": 0.794,
+     "recirculation_system_id": 20,
+     "number_of_vessels": 1,
+     "notes": null,
+     "system_equipment_profile_id": 45,
+     "brand": "Brew Monk",
+     "no_sparge": false,
+     "sparge_water_alert": null,
+     "sparge_progress_counter": null,
+     "boil_power_control": null,
+     "strike_temp_mode": true,
+     "default_connection_type_id": null,
+     "kettle_diameter": 40,
+     "cooling_method_id": 20,
+     "cooling_method_immersion_param": 0.13,
+     "cooling_method_counterflow_param": 5,
+     "cooling_method_icebath_param": 0.061,
+     "boil_power_output": 100,
+     "batch_size": 23,
+     "esp_chip_id": null
+    },
+    "fermentables": [
+     {
+      "id": 5300502,
+      "name": "Pale Ale Malt",
+      "amount": 4.5,
+      "ppg": 36.971,
+      "lovibond": 3,
+      "fermentable_usage_type_id": 10,
+      "fermentable_id": null,
+      "recipe_id": 1327420,
+      "category": null,
+      "supplier": "Custom Fermentable",
+      "usage_type": {
+       "id": 10,
+       "name": "Mash"
+      }
+     }
+    ],
+    "hops": [
+     {
+      "id": 5652454,
+      "name": "Citra",
+      "amount": 30,
+      "aa": 12,
+      "time": 20,
+      "ibu": 3.6403061231235,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 30,
+      "hop_id": null,
+      "recipe_id": 1327420,
+      "temperature": null,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 30,
+       "name": "Hop Stand",
+       "unit": "min"
+      }
+     }
+    ],
+    "yeasts": [
+     {
+      "id": 1423509,
+      "name": "US-05",
+      "attenuation": 0.78,
+      "yeast_id": null,
+      "recipe_id": 1327420,
+      "amount": 11,
+      "unit": "g",
+      "product_code": null
+     }
+    ],
+    "adjuncts": [],
+    "fermentation_steps": [],
+    "mash_steps": [
+     {
+      "id": 3164412,
+      "name": "Mash In",
+      "temperature": 66,
+      "time": 60,
+      "order": 0,
+      "recipe_id": 1327420
+     }
+    ],
+    "type": {
+     "id": 10,
+     "name": "All Grain"
+    },
+    "unit_type": {
+     "id": 10,
+     "name": "Metric"
+    },
+    "parent_recipe": {
+     "id": 1327409,
+     "name": "KB-PROBE-M2 stand20 at 80C only",
+     "is_public": false,
+     "brew_session_count": 0,
+     "status": "current",
+     "recipe_style": {
+      "style_type": "bjcp_beer"
+     },
+     "meta_values": {},
+     "recipe_likes": 0,
+     "recipe_dislikes": 0,
+     "equipment_profile": null
+    }
+   }
+  },
+  "icebath": {
+   "1327418": {
+    "id": 1327418,
+    "name": "KB-PROBE-C1 chiller: boil60 + stand20 at 80C",
+    "description": "KB probe rev icebath",
+    "notes": "Krausenbrew mIBU probe. Safe to delete.",
+    "batch_size": 20,
+    "boil_size": "26",
+    "boil_time": 60,
+    "efficiency": 0.75,
+    "og": 1.0515497572192,
+    "fg": 1.0096011422821,
+    "srm": 4.8777530235918,
+    "ibu": 40.458031863582,
+    "bggu": 0.78483457626291,
+    "abv": 5.5057557104969,
+    "calories": 170,
+    "is_active": true,
+    "is_public": false,
+    "unit_type_id": 10,
+    "parent_recipe_id": 1327408,
+    "recipe_type_id": 10,
+    "bjcp_style_id": null,
+    "created_at": "2026-11-21T11:39:58.000000Z",
+    "updated_at": "2026-11-21T11:43:53.000000Z",
+    "losses": 0.2,
+    "source": "web",
+    "deleted_at": null,
+    "style_id": null,
+    "equipment_profile_id": 149443,
+    "is_first_unique": false,
+    "magento_sku": null,
+    "magento_available_countries": null,
+    "source_water_profile_id": null,
+    "target_water_profile_id": null,
+    "water_calculator": null,
+    "import_xml_source": "other",
+    "view_count": 0,
+    "last_viewed_at": null,
+    "is_archived": false,
+    "tags": [],
+    "ranking_score": null,
+    "copy_count": 0,
+    "is_searchable": false,
+    "ranking_score_position": null,
+    "is_bookmarked_by_user": false,
+    "is_liked_by_user": false,
+    "brew_session_count": 0,
+    "status": "current",
+    "recipe_style": {
+     "style_type": "bjcp_beer"
+    },
+    "meta_values": {},
+    "recipe_likes": 0,
+    "recipe_dislikes": 0,
+    "equipment_profile": {
+     "id": 149443,
+     "name": "KB-PROBE equipment",
+     "unit_type_id": 10,
+     "trub_and_chiller_loss": 0.2,
+     "wort_shrinkage": 0.04,
+     "mash_tun_loss": 0,
+     "boil_loss": 3.6,
+     "mash_grain_absorption": 1.043,
+     "sparge_grain_absorption": 0,
+     "created_at": "2026-11-21T11:39:02.000000Z",
+     "updated_at": "2026-11-21T11:43:43.000000Z",
+     "deleted_at": null,
+     "lauter_tun_loss": 0,
+     "mash_tun_deadspace": 7,
+     "mash_thickness": 2.7,
+     "mash_volume": 35,
+     "boil_volume": 30,
+     "equipment_profile_type_id": 10,
+     "particle_product_id": null,
+     "particle_device_id": null,
+     "controller_type_id": 40,
+     "description": null,
+     "sparge_vessel_volume": null,
+     "efficiency": 0.794,
+     "recirculation_system_id": 20,
+     "number_of_vessels": 1,
+     "notes": null,
+     "system_equipment_profile_id": 45,
+     "brand": "Brew Monk",
+     "no_sparge": false,
+     "sparge_water_alert": null,
+     "sparge_progress_counter": null,
+     "boil_power_control": null,
+     "strike_temp_mode": true,
+     "default_connection_type_id": null,
+     "kettle_diameter": 40,
+     "cooling_method_id": 30,
+     "cooling_method_immersion_param": 0.13,
+     "cooling_method_counterflow_param": 5,
+     "cooling_method_icebath_param": 0.08,
+     "boil_power_output": 100,
+     "batch_size": 23,
+     "esp_chip_id": null
+    },
+    "fermentables": [
+     {
+      "id": 5300500,
+      "name": "Pale Ale Malt",
+      "amount": 4.5,
+      "ppg": 36.971,
+      "lovibond": 3,
+      "fermentable_usage_type_id": 10,
+      "fermentable_id": null,
+      "recipe_id": 1327418,
+      "category": null,
+      "supplier": "Custom Fermentable",
+      "usage_type": {
+       "id": 10,
+       "name": "Mash"
+      }
+     }
+    ],
+    "hops": [
+     {
+      "id": 5652450,
+      "name": "Magnum",
+      "amount": 20,
+      "aa": 13,
+      "time": 60,
+      "ibu": 33.883081661861,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 20,
+      "hop_id": null,
+      "recipe_id": 1327418,
+      "temperature": null,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 20,
+       "name": "Boil",
+       "unit": "min"
+      }
+     },
+     {
+      "id": 5652451,
+      "name": "Citra",
+      "amount": 30,
+      "aa": 12,
+      "time": 20,
+      "ibu": 6.5749502017213,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 30,
+      "hop_id": null,
+      "recipe_id": 1327418,
+      "temperature": 80,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 30,
+       "name": "Hop Stand",
+       "unit": "min"
+      }
+     }
+    ],
+    "yeasts": [
+     {
+      "id": 1423506,
+      "name": "US-05",
+      "attenuation": 0.78,
+      "yeast_id": null,
+      "recipe_id": 1327418,
+      "amount": 11,
+      "unit": "g",
+      "product_code": null
+     }
+    ],
+    "adjuncts": [],
+    "fermentation_steps": [],
+    "mash_steps": [
+     {
+      "id": 3164410,
+      "name": "Mash In",
+      "temperature": 66,
+      "time": 60,
+      "order": 0,
+      "recipe_id": 1327418
+     }
+    ],
+    "type": {
+     "id": 10,
+     "name": "All Grain"
+    },
+    "unit_type": {
+     "id": 10,
+     "name": "Metric"
+    },
+    "parent_recipe": {
+     "id": 1327408,
+     "name": "KB-PROBE-M1 boil60 + stand20 at 80C",
+     "is_public": false,
+     "brew_session_count": 0,
+     "status": "current",
+     "recipe_style": {
+      "style_type": "bjcp_beer"
+     },
+     "meta_values": {},
+     "recipe_likes": 0,
+     "recipe_dislikes": 0,
+     "equipment_profile": null
+    }
+   },
+   "1327419": {
+    "id": 1327419,
+    "name": "KB-PROBE-C2 chiller: boil60 + boil0",
+    "description": "KB probe rev icebath",
+    "notes": "Krausenbrew mIBU probe. Safe to delete.",
+    "batch_size": 20,
+    "boil_size": "26",
+    "boil_time": 60,
+    "efficiency": 0.75,
+    "og": 1.0515497572192,
+    "fg": 1.0096011422821,
+    "srm": 4.8777530235918,
+    "ibu": 40.492710828755,
+    "bggu": 0.78550730426481,
+    "abv": 5.5057557104969,
+    "calories": 170,
+    "is_active": true,
+    "is_public": false,
+    "unit_type_id": 10,
+    "parent_recipe_id": 1327408,
+    "recipe_type_id": 10,
+    "bjcp_style_id": null,
+    "created_at": "2026-11-21T11:40:30.000000Z",
+    "updated_at": "2026-11-21T11:44:04.000000Z",
+    "losses": 0.2,
+    "source": "web",
+    "deleted_at": null,
+    "style_id": null,
+    "equipment_profile_id": 149443,
+    "is_first_unique": false,
+    "magento_sku": null,
+    "magento_available_countries": null,
+    "source_water_profile_id": null,
+    "target_water_profile_id": null,
+    "water_calculator": null,
+    "import_xml_source": "other",
+    "view_count": 0,
+    "last_viewed_at": null,
+    "is_archived": false,
+    "tags": [],
+    "ranking_score": null,
+    "copy_count": 0,
+    "is_searchable": false,
+    "ranking_score_position": null,
+    "is_bookmarked_by_user": false,
+    "is_liked_by_user": false,
+    "brew_session_count": 0,
+    "status": "current",
+    "recipe_style": {
+     "style_type": "bjcp_beer"
+    },
+    "meta_values": {},
+    "recipe_likes": 0,
+    "recipe_dislikes": 0,
+    "equipment_profile": {
+     "id": 149443,
+     "name": "KB-PROBE equipment",
+     "unit_type_id": 10,
+     "trub_and_chiller_loss": 0.2,
+     "wort_shrinkage": 0.04,
+     "mash_tun_loss": 0,
+     "boil_loss": 3.6,
+     "mash_grain_absorption": 1.043,
+     "sparge_grain_absorption": 0,
+     "created_at": "2026-11-21T11:39:02.000000Z",
+     "updated_at": "2026-11-21T11:43:43.000000Z",
+     "deleted_at": null,
+     "lauter_tun_loss": 0,
+     "mash_tun_deadspace": 7,
+     "mash_thickness": 2.7,
+     "mash_volume": 35,
+     "boil_volume": 30,
+     "equipment_profile_type_id": 10,
+     "particle_product_id": null,
+     "particle_device_id": null,
+     "controller_type_id": 40,
+     "description": null,
+     "sparge_vessel_volume": null,
+     "efficiency": 0.794,
+     "recirculation_system_id": 20,
+     "number_of_vessels": 1,
+     "notes": null,
+     "system_equipment_profile_id": 45,
+     "brand": "Brew Monk",
+     "no_sparge": false,
+     "sparge_water_alert": null,
+     "sparge_progress_counter": null,
+     "boil_power_control": null,
+     "strike_temp_mode": true,
+     "default_connection_type_id": null,
+     "kettle_diameter": 40,
+     "cooling_method_id": 30,
+     "cooling_method_immersion_param": 0.13,
+     "cooling_method_counterflow_param": 5,
+     "cooling_method_icebath_param": 0.08,
+     "boil_power_output": 100,
+     "batch_size": 23,
+     "esp_chip_id": null
+    },
+    "fermentables": [
+     {
+      "id": 5300501,
+      "name": "Pale Ale Malt",
+      "amount": 4.5,
+      "ppg": 36.971,
+      "lovibond": 3,
+      "fermentable_usage_type_id": 10,
+      "fermentable_id": null,
+      "recipe_id": 1327419,
+      "category": null,
+      "supplier": "Custom Fermentable",
+      "usage_type": {
+       "id": 10,
+       "name": "Mash"
+      }
+     }
+    ],
+    "hops": [
+     {
+      "id": 5652452,
+      "name": "Magnum",
+      "amount": 20,
+      "aa": 13,
+      "time": 60,
+      "ibu": 33.885213103857,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 20,
+      "hop_id": null,
+      "recipe_id": 1327419,
+      "temperature": null,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 20,
+       "name": "Boil",
+       "unit": "min"
+      }
+     },
+     {
+      "id": 5652453,
+      "name": "Citra",
+      "amount": 30,
+      "aa": 12,
+      "time": 0,
+      "ibu": 6.6074977248975,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 20,
+      "hop_id": null,
+      "recipe_id": 1327419,
+      "temperature": null,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 20,
+       "name": "Boil",
+       "unit": "min"
+      }
+     }
+    ],
+    "yeasts": [
+     {
+      "id": 1423507,
+      "name": "US-05",
+      "attenuation": 0.78,
+      "yeast_id": null,
+      "recipe_id": 1327419,
+      "amount": 11,
+      "unit": "g",
+      "product_code": null
+     }
+    ],
+    "adjuncts": [],
+    "fermentation_steps": [],
+    "mash_steps": [
+     {
+      "id": 3164411,
+      "name": "Mash In",
+      "temperature": 66,
+      "time": 60,
+      "order": 0,
+      "recipe_id": 1327419
+     }
+    ],
+    "type": {
+     "id": 10,
+     "name": "All Grain"
+    },
+    "unit_type": {
+     "id": 10,
+     "name": "Metric"
+    },
+    "parent_recipe": {
+     "id": 1327408,
+     "name": "KB-PROBE-M1 boil60 + stand20 at 80C",
+     "is_public": false,
+     "brew_session_count": 0,
+     "status": "current",
+     "recipe_style": {
+      "style_type": "bjcp_beer"
+     },
+     "meta_values": {},
+     "recipe_likes": 0,
+     "recipe_dislikes": 0,
+     "equipment_profile": null
+    }
+   },
+   "1327420": {
+    "id": 1327420,
+    "name": "KB-PROBE-C3 chiller: stand20 no temp",
+    "description": "KB probe rev icebath",
+    "notes": "Krausenbrew mIBU probe. Safe to delete.",
+    "batch_size": 20,
+    "boil_size": "26",
+    "boil_time": 60,
+    "efficiency": 0.75,
+    "og": 1.0515497572192,
+    "fg": 1.0096011422821,
+    "srm": 4.8777530235918,
+    "ibu": 4.6375865260467,
+    "bggu": 0.089963304896418,
+    "abv": 5.5057557104969,
+    "calories": 170,
+    "is_active": true,
+    "is_public": false,
+    "unit_type_id": 10,
+    "parent_recipe_id": 1327409,
+    "recipe_type_id": 10,
+    "bjcp_style_id": null,
+    "created_at": "2026-11-21T11:41:03.000000Z",
+    "updated_at": "2026-11-21T11:44:14.000000Z",
+    "losses": 0.2,
+    "source": "web",
+    "deleted_at": null,
+    "style_id": null,
+    "equipment_profile_id": 149443,
+    "is_first_unique": false,
+    "magento_sku": null,
+    "magento_available_countries": null,
+    "source_water_profile_id": null,
+    "target_water_profile_id": null,
+    "water_calculator": null,
+    "import_xml_source": "other",
+    "view_count": 0,
+    "last_viewed_at": null,
+    "is_archived": false,
+    "tags": [],
+    "ranking_score": null,
+    "copy_count": 0,
+    "is_searchable": false,
+    "ranking_score_position": null,
+    "is_bookmarked_by_user": false,
+    "is_liked_by_user": false,
+    "brew_session_count": 0,
+    "status": "current",
+    "recipe_style": {
+     "style_type": "bjcp_beer"
+    },
+    "meta_values": {},
+    "recipe_likes": 0,
+    "recipe_dislikes": 0,
+    "equipment_profile": {
+     "id": 149443,
+     "name": "KB-PROBE equipment",
+     "unit_type_id": 10,
+     "trub_and_chiller_loss": 0.2,
+     "wort_shrinkage": 0.04,
+     "mash_tun_loss": 0,
+     "boil_loss": 3.6,
+     "mash_grain_absorption": 1.043,
+     "sparge_grain_absorption": 0,
+     "created_at": "2026-11-21T11:39:02.000000Z",
+     "updated_at": "2026-11-21T11:43:43.000000Z",
+     "deleted_at": null,
+     "lauter_tun_loss": 0,
+     "mash_tun_deadspace": 7,
+     "mash_thickness": 2.7,
+     "mash_volume": 35,
+     "boil_volume": 30,
+     "equipment_profile_type_id": 10,
+     "particle_product_id": null,
+     "particle_device_id": null,
+     "controller_type_id": 40,
+     "description": null,
+     "sparge_vessel_volume": null,
+     "efficiency": 0.794,
+     "recirculation_system_id": 20,
+     "number_of_vessels": 1,
+     "notes": null,
+     "system_equipment_profile_id": 45,
+     "brand": "Brew Monk",
+     "no_sparge": false,
+     "sparge_water_alert": null,
+     "sparge_progress_counter": null,
+     "boil_power_control": null,
+     "strike_temp_mode": true,
+     "default_connection_type_id": null,
+     "kettle_diameter": 40,
+     "cooling_method_id": 30,
+     "cooling_method_immersion_param": 0.13,
+     "cooling_method_counterflow_param": 5,
+     "cooling_method_icebath_param": 0.08,
+     "boil_power_output": 100,
+     "batch_size": 23,
+     "esp_chip_id": null
+    },
+    "fermentables": [
+     {
+      "id": 5300502,
+      "name": "Pale Ale Malt",
+      "amount": 4.5,
+      "ppg": 36.971,
+      "lovibond": 3,
+      "fermentable_usage_type_id": 10,
+      "fermentable_id": null,
+      "recipe_id": 1327420,
+      "category": null,
+      "supplier": "Custom Fermentable",
+      "usage_type": {
+       "id": 10,
+       "name": "Mash"
+      }
+     }
+    ],
+    "hops": [
+     {
+      "id": 5652454,
+      "name": "Citra",
+      "amount": 30,
+      "aa": 12,
+      "time": 20,
+      "ibu": 4.6375865260467,
+      "order": 0,
+      "hop_type_id": 20,
+      "hop_usage_type_id": 30,
+      "hop_id": null,
+      "recipe_id": 1327420,
+      "temperature": null,
+      "type": {
+       "id": 20,
+       "name": "Pellet"
+      },
+      "usage_type": {
+       "id": 30,
+       "name": "Hop Stand",
+       "unit": "min"
+      }
+     }
+    ],
+    "yeasts": [
+     {
+      "id": 1423509,
+      "name": "US-05",
+      "attenuation": 0.78,
+      "yeast_id": null,
+      "recipe_id": 1327420,
+      "amount": 11,
+      "unit": "g",
+      "product_code": null
+     }
+    ],
+    "adjuncts": [],
+    "fermentation_steps": [],
+    "mash_steps": [
+     {
+      "id": 3164412,
+      "name": "Mash In",
+      "temperature": 66,
+      "time": 60,
+      "order": 0,
+      "recipe_id": 1327420
+     }
+    ],
+    "type": {
+     "id": 10,
+     "name": "All Grain"
+    },
+    "unit_type": {
+     "id": 10,
+     "name": "Metric"
+    },
+    "parent_recipe": {
+     "id": 1327409,
+     "name": "KB-PROBE-M2 stand20 at 80C only",
+     "is_public": false,
+     "brew_session_count": 0,
+     "status": "current",
+     "recipe_style": {
+      "style_type": "bjcp_beer"
+     },
+     "meta_values": {},
+     "recipe_likes": 0,
+     "recipe_dislikes": 0,
+     "equipment_profile": null
+    }
+   }
+  }
+ }
+}
