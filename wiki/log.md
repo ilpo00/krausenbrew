@@ -13,3 +13,6 @@ Recorded in [[phase-0-decisions]]. D8 (monetisation) is deferred; D6 (PWA first)
 
 ## [2026-11-17] decision | D3 fallback is an email code
 Magic link replaced by a 6-digit email OTP, per the PWA analysis (N5). Updated [[phase-0-decisions]].
+
+## [2026-11-21] decision | main protected by convention until pilot
+No GitHub Pro yet. Added D11 to [[phase-0-decisions]]; factory B5 closed.

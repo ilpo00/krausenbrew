@@ -6,7 +6,7 @@ sources: [foundations-md]
 tags: [scope, platform, process]
 ---
 
-# Phase 0 decisions (D2–D10)
+# Phase 0 decisions (D2–D11)
 
 The user's answers to the open questions in foundations §6. Each line constrains later phases.
 
@@ -21,5 +21,6 @@ The user's answers to the open questions in foundations §6. Each line constrain
 | D8 | Monetisation open | Known limits: free BJCP style data, non-commercial ingredient terms, AI cost ceiling |
 | D9 | Cloud-first dev, Remote Control fallback | Agent-ready rules in `CLAUDE.md` |
 | D10 | No Software Factory v1 learnings | The factory is adopted incrementally and measured here. See [[software-factory-md]] |
+| D11 | `main` protected by convention until the pilot (no GitHub Pro yet) | Only PRs merge into `main`; enforced by `CLAUDE.md` and the factory merging via `gh pr merge`. Revisit when the factory starts auto-merging (M3) |
 
 Related: [[product-name]], [[docs-in-repo]].
