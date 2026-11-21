@@ -1,0 +1,1263 @@
+{
+ "harvested_at": "2026-11-21T20:25:46.548Z",
+ "recipe_id": 1327412,
+ "note": "Water-calculator rounds on KB-PROBE-M4 (style 1A, source Hanavesi). Each entry is the stored water_calculator after Calculate -> Add Water Additions -> Confirm -> Save. Recipe volumes/equipment are in recipe.",
+ "recipe": {
+  "id": 1327412,
+  "name": "KB-PROBE-M4 boil60 + boil0 no stand",
+  "description": "KB probe rev mibu2",
+  "notes": "Krausenbrew mIBU probe. Safe to delete.",
+  "batch_size": 20,
+  "boil_size": "26",
+  "boil_time": 60,
+  "efficiency": 0.75,
+  "og": 1.0515497572192,
+  "fg": 1.0096011422821,
+  "srm": 4.8777530235918,
+  "ibu": 32.210347935853,
+  "bggu": 0.62483995412222,
+  "abv": 5.5057557104969,
+  "calories": 170,
+  "is_active": true,
+  "is_public": false,
+  "unit_type_id": 10,
+  "parent_recipe_id": 1327408,
+  "recipe_type_id": 10,
+  "bjcp_style_id": "1A",
+  "created_at": "2026-11-21T11:30:16.000000Z",
+  "updated_at": "2026-11-21T20:25:32.000000Z",
+  "losses": 0.2,
+  "source": "web",
+  "deleted_at": null,
+  "style_id": "1A",
+  "equipment_profile_id": 43130,
+  "is_first_unique": true,
+  "magento_sku": null,
+  "magento_available_countries": null,
+  "source_water_profile_id": 22482,
+  "target_water_profile_id": 12,
+  "water_calculator": {
+   "balanceType": 0,
+   "isUsingAutomaticBalanceType": true,
+   "dilutionRate": 25,
+   "calculated": true,
+   "isUsingRecommendedSalts": true,
+   "isUsingRecommendedAcids": false,
+   "styleName": "American Light Lager",
+   "styleCategoryId": "1A",
+   "saltInventory": {
+    "gypsum": true,
+    "epsomSalt": true,
+    "calciumChloride": true,
+    "bakingSoda": true,
+    "calciumHydroxide": true,
+    "canningSalt": true
+   },
+   "inputSourceWaterProfile": {
+    "id": 22482,
+    "name": "Hanavesi",
+    "water_ph": 8.4,
+    "calcium": 16,
+    "magnesium": 1.3,
+    "alkalinity": 40,
+    "sulfate": 8.1,
+    "chloride": 6.6,
+    "sodium": 6
+   },
+   "sourceWaterProfile": {
+    "id": 22482,
+    "name": "Hanavesi",
+    "water_ph": 8.4,
+    "calcium": 16,
+    "magnesium": 1.3,
+    "alkalinity": 40,
+    "sulfate": 8.1,
+    "chloride": 6.6,
+    "sodium": 6
+   },
+   "targetWaterProfileFlatted": {
+    "calcium": 55,
+    "magnesium": 6.3,
+    "alkalinity": 20,
+    "sulfate": 15,
+    "chloride": 75,
+    "sodium": "<100",
+    "water_ph": 5.4,
+    "res_alkalinity": -28.11
+   },
+   "targetWaterProfile": {
+    "id": 12,
+    "name": "1A American Light Lager",
+    "description": null,
+    "calcium_min": 50,
+    "calcium_max": 60,
+    "magnesium_min": 0,
+    "magnesium_max": 30,
+    "alkalinity_min": 0,
+    "alkalinity_max": 40,
+    "sulfate_min": 0,
+    "sulfate_max": 50,
+    "chloride_min": 50,
+    "chloride_max": 100,
+    "sodium_min": 0,
+    "sodium_max": 100,
+    "water_ph_min": 5.2,
+    "water_ph_max": 5.6,
+    "res_alkalinity_min": -73.10924369747899,
+    "res_alkalinity_max": 16.89075630252101,
+    "style_id": "1A",
+    "created_at": null,
+    "updated_at": "2019-09-04T01:30:21.000000Z",
+    "is_range_mode": true
+   },
+   "recommendedSaltAdditions": {
+    "mash": {
+     "gypsum": 0.3,
+     "epsomSalt": 0,
+     "calciumChloride": 2.78,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 2.21
+    },
+    "sparge": {
+     "gypsum": 0.15,
+     "epsomSalt": 0,
+     "calciumChloride": 1.36,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 1.08
+    }
+   },
+   "saltAdditions": {
+    "mash": {
+     "gypsum": 0.3,
+     "epsomSalt": 0,
+     "calciumChloride": 2.78,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 2.21
+    },
+    "sparge": {
+     "gypsum": 0.15,
+     "epsomSalt": 0,
+     "calciumChloride": 1.36,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 1.08
+    }
+   },
+   "recommendedAcidAdditions": {
+    "acidType": 3,
+    "acidPercentage": 88,
+    "mashAcid": 0,
+    "spargeAcid": 0.43,
+    "normality": 11.781789116099379,
+    "anionPer_mEq": 89
+   },
+   "acidAdditions": {
+    "acidType": 1,
+    "acidPercentage": 10,
+    "mashAcid": "1",
+    "spargeAcid": "0.5",
+    "normality": 11.781789116099379,
+    "anionPer_mEq": 89
+   },
+   "rangeMeter": {
+    "mash": {
+     "calcium": 55.22,
+     "magnesium": 0.98,
+     "alkalinity": -0.76,
+     "sulfate": 14.78,
+     "chloride": 199.73,
+     "sodium": 49.9,
+     "adjustedResidualAlkalinity": -40.78,
+     "adjustedSulfateToChlorideRatio": 0.07,
+     "balance": 0
+    },
+    "sparge": {
+     "calcium": 55.43,
+     "magnesium": 0.98,
+     "alkalinity": -1.54,
+     "sulfate": 15,
+     "chloride": 201.45,
+     "sodium": 49.99,
+     "adjustedResidualAlkalinity": -41.7,
+     "adjustedSulfateToChlorideRatio": 0.07,
+     "balance": 0
+    }
+   }
+  },
+  "import_xml_source": "other",
+  "view_count": 0,
+  "last_viewed_at": null,
+  "is_archived": false,
+  "tags": [],
+  "ranking_score": 0.20597393244074,
+  "copy_count": 0,
+  "is_searchable": false,
+  "ranking_score_position": null,
+  "is_bookmarked_by_user": false,
+  "is_liked_by_user": false,
+  "brew_session_count": 0,
+  "status": "current",
+  "recipe_style": {
+   "class": "beer",
+   "category_id": "1",
+   "category_name": "Standard American Beer",
+   "sub_category_id": "1A",
+   "sub_category_name": "American Light Lager",
+   "aroma": "Low malt aroma optional, but may be perceived as grainy, sweet, or corn-like, if present. Light spicy, floral, or herbal hop aroma optional. While a clean fermentation profile is desirable, a light amount of yeast character is not a fault.",
+   "appearance": "Very pale straw to pale yellow color. White, frothy head seldom persists. Very clear.",
+   "flavor": "Relatively neutral palate with a crisp, dry finish and a low to very low grainy or corn-like flavor that might be perceived as sweetness due to the low bitterness. Low floral, spicy, or herbal hop flavor optional, but is rarely strong enough to detect. Low to very low bitterness. Balance may vary from slightly malty to slightly bitter, but is usually close to even. High carbonation may accentuate the crispness of the dry finish. Clean fermentation profile.",
+   "mouthfeel": "Very light, sometimes watery, body. Very highly carbonated with slight carbonic bite on the tongue.",
+   "impression": "A highly carbonated, very light-bodied, nearly flavorless lager designed to be consumed very cold. Very refreshing and thirst-quenching.",
+   "comments": "Designed to appeal to as broad a range of the general public as possible. Strong flavors are a fault. With little malt or hop flavor, the yeast character often is what most differentiates brands.",
+   "ingredients": "Two- or six-row barley with up to 40% rice or corn as adjuncts. Additional enzymes can further lighten the body and lower carbohydrates. Lager yeast. Negligible hops.",
+   "og_low": 1.028,
+   "og_high": 1.04,
+   "fg_low": 0.998,
+   "fg_high": 1.008,
+   "ibu_low": 8,
+   "ibu_high": 12,
+   "srm_low": 2,
+   "srm_high": 3,
+   "abv_low": 2.8,
+   "abv_high": 4.2,
+   "examples": "Bud Light, Coors Light, Grain Belt Premium Light American Lager, Michelob Light, Miller Lite, Old Milwaukee Light",
+   "display_sub_category_id": "1A",
+   "created_at": "2019-10-04T01:53:48.000000Z",
+   "updated_at": "2023-05-18T01:56:11.000000Z",
+   "extended_data": {
+    "yeast_alt_1": 578,
+    "yeast_alt_2": 579,
+    "yeast_alt_3": 572
+   },
+   "style_type": "bjcp_beer"
+  },
+  "meta_values": {},
+  "recipe_likes": 0,
+  "recipe_dislikes": 0,
+  "equipment_profile": {
+   "id": 43130,
+   "name": "Brew Monk 30L",
+   "unit_type_id": 10,
+   "trub_and_chiller_loss": 0.2,
+   "wort_shrinkage": 0.04,
+   "mash_tun_loss": 0,
+   "boil_loss": 3.6,
+   "mash_grain_absorption": 1.043,
+   "sparge_grain_absorption": 0,
+   "created_at": "2020-04-07T05:43:12.000000Z",
+   "updated_at": "2020-04-07T05:43:12.000000Z",
+   "deleted_at": null,
+   "lauter_tun_loss": 0,
+   "mash_tun_deadspace": 7,
+   "mash_thickness": 2.7,
+   "mash_volume": 35,
+   "boil_volume": 30,
+   "equipment_profile_type_id": 10,
+   "particle_product_id": null,
+   "particle_device_id": null,
+   "controller_type_id": 40,
+   "description": null,
+   "sparge_vessel_volume": null,
+   "efficiency": 0.794,
+   "recirculation_system_id": 20,
+   "number_of_vessels": 1,
+   "notes": null,
+   "system_equipment_profile_id": 45,
+   "brand": "Brew Monk",
+   "no_sparge": false,
+   "sparge_water_alert": null,
+   "sparge_progress_counter": null,
+   "boil_power_control": null,
+   "strike_temp_mode": true,
+   "default_connection_type_id": null,
+   "kettle_diameter": 45,
+   "cooling_method_id": 10,
+   "cooling_method_immersion_param": 0.13,
+   "cooling_method_counterflow_param": null,
+   "cooling_method_icebath_param": null,
+   "boil_power_output": 100,
+   "batch_size": 23,
+   "esp_chip_id": null
+  },
+  "fermentables": [
+   {
+    "id": 5300483,
+    "name": "Pale Ale Malt",
+    "amount": 4.5,
+    "ppg": 36.971,
+    "lovibond": 3,
+    "fermentable_usage_type_id": 10,
+    "fermentable_id": null,
+    "recipe_id": 1327412,
+    "category": null,
+    "supplier": "Custom Fermentable",
+    "usage_type": {
+     "id": 10,
+     "name": "Mash"
+    }
+   }
+  ],
+  "hops": [
+   {
+    "id": 5652434,
+    "name": "Magnum",
+    "amount": 20,
+    "aa": 13,
+    "time": 60,
+    "ibu": 32.210347935853,
+    "order": 0,
+    "hop_type_id": 20,
+    "hop_usage_type_id": 20,
+    "hop_id": null,
+    "recipe_id": 1327412,
+    "temperature": null,
+    "type": {
+     "id": 20,
+     "name": "Pellet"
+    },
+    "usage_type": {
+     "id": 20,
+     "name": "Boil",
+     "unit": "min"
+    }
+   },
+   {
+    "id": 5652435,
+    "name": "Citra",
+    "amount": 30,
+    "aa": 12,
+    "time": 0,
+    "ibu": 0,
+    "order": 0,
+    "hop_type_id": 20,
+    "hop_usage_type_id": 20,
+    "hop_id": null,
+    "recipe_id": 1327412,
+    "temperature": null,
+    "type": {
+     "id": 20,
+     "name": "Pellet"
+    },
+    "usage_type": {
+     "id": 20,
+     "name": "Boil",
+     "unit": "min"
+    }
+   }
+  ],
+  "yeasts": [
+   {
+    "id": 1423501,
+    "name": "US-05",
+    "attenuation": 0.78,
+    "yeast_id": null,
+    "recipe_id": 1327412,
+    "amount": 11,
+    "unit": "g",
+    "product_code": null
+   }
+  ],
+  "adjuncts": [
+   {
+    "id": 3255247,
+    "name": "Hydrochloric Acid 10%",
+    "amount": 1,
+    "unit": "ml",
+    "order": 0,
+    "adjunct_usage_type_id": 5,
+    "adjunct_id": null,
+    "recipe_id": 1327412,
+    "time": 0,
+    "usage_type": {
+     "id": 5,
+     "name": "Mash Water Addition",
+     "unit": "min"
+    }
+   },
+   {
+    "id": 3255243,
+    "name": "Sodium Chloride",
+    "amount": 2.21,
+    "unit": "g",
+    "order": 0,
+    "adjunct_usage_type_id": 5,
+    "adjunct_id": 111,
+    "recipe_id": 1327412,
+    "time": 0,
+    "usage_type": {
+     "id": 5,
+     "name": "Mash Water Addition",
+     "unit": "min"
+    }
+   },
+   {
+    "id": 3255242,
+    "name": "Calcium Chloride",
+    "amount": 2.78,
+    "unit": "g",
+    "order": 0,
+    "adjunct_usage_type_id": 5,
+    "adjunct_id": 33,
+    "recipe_id": 1327412,
+    "time": 0,
+    "usage_type": {
+     "id": 5,
+     "name": "Mash Water Addition",
+     "unit": "min"
+    }
+   },
+   {
+    "id": 3255241,
+    "name": "Calcium Sulphate (Gypsum)",
+    "amount": 0.3,
+    "unit": "g",
+    "order": 0,
+    "adjunct_usage_type_id": 5,
+    "adjunct_id": 28,
+    "recipe_id": 1327412,
+    "time": 0,
+    "usage_type": {
+     "id": 5,
+     "name": "Mash Water Addition",
+     "unit": "min"
+    }
+   },
+   {
+    "id": 3255244,
+    "name": "Calcium Sulphate (Gypsum)",
+    "amount": 0.15,
+    "unit": "g",
+    "order": 0,
+    "adjunct_usage_type_id": 12,
+    "adjunct_id": 28,
+    "recipe_id": 1327412,
+    "time": 0,
+    "usage_type": {
+     "id": 12,
+     "name": "Sparge Water Addition",
+     "unit": "min"
+    }
+   },
+   {
+    "id": 3255246,
+    "name": "Sodium Chloride",
+    "amount": 1.08,
+    "unit": "g",
+    "order": 0,
+    "adjunct_usage_type_id": 12,
+    "adjunct_id": 111,
+    "recipe_id": 1327412,
+    "time": 0,
+    "usage_type": {
+     "id": 12,
+     "name": "Sparge Water Addition",
+     "unit": "min"
+    }
+   },
+   {
+    "id": 3255245,
+    "name": "Calcium Chloride",
+    "amount": 1.36,
+    "unit": "g",
+    "order": 0,
+    "adjunct_usage_type_id": 12,
+    "adjunct_id": 33,
+    "recipe_id": 1327412,
+    "time": 0,
+    "usage_type": {
+     "id": 12,
+     "name": "Sparge Water Addition",
+     "unit": "min"
+    }
+   },
+   {
+    "id": 3255248,
+    "name": "Hydrochloric Acid 10%",
+    "amount": 0.5,
+    "unit": "ml",
+    "order": 0,
+    "adjunct_usage_type_id": 12,
+    "adjunct_id": null,
+    "recipe_id": 1327412,
+    "time": 0,
+    "usage_type": {
+     "id": 12,
+     "name": "Sparge Water Addition",
+     "unit": "min"
+    }
+   }
+  ],
+  "fermentation_steps": [],
+  "mash_steps": [
+   {
+    "id": 3164398,
+    "name": "Mash In",
+    "temperature": 66,
+    "time": 60,
+    "order": 0,
+    "recipe_id": 1327412
+   }
+  ],
+  "type": {
+   "id": 10,
+   "name": "All Grain"
+  },
+  "unit_type": {
+   "id": 10,
+   "name": "Metric"
+  },
+  "parent_recipe": {
+   "id": 1327408,
+   "name": "KB-PROBE-M1 boil60 + stand20 at 80C",
+   "is_public": false,
+   "brew_session_count": 0,
+   "status": "current",
+   "recipe_style": {
+    "style_type": "bjcp_beer"
+   },
+   "meta_values": {},
+   "recipe_likes": 0,
+   "recipe_dislikes": 0,
+   "equipment_profile": null
+  }
+ },
+ "rounds": {
+  "lactic88_2_1": {
+   "balanceType": 0,
+   "isUsingAutomaticBalanceType": true,
+   "dilutionRate": 25,
+   "calculated": true,
+   "isUsingRecommendedSalts": true,
+   "isUsingRecommendedAcids": true,
+   "styleName": "American Light Lager",
+   "styleCategoryId": "1A",
+   "saltInventory": {
+    "gypsum": true,
+    "epsomSalt": true,
+    "calciumChloride": true,
+    "bakingSoda": true,
+    "calciumHydroxide": true,
+    "canningSalt": true
+   },
+   "inputSourceWaterProfile": {
+    "id": 22482,
+    "name": "Hanavesi",
+    "water_ph": 8.4,
+    "calcium": 16,
+    "magnesium": 1.3,
+    "alkalinity": 40,
+    "sulfate": 8.1,
+    "chloride": 6.6,
+    "sodium": 6
+   },
+   "sourceWaterProfile": {
+    "id": 22482,
+    "name": "Hanavesi",
+    "water_ph": 8.4,
+    "calcium": 16,
+    "magnesium": 1.3,
+    "alkalinity": 40,
+    "sulfate": 8.1,
+    "chloride": 6.6,
+    "sodium": 6
+   },
+   "targetWaterProfileFlatted": {
+    "calcium": 55,
+    "magnesium": 6.3,
+    "alkalinity": 20,
+    "sulfate": 15,
+    "chloride": 75,
+    "sodium": "<100",
+    "water_ph": 5.4,
+    "res_alkalinity": -28.11
+   },
+   "targetWaterProfile": {
+    "id": 12,
+    "name": "1A American Light Lager",
+    "description": null,
+    "calcium_min": 50,
+    "calcium_max": 60,
+    "magnesium_min": 0,
+    "magnesium_max": 30,
+    "alkalinity_min": 0,
+    "alkalinity_max": 40,
+    "sulfate_min": 0,
+    "sulfate_max": 50,
+    "chloride_min": 50,
+    "chloride_max": 100,
+    "sodium_min": 0,
+    "sodium_max": 100,
+    "water_ph_min": 5.2,
+    "water_ph_max": 5.6,
+    "res_alkalinity_min": -73.10924369747899,
+    "res_alkalinity_max": 16.89075630252101,
+    "user_id": 0,
+    "style_id": "1A",
+    "created_at": null,
+    "updated_at": "2019-09-04T01:30:21.000000Z",
+    "is_range_mode": true
+   },
+   "recommendedSaltAdditions": null,
+   "saltAdditions": {
+    "mash": {
+     "gypsum": "2",
+     "epsomSalt": "1",
+     "calciumChloride": "1.5",
+     "bakingSoda": "0.5",
+     "calciumHydroxide": "0.3",
+     "canningSalt": "0.4"
+    },
+    "sparge": {
+     "gypsum": "1",
+     "epsomSalt": "0.5",
+     "calciumChloride": "0.7",
+     "bakingSoda": "0.2",
+     "calciumHydroxide": "0.1",
+     "canningSalt": "0.2"
+    }
+   },
+   "recommendedAcidAdditions": null,
+   "acidAdditions": {
+    "acidType": 3,
+    "acidPercentage": 88,
+    "mashAcid": "2",
+    "spargeAcid": "1"
+   },
+   "rangeMeter": {
+    "mash": {
+     "calcium": 66.14,
+     "magnesium": 6.12,
+     "alkalinity": 0,
+     "sulfate": 84.46,
+     "chloride": 55.4,
+     "sodium": 19.86,
+     "adjustedResidualAlkalinity": 0,
+     "adjustedSulfateToChlorideRatio": 1.52,
+     "balance": 4
+    },
+    "sparge": {
+     "calcium": 63.15,
+     "magnesium": 6.25,
+     "alkalinity": 0,
+     "sulfate": 86.43,
+     "chloride": 54.09,
+     "sodium": 18.78,
+     "adjustedResidualAlkalinity": 0,
+     "adjustedSulfateToChlorideRatio": 1.6,
+     "balance": 4
+    }
+   }
+  },
+  "lactic88_03_02": {
+   "balanceType": 0,
+   "isUsingAutomaticBalanceType": true,
+   "dilutionRate": 25,
+   "calculated": true,
+   "isUsingRecommendedSalts": true,
+   "isUsingRecommendedAcids": true,
+   "styleName": "American Light Lager",
+   "styleCategoryId": "1A",
+   "saltInventory": {
+    "gypsum": true,
+    "epsomSalt": true,
+    "calciumChloride": true,
+    "bakingSoda": true,
+    "calciumHydroxide": true,
+    "canningSalt": true
+   },
+   "inputSourceWaterProfile": {
+    "id": 22482,
+    "name": "Hanavesi",
+    "water_ph": 8.4,
+    "calcium": 16,
+    "magnesium": 1.3,
+    "alkalinity": 40,
+    "sulfate": 8.1,
+    "chloride": 6.6,
+    "sodium": 6
+   },
+   "sourceWaterProfile": {
+    "id": 22482,
+    "name": "Hanavesi",
+    "water_ph": 8.4,
+    "calcium": 16,
+    "magnesium": 1.3,
+    "alkalinity": 40,
+    "sulfate": 8.1,
+    "chloride": 6.6,
+    "sodium": 6
+   },
+   "targetWaterProfileFlatted": {
+    "calcium": 55,
+    "magnesium": 6.3,
+    "alkalinity": 20,
+    "sulfate": 15,
+    "chloride": 75,
+    "sodium": "<100",
+    "water_ph": 5.4,
+    "res_alkalinity": -28.11
+   },
+   "targetWaterProfile": {
+    "id": 12,
+    "name": "1A American Light Lager",
+    "description": null,
+    "calcium_min": 50,
+    "calcium_max": 60,
+    "magnesium_min": 0,
+    "magnesium_max": 30,
+    "alkalinity_min": 0,
+    "alkalinity_max": 40,
+    "sulfate_min": 0,
+    "sulfate_max": 50,
+    "chloride_min": 50,
+    "chloride_max": 100,
+    "sodium_min": 0,
+    "sodium_max": 100,
+    "water_ph_min": 5.2,
+    "water_ph_max": 5.6,
+    "res_alkalinity_min": -73.10924369747899,
+    "res_alkalinity_max": 16.89075630252101,
+    "user_id": 0,
+    "style_id": "1A",
+    "created_at": null,
+    "updated_at": "2019-09-04T01:30:21.000000Z",
+    "is_range_mode": true
+   },
+   "recommendedSaltAdditions": {
+    "mash": {
+     "gypsum": 0.3,
+     "epsomSalt": 0,
+     "calciumChloride": 2.78,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 2.21
+    },
+    "sparge": {
+     "gypsum": 0.15,
+     "epsomSalt": 0,
+     "calciumChloride": 1.36,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 1.08
+    }
+   },
+   "saltAdditions": {
+    "mash": {
+     "gypsum": 0.3,
+     "epsomSalt": 0,
+     "calciumChloride": 2.78,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 2.21
+    },
+    "sparge": {
+     "gypsum": 0.15,
+     "epsomSalt": 0,
+     "calciumChloride": 1.36,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 1.08
+    }
+   },
+   "recommendedAcidAdditions": {
+    "acidType": 3,
+    "acidPercentage": 88,
+    "mashAcid": 0,
+    "spargeAcid": 0.43,
+    "normality": 11.781789116099379,
+    "anionPer_mEq": 89
+   },
+   "acidAdditions": {
+    "acidType": 3,
+    "acidPercentage": 88,
+    "mashAcid": 0,
+    "spargeAcid": 0.43,
+    "normality": 11.781789116099379,
+    "anionPer_mEq": 89
+   },
+   "rangeMeter": {
+    "mash": {
+     "calcium": 55.22,
+     "magnesium": 0.98,
+     "alkalinity": 30,
+     "sulfate": 14.78,
+     "chloride": 144.97,
+     "sodium": 49.9,
+     "adjustedResidualAlkalinity": -10.02,
+     "adjustedSulfateToChlorideRatio": 0.1,
+     "balance": 0
+    },
+    "sparge": {
+     "calcium": 55.43,
+     "magnesium": 0.98,
+     "alkalinity": 2.88,
+     "sulfate": 15,
+     "chloride": 145.32,
+     "sodium": 49.99,
+     "adjustedResidualAlkalinity": -37.29,
+     "adjustedSulfateToChlorideRatio": 0.1,
+     "balance": 0
+    }
+   }
+  },
+  "phosphoric10": {
+   "balanceType": 0,
+   "isUsingAutomaticBalanceType": true,
+   "dilutionRate": 25,
+   "calculated": true,
+   "isUsingRecommendedSalts": true,
+   "isUsingRecommendedAcids": false,
+   "styleName": "American Light Lager",
+   "styleCategoryId": "1A",
+   "saltInventory": {
+    "gypsum": true,
+    "epsomSalt": true,
+    "calciumChloride": true,
+    "bakingSoda": true,
+    "calciumHydroxide": true,
+    "canningSalt": true
+   },
+   "inputSourceWaterProfile": {
+    "id": 22482,
+    "name": "Hanavesi",
+    "water_ph": 8.4,
+    "calcium": 16,
+    "magnesium": 1.3,
+    "alkalinity": 40,
+    "sulfate": 8.1,
+    "chloride": 6.6,
+    "sodium": 6
+   },
+   "sourceWaterProfile": {
+    "id": 22482,
+    "name": "Hanavesi",
+    "water_ph": 8.4,
+    "calcium": 16,
+    "magnesium": 1.3,
+    "alkalinity": 40,
+    "sulfate": 8.1,
+    "chloride": 6.6,
+    "sodium": 6
+   },
+   "targetWaterProfileFlatted": {
+    "calcium": 55,
+    "magnesium": 6.3,
+    "alkalinity": 20,
+    "sulfate": 15,
+    "chloride": 75,
+    "sodium": "<100",
+    "water_ph": 5.4,
+    "res_alkalinity": -28.11
+   },
+   "targetWaterProfile": {
+    "id": 12,
+    "name": "1A American Light Lager",
+    "description": null,
+    "calcium_min": 50,
+    "calcium_max": 60,
+    "magnesium_min": 0,
+    "magnesium_max": 30,
+    "alkalinity_min": 0,
+    "alkalinity_max": 40,
+    "sulfate_min": 0,
+    "sulfate_max": 50,
+    "chloride_min": 50,
+    "chloride_max": 100,
+    "sodium_min": 0,
+    "sodium_max": 100,
+    "water_ph_min": 5.2,
+    "water_ph_max": 5.6,
+    "res_alkalinity_min": -73.10924369747899,
+    "res_alkalinity_max": 16.89075630252101,
+    "user_id": 0,
+    "style_id": "1A",
+    "created_at": null,
+    "updated_at": "2019-09-04T01:30:21.000000Z",
+    "is_range_mode": true
+   },
+   "recommendedSaltAdditions": {
+    "mash": {
+     "gypsum": 0.3,
+     "epsomSalt": 0,
+     "calciumChloride": 2.78,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 2.21
+    },
+    "sparge": {
+     "gypsum": 0.15,
+     "epsomSalt": 0,
+     "calciumChloride": 1.36,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 1.08
+    }
+   },
+   "saltAdditions": {
+    "mash": {
+     "gypsum": 0.3,
+     "epsomSalt": 0,
+     "calciumChloride": 2.78,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 2.21
+    },
+    "sparge": {
+     "gypsum": 0.15,
+     "epsomSalt": 0,
+     "calciumChloride": 1.36,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 1.08
+    }
+   },
+   "recommendedAcidAdditions": {
+    "acidType": 3,
+    "acidPercentage": 88,
+    "mashAcid": 0,
+    "spargeAcid": 0.43,
+    "normality": 11.781789116099379,
+    "anionPer_mEq": 89
+   },
+   "acidAdditions": {
+    "acidType": 2,
+    "acidPercentage": 10,
+    "mashAcid": "1",
+    "spargeAcid": "0.5",
+    "normality": 11.781789116099379,
+    "anionPer_mEq": 89
+   },
+   "rangeMeter": {
+    "mash": {
+     "calcium": 55.22,
+     "magnesium": 0.98,
+     "alkalinity": -0.76,
+     "sulfate": 14.78,
+     "chloride": 144.97,
+     "sodium": 49.9,
+     "adjustedResidualAlkalinity": -40.78,
+     "adjustedSulfateToChlorideRatio": 0.1,
+     "balance": 0
+    },
+    "sparge": {
+     "calcium": 55.43,
+     "magnesium": 0.98,
+     "alkalinity": -1.54,
+     "sulfate": 15,
+     "chloride": 145.32,
+     "sodium": 49.99,
+     "adjustedResidualAlkalinity": -41.7,
+     "adjustedSulfateToChlorideRatio": 0.1,
+     "balance": 0
+    }
+   }
+  },
+  "sulfuric10": {
+   "balanceType": 0,
+   "isUsingAutomaticBalanceType": true,
+   "dilutionRate": 25,
+   "calculated": true,
+   "isUsingRecommendedSalts": true,
+   "isUsingRecommendedAcids": false,
+   "styleName": "American Light Lager",
+   "styleCategoryId": "1A",
+   "saltInventory": {
+    "gypsum": true,
+    "epsomSalt": true,
+    "calciumChloride": true,
+    "bakingSoda": true,
+    "calciumHydroxide": true,
+    "canningSalt": true
+   },
+   "inputSourceWaterProfile": {
+    "id": 22482,
+    "name": "Hanavesi",
+    "water_ph": 8.4,
+    "calcium": 16,
+    "magnesium": 1.3,
+    "alkalinity": 40,
+    "sulfate": 8.1,
+    "chloride": 6.6,
+    "sodium": 6
+   },
+   "sourceWaterProfile": {
+    "id": 22482,
+    "name": "Hanavesi",
+    "water_ph": 8.4,
+    "calcium": 16,
+    "magnesium": 1.3,
+    "alkalinity": 40,
+    "sulfate": 8.1,
+    "chloride": 6.6,
+    "sodium": 6
+   },
+   "targetWaterProfileFlatted": {
+    "calcium": 55,
+    "magnesium": 6.3,
+    "alkalinity": 20,
+    "sulfate": 15,
+    "chloride": 75,
+    "sodium": "<100",
+    "water_ph": 5.4,
+    "res_alkalinity": -28.11
+   },
+   "targetWaterProfile": {
+    "id": 12,
+    "name": "1A American Light Lager",
+    "description": null,
+    "calcium_min": 50,
+    "calcium_max": 60,
+    "magnesium_min": 0,
+    "magnesium_max": 30,
+    "alkalinity_min": 0,
+    "alkalinity_max": 40,
+    "sulfate_min": 0,
+    "sulfate_max": 50,
+    "chloride_min": 50,
+    "chloride_max": 100,
+    "sodium_min": 0,
+    "sodium_max": 100,
+    "water_ph_min": 5.2,
+    "water_ph_max": 5.6,
+    "res_alkalinity_min": -73.10924369747899,
+    "res_alkalinity_max": 16.89075630252101,
+    "user_id": 0,
+    "style_id": "1A",
+    "created_at": null,
+    "updated_at": "2019-09-04T01:30:21.000000Z",
+    "is_range_mode": true
+   },
+   "recommendedSaltAdditions": {
+    "mash": {
+     "gypsum": 0.3,
+     "epsomSalt": 0,
+     "calciumChloride": 2.78,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 2.21
+    },
+    "sparge": {
+     "gypsum": 0.15,
+     "epsomSalt": 0,
+     "calciumChloride": 1.36,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 1.08
+    }
+   },
+   "saltAdditions": {
+    "mash": {
+     "gypsum": 0.3,
+     "epsomSalt": 0,
+     "calciumChloride": 2.78,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 2.21
+    },
+    "sparge": {
+     "gypsum": 0.15,
+     "epsomSalt": 0,
+     "calciumChloride": 1.36,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 1.08
+    }
+   },
+   "recommendedAcidAdditions": {
+    "acidType": 3,
+    "acidPercentage": 88,
+    "mashAcid": 0,
+    "spargeAcid": 0.43,
+    "normality": 11.781789116099379,
+    "anionPer_mEq": 89
+   },
+   "acidAdditions": {
+    "acidType": 4,
+    "acidPercentage": 10,
+    "mashAcid": "1",
+    "spargeAcid": "0.5",
+    "normality": 11.781789116099379,
+    "anionPer_mEq": 89
+   },
+   "rangeMeter": {
+    "mash": {
+     "calcium": 55.22,
+     "magnesium": 0.98,
+     "alkalinity": -0.76,
+     "sulfate": 69.54,
+     "chloride": 144.97,
+     "sodium": 49.9,
+     "adjustedResidualAlkalinity": -40.78,
+     "adjustedSulfateToChlorideRatio": 0.48,
+     "balance": 1
+    },
+    "sparge": {
+     "calcium": 55.43,
+     "magnesium": 0.98,
+     "alkalinity": -1.54,
+     "sulfate": 71.13,
+     "chloride": 145.32,
+     "sodium": 49.99,
+     "adjustedResidualAlkalinity": -41.7,
+     "adjustedSulfateToChlorideRatio": 0.49,
+     "balance": 1
+    }
+   }
+  },
+  "hydrochloric10": {
+   "balanceType": 0,
+   "isUsingAutomaticBalanceType": true,
+   "dilutionRate": 25,
+   "calculated": true,
+   "isUsingRecommendedSalts": true,
+   "isUsingRecommendedAcids": false,
+   "styleName": "American Light Lager",
+   "styleCategoryId": "1A",
+   "saltInventory": {
+    "gypsum": true,
+    "epsomSalt": true,
+    "calciumChloride": true,
+    "bakingSoda": true,
+    "calciumHydroxide": true,
+    "canningSalt": true
+   },
+   "inputSourceWaterProfile": {
+    "id": 22482,
+    "name": "Hanavesi",
+    "water_ph": 8.4,
+    "calcium": 16,
+    "magnesium": 1.3,
+    "alkalinity": 40,
+    "sulfate": 8.1,
+    "chloride": 6.6,
+    "sodium": 6
+   },
+   "sourceWaterProfile": {
+    "id": 22482,
+    "name": "Hanavesi",
+    "water_ph": 8.4,
+    "calcium": 16,
+    "magnesium": 1.3,
+    "alkalinity": 40,
+    "sulfate": 8.1,
+    "chloride": 6.6,
+    "sodium": 6
+   },
+   "targetWaterProfileFlatted": {
+    "calcium": 55,
+    "magnesium": 6.3,
+    "alkalinity": 20,
+    "sulfate": 15,
+    "chloride": 75,
+    "sodium": "<100",
+    "water_ph": 5.4,
+    "res_alkalinity": -28.11
+   },
+   "targetWaterProfile": {
+    "id": 12,
+    "name": "1A American Light Lager",
+    "description": null,
+    "calcium_min": 50,
+    "calcium_max": 60,
+    "magnesium_min": 0,
+    "magnesium_max": 30,
+    "alkalinity_min": 0,
+    "alkalinity_max": 40,
+    "sulfate_min": 0,
+    "sulfate_max": 50,
+    "chloride_min": 50,
+    "chloride_max": 100,
+    "sodium_min": 0,
+    "sodium_max": 100,
+    "water_ph_min": 5.2,
+    "water_ph_max": 5.6,
+    "res_alkalinity_min": -73.10924369747899,
+    "res_alkalinity_max": 16.89075630252101,
+    "user_id": 0,
+    "style_id": "1A",
+    "created_at": null,
+    "updated_at": "2019-09-04T01:30:21.000000Z",
+    "is_range_mode": true
+   },
+   "recommendedSaltAdditions": {
+    "mash": {
+     "gypsum": 0.3,
+     "epsomSalt": 0,
+     "calciumChloride": 2.78,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 2.21
+    },
+    "sparge": {
+     "gypsum": 0.15,
+     "epsomSalt": 0,
+     "calciumChloride": 1.36,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 1.08
+    }
+   },
+   "saltAdditions": {
+    "mash": {
+     "gypsum": 0.3,
+     "epsomSalt": 0,
+     "calciumChloride": 2.78,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 2.21
+    },
+    "sparge": {
+     "gypsum": 0.15,
+     "epsomSalt": 0,
+     "calciumChloride": 1.36,
+     "bakingSoda": 0,
+     "calciumHydroxide": 0,
+     "canningSalt": 1.08
+    }
+   },
+   "recommendedAcidAdditions": {
+    "acidType": 3,
+    "acidPercentage": 88,
+    "mashAcid": 0,
+    "spargeAcid": 0.43,
+    "normality": 11.781789116099379,
+    "anionPer_mEq": 89
+   },
+   "acidAdditions": {
+    "acidType": 1,
+    "acidPercentage": 10,
+    "mashAcid": "1",
+    "spargeAcid": "0.5",
+    "normality": 11.781789116099379,
+    "anionPer_mEq": 89
+   },
+   "rangeMeter": {
+    "mash": {
+     "calcium": 55.22,
+     "magnesium": 0.98,
+     "alkalinity": -0.76,
+     "sulfate": 14.78,
+     "chloride": 199.73,
+     "sodium": 49.9,
+     "adjustedResidualAlkalinity": -40.78,
+     "adjustedSulfateToChlorideRatio": 0.07,
+     "balance": 0
+    },
+    "sparge": {
+     "calcium": 55.43,
+     "magnesium": 0.98,
+     "alkalinity": -1.54,
+     "sulfate": 15,
+     "chloride": 201.45,
+     "sodium": 49.99,
+     "adjustedResidualAlkalinity": -41.7,
+     "adjustedSulfateToChlorideRatio": 0.07,
+     "balance": 0
+    }
+   }
+  }
+ }
+}
