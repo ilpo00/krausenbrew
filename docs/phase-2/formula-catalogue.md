@@ -216,6 +216,8 @@ Grainfather's calculator list includes "Hydrometer Adjustment" and "Real & Appar
 
 ## 6. Out of pilot scope: water chemistry and mash pH
 
+> **Update 2026-11-22 (M1):** salt additions and the ion mass balance (source profile + salts → ions, residual alkalinity, SO₄:Cl) **move into v1**; the fixtures already show 8/9 exact matches. Acids, RO dilution and mash-pH prediction stay out of v1. See `docs/m1/v1-scope-and-roadmap.md`.
+
 Listed so nothing is forgotten; foundations §4.1 already puts these after the pilot.
 
 | Model | What it does | Note |
