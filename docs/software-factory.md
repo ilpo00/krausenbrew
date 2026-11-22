@@ -2,6 +2,7 @@
 
 > Status: **draft, decisions folded in** · 2026-11-17, updated 2026-11-21
 > Covers phase 8 of `docs/00-foundations.md` early, so the dev system is understood before it's needed, and gives input to decision **D10**. The factory is **installed but idle**: nothing in it can run until the items marked *blocker* below are done.
+> **v1 backlog (2026-11-22):** how the factory tracks and builds issues #7–#18 (board, build order, pre-flight before leaving idle, spec lifecycle) is in [factory-workflow.md](factory-workflow.md); one high-level spec per issue is in [specs/](specs/README.md).
 
 ## 0. Decisions (user, 2026-11-21)
 
@@ -118,7 +119,7 @@ Not copied (as INSTALL.md instructs): README, DESIGN, INSTALL, LICENSE, examples
 
 | # | Adaptation | Status |
 |---|---|---|
-| A9 | **Map stages to board columns.** Backlog = open issue, no `factory` label. **Ready** = `factory` label (intake ACCEPTed, acceptance criteria present). In progress = `intake`…`review`. In review = `approve` / `needs-human` (PR waiting on you). Done = `merged` / `rejected`. `factory:needs-info` sends the card back to Backlog | proposed — needs user OK |
+| A9 | **Map stages to board columns.** *Superseded 2026-11-22 by [factory-workflow.md §1](factory-workflow.md#1-tracking-recommendation): five columns, with "Needs you" replacing "In review", plus Risk/Stage fields.* Backlog = open issue, no `factory` label. **Ready** = `factory` label (intake ACCEPTed, acceptance criteria present). In progress = `intake`…`review`. In review = `approve` / `needs-human` (PR waiting on you). Done = `merged` / `rejected`. `factory:needs-info` sends the card back to Backlog | proposed — needs user OK |
 | A10 | **Milestones = phases.** Intake reads the issue's milestone and REJECTs (or parks) work for a phase whose predecessor gate isn't met. The coordinator only starts workers for the current milestone | proposed — needs user OK |
 | A11 | **Issue form** `.github/ISSUE_TEMPLATE/task.yml` with required *Acceptance criteria* (each: behaviour + how to verify) and `area:`/`type:`/`size:` dropdowns. Makes the Ready rule cheap to satisfy from a phone | proposed — needs user OK |
 
