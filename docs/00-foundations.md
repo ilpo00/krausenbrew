@@ -40,7 +40,7 @@ The phases are grouped into four delivery stages. **GitHub milestones follow the
 | Milestone | Phases | Outcome |
 |---|---|---|
 | **M0 · Foundations** | 0, 2 | Ways of working, repo, the calc approach proven against Grainfather (43/43 recipes match) |
-| **M1 · High-level plan** | 1, 5, 6 | Value proposition, v1 scope and roadmap, pilot definition. Run as an interview with the user |
+| **M1 · High-level plan** | 1, 5, 6 | Value proposition, v1 scope and roadmap, pilot definition. Run as an interview with the user — ✅ drafted 2026-11-22 in `docs/m1/` |
 | **M2 · Design sprint** | 4, with 3 in parallel | Wireframes and prototypes of the main elements (recipe design, brew day, fermentation), plus architecture ADRs |
 | **M3 · v1 build** | 7, 8 | Release management and v1 built through the factory |
 
@@ -127,11 +127,11 @@ Nothing here is proprietary. Grainfather, Brewfather and BeerSmith all implement
 | # | Decision | Outcome (2026-11-17) |
 |---|---|---|
 | D1 | Product name | ✅ **Krausenbrew.** Desk-checked, see §6.1 and [[product-name]] |
-| D2 | Audience at pilot | ✅ **The user + a couple of brewing friends.** Small, trusted, high-touch feedback |
+| D2 | Audience at pilot | 🔁 **Narrowed 2026-11-22: round 1 is the user alone; friends with v1.1.** Original: ✅ **The user + a couple of brewing friends.** Small, trusted, high-touch feedback |
 | D3 | Sign-in providers | ✅ **Google + Apple, with a 6-digit email code (OTP) as fallback.** Changed from magic link: on iOS a link opens Safari, not the installed PWA (see docs/phase-3/platform-pwa-vs-native.md, N5) |
 | D4 | Dev database for cloud sessions | ✅ **Hosted Supabase dev project now**; Branching once on a paid plan |
 | D5 | Repo visibility | ✅ **Private.** Revisit at pilot launch, when the portfolio needs it public |
-| D6 | Web/PWA vs native | ✅ **PWA first.** ⏳ Needs an analysis: what the brew-day surface and fermentation tracking require (wake lock, background timers, notifications, offline, BLE), what iOS Safari PWAs can and can't do, and the trigger for going native. Input to phase 3 |
+| D6 | Web/PWA vs native | 🔁 **Revised 2026-11-22: v1 is a desktop-first web app** (`wiki/decisions/v1-desktop-first.md`). Original: ✅ **PWA first.** ⏳ Needs an analysis: what the brew-day surface and fermentation tracking require (wake lock, background timers, notifications, offline, BLE), what iOS Safari PWAs can and can't do, and the trigger for going native. Input to phase 3 |
 | D7 | Device integrations | ✅ **RAPT (Pill) is the first integration, not in the pilot.** The data model stores fermentation readings (gravity, temp, time, source) from the start |
 | D8 | Monetisation | ⏳ **Open, revisit later.** Constraints already known: BJCP style data must stay free; several ingredient sources are non-commercial only; AI features need a cost ceiling |
 | D9 | Remote Control vs cloud | ✅ **Cloud-first**, Remote Control as fallback |
@@ -193,6 +193,8 @@ Not legal advice. This is a desk check to decide whether the name is worth commi
 Phase 1 (vision) can start before 0.8–0.10 close; they don't block thinking work.
 
 ## 9. Next steps after phase 0
+
+> **Update 2026-11-22:** phases 1 and 2 have landed (M0 done, M1 drafted in `docs/m1/`). Next is M2, the design sprint, with the phase 3 ADRs in parallel. v1 scope: `docs/m1/v1-scope-and-roadmap.md`.
 
 1. **Phase 2** continues: the user produces Grainfather reference numbers (golden fixtures).
 2. **Phase 1:** an interview-driven session (stress-testing the value prop) that produces personas and the "why switch" statement.

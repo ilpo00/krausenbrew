@@ -19,3 +19,9 @@ No GitHub Pro yet. Added D11 to [[phase-0-decisions]]; factory B5 closed.
 
 ## [2026-11-21] decision | water acids use correct constants
 Grainfather keeps the previous acid's normality and anion weight when the acid type changes. The user chose correct per-acid constants. Recorded in [[water-acid-constants]], linked from [[grainfather-as-oracle]].
+
+## [2026-11-22] ingest | M1 high-level plan
+Ingested `docs/m1/` as [[m1-plan]]: value proposition, v1 scope and roadmap, pilot definition, from a four-round interview.
+
+## [2026-11-22] decision | v1 is desktop-first, for one brewhouse
+Recorded [[v1-desktop-first]]: revises D6 (PWA first), narrows D2 (pilot round 1 = user alone) and D3 (no Apple sign-in until iOS). Updated [[phase-0-decisions]].

@@ -11,6 +11,7 @@ Catalog of every page. Read this first for "why" questions. The schema is in `AG
 | [[docs-in-repo]] | Long-term context lives in `wiki/` in the repo, with Obsidian as the reader |
 | [[product-name]] | Krausenbrew, the name check, and the one trademark to watch |
 | [[water-acid-constants]] | Water acids use correct per-acid constants; Grainfather's stale-constant bug is a recorded deviation |
+| [[v1-desktop-first]] | v1 is a desktop-first web app for one brewhouse; revises D6, narrows D2 and D3 |
 | [[phase-0-decisions]] | Pilot audience, sign-in, dev DB, repo visibility, PWA-first, RAPT, cloud-first, factory as experiment, main protection by convention |
 
 ## Concepts
@@ -28,6 +29,7 @@ Catalog of every page. Read this first for "why" questions. The schema is in `AG
 | [[foundations-md]] | Phase plan, stack, open decisions D1–D10 |
 | [[phase-2-research]] | Formulas, ingredient data licences, standards, golden-fixture plan |
 | [[software-factory-md]] | The agent dev pipeline and its cloud-first adaptation plan |
+| [[m1-plan]] | M1 interview, value proposition, v1 scope and roadmap, pilot definition |
 
 ## Proposals
 
