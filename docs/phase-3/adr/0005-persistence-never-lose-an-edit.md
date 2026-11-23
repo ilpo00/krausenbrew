@@ -1,6 +1,6 @@
 # ADR 0005: Persistence: never lose an edit
 
-- **Status:** proposed
+- **Status:** accepted (2026-11-23)
 - **Date:** 2026-11-22
 - **Issue:** #23 (M2 · Design sprint); consumers #12 (primary), #10, #14, #15, #17, #18; pilot metric S3
 - **Priority:** the most important ADR for v1. "Never lose an edit" is the first value proposition and a pilot stop condition (pilot §4)
@@ -164,10 +164,10 @@ The outbox is generic over the document tables (`recipe`, `equipment_profile`, `
 - `document_revision` grows with checkpoints every 10 minutes of editing; at tens of KB per body this is negligible for one user. A retention policy (e.g. keep 30 days of checkpoints, keep conflict and pre-delete revisions forever) can be added when it matters.
 - Supabase being paused or down (see [ADR 0001](0001-stack.md)) degrades to `local-only` with nothing lost, but nothing syncs either; `draft_stale` events would show it.
 
-## Open questions for the user
+## Decisions taken (2026-11-23)
 
-1. Accept "device saving now wins, overwritten version kept and restorable" for v1, with automatic merging deferred to v1.1?
-2. Accept that reloading while offline shows the browser's offline page in v1 (no edit lost, editor unavailable until online)?
+1. **Conflict policy accepted:** the device saving now wins, the overwritten version is kept and restorable. Automatic merging waits for v1.1 sharing.
+2. **Offline reload accepted:** reloading while offline shows the browser's offline page in v1. No edit is lost; the editor is unavailable until the network returns. A service worker is the fix if the pilot hits it.
 
 ## Related
 

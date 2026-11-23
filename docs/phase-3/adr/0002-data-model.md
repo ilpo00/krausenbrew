@@ -1,6 +1,6 @@
 # ADR 0002: Data model for v1
 
-- **Status:** proposed
+- **Status:** accepted (2026-11-23)
 - **Date:** 2026-11-22
 - **Issue:** #23 (M2 · Design sprint); consumers #10, #11, #12, #15, #17, #18
 
@@ -88,10 +88,10 @@ The rule in one line: *what describes my brewhouse is live; what describes an in
 - A recipe's computed numbers are never stored (except in batch snapshots). Lists that show OG/IBU compute them client-side; for tens of recipes that is negligible ([ADR 0004](0004-calc-engine-packaging.md)).
 - `equipment_profile` and `water_profile` being live means editing the profile re-scales every unbrewed recipe (#10 AC). This is intended; brewed batches are protected by their snapshot.
 
-## Open questions for the user
+## Decisions taken (2026-11-23)
 
-1. Is "re-snapshot allowed until the first checklist tick" the right freeze point for a batch, or should the snapshot be taken only when brew day starts?
-2. Catalogue in the repo as JSON (recommended) or in a database table?
+1. **Batch freeze point:** the snapshot may be refreshed from the current recipe until the first checklist step is ticked; after that it is frozen.
+2. **Catalogue:** versioned JSON in the repo (`packages/catalog/`), not a database table.
 
 ## Related
 

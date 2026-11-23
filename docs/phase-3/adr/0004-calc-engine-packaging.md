@@ -1,6 +1,6 @@
 # ADR 0004: Calc-engine packaging: a pure TypeScript workspace package, run in the browser
 
-- **Status:** proposed
+- **Status:** accepted (2026-11-23)
 - **Date:** 2026-11-22
 - **Issue:** #23 (M2 · Design sprint); consumers #7, #8, #13, #14, #15, #16, #17
 - **Builds on:** invariant 1 ([[calc-engine-owns-the-numbers]]), foundations §4.3, platform analysis N1

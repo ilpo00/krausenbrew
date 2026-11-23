@@ -1,6 +1,6 @@
 # ADR 0001: Stack for v1: Next.js App Router on Vercel, Supabase (Postgres, RLS, Auth)
 
-- **Status:** proposed
+- **Status:** accepted (2026-11-23)
 - **Date:** 2026-11-22
 - **Issue:** #23 (M2 · Design sprint)
 - **Confirms:** foundations §3.1, §3.2 (provisional stack)
@@ -55,9 +55,29 @@ Concrete choices that follow:
 
 - Positive: no new service beyond what foundations already planned; previews and the auth flow are standard; the editor is a plain client app whose durability we control and can test.
 - Negative: Next.js brings framework weight that v1 barely uses. We accept it for previews, the auth callback, and later public pages. If the App Router fights the client-side editor during M3, option B is the fallback, and the outbox and engine move over unchanged because neither depends on Next.
-- **Supabase Free projects pause after about a week without activity** (check the current terms at decision time). A pilot that brews every few weeks would find prod paused, and every save would queue locally until someone restored it. Free also has no usable backups. Both clash with "never lose an edit". **Recommendation: prod on the Pro plan from the first pilot round.** Alternative: Free plus a scheduled keep-alive and a nightly `pg_dump` from a GitHub Action, which is cheaper and more fragile. *Needs the user's decision (cost).*
+- **Supabase Free projects pause after about a week without activity** (check the current terms when prod is created), and Free has no usable backups. Both clash with "never lose an edit". The ADR originally recommended Pro from round 1. **Decided 2026-11-23: prod runs on Free for pilot round 1, with a daily keep-alive and a nightly database dump; prod moves to Pro when friends join (v1.1).** Round 1 has one user, so the cost of Pro buys little that the job below doesn't cover. See "Prod on Free: keep-alive and nightly dump" below.
 - Every write path is client → Postgres under RLS, so RLS policies are the security boundary. They get their own tests ([ADR 0002](0002-data-model.md)).
 - Vercel ↔ GitHub link (foundations 0.10) becomes a prerequisite for the first M3 PR.
+
+## Prod on Free: keep-alive and nightly dump (M3 work)
+
+One scheduled GitHub Actions workflow, `.github/workflows/prod-db-backup.yml`, built in M3 alongside the prod project:
+
+| Step | What | Schedule |
+|---|---|---|
+| Keep-alive | One read against the prod REST API with the `anon` key (for example `select` on a one-row health table readable by `anon` and holding no user data). The dump below is also database activity, but a REST request is what the pause rule is documented to count, so both run. **(Unverified: which activity Supabase counts; check in M3.)** | Daily |
+| Dump | `pg_dump` (Supabase CLI `supabase db dump`, schema + data) of the prod database over the session pooler | Nightly |
+| Encrypt | The dump is encrypted with [`age`](https://age-encryption.org) to a **public** key committed at `ops/backup-recipient.txt`. The private key never touches the repo or CI: it lives in the user's password manager | Nightly |
+| Store | The encrypted file is uploaded as a workflow artifact with 90-day retention (the maximum for a private repo). A file older than that is gone by design | Nightly |
+| Fail loudly | A failed run emails the user (GitHub's default for scheduled-workflow failures). A dump smaller than a floor (for example 1 KB) fails the run | Nightly |
+
+Secrets: the prod database connection string and the prod `anon` key are **GitHub Actions secrets** (`PROD_DB_URL`, `PROD_SUPABASE_ANON_KEY`), never in git and never in cloud-session environments (D4: agents get the dev key only). The `age` recipient is a public key, so committing it leaks nothing.
+
+Acceptance for the M3 job: one manual run produces an artifact; that artifact is decrypted locally and restored into a scratch database (the dev project's branch or a local Postgres) and a recipe written beforehand is present. A backup that has never been restored doesn't count.
+
+What this gives and doesn't: recovery point of at most one day for server-side loss; recovery is manual (decrypt, `psql` into a new project). Edits not yet synced are protected by the outbox ([ADR 0005](0005-persistence-never-lose-an-edit.md)), not by this. Free's other limits (database size, egress) are far above what one user needs. GitHub disables scheduled workflows after 60 days without repository activity only in public repos; if the repo goes public (D5) before the move to Pro, check this.
+
+**Trigger to move to Pro:** the first friend's account (v1.1), or any pause or failed dump in round 1, whichever comes first. On Pro, daily backups are included; the workflow keeps the dump as an off-site copy or is retired then.
 
 ## Related
 

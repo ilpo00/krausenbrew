@@ -1,6 +1,6 @@
 # ADR 0006: The AI pipeline is deferred to v2
 
-- **Status:** proposed
+- **Status:** accepted (2026-11-23)
 - **Date:** 2026-11-22
 - **Issue:** #23 (M2 · Design sprint)
 
