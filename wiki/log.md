@@ -25,3 +25,6 @@ Ingested `docs/m1/` as [[m1-plan]]: value proposition, v1 scope and roadmap, pil
 
 ## [2026-11-22] decision | v1 is desktop-first, for one brewhouse
 Recorded [[v1-desktop-first]]: revises D6 (PWA first), narrows D2 (pilot round 1 = user alone) and D3 (no Apple sign-in until iOS). Updated [[phase-0-decisions]].
+
+## [2026-11-23] decision | Phase 3 ADRs 0001–0006 accepted
+The user accepted the six ADRs in `docs/phase-3/adr/` and answered Q1–Q8. All match the ADRs' defaults except Q1: prod Supabase stays on Free for round 1 with a keep-alive and an encrypted nightly dump, Pro from v1.1. Summarised in [[v1-stack]], [[v1-data-model]], [[v1-auth]], [[calc-engine-package]], [[never-lose-an-edit]] and [[ai-pipeline-deferred]]; inbound links added from [[calc-engine-owns-the-numbers]], [[v1-desktop-first]] and [[phase-0-decisions]].

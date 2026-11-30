@@ -12,6 +12,12 @@ Catalog of every page. Read this first for "why" questions. The schema is in `AG
 | [[product-name]] | Krausenbrew, the name check, and the one trademark to watch |
 | [[water-acid-constants]] | Water acids use correct per-acid constants; Grainfather's stale-constant bug is a recorded deviation |
 | [[v1-desktop-first]] | v1 is a desktop-first web app for one brewhouse; revises D6, narrows D2 and D3 |
+| [[v1-stack]] | Next.js on Vercel + Supabase, client-rendered, no server writes of user data; prod on Free with keep-alive + encrypted nightly dump until v1.1 (ADR 0001) |
+| [[v1-data-model]] | Versioned JSONB documents, ingredient facts copied into recipes, frozen batch snapshots, catalogue as repo JSON, per-owner RLS with composite FKs (ADR 0002) |
+| [[v1-auth]] | Google + 6-digit email code via Supabase; inline re-auth never costs an edit; prod sign-ups closed; domain + email provider before v1.1 (ADR 0003) |
+| [[calc-engine-package]] | `packages/brew-calc`: zero deps, runs in the browser under 5 ms, golden fixtures read in place (ADR 0004) |
+| [[never-lose-an-edit]] | IndexedDB outbox, versioned whole-document saves, saving device wins with overwritten version kept, S3 events (ADR 0005) |
+| [[ai-pipeline-deferred]] | No AI in v1; five commitments for v2 (ADR 0006) |
 | [[phase-0-decisions]] | Pilot audience, sign-in, dev DB, repo visibility, PWA-first, RAPT, cloud-first, factory as experiment, main protection by convention |
 
 ## Concepts

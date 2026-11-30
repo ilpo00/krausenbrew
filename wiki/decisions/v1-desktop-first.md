@@ -28,4 +28,4 @@ The user decided on 2026-11-22:
 - Phase 3 ADRs no longer need an offline-first or push design for v1. They do need "never lose an edit", which is a v1 requirement regardless of platform.
 - The data model keeps equipment profiles as first-class objects even with one profile, so v1.1 sharing can re-scale a recipe to another brewer's system.
 
-Related: [[calc-engine-owns-the-numbers]], [[grainfather-as-oracle]].
+Related: [[calc-engine-owns-the-numbers]], [[grainfather-as-oracle]]. Phase 3 ADRs built on this (2026-11-23): [[v1-stack]], [[v1-data-model]], [[v1-auth]], [[never-lose-an-edit]].
