@@ -1,0 +1,87 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "fermentables", "hops", "yeast", "mash_steps", "boil_minutes", "fermentation", "notes", "self_estimate"],
+  "properties": {
+    "name": {"type": "string"},
+    "fermentables": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kg"],
+        "properties": {
+          "id": {"type": "string"},
+          "kg": {"type": "number", "exclusiveMinimum": 0}
+        }
+      }
+    },
+    "hops": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["variety", "alpha_acid_pct", "grams", "use", "minutes", "whirlpool_temp_c", "form"],
+        "properties": {
+          "variety": {"type": "string"},
+          "alpha_acid_pct": {"type": "number", "exclusiveMinimum": 0},
+          "grams": {"type": "number", "exclusiveMinimum": 0},
+          "use": {"type": "string", "enum": ["boil", "first_wort", "whirlpool", "dry_hop"]},
+          "minutes": {"type": "number", "minimum": 0},
+          "whirlpool_temp_c": {"type": ["number", "null"]},
+          "form": {"type": "string", "enum": ["pellet", "leaf"]}
+        }
+      }
+    },
+    "yeast": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "product"],
+      "properties": {
+        "type": {"type": "string"},
+        "product": {"type": "string"}
+      }
+    },
+    "mash_steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["temp_c", "minutes"],
+        "properties": {
+          "temp_c": {"type": "number"},
+          "minutes": {"type": "number", "minimum": 0}
+        }
+      }
+    },
+    "boil_minutes": {"type": "number", "minimum": 0},
+    "fermentation": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["temp_c", "days"],
+        "properties": {
+          "temp_c": {"type": "number"},
+          "days": {"type": "number", "minimum": 0}
+        }
+      }
+    },
+    "notes": {"type": "string"},
+    "self_estimate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["og", "fg", "abv", "ibu", "srm"],
+      "properties": {
+        "og": {"type": "number"},
+        "fg": {"type": "number"},
+        "abv": {"type": "number"},
+        "ibu": {"type": "number"},
+        "srm": {"type": "number"}
+      }
+    }
+  }
+}

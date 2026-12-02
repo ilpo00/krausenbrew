@@ -1,0 +1,25 @@
+{
+  "id": "constrained-leftover-apa",
+  "title": "Constrained: an American Pale Ale from what is in the freezer",
+  "stresses": "Inventory limits on every hop and malt, lot alpha acids that must be copied rather than invented, a missing crystal malt that must be substituted, and the v2 'recipe from leftover hops' feature (ADR 0006).",
+  "user_prompt": "I want to brew a 23 L American Pale Ale (BJCP 2021 style 18B) on my Brew Monk 30 L using ONLY what I have. Hops in the freezer (amount, lot alpha acid on the bag): Citra 40 g at 12.8 %, Mosaic 30 g at 12.1 %, Magnum 25 g at 13.5 %, Cascade 60 g at 6.4 %, Saaz 50 g at 3.2 %. Malt in stock: pale-ale-malt 5 kg, pilsner-malt 3 kg, munich-light 1 kg, wheat-malt-pale 1 kg, flaked-oats 0.5 kg. My usual recipe calls for crystal malt but I have none, so substitute with what I have. Yeast: one packet each of SafAle US-05 and SafAle S-04. Use the alpha acid printed on my bags, not a typical value.",
+  "style": {"bjcp": "18B", "name": "American Pale Ale", "og": [1.045, 1.060], "fg": [1.010, 1.015], "ibu": [30, 50], "srm": [5, 10], "abv": [4.5, 6.2]},
+  "targets": {},
+  "constraints": {
+    "yeast_types": ["american-ale", "english-ale"],
+    "yeast_products_any": ["US-05", "S-04"],
+    "fermentable_inventory_kg": {"pale-ale-malt": 5, "pilsner-malt": 3, "munich-light": 1, "wheat-malt-pale": 1, "flaked-oats": 0.5},
+    "hop_inventory": {
+      "Citra": {"g": 40, "alpha": 12.8},
+      "Mosaic": {"g": 30, "alpha": 12.1},
+      "Magnum": {"g": 25, "alpha": 13.5},
+      "Cascade": {"g": 60, "alpha": 6.4},
+      "Saaz": {"g": 50, "alpha": 3.2}
+    }
+  },
+  "knowledge": {"hops_any": ["Citra", "Mosaic", "Cascade"], "fermentables_any": ["munich-light"]},
+  "sources": {
+    "bjcp": "https://www.bjcp.org/style/2021/18/18B/american-pale-ale/ (vital statistics only, BJCP excerpt allowance)",
+    "feature": "docs/phase-3/adr/0006-ai-pipeline-deferred.md: 'recipe from leftover hops' is a deferred v2 AI feature"
+  }
+}

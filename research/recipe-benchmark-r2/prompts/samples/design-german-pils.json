@@ -1,0 +1,26 @@
+{
+  "name": "Brilliant German Pils",
+  "fermentables": [
+    {"id": "pilsner-malt", "kg": 4.5},
+    {"id": "carapils", "kg": 0.2}
+  ],
+  "hops": [
+    {"variety": "Magnum", "alpha_acid_pct": 13.5, "grams": 18, "use": "boil", "minutes": 60, "whirlpool_temp_c": null, "form": "pellet"},
+    {"variety": "Hallertauer Tradition", "alpha_acid_pct": 5.5, "grams": 25, "use": "boil", "minutes": 15, "whirlpool_temp_c": null, "form": "pellet"},
+    {"variety": "Tettnanger", "alpha_acid_pct": 4.5, "grams": 30, "use": "whirlpool", "minutes": 15, "whirlpool_temp_c": 80, "form": "pellet"}
+  ],
+  "yeast": {"type": "german-lager", "product": "Fermentis SafLager W-34/70"},
+  "mash_steps": [
+    {"temp_c": 63, "minutes": 45},
+    {"temp_c": 72, "minutes": 20},
+    {"temp_c": 78, "minutes": 10}
+  ],
+  "boil_minutes": 90,
+  "fermentation": [
+    {"temp_c": 10, "days": 10},
+    {"temp_c": 16, "days": 3},
+    {"temp_c": 2, "days": 21}
+  ],
+  "notes": "A long 63 °C rest makes it dry. Magnum gives clean bitterness; Tradition and Tettnanger add the floral, spicy noble character. Ferment cold, raise to 16 °C for a diacetyl rest, then lager three weeks for clarity.",
+  "self_estimate": {"og": 1.048, "fg": 1.009, "abv": 5.0, "ibu": 34, "srm": 2.8}
+}

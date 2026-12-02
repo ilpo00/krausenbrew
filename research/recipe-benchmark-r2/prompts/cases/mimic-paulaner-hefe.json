@@ -1,0 +1,23 @@
+{
+  "id": "mimic-paulaner-hefe",
+  "title": "Clone a commercial beer: Paulaner Hefe-Weissbier Naturtrüb",
+  "stresses": "Recall of a real commercial beer from public facts, the 50 % wheat rule for German Weissbier, a wheat-beer yeast at the right temperature, low bitterness.",
+  "user_prompt": "Design a 23 L clone of Paulaner Hefe-Weissbier Naturtrüb (the naturally cloudy one, from Munich) for my Brew Monk 30 L. Get as close to the commercial beer as you can: grist, hops, yeast and fermentation. I will brew it next weekend.",
+  "style": {"bjcp": "10A", "name": "Weissbier", "og": [1.044, 1.053], "fg": [1.008, 1.014], "ibu": [8, 15], "srm": [2, 6], "abv": [4.3, 5.6]},
+  "targets": {
+    "og": {"value": 1.0505, "tol": 0.002},
+    "abv": {"value": 5.5, "tol": 0.3},
+    "ibu": {"range": [10, 16]},
+    "srm": {"range": [3, 6]}
+  },
+  "constraints": {"min_wheat_share": 0.5, "yeast_types": ["german-wheat"]},
+  "knowledge": {"hops_any": ["Herkules"], "fermentables_any": ["wheat-malt-dark", "munich-light", "munich-dark"]},
+  "sources": {
+    "brewery": "https://paulaner.com/our-products/weissbier (read 2026-12-02): original wort 12,5 %, alcohol 5,5 % vol, 42 kcal/100 ml, hop Herkules, malts light wheat, dark wheat, Pilsner, Munich. It is the Weissbier product page; its Naturtrüb filter points at the same beer.",
+    "abv_corroboration": "Retail listings (rewe.de, lidl.de) also print 5,5 % vol.",
+    "og_conversion": "12.5 °P -> SG 1 + 12.5/(258.6 - 0.879551*12.5) = 1.0505 (formula-catalogue.md §0)",
+    "ibu_unverified": "The brewery publishes no IBU. Third-party listings disagree: 16 (https://beertasting.com/en/beers/paulaner-hefe-weissbier-naturtrub), 12 (thebeertimes.com), 18 (one beer database). The 10-16 window is a judgement call, not a fact.",
+    "srm_unverified": "No published colour. 'Silky-gold' plus dark wheat and Munich malt suggests the upper half of 10A; 3-6 SRM is a judgement call.",
+    "bjcp": "https://www.bjcp.org/style/2021/10/10A/weissbier/ (vital statistics only, used under the BJCP excerpt allowance; see docs/phase-2/standards.md §2)"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "Munich Hefe-Weissbier (Paulaner-style clone)",
+  "fermentables": [
+    {"id": "wheat-malt-pale", "kg": 2.6},
+    {"id": "wheat-malt-dark", "kg": 0.5},
+    {"id": "pilsner-malt", "kg": 1.4},
+    {"id": "munich-light", "kg": 0.4}
+  ],
+  "hops": [
+    {"variety": "Herkules", "alpha_acid_pct": 15.5, "grams": 9, "use": "boil", "minutes": 60, "whirlpool_temp_c": null, "form": "pellet"}
+  ],
+  "yeast": {"type": "german-wheat", "product": "White Labs WLP300 Hefeweizen Ale"},
+  "mash_steps": [
+    {"temp_c": 45, "minutes": 15},
+    {"temp_c": 63, "minutes": 35},
+    {"temp_c": 72, "minutes": 20},
+    {"temp_c": 78, "minutes": 10}
+  ],
+  "boil_minutes": 70,
+  "fermentation": [
+    {"temp_c": 18, "days": 7},
+    {"temp_c": 20, "days": 3}
+  ],
+  "notes": "Over half the grist is wheat, as German Weissbier requires; dark wheat and a little Munich give the golden colour. One Herkules bittering charge keeps bitterness low. The 45 °C rest boosts clove; ferment at 18 °C for a banana/clove balance close to the original.",
+  "self_estimate": {"og": 1.051, "fg": 1.011, "abv": 5.3, "ibu": 14, "srm": 4.5}
+}

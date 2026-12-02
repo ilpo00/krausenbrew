@@ -1,0 +1,31 @@
+{
+  "name": "Freezer-Clearout Pale Ale",
+  "fermentables": [
+    {"id": "pale-ale-malt", "kg": 4.2},
+    {"id": "munich-light", "kg": 0.6},
+    {"id": "wheat-malt-pale", "kg": 0.3},
+    {"id": "flaked-oats", "kg": 0.3}
+  ],
+  "hops": [
+    {"variety": "Magnum", "alpha_acid_pct": 13.5, "grams": 12, "use": "boil", "minutes": 60, "whirlpool_temp_c": null, "form": "pellet"},
+    {"variety": "Cascade", "alpha_acid_pct": 6.4, "grams": 30, "use": "boil", "minutes": 10, "whirlpool_temp_c": null, "form": "pellet"},
+    {"variety": "Citra", "alpha_acid_pct": 12.8, "grams": 20, "use": "whirlpool", "minutes": 20, "whirlpool_temp_c": 80, "form": "pellet"},
+    {"variety": "Mosaic", "alpha_acid_pct": 12.1, "grams": 15, "use": "whirlpool", "minutes": 20, "whirlpool_temp_c": 80, "form": "pellet"},
+    {"variety": "Citra", "alpha_acid_pct": 12.8, "grams": 20, "use": "dry_hop", "minutes": 3, "whirlpool_temp_c": null, "form": "pellet"},
+    {"variety": "Mosaic", "alpha_acid_pct": 12.1, "grams": 15, "use": "dry_hop", "minutes": 3, "whirlpool_temp_c": null, "form": "pellet"},
+    {"variety": "Cascade", "alpha_acid_pct": 6.4, "grams": 30, "use": "dry_hop", "minutes": 3, "whirlpool_temp_c": null, "form": "pellet"}
+  ],
+  "yeast": {"type": "american-ale", "product": "Fermentis SafAle US-05"},
+  "mash_steps": [
+    {"temp_c": 66, "minutes": 60},
+    {"temp_c": 76, "minutes": 10}
+  ],
+  "boil_minutes": 60,
+  "fermentation": [
+    {"temp_c": 18, "days": 10},
+    {"temp_c": 20, "days": 3},
+    {"temp_c": 2, "days": 2}
+  ],
+  "notes": "Munich malt replaces the missing crystal for colour and a little malt depth; oats and wheat add body. Magnum bitters cleanly, Saaz stays in the freezer. All Citra and Mosaic go late for aroma. US-05 keeps the hops in front.",
+  "self_estimate": {"og": 1.052, "fg": 1.011, "abv": 5.4, "ibu": 40, "srm": 6}
+}

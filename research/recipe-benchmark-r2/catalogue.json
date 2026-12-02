@@ -1,0 +1,68 @@
+{
+  "provenance": "Benchmark-only generic ingredients. Fermentable extract and colour are rounded textbook-typical values (Palmer, How to Brew 4th ed., typical ranges; not checked per value). Hop alpha ranges and yeast categories are common-knowledge typical ranges, not copied from any supplier sheet or app database. Grainfather's ingredient database is not used. Equipment comes from the user's own Brew Monk 30L profile in docs/phase-2/fixtures/gf-user-recipes.json.",
+  "equipment": {
+    "name": "Brew Monk 30L",
+    "batch_size_l": 23,
+    "post_boil_losses_l": 0.2,
+    "boil_off_l_per_h": 3.6,
+    "efficiency": 0.794,
+    "mash_thickness_l_per_kg": 2.7,
+    "mash_tun_deadspace_l": 7,
+    "grain_absorption_l_per_kg": 1.043,
+    "mash_tun_max_l": 35
+  },
+  "fermentables": {
+    "pilsner-malt": {"name": "Pilsner malt", "ebc": 3.5, "extract": 0.80, "usage": "mash"},
+    "pale-ale-malt": {"name": "Pale ale malt", "ebc": 6, "extract": 0.80, "usage": "mash"},
+    "maris-otter": {"name": "Maris Otter pale malt", "ebc": 6, "extract": 0.79, "usage": "mash"},
+    "vienna-malt": {"name": "Vienna malt", "ebc": 8, "extract": 0.80, "usage": "mash"},
+    "munich-light": {"name": "Munich malt, light", "ebc": 15, "extract": 0.79, "usage": "mash"},
+    "munich-dark": {"name": "Munich malt, dark", "ebc": 25, "extract": 0.78, "usage": "mash"},
+    "wheat-malt-pale": {"name": "Wheat malt, pale", "ebc": 4, "extract": 0.82, "usage": "mash"},
+    "wheat-malt-dark": {"name": "Wheat malt, dark", "ebc": 16, "extract": 0.80, "usage": "mash"},
+    "rye-malt": {"name": "Rye malt", "ebc": 7, "extract": 0.78, "usage": "mash"},
+    "carapils": {"name": "Carapils / dextrin malt", "ebc": 4, "extract": 0.75, "usage": "mash"},
+    "caramalt-30": {"name": "Crystal / caramel malt 30 EBC", "ebc": 30, "extract": 0.74, "usage": "mash"},
+    "crystal-120": {"name": "Crystal / caramel malt 120 EBC", "ebc": 120, "extract": 0.73, "usage": "mash"},
+    "crystal-240": {"name": "Crystal / caramel malt 240 EBC", "ebc": 240, "extract": 0.72, "usage": "mash"},
+    "melanoidin": {"name": "Melanoidin malt", "ebc": 70, "extract": 0.76, "usage": "mash"},
+    "biscuit": {"name": "Biscuit / amber malt", "ebc": 50, "extract": 0.75, "usage": "mash"},
+    "acidulated": {"name": "Acidulated malt", "ebc": 5, "extract": 0.75, "usage": "mash"},
+    "chocolate": {"name": "Chocolate malt", "ebc": 900, "extract": 0.70, "usage": "mash"},
+    "roasted-barley": {"name": "Roasted barley", "ebc": 1100, "extract": 0.68, "usage": "mash"},
+    "flaked-oats": {"name": "Flaked oats", "ebc": 2, "extract": 0.70, "usage": "mash"},
+    "flaked-wheat": {"name": "Flaked wheat", "ebc": 3, "extract": 0.75, "usage": "mash"},
+    "table-sugar": {"name": "Table sugar (sucrose)", "ebc": 0, "extract": 1.00, "usage": "boil"},
+    "dextrose": {"name": "Dextrose", "ebc": 0, "extract": 0.91, "usage": "boil"}
+  },
+  "hops": {
+    "Herkules": [12, 17], "Magnum": [11, 16], "Hallertauer Mittelfrüh": [3, 5.5],
+    "Hallertauer Tradition": [4, 7], "Perle": [4, 9], "Tettnanger": [3.5, 5.5],
+    "Spalter": [2.5, 5.5], "Spalter Select": [3, 6.5], "Saaz": [2.5, 4.5], "Hersbrucker": [1.5, 4],
+    "Northern Brewer": [7, 10], "Hallertau Blanc": [9, 12], "Mandarina Bavaria": [7, 10],
+    "Taurus": [12, 17], "Polaris": [18, 23], "Citra": [11, 15], "Mosaic": [11, 14],
+    "Simcoe": [12, 14], "Centennial": [9, 12], "Cascade": [5, 9], "Chinook": [11, 15],
+    "Columbus": [14, 18], "Amarillo": [7, 11], "Warrior": [15, 18], "El Dorado": [13, 17],
+    "Idaho 7": [11, 14], "Sabro": [12, 16], "Strata": [11, 13], "Galaxy": [13, 16],
+    "Nelson Sauvin": [11, 14], "Motueka": [6, 8], "Riwaka": [4.5, 6.5],
+    "East Kent Goldings": [4, 6.5], "Fuggle": [3, 6], "Challenger": [6.5, 9]
+  },
+  "hop_aliases": {
+    "Hallertau Mittelfrueh": "Hallertauer Mittelfrüh", "Hallertau Mittelfrüh": "Hallertauer Mittelfrüh",
+    "Hallertau Tradition": "Hallertauer Tradition", "Hallertauer Perle": "Perle",
+    "Tettnang": "Tettnanger", "Czech Saaz": "Saaz", "Zatec": "Saaz", "Saazer": "Saaz",
+    "Hallertauer Hersbrucker": "Hersbrucker", "Hersbrucker Spät": "Hersbrucker",
+    "Hallertauer Magnum": "Magnum", "Hallertauer Taurus": "Taurus", "Hercules": "Herkules",
+    "CTZ": "Columbus", "Tomahawk": "Columbus", "Zeus": "Columbus", "EKG": "East Kent Goldings",
+    "Nelson": "Nelson Sauvin"
+  },
+  "yeasts": {
+    "german-wheat": {"label": "German wheat beer (Weizen) ale yeast", "attenuation": 0.75, "temp_c": [16, 23], "products": ["WLP300", "WLP380", "WLP351", "3068", "3638", "3333", "WB-06", "Munich Classic", "M20", "Weihenstephan", "Hefeweizen"]},
+    "german-lager": {"label": "German / Czech lager yeast", "attenuation": 0.78, "temp_c": [8, 15], "products": ["34/70", "S-23", "S-189", "WLP830", "WLP838", "WLP833", "2124", "2206", "2308", "2633", "Diamond", "Novalager", "M84", "M54"]},
+    "american-ale": {"label": "Clean American ale yeast", "attenuation": 0.77, "temp_c": [15, 22], "products": ["US-05", "WLP001", "1056", "1272", "BRY-97", "M44", "Chico", "American West Coast", "LalBrew BRY"]},
+    "english-ale": {"label": "English ale yeast, including New England / London III types", "attenuation": 0.72, "temp_c": [16, 22], "products": ["S-04", "WLP002", "WLP007", "1968", "1318", "1098", "Verdant", "Windsor", "Nottingham", "London III", "A38", "M36", "New England", "LalBrew New England"]},
+    "kolsch": {"label": "Kölsch / Altbier hybrid ale yeast", "attenuation": 0.75, "temp_c": [13, 20], "products": ["K-97", "WLP029", "2565", "Kölsch", "Kolsch", "Koln"]},
+    "saison": {"label": "Saison / farmhouse yeast", "attenuation": 0.85, "temp_c": [20, 32], "products": ["Belle Saison", "WLP565", "WLP590", "3711", "3724", "M29", "BE-134"]},
+    "kveik": {"label": "Norwegian kveik", "attenuation": 0.78, "temp_c": [25, 38], "products": ["Voss", "Hornindal", "Lutra", "Kveik", "Oslo"]}
+  }
+}

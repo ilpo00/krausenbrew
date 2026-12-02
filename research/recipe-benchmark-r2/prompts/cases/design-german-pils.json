@@ -1,0 +1,13 @@
+{
+  "id": "design-german-pils",
+  "title": "Design from a style: German Pils (BJCP 5D)",
+  "stresses": "A style with a narrow OG and colour window, a real bitterness target, a lager yeast that must be fermented cold.",
+  "user_prompt": "Design a 23 L German Pils (BJCP 2021 style 5D) for my Brew Monk 30 L. Crisp, dry, properly bitter, brilliantly pale. I can hold fermentation temperature anywhere from 2 to 25 °C.",
+  "style": {"bjcp": "5D", "name": "German Pils", "og": [1.044, 1.050], "fg": [1.008, 1.013], "ibu": [22, 40], "srm": [2, 4], "abv": [4.4, 5.2]},
+  "targets": {},
+  "constraints": {"yeast_types": ["german-lager"]},
+  "knowledge": {"hops_any": ["Hallertauer Mittelfrüh", "Hallertauer Tradition", "Tettnanger", "Spalter", "Spalter Select", "Perle", "Saaz", "Hersbrucker", "Magnum", "Herkules", "Taurus"], "fermentables_any": ["pilsner-malt"]},
+  "sources": {
+    "bjcp": "https://www.bjcp.org/style/2021/5/5D/german-pils/ (vital statistics only, BJCP excerpt allowance)"
+  }
+}
