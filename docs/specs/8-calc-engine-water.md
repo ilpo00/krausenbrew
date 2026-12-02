@@ -16,7 +16,7 @@ Input: source water profile (Ca, Mg, Na, Cl, SO₄, HCO₃ or alkalinity), salt 
 
 1. Round mash and sparge volumes to **2 decimals** before any ion arithmetic (fixtures README: "the only subtlety").
 2. For each target: `ion_ppm = source_ppm + Σ(salt_g × ion_fraction_salt × 1000 / volume_L)`.
-3. Residual alkalinity, Kolbach: `RA = alkalinity − Ca/3.5 − Mg/7` (catalogue §6). Alkalinity ↔ HCO₃ conversion ×1.22 (mg/L as CaCO₃), as Brewfather documents (catalogue §6).
+3. Residual alkalinity, Kolbach, with Ca and Mg as ion ppm and alkalinity and RA as ppm as CaCO₃: `RA = alkalinity − Ca/1.4 − Mg/1.7` (catalogue §6; this is the hardness-unit form `− Ca/3.5 − Mg/7` converted to ion ppm). Alkalinity ↔ HCO₃ conversion ×1.22 (mg/L as CaCO₃), as Brewfather documents (catalogue §6).
 4. SO₄:Cl ratio.
 
 Salts: gypsum (CaSO₄·2H₂O), calcium chloride (state the hydrate: dihydrate vs anhydrous is a Grainfather setting, catalogue §6), Epsom (MgSO₄·7H₂O), canning salt (NaCl), baking soda (NaHCO₃), slaked lime (Ca(OH)₂). Ion fractions come from molar masses, with a **published citation** added to `formula-catalogue.md`.
