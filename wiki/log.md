@@ -34,3 +34,6 @@ The user's hard rule, recorded in [[proof-over-comments]]. PR template, builder,
 
 ## [2026-12-02] decision | no Rust; AI stays in v2
 The user accepted `docs/research/rust-evaluation.md`: TypeScript stays, with four reopen triggers, recorded in [[v1-stack]]. The user also kept the AI-generated baseline recipe in v2; [[ai-pipeline-deferred]] notes the editor is designed so a v2 AI draft drops into the same flow.
+
+## [2026-12-02] decision | design direction: Malt & hop, refined
+The user picked C with less rounding (inputs almost square) and a friendly, easygoing tone. Recorded in [[design-direction]]; tokens in `app/tokens.css`, contrast check `scripts/check-contrast.mjs`.
