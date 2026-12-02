@@ -1,7 +1,7 @@
 ---
 type: decision
 status: stable
-updated: 2026-11-21
+updated: 2026-12-02
 sources: [phase-2-research]
 tags: [calc-engine, water-chemistry, deviation]
 ---
@@ -28,4 +28,10 @@ The user decided on 2026-11-21: **use chemically correct constants per acid and 
 - Fixtures `sulfuric10`, `hydrochloric10` and `phosphoric10` in `gf-probe-water.json` are **expected to differ** from Krausenbrew. Tests assert Krausenbrew's own values for these; Grainfather's stored values are kept only as evidence.
 - Lactic acid at 88 %, the case where Grainfather's constants are consistent, stays an exact-parity fixture.
 - The UI may want a note when importing a Grainfather recipe whose water snapshot used an acid other than lactic: the numbers will differ, and this is why.
-- Open: the per-acid normality and anion constants still need sourcing. This is a phase 2 follow-up.
+- The constants are sourced (2026-12-02) in `docs/phase-2/formula-catalogue.md` §6.1, from published density tables and a supplier specification:
+  - lactic 88 %: 11.78 N;
+  - lactic 80 %: 10.52 N;
+  - phosphoric 10 %: 1.075 N;
+  - sulfuric 10 %: 2.174 N, sulfate 48.03 mg/mEq;
+  - hydrochloric 10 %: 2.873 N, chloride 35.45 mg/mEq.
+- Lactic 88 % uses a density of 1.206, a point inside the supplier's 1.19–1.21 range that matches Grainfather's stored normality to 2e-5 relative. Other acid strengths need their own cited density row.
