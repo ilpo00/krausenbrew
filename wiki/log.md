@@ -28,3 +28,6 @@ Recorded [[v1-desktop-first]]: revises D6 (PWA first), narrows D2 (pilot round 1
 
 ## [2026-11-23] decision | Phase 3 ADRs 0001–0006 accepted
 The user accepted the six ADRs in `docs/phase-3/adr/` and answered Q1–Q8. All match the ADRs' defaults except Q1: prod Supabase stays on Free for round 1 with a keep-alive and an encrypted nightly dump, Pro from v1.1. Summarised in [[v1-stack]], [[v1-data-model]], [[v1-auth]], [[calc-engine-package]], [[never-lose-an-edit]] and [[ai-pipeline-deferred]]; inbound links added from [[calc-engine-owns-the-numbers]], [[v1-desktop-first]] and [[phase-0-decisions]].
+
+## [2026-12-02] research | water acid constants sourced
+Per-acid normality and anion weights for lactic 88/80 %, phosphoric, sulfuric and hydrochloric 10 % are now in `docs/phase-2/formula-catalogue.md` §6.1, each with a public density source. This closes the open item in [[water-acid-constants]].

@@ -222,12 +222,39 @@ Listed so nothing is forgotten; foundations §4.1 already puts these after the p
 
 | Model | What it does | Note |
 |---|---|---|
-| Residual alkalinity (Kolbach) | `RA = alkalinity − Ca/3.5 − Mg/7` (as CaCO₃) | Base for most predictors |
+| Residual alkalinity (Kolbach) | With Ca and Mg as **ion ppm** (mg/L) and alkalinity and RA as ppm as CaCO₃: `RA = alkalinity − Ca/1.4 − Mg/1.7` | Kolbach's form is `alkalinity − Ca hardness/3.5 − Mg hardness/7`, with hardness as CaCO₃ (or °dH). Conversion: Ca hardness = Ca × 100.09/40.08 = 2.497 × Ca, so 2.497/3.5 = 1/1.40. Mg hardness = Mg × 100.09/24.305 = 4.118 × Mg, so 4.118/7 = 1/1.70 [computed]. The ion-ppm form matches the Grainfather water fixtures (8/9 exact, `fixtures/README.md`). Do not feed ion ppm into the /3.5, /7 form: that understates the Ca and Mg terms by 2.5× and 4.1×. Base for most predictors. Sources: Kolbach definition per [MEBAK W-030.01.900](https://www.mebak.org/en/methode/w-030-01-900/residual-alkalinity-in-brewing-liquor/2988) [title verified; text not read] |
 | Palmer / *Water* book (Palmer & Kaminski, 2013) | RA-based mash pH estimate, salt additions | Book; not checked this session |
 | Kai Troester (braukaiser.com) | Malt titration-based mash pH model | Most rigorous public model [unverified] |
 | Bru'n Water (Martin Brungard) | Spreadsheet model, widely used | Licence/terms unchecked |
 | Ion balance, salt additions, acid additions | Mass balance of Ca, Mg, Na, Cl, SO₄, HCO₃ | Brewfather notes alkalinity → HCO₃ conversion ×1.22 (mg/L as CaCO₃) or ×61 (mmol/L) ([Brewfather FAQ](https://docs.brewfather.app/faq) [verified]) |
 | Grainfather water calculator | Water hardness, CaCl₂ dihydrate vs anhydrous | Help articles exist in the Calculations section [verified titles only] |
+
+### 6.1 Acid constants (sourced 2026-12-02)
+
+Required by `wiki/decisions/water-acid-constants.md`: each acid uses its own normality and anion weight. Acids are out of v1 (see the M1 update above). These are the constants to use when they land.
+
+**Arithmetic.** For an acid at mass fraction `w` (%), solution density `ρ` (g/mL), acid molar mass `M` (g/mol), and effective protons `n` released between water pH and mash pH:
+- `normality N (mEq/mL) = ρ × 1000 × (w / 100) / M × n`
+- alkalinity removed (ppm as CaCO₃) = `50 × mL × N / L`
+- anion added (ppm) = `anion mg/mEq × mL × N / L`. This is tracked only for sulfate (sulfuric) and chloride (hydrochloric).
+
+| Acid, strength | ρ at 20 °C (g/mL) | Density source | M (g/mol) | n | N (mEq/mL) | Anion (mg/mEq) |
+|---|---|---|---|---|---|---|
+| Lactic 88 % | **1.206** (spec range 1.19–1.21) | Jungbunzlauer, *Product Information: L(+)-Lactic Acid Food Grade*, LAF_S02_EN v10.15, "Specific density at 20°C … 1.19 – 1.21 g/ml (88%)" ([PDF](https://ingredi.com/content/pdfs/LAC060_Lactic-Acid-88p-FCC_Specification.pdf) [verified]) | 90.08 (same sheet) | 1 | **11.78** | lactate 89.07, not tracked |
+| Lactic 80 % | 1.1848 | Engineering ToolBox, *Densities of Aqueous Solutions of Organic Acids*, 20 °C table, D-lactic acid 80 wt% ([page](https://www.engineeringtoolbox.com/density-aqueous-solution-formic-lactic-oxalic-acetic-citric-acid-concentration-d_1953.html) [verified]); inside Jungbunzlauer's 1.18–1.20 range | 90.08 | 1 | **10.52** | lactate, not tracked |
+| Phosphoric 10 % | 1.0531 | Engineering ToolBox, *Density of Aqueous Solutions of some Inorganic Substances*, 20 °C table, 10 mass% ([page](https://www.engineeringtoolbox.com/density-aqueous-solution-inorganic-salt-acid-concentration-d_1958.html) [verified]; its molarity table gives 1.075 mol/L) | 97.995 | 1 | **1.075** | H₂PO₄⁻, not tracked |
+| Sulfuric 10 % | 1.0661 | Same page and table (molarity 1.087 mol/L) | 98.079 | 2 | **2.174** | sulfate **48.03** (96.06 / 2) |
+| Hydrochloric 10 % | 1.0476 | Engineering ToolBox, *Densities of Aqueous Solutions of Inorganic Chlorides*, 20 °C table, hydrogen chloride 10 mass% ([page](https://www.engineeringtoolbox.com/density-aqueous-solution-inorganic-chlorides-salt-concentration-d_1955.html) [verified]; molarity 2.873 mol/L) | 36.461 | 1 | **2.873** | chloride **35.45** |
+
+Each computed N agrees with the source's own molarity column × n to 3 decimals [computed 2026-12-02].
+
+**Choices to be aware of:**
+- **Lactic 88 % density 1.206.** The supplier gives a range (1.19–1.21), not a point, so the engine has to pick a value. 1.206 sits inside the range and reproduces Grainfather's stored normality (11.7818) to 2e-5 relative, under 0.001 ppm of alkalinity in the `lactic88_*` fixtures, so they stay exact at display precision. The range midpoint (1.20 → 11.72 N) would move alkalinity results by about 0.5 %. This is a chosen value inside a published range, not a copied constant.
+- **Effective protons `n`.** Sulfuric (n = 2) and hydrochloric (n = 1) are strong acids, fully dissociated at mash pH. For lactic and phosphoric, n = 1 is the usual brewing simplification:
+  - lactic pKa ≈ 3.86, so it is nearly fully dissociated at pH 5.2–5.6;
+  - phosphoric pKa₁ ≈ 2.15 and pKa₂ ≈ 7.2, so in practice only the first proton counts between water pH and mash pH.
+  - These pKa values are standard textbook values [unverified this session]. A pH-dependent `n` (Troester's approach) is more exact for phosphoric and is a possible later refinement.
+- **Other strengths.** Grainfather's acid strength menus were not fully listed during the probes; only 88 % lactic and 10 % phosphoric, sulfuric and hydrochloric were exercised. Any further strength needs its own density row from a cited table, interpolated linearly between rows of the same table. Do not extrapolate.
 
 ---
 
