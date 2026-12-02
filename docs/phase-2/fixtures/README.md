@@ -135,7 +135,7 @@ How the stored results are formed:
 1. Use chemically correct constants per acid. This is correct, but differs from Grainfather for these cases.
 2. Reproduce Grainfather.
 
-**Decided 2026-11-21: option 1, correct constants** (see `wiki/decisions/water-acid-constants.md`). The `sulfuric10`, `hydrochloric10` and `phosphoric10` rounds are kept as evidence, not as parity targets.
+**Decided 2026-11-21: option 1, correct constants** (see `wiki/decisions/water-acid-constants.md`). The `sulfuric10`, `hydrochloric10` and `phosphoric10` rounds are kept as evidence, not as parity targets. The correct constants are in `docs/phase-2/formula-catalogue.md` §6.1.
 
 ## Still not covered
 - The alkalinity contribution of baking soda and slaked lime. It only occurs in the unexplained snapshot; their Ca and Na contributions do match.
