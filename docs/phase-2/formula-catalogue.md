@@ -222,7 +222,7 @@ Listed so nothing is forgotten; foundations §4.1 already puts these after the p
 
 | Model | What it does | Note |
 |---|---|---|
-| Residual alkalinity (Kolbach) | `RA = alkalinity − Ca/3.5 − Mg/7` (as CaCO₃) | Base for most predictors |
+| Residual alkalinity (Kolbach) | With Ca and Mg as **ion ppm** (mg/L) and alkalinity and RA as ppm as CaCO₃: `RA = alkalinity − Ca/1.4 − Mg/1.7` | Kolbach's form is `alkalinity − Ca hardness/3.5 − Mg hardness/7`, with hardness as CaCO₃ (or °dH). Conversion: Ca hardness = Ca × 100.09/40.08 = 2.497 × Ca, so 2.497/3.5 = 1/1.40. Mg hardness = Mg × 100.09/24.305 = 4.118 × Mg, so 4.118/7 = 1/1.70 [computed]. The ion-ppm form matches the Grainfather water fixtures (8/9 exact, `fixtures/README.md`). Do not feed ion ppm into the /3.5, /7 form: that understates the Ca and Mg terms by 2.5× and 4.1×. Base for most predictors. Sources: Kolbach definition per [MEBAK W-030.01.900](https://www.mebak.org/en/methode/w-030-01-900/residual-alkalinity-in-brewing-liquor/2988) [title verified; text not read] |
 | Palmer / *Water* book (Palmer & Kaminski, 2013) | RA-based mash pH estimate, salt additions | Book; not checked this session |
 | Kai Troester (braukaiser.com) | Malt titration-based mash pH model | Most rigorous public model [unverified] |
 | Bru'n Water (Martin Brungard) | Spreadsheet model, widely used | Licence/terms unchecked |
