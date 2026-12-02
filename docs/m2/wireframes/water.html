@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe · Water</title>
+<link rel="stylesheet" href="wf.css">
+</head>
+<body>
+<div class="doc">
+<div class="crumbs"><a href="index.html">← Wireframes index</a></div>
+<h1>Water <span class="muted small">/recipes/:id/water · #15, #8, #25</span></h1>
+<p class="lede">Its own page (answered 2026-12-02). Source water in, salts added, resulting ions compared with a target. The target can be one of yours, a new one, or the <b>proposed target for the recipe's style</b>. No acids, no RO dilution, no mash pH in v1. Sample values only.</p>
+
+<p class="frame-label">A · Default: source and target chosen, salts being adjusted</p>
+<div class="frame">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">krausenbrew.app/recipes/3f2a…/water</span></div>
+  <div class="topnav">
+    <span class="logo"><a href="home.html">Krausenbrew</a></span>
+    <span class="on">Recipes</span><span>Batches</span><span>Equipment</span><span>Library</span>
+    <span class="right"><span class="chip">✓ Saved</span><span>Account ▾</span></span>
+  </div>
+  <div class="page">
+    <div class="row" style="align-items:center;margin-bottom:12px">
+      <div class="col"><h2 class="wf">Weissbier clone <span class="muted small">· 10A · 25.0 L</span></h2></div>
+      <div><span class="btn ghost"><a href="recipe-editor.html">Recipe</a></span> <span class="btn">Water</span> <span class="btn ghost"><a href="shopping.html">Shopping list</a></span> <span class="btn primary">Brew this</span></div>
+    </div>
+
+    <div class="row">
+      <div class="col stack">
+        <div class="row">
+          <div class="box col">
+            <h3 class="wf"><span class="n-tag">1</span>Source water</h3>
+            <span class="input wide">Espoo tap 2026 ▾</span>
+            <div class="tiny muted" style="margin-top:6px">Ca 26 · Mg 3 · Na 9 · SO₄ 30 · Cl 12 · HCO₃ 74 mg/L</div>
+            <div class="small" style="margin-top:8px"><span class="btn ghost">+ Add my own profile</span> <span class="btn ghost">Edit</span></div>
+          </div>
+          <div class="box col">
+            <h3 class="wf"><span class="n-tag">2</span>Target</h3>
+            <div class="small">
+              <label><input type="radio" checked> Proposed for 10A Weissbier</label> <span class="chip">soft, low sulfate</span><br>
+              <label><input type="radio"> My profile <span class="input">choose ▾</span></label><br>
+              <label><input type="radio"> New target…</label>
+            </div>
+            <div class="tiny muted" style="margin-top:6px">Source of the proposal: <u>reference</u> · proposals are a starting point, not a rule</div>
+          </div>
+        </div>
+
+        <div class="box">
+          <h3 class="wf"><span class="n-tag">3</span>Salt additions</h3>
+          <table class="wf">
+            <tr><th>Salt</th><th class="num">Mash</th><th class="num">Sparge</th><th class="num">Total</th></tr>
+            <tr><td>Gypsum (CaSO₄)</td><td class="num"><span class="input">1.0 g</span></td><td class="num"><span class="input">0.5 g</span></td><td class="num">1.5 g</td></tr>
+            <tr><td>Calcium chloride (CaCl₂)</td><td class="num"><span class="input">2.0 g</span></td><td class="num"><span class="input">1.0 g</span></td><td class="num">3.0 g</td></tr>
+            <tr><td>Epsom salt (MgSO₄)</td><td class="num"><span class="input">0 g</span></td><td class="num"><span class="input">0 g</span></td><td class="num">0 g</td></tr>
+            <tr><td>Canning salt (NaCl)</td><td class="num"><span class="input">0 g</span></td><td class="num"><span class="input">0 g</span></td><td class="num">0 g</td></tr>
+            <tr><td>Baking soda (NaHCO₃)</td><td class="num"><span class="input">0 g</span></td><td class="num"><span class="input">0 g</span></td><td class="num">0 g</td></tr>
+            <tr><td>Slaked lime (Ca(OH)₂)</td><td class="num"><span class="input">0 g</span></td><td class="num"><span class="input">0 g</span></td><td class="num">0 g</td></tr>
+            <tr><td colspan="4" class="small muted">Mash 17.6 L · sparge 13.1 L (from the recipe) &nbsp; <span class="btn ghost" title="Depends on #25">Suggest grams (#25, undecided)</span></td></tr>
+          </table>
+        </div>
+
+        <div class="box">
+          <h3 class="wf"><span class="n-tag">4</span>Result vs target <span class="tiny">mg/L, whole batch</span></h3>
+          <table class="wf">
+            <tr><th>Ion</th><th class="num">Source</th><th class="num">Result</th><th class="num">Target</th><th style="width:40%"></th></tr>
+            <tr><td>Calcium</td><td class="num">26</td><td class="num"><b>58</b></td><td class="num">50</td><td><div class="range"><span style="left:30%;width:30%"></span><em style="left:50%"></em></div></td></tr>
+            <tr><td>Magnesium</td><td class="num">3</td><td class="num"><b>3</b></td><td class="num">5</td><td><div class="range"><span style="left:20%;width:30%"></span><em style="left:15%"></em></div></td></tr>
+            <tr><td>Sodium</td><td class="num">9</td><td class="num"><b>9</b></td><td class="num">10</td><td><div class="range"><span style="left:10%;width:30%"></span><em style="left:18%"></em></div></td></tr>
+            <tr><td>Sulfate</td><td class="num">30</td><td class="num"><b>57</b></td><td class="num">40</td><td><div class="range"><span style="left:20%;width:25%"></span><em style="left:52%"></em></div><span class="warn">above the proposed target</span></td></tr>
+            <tr><td>Chloride</td><td class="num">12</td><td class="num"><b>59</b></td><td class="num">60</td><td><div class="range"><span style="left:40%;width:30%"></span><em style="left:55%"></em></div></td></tr>
+            <tr><td>Bicarbonate</td><td class="num">74</td><td class="num"><b>74</b></td><td class="num">60</td><td><div class="range"><span style="left:20%;width:30%"></span><em style="left:42%"></em></div></td></tr>
+          </table>
+          <div class="small" style="margin-top:6px">SO₄ : Cl <b>0.97</b> <span class="muted">(balanced)</span> &nbsp; Residual alkalinity <b>38 ppm as CaCO₃</b></div>
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="box fill numbers">
+          <h3 class="wf">Numbers <span class="tiny">· stays in view</span></h3>
+          <div class="n"><span>OG</span><b>1.052</b></div>
+          <div class="n"><span>IBU</span><b>11</b></div>
+          <div class="n"><span>Colour</span><b>7 EBC</b></div>
+          <div class="n"><span>ABV</span><b>5.4 %</b></div>
+          <div class="tiny muted" style="margin-top:8px">Water doesn't change these in v1 (no mash-pH model); the panel stays so the page reads as part of the recipe.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <h3>Annotations</h3>
+  <ol>
+    <li><b>Source</b>: pick a saved profile or add your own (inline form: six ions, a name; saved to Library → Water). Editing a saved profile asks "this recipe only / everywhere".</li>
+    <li><b>Target</b>: the style's proposed target is the default when the recipe has a style. Pick one of yours, or create one. The proposal comes from our own small style → target table, each row citing its public source (answered 2026-12-02; IA §7.2, invariant 3).</li>
+    <li><b>Salts</b>: grams typed by hand, split mash/sparge. The six v1 salts only. "Suggest grams" is the recommended-salt solver; whether it exists in v1 is decision #25.</li>
+    <li><b>Result</b>: ion mass balance from source + salts (calc engine, #8). Over/under target = a subtle amber line, never a block.</li>
+  </ol>
+  <div class="grid">
+    <div><span class="state-k">Empty</span>: no source chosen → the result table shows "—" and one line "Pick or add your source water to see the result". No target → result shown without the Target column.</div>
+    <div><span class="state-k">Loading</span>: profiles come with the recipe document; skeleton rows only on first load.</div>
+    <div><span class="state-k">Error</span>: a profile with a missing ion → that ion shows "—" and "Add the value to include it". Negative or absurd values are rejected inline at the field.</div>
+    <div><span class="state-k">Proposed target accepted</span>: chip "Proposed for 10A"; changing a value forks it into "My profile (from 10A proposal)".</div>
+  </div>
+</div>
+</div>
+</body>
+</html>

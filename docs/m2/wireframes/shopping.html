@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe · Shopping list</title>
+<link rel="stylesheet" href="wf.css">
+</head>
+<body>
+<div class="doc">
+<div class="crumbs"><a href="index.html">← Wireframes index</a></div>
+<h1>Shopping list <span class="muted small">/recipes/:id/shopping · #16</span></h1>
+<p class="lede">An output of the adapted recipe at its batch size, not a feature of its own. Copy it into a message or print it. No store integration in v1. Sample values only.</p>
+
+<p class="frame-label">A · Default</p>
+<div class="frame">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">krausenbrew.app/recipes/3f2a…/shopping</span></div>
+  <div class="topnav">
+    <span class="logo"><a href="home.html">Krausenbrew</a></span>
+    <span class="on">Recipes</span><span>Batches</span><span>Equipment</span><span>Library</span>
+    <span class="right"><span class="chip">✓ Saved</span></span>
+  </div>
+  <div class="page">
+    <div class="row" style="align-items:center;margin-bottom:12px">
+      <div class="col"><h2 class="wf">Weissbier clone <span class="muted small">· 25.0 L</span></h2></div>
+      <div><span class="btn ghost"><a href="recipe-editor.html">Recipe</a></span> <span class="btn ghost"><a href="water.html">Water</a></span> <span class="btn">Shopping list</span> <span class="btn primary">Brew this</span></div>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="box">
+          <h3 class="wf">Malt</h3>
+          <table class="wf">
+            <tr><td><input type="checkbox"> Wheat malt</td><td class="num">3.20 kg</td></tr>
+            <tr><td><input type="checkbox"> Pilsner malt</td><td class="num">2.20 kg</td></tr>
+            <tr><td><input type="checkbox"> Munich I</td><td class="num">0.10 kg</td></tr>
+          </table>
+          <h3 class="wf" style="margin-top:12px">Hops</h3>
+          <table class="wf"><tr><td><input type="checkbox"> Hallertauer Tradition <span class="tiny muted">α 5.8 % assumed</span></td><td class="num">20 g</td></tr></table>
+          <h3 class="wf" style="margin-top:12px">Yeast</h3>
+          <table class="wf"><tr><td><input type="checkbox"> WB-06</td><td class="num">2 × 11.5 g</td></tr></table>
+          <h3 class="wf" style="margin-top:12px">Water salts</h3>
+          <table class="wf">
+            <tr><td><input type="checkbox"> Gypsum</td><td class="num">1.5 g</td></tr>
+            <tr><td><input type="checkbox"> Calcium chloride</td><td class="num">3.0 g</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="side">
+        <div class="box">
+          <span class="btn primary" style="display:block;text-align:center">Copy as text</span>
+          <span class="btn" style="display:block;text-align:center;margin-top:8px">Print</span>
+          <div class="tiny muted" style="margin-top:10px">Ticks are only for the shop trip; they aren't saved with the recipe.</div>
+          <div class="tiny muted" style="margin-top:10px">Can't find something? Go back and <a href="recipe-editor.html">Swap</a> it; the list updates.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="notes">
+  <div class="grid">
+    <div><span class="state-k">Empty</span>: recipe without ingredients → "Add ingredients to the recipe to get a list."</div>
+    <div><span class="state-k">Loading / error</span>: same as the recipe document (it's a view of it).</div>
+    <div><span class="state-k">Copied</span>: toast "Copied 7 items". Plain text, one item per line, amounts first.</div>
+    <div>Open question for spec refinement: round amounts to what the shop sells (e.g. 100 g bags)? Not in v1 unless asked.</div>
+  </div>
+</div>
+</div>
+</body>
+</html>

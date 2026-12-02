@@ -36,6 +36,12 @@ Carried over from liesi; they become binding when the relevant phase lands:
 - The brew-day surface is a separate product from the recipe page and shares no components with it.
 - Timers are wall-clock (`endsAt - Date.now()`), never interval counters. The screen stays awake (wake lock re-acquired on `visibilitychange`).
 
+## Proof, verification, comments (hard rule)
+
+- **Every PR has a `## Proof` section** (template: `.github/pull_request_template.md`): what changed, how its impact was proven (exact commands and output, fixture diffs, screenshots or preview route), and how to verify it. No proof, no merge.
+- **The user verifies every PR** for now. Nothing auto-merges; the factory approver always escalates.
+- **Minimal code comments.** A comment never justifies a change; proof does. See [[proof-over-comments]].
+
 ## Agent-ready rules (cloud-first)
 
 Work must be doable from a Claude Code cloud session started on a phone:

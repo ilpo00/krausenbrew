@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe · Recipe editor</title>
+<link rel="stylesheet" href="wf.css">
+</head>
+<body>
+<div class="doc">
+<div class="crumbs"><a href="index.html">← Wireframes index</a></div>
+<h1>Recipe editor <span class="muted small">/recipes/:id · #12, #13, #11, #14</span></h1>
+<p class="lede">The one page that does the 15–30-minute job: type in a found recipe, adapt it, substitute, and watch the numbers. No save button, no wizard. Every value is editable in place; the numbers panel recalculates on every keystroke and warns quietly when a value leaves the style range. Sample values only: in the app every number comes from the calc engine.</p>
+
+<p class="frame-label">A · Default: a recipe being adapted (laptop, 1280 px)</p>
+<div class="frame">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">krausenbrew.app/recipes/3f2a…</span></div>
+  <div class="topnav">
+    <span class="logo"><a href="home.html">Krausenbrew</a></span>
+    <span class="on">Recipes</span><span>Batches</span><span>Equipment</span><span>Library</span>
+    <span class="right"><span class="chip">✓ Saved</span><span>Account ▾</span></span>
+  </div>
+  <div class="page">
+    <div class="row" style="align-items:center; margin-bottom:12px">
+      <div class="col">
+        <h2 class="wf"><span class="n-tag">1</span>Weissbier clone <span class="muted small">✎</span></h2>
+        <div class="small muted" style="margin-top:4px">
+          Style <span class="input">10A Weissbier ▾</span>
+          &nbsp; Batch <span class="input">25.0 L</span> into fermenter
+          &nbsp; Equipment <span class="input">Brew Monk 30 L ▾</span>
+          &nbsp; Efficiency <b>72 %</b> <span class="tiny muted">from <a href="equipment.html">Equipment</a></span>
+        </div>
+      </div>
+      <div>
+        <span class="btn">Recipe</span>
+        <span class="btn ghost"><a href="water.html">Water</a></span>
+        <span class="btn ghost"><a href="shopping.html">Shopping list</a></span>
+        <span class="btn primary"><span class="n-tag" style="background:#fff;color:#222">2</span><a href="brew-day.html" style="color:#fff">Brew this</a></span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col stack">
+
+        <div class="box">
+          <h3 class="wf">Fermentables</h3>
+          <table class="wf">
+            <tr><th>Ingredient</th><th class="num">Amount</th><th class="num">%</th><th class="num">EBC</th><th class="num">Yield</th><th></th></tr>
+            <tr><td>Wheat malt</td><td class="num"><span class="input">3.20 kg</span></td><td class="num">58</td><td class="num">4</td><td class="num">81 %</td><td class="right"><span class="btn"><span class="n-tag">3</span>Swap</span> <span class="muted">⋯</span></td></tr>
+            <tr><td>Pilsner malt</td><td class="num"><span class="input">2.20 kg</span></td><td class="num">40</td><td class="num">3.5</td><td class="num">80 %</td><td class="right"><span class="btn">Swap</span> <span class="muted">⋯</span></td></tr>
+            <tr><td>Munich I</td><td class="num"><span class="input">0.10 kg</span></td><td class="num">2</td><td class="num">15</td><td class="num">79 %</td><td class="right"><span class="btn">Swap</span> <span class="muted">⋯</span></td></tr>
+            <tr><td colspan="6"><span class="btn ghost"><span class="n-tag">4</span>+ Add fermentable</span> <span class="tiny muted">type to search, Enter adds</span></td></tr>
+          </table>
+        </div>
+
+        <div class="box">
+          <h3 class="wf">Hops</h3>
+          <table class="wf">
+            <tr><th>Hop</th><th class="num">α %</th><th class="num">Amount</th><th>Use</th><th class="num">Time</th><th class="num">IBU</th><th></th></tr>
+            <tr><td>Hallertauer Tradition</td><td class="num"><span class="input">5.8</span></td><td class="num"><span class="input">20 g</span></td><td><span class="input">Boil ▾</span></td><td class="num"><span class="input">60 min</span></td><td class="num">11.2</td><td class="right"><span class="btn">Swap</span> <span class="muted">⋯</span></td></tr>
+            <tr><td colspan="7"><span class="btn ghost">+ Add hop</span> <span class="tiny muted">α % defaults from the catalogue; type the value on your packet</span></td></tr>
+          </table>
+        </div>
+
+        <div class="row">
+          <div class="box col">
+            <h3 class="wf">Yeast</h3>
+            <div class="small">WB-06 <span class="muted">· attenuation</span> <span class="input">78 %</span> <span class="tiny muted">catalogue 75–86 % · <u>reset</u></span></div>
+            <div class="small" style="margin-top:6px">Amount <span class="input">2 × 11.5 g</span></div>
+          </div>
+          <div class="box col">
+            <h3 class="wf">Other ingredients</h3>
+            <div class="small muted">None · <span class="btn ghost">+ Add</span></div>
+          </div>
+        </div>
+
+        <div class="box">
+          <h3 class="wf"><span class="n-tag">5</span>Mash</h3>
+          <table class="wf">
+            <tr><th>Step</th><th class="num">Temp</th><th class="num">Time</th><th></th></tr>
+            <tr><td><span class="input">Protein rest</span></td><td class="num"><span class="input">52 °C</span></td><td class="num"><span class="input">10 min</span></td><td class="right muted">↕ ✕</td></tr>
+            <tr><td><span class="input">Saccharification</span></td><td class="num"><span class="input">64 °C</span></td><td class="num"><span class="input">60 min</span></td><td class="right muted">↕ ✕</td></tr>
+            <tr><td><span class="input">Mash out</span></td><td class="num"><span class="input">76 °C</span></td><td class="num"><span class="input">10 min</span></td><td class="right muted">↕ ✕</td></tr>
+            <tr><td colspan="4"><span class="btn ghost">+ Add step</span> &nbsp; <span class="small muted">Strike water</span> <b>17.6 L at 55.8 °C</b> <span class="tiny muted">· water/grain</span> <span class="input">3.2 L/kg</span></td></tr>
+          </table>
+        </div>
+
+        <div class="row">
+          <div class="box col">
+            <h3 class="wf">Boil</h3>
+            <div class="small">Length <span class="input">60 min</span> &nbsp; Boil-off <b>3.0 L/h</b> <span class="tiny muted">from <a href="equipment.html">Equipment</a></span></div>
+          </div>
+          <div class="box col">
+            <h3 class="wf">Fermentation</h3>
+            <div class="small">Primary <span class="input">18 °C</span> for <span class="input">10 d</span> &nbsp; <span class="btn ghost">+ step</span></div>
+          </div>
+        </div>
+
+        <div class="box">
+          <h3 class="wf">Notes</h3>
+          <div class="placeholder" style="min-height:44px">Free text: source link (YouTube, blog), what you changed and why</div>
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="box fill numbers sticky">
+          <h3 class="wf"><span class="n-tag">6</span>Numbers <span class="tiny">· vs 10A</span></h3>
+          <div class="n"><span>OG</span><b>1.052</b></div>
+          <div class="range"><span style="left:30%;width:40%"></span><em style="left:55%"></em></div>
+          <div class="n"><span>FG</span><b>1.011</b></div>
+          <div class="range"><span style="left:25%;width:45%"></span><em style="left:50%"></em></div>
+          <div class="n"><span>ABV</span><b>5.4 %</b></div>
+          <div class="range"><span style="left:30%;width:40%"></span><em style="left:52%"></em></div>
+          <div class="n"><span>IBU <span class="tiny muted">Tinseth</span></span><b>11</b></div>
+          <div class="range"><span style="left:20%;width:30%"></span><em style="left:30%"></em></div>
+          <div class="n"><span>Colour</span><b>7 EBC</b></div>
+          <div class="range"><span style="left:15%;width:50%"></span><em style="left:24%"></em></div>
+          <div class="warn" style="margin-top:4px"><span class="n-tag">7</span>Colour near the low end of 10A</div>
+
+          <h3 class="wf" style="margin-top:14px">Volumes</h3>
+          <div class="n small"><span>Strike water</span><b>17.6 L</b></div>
+          <div class="n small"><span>Sparge water</span><b>13.1 L</b></div>
+          <div class="n small"><span>Pre-boil</span><b>29.4 L</b></div>
+          <div class="n small"><span>Post-boil</span><b>26.4 L</b></div>
+          <div class="n small"><span>Into fermenter</span><b>25.0 L</b></div>
+          <div class="tiny muted" style="margin-top:8px">Calculated by brew-calc · Brew Monk 30 L profile</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <h3>Annotations</h3>
+  <ol>
+    <li><b>Header</b>: name edits in place. Style drives the ranges in the numbers panel. Batch size is the recipe's own. Equipment values (efficiency, boil-off, losses) are shown read-only with a link: they are edited <b>only on the Equipment page</b> (answered 2026-12-02: no use case for changing equipment per recipe or mid-brew).</li>
+    <li><b>Brew this</b> freezes a snapshot (recipe, equipment, water, engine outputs) into a new batch and opens its brew-day page (ADR 0002).</li>
+    <li><b>Swap</b> opens the inline substitution panel under that row (frame C). Answered 2026-12-02: inline, not side-by-side.</li>
+    <li><b>Add</b> opens the ingredient picker anchored to the row (frame D). Keyboard first: type, arrows, Enter.</li>
+    <li><b>Every step and part is adjustable</b> (answer 3): rename, retime, reorder (↕), delete (✕), add. The same holds for boil and fermentation.</li>
+    <li><b>Numbers panel</b> stays in view while scrolling. Bars show the style range (grey) and this recipe (black tick). Recomputes under 5 ms per edit.</li>
+    <li><b>Subtle warnings</b>: a small amber line under the panel and an amber tick on the bar, never a modal or a blocking error. Out of range is allowed; it's the brewer's call.</li>
+  </ol>
+  <div class="grid">
+    <div><span class="state-k">Empty</span>: new recipe shows each section with only its "+ Add" row and a one-line hint; the numbers panel shows "—" and the style ranges. Focus starts on the name.</div>
+    <div><span class="state-k">Loading</span>: header and section outlines as skeletons; numbers panel hidden until the document loads (no flicker of wrong numbers).</div>
+    <div><span class="state-k">Error</span>: recipe not found / not yours → a plain page "This recipe doesn't exist or isn't yours" with a link to Recipes. Calc error (e.g. zero fermentables) → the affected number shows "—" with a tooltip, never a stale value.</div>
+  </div>
+</div>
+
+<p class="frame-label">B · Save states (header chip). Never a save button, never a lost edit (ADR 0005)</p>
+<div class="frame">
+  <div class="page">
+    <table class="wf">
+      <tr><th style="width:260px">Chip</th><th>When</th><th>What the user can do</th></tr>
+      <tr><td><span class="chip">✓ Saved</span></td><td>The server has the latest version.</td><td>Nothing; keep editing.</td></tr>
+      <tr><td><span class="chip">Saving…</span></td><td>An edit is in the outbox and syncing. Shown only after 1 s, so quick saves don't flicker.</td><td>Keep editing.</td></tr>
+      <tr><td><span class="chip">● Saved on this computer</span></td><td>Offline or Supabase unreachable. Edits are in IndexedDB; retries with backoff.</td><td>Keep editing. Tooltip: "Your edits are safe here and will sync when the connection is back."</td></tr>
+      <tr><td><span class="chip">● Sign in to sync</span></td><td>Session expired. Edits keep going to the outbox.</td><td>Click → inline 6-digit code panel in the header (frame E). The page never navigates away.</td></tr>
+      <tr><td><span class="chip">⚠ Changed elsewhere</span></td><td>Another device saved a newer version. This device's save won; the other version is kept.</td><td>Click → "Your version is saved. The other version from 14:02 is kept: view / restore".</td></tr>
+      <tr><td><span class="chip">⚠ Can't save here</span></td><td>IndexedDB unavailable (private window, storage full).</td><td>Banner: "This browser can't keep unsaved edits. Don't close this tab until it says Saved."</td></tr>
+    </table>
+  </div>
+</div>
+
+<p class="frame-label">C · Inline substitution: Swap on "Wheat malt" (the row expands; nothing else moves)</p>
+<div class="frame">
+  <div class="page">
+    <table class="wf">
+      <tr><th>Ingredient</th><th class="num">Amount</th><th class="num">%</th><th class="num">EBC</th><th class="num">Yield</th><th></th></tr>
+      <tr class="hl"><td><b>Wheat malt</b></td><td class="num">3.20 kg</td><td class="num">58</td><td class="num">4</td><td class="num">81 %</td><td class="right"><span class="btn">Close</span></td></tr>
+      <tr><td colspan="6" style="padding:0">
+        <div class="overlay" style="margin:6px 0 10px">
+          <div class="row">
+            <div class="col">
+              <h3 class="wf">Replace with</h3>
+              <span class="input wide">Search: wheat…</span>
+              <table class="wf" style="margin-top:6px">
+                <tr><th>Candidate</th><th class="num">EBC</th><th class="num">Yield</th><th></th></tr>
+                <tr class="hl"><td>Pale wheat malt (Viking)</td><td class="num">4.5</td><td class="num">82 %</td><td class="tiny muted">closest</td></tr>
+                <tr><td>Wheat malt dark</td><td class="num">17</td><td class="num">80 %</td><td></td></tr>
+                <tr><td>Torrified wheat</td><td class="num">3</td><td class="num">78 %</td><td class="tiny muted">needs a base malt with enzymes</td></tr>
+                <tr><td colspan="4"><span class="btn ghost">+ Use a custom ingredient</span></td></tr>
+              </table>
+              <div class="small" style="margin-top:8px">
+                <label><input type="radio" checked> Keep OG (adjust amount)</label> &nbsp;
+                <label><input type="radio"> Keep amount</label>
+                <span class="tiny muted"> · for hops: Keep IBU / Keep amount</span>
+              </div>
+            </div>
+            <div class="side" style="flex-basis:340px">
+              <h3 class="wf">Before → after</h3>
+              <table class="wf">
+                <tr><th></th><th class="num">Before</th><th class="num">After</th></tr>
+                <tr><td>Amount</td><td class="num">3.20 kg</td><td class="num"><b>3.16 kg</b></td></tr>
+                <tr><td>OG</td><td class="num">1.052</td><td class="num">1.052</td></tr>
+                <tr><td>Colour</td><td class="num">7 EBC</td><td class="num"><b>7.6 EBC</b></td></tr>
+                <tr><td>IBU</td><td class="num">11</td><td class="num">11</td></tr>
+                <tr><td>ABV</td><td class="num">5.4 %</td><td class="num">5.4 %</td></tr>
+              </table>
+              <div class="tiny muted" style="margin:6px 0">All values stay inside 10A.</div>
+              <span class="btn primary">Replace</span> <span class="btn">Cancel</span>
+            </div>
+          </div>
+        </div>
+      </td></tr>
+      <tr><td>Pilsner malt</td><td class="num">2.20 kg</td><td class="num">40</td><td class="num">3.5</td><td class="num">80 %</td><td class="right"><span class="btn">Swap</span></td></tr>
+    </table>
+  </div>
+</div>
+<div class="notes">
+  <ul>
+    <li>Candidates rank by closeness on the properties that matter for the type (malts: EBC, yield; hops: α, purpose; yeast: attenuation, temperature).</li>
+    <li>Replace is one undoable edit (Cmd-Z or the "Replaced Wheat malt · Undo" toast). Autosave applies as for any edit.</li>
+    <li><span class="state-k">No candidates</span>: "Nothing close in the catalogue" + "Use a custom ingredient". <span class="state-k">Out of range after</span>: the After cell shows the amber tick and a one-line warning; Replace still works.</li>
+  </ul>
+</div>
+
+<div class="row" style="width:1280px;max-width:100%">
+  <div class="col">
+    <p class="frame-label">D · Ingredient picker (Add fermentable)</p>
+    <div class="frame" style="width:100%">
+      <div class="page">
+        <div class="overlay">
+          <span class="input wide">munich</span>
+          <table class="wf" style="margin-top:8px">
+            <tr><th>Name</th><th class="num">EBC</th><th class="num">Yield</th><th>Source</th></tr>
+            <tr class="hl"><td>Munich I</td><td class="num">15</td><td class="num">79 %</td><td class="tiny muted">catalogue</td></tr>
+            <tr><td>Munich II</td><td class="num">25</td><td class="num">78 %</td><td class="tiny muted">catalogue</td></tr>
+            <tr><td>Munich (kotipanimo, my own)</td><td class="num">16</td><td class="num">79 %</td><td class="tiny muted">custom</td></tr>
+          </table>
+          <div class="small" style="margin-top:8px"><span class="btn ghost">+ Create "munich" as a custom ingredient</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="notes" style="width:100%">
+      <span class="state-k">No results</span>: only the "Create custom" row. <span class="state-k">Custom created</span>: a short inline form (name, type, EBC/yield or α), then the row is added. <span class="state-k">Loading</span>: catalogue is bundled JSON, so none.
+    </div>
+  </div>
+  <div class="col">
+    <p class="frame-label">E · Session expired: inline re-auth (no navigation)</p>
+    <div class="frame" style="width:100%">
+      <div class="topnav"><span class="logo"><a href="home.html">Krausenbrew</a></span><span class="right"><span class="chip">● Sign in to sync</span></span></div>
+      <div class="page">
+        <div class="overlay" style="margin-left:auto;width:360px">
+          <div class="small"><b>Your edits are safe on this computer.</b> Sign in again to sync them.</div>
+          <div class="small" style="margin-top:8px">Code sent to i•••@gmail.com</div>
+          <div style="margin-top:6px"><span class="input">_ _ _ _ _ _</span> <span class="btn primary">Sync</span></div>
+          <div class="tiny muted" style="margin-top:6px">Or <u>continue with Google</u> (opens a popup)</div>
+        </div>
+        <div class="placeholder" style="margin-top:12px;min-height:80px">Editor stays usable underneath</div>
+      </div>
+    </div>
+    <div class="notes" style="width:100%">
+      <span class="state-k">Wrong code</span>: "That code didn't match", stays open. <span class="state-k">Expired code</span>: "Send a new code". Dismissable: the chip stays until synced.
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe · Library</title>
+<link rel="stylesheet" href="wf.css">
+</head>
+<body>
+<div class="doc">
+<div class="crumbs"><a href="index.html">← Wireframes index</a></div>
+<h1>Library: water profiles and custom ingredients <span class="muted small">/library/water, /library/ingredients · #15, #11</span></h1>
+<p class="lede">Where the things the user adds from the recipe and water pages live. Nothing here is required before the first recipe; it fills up as a by-product. Sample values only.</p>
+
+<p class="frame-label">A · Water profiles</p>
+<div class="frame">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">krausenbrew.app/library/water</span></div>
+  <div class="topnav">
+    <span class="logo"><a href="home.html">Krausenbrew</a></span>
+    <span>Recipes</span><span>Batches</span><span>Equipment</span><span class="on">Library</span>
+  </div>
+  <div class="page">
+    <div class="row" style="align-items:center;margin-bottom:12px">
+      <div class="col"><span class="btn">Water profiles</span> <span class="btn ghost">Custom ingredients</span></div>
+      <span class="btn primary">+ New profile</span>
+    </div>
+    <table class="wf">
+      <tr><th>Name</th><th>Kind</th><th class="num">Ca</th><th class="num">Mg</th><th class="num">Na</th><th class="num">SO₄</th><th class="num">Cl</th><th class="num">HCO₃</th><th>Used by</th></tr>
+      <tr><td>Espoo tap 2026</td><td>Source</td><td class="num">26</td><td class="num">3</td><td class="num">9</td><td class="num">30</td><td class="num">12</td><td class="num">74</td><td>6 recipes</td></tr>
+      <tr><td>Soft wheat</td><td>Target</td><td class="num">50</td><td class="num">5</td><td class="num">10</td><td class="num">40</td><td class="num">60</td><td class="num">60</td><td>1 recipe</td></tr>
+    </table>
+  </div>
+</div>
+
+<p class="frame-label">B · Custom ingredients</p>
+<div class="frame">
+  <div class="page">
+    <div class="row" style="align-items:center;margin-bottom:12px">
+      <div class="col"><span class="btn ghost">Water profiles</span> <span class="btn">Custom ingredients</span></div>
+      <span class="btn primary">+ New ingredient</span>
+    </div>
+    <table class="wf">
+      <tr><th>Name</th><th>Type</th><th>Key values</th><th>Used by</th></tr>
+      <tr><td>Munich (kotipanimo)</td><td>Fermentable</td><td>16 EBC · 79 %</td><td>2 recipes</td></tr>
+      <tr><td>Herkules 2025 lot</td><td>Hop</td><td>α 16.2 %</td><td>1 recipe</td></tr>
+    </table>
+  </div>
+</div>
+<div class="notes">
+  <div class="grid">
+    <div><span class="state-k">Empty</span>: "Profiles you add on a recipe's Water page appear here." / "Custom ingredients you create in the picker appear here."</div>
+    <div><span class="state-k">Delete in use</span>: "Used by 6 recipes. They keep their copy of the values." (ADR 0002 copies facts into recipes.)</div>
+    <div><span class="state-k">Loading</span>: table skeleton. <span class="state-k">Error</span>: "Couldn't load. Retry."</div>
+  </div>
+</div>
+</div>
+</body>
+</html>

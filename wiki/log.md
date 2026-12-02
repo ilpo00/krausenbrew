@@ -28,3 +28,9 @@ Recorded [[v1-desktop-first]]: revises D6 (PWA first), narrows D2 (pilot round 1
 
 ## [2026-11-23] decision | Phase 3 ADRs 0001–0006 accepted
 The user accepted the six ADRs in `docs/phase-3/adr/` and answered Q1–Q8. All match the ADRs' defaults except Q1: prod Supabase stays on Free for round 1 with a keep-alive and an encrypted nightly dump, Pro from v1.1. Summarised in [[v1-stack]], [[v1-data-model]], [[v1-auth]], [[calc-engine-package]], [[never-lose-an-edit]] and [[ai-pipeline-deferred]]; inbound links added from [[calc-engine-owns-the-numbers]], [[v1-desktop-first]] and [[phase-0-decisions]].
+
+## [2026-12-02] decision | every PR carries proof; the user verifies; minimal comments
+The user's hard rule, recorded in [[proof-over-comments]]. PR template, builder, reviewer-code and approver (always ESCALATE) updated; the 95 % autonomy forecast in `docs/factory-workflow.md` §2.3 is superseded.
+
+## [2026-12-02] decision | no Rust; AI stays in v2
+The user accepted `docs/research/rust-evaluation.md`: TypeScript stays, with four reopen triggers, recorded in [[v1-stack]]. The user also kept the AI-generated baseline recipe in v2; [[ai-pipeline-deferred]] notes the editor is designed so a v2 AI draft drops into the same flow.

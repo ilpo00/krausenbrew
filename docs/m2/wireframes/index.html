@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krausenbrew v1 wireframes</title>
+<link rel="stylesheet" href="wf.css">
+</head>
+<body>
+<div class="doc">
+<h1>Krausenbrew v1 wireframes</h1>
+<p class="lede">Issue #21 · draft 2026-12-02 · low fidelity at laptop width (1280 px). Grey on purpose: visual direction is #20. Every number is a sample; in the app every number comes from the calc engine. Built from <code>docs/m2/information-architecture.md</code> and the user's answers of 2026-12-02 (water on its own page, inline substitution, every step adjustable with subtle out-of-range warnings).</p>
+
+<h3 class="wf">Screens (IA §4 inventory → wireframe)</h3>
+<ul class="index-list">
+  <li><a href="home.html">Home and navigation</a><div class="small muted">landing after sign-in, top navigation, page map · states: first run, active batch, nothing in progress</div></li>
+  <li><a href="sign-in.html">Sign-in</a><div class="small muted">Google, email code · states: code sent, wrong, expired, sign-ups closed</div></li>
+  <li><a href="recipes.html">Recipe list</a><div class="small muted">states: empty first run, many, loading, error, no search results</div></li>
+  <li><a href="recipe-editor.html">Recipe editor</a><div class="small muted">numbers panel, adjustable everything, subtle warnings · states: empty, loading, error, six save states (B)</div></li>
+  <li><a href="recipe-editor.html">Ingredient picker</a><div class="small muted">editor frame D · states: no results, custom created</div></li>
+  <li><a href="recipe-editor.html">Swap panel (inline)</a><div class="small muted">editor frame C · states: no candidates, out of range after, accept, cancel</div></li>
+  <li><a href="recipe-editor.html">Inline re-auth</a><div class="small muted">editor frame E · states: wrong, expired code</div></li>
+  <li><a href="water.html">Water</a><div class="small muted">own page: own source/target, proposed target for the style · states: empty, loading, error, proposal accepted</div></li>
+  <li><a href="shopping.html">Shopping list</a><div class="small muted">states: empty, copied, loading/error</div></li>
+  <li><a href="brew-day.html">Brew-day checklist</a><div class="small muted">every step adjustable for the batch · states: before first tick (refresh), resumed, finished, loading, error, no wake lock</div></li>
+  <li><a href="batches.html#log">Batch log</a><div class="small muted">predicted vs measured · states: no readings, loading, error</div></li>
+  <li><a href="batches.html">Batches list</a><div class="small muted">states: empty</div></li>
+  <li><a href="equipment.html">Equipment</a><div class="small muted">Brew Monk 30 L preset, per-field reset · states: changed-profile warning, loading, invalid value</div></li>
+  <li><a href="library.html">Library: water / ingredients</a><div class="small muted">states: empty, delete in use, loading, error</div></li>
+</ul>
+
+<div class="notes" style="margin-top:24px">
+  <h3>Patterns used everywhere</h3>
+  <ul>
+    <li><b>No save button.</b> A status chip in the header (editor frame B). Never navigates away on session expiry.</li>
+    <li><b>Adjustable baseline.</b> Defaults come from the catalogue or snapshot and can be overridden where they're used, with "reset" next to an override. Exception: equipment values are edited only on the Equipment page.</li>
+    <li><b>Subtle warnings.</b> Amber tick on a range bar plus one short line. Never a modal, never a block: out of style is the brewer's call.</li>
+    <li><b>Numbers panel</b> on the right of recipe pages, always in view.</li>
+    <li><b>Keyboard first</b> for entry: type to search, Enter adds, Cmd-Z undoes.</li>
+  </ul>
+  <h3>Answered 2026-12-02</h3>
+  <ol>
+    <li>Equipment values (efficiency, boil-off, losses) are edited <b>only on the Equipment page</b>; the editor shows them read-only with a link.</li>
+    <li>Brew-day adjustments are <b>batch only</b>; the recipe is never changed from the brew-day page.</li>
+    <li>The proposed water target comes from <b>our own cited style → target table</b>.</li>
+  </ol>
+</div>
+</div>
+</body>
+</html>

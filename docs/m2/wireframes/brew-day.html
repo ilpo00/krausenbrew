@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe · Brew day</title>
+<link rel="stylesheet" href="wf.css">
+</head>
+<body>
+<div class="doc">
+<div class="crumbs"><a href="index.html">← Wireframes index</a></div>
+<h1>Brew-day checklist <span class="muted small">/batches/:id/brew · #17</span></h1>
+<p class="lede">A separate surface from the recipe page (shares no components). Steps are generated from the batch's frozen snapshot and are the baseline; every step can be adjusted on the day (answer 3), and amounts recompute live. No timers: the Brew Monk controller owns them. The screen stays awake. Sample values only.</p>
+
+<p class="frame-label">A · In progress: step 4 current</p>
+<div class="frame">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">krausenbrew.app/batches/b71c…/brew</span></div>
+  <div class="topnav">
+    <span class="logo">Weissbier clone</span><span class="muted small">Batch #3 · 2026-12-12 · 25.0 L</span>
+    <span class="right"><span class="chip">☀ Screen stays on</span><span class="chip">✓ Saved</span><span class="btn"><a href="batches.html">Exit to batch</a></span></span>
+  </div>
+  <div class="page">
+    <div class="row">
+      <div class="col">
+        <table class="wf" style="font-size:14px">
+          <tr><th style="width:40px"></th><th>Step</th><th>Do</th><th></th></tr>
+          <tr><td>☑</td><td class="muted">1 · Water</td><td class="muted">Fill 17.6 L, add 1.0 g gypsum + 2.0 g CaCl₂</td><td class="right muted tiny">ticked 09:02</td></tr>
+          <tr><td>☑</td><td class="muted">2 · Heat strike water</td><td class="muted">Heat to 55.8 °C</td><td class="right muted tiny">09:31</td></tr>
+          <tr><td>☑</td><td class="muted">3 · Mash in</td><td class="muted">Add 5.50 kg grain, stir, rest 10 min at 52 °C</td><td class="right muted tiny">09:44</td></tr>
+          <tr class="hl" style="font-size:16px"><td>☐</td><td><b><span class="n-tag">1</span>4 · Saccharification</b></td><td><b>Raise to 64 °C, hold 60 min</b><div class="tiny muted">Set it on the controller. Next: mash out at 76 °C.</div></td><td class="right"><span class="btn"><span class="n-tag">2</span>Adjust</span></td></tr>
+          <tr><td>☐</td><td>5 · Mash out</td><td>76 °C, 10 min</td><td class="right"><span class="btn">Adjust</span></td></tr>
+          <tr><td>☐</td><td>6 · Sparge</td><td>Sparge with 13.1 L at 76 °C (0.5 g gypsum + 1.0 g CaCl₂). Expect 29.4 L pre-boil</td><td class="right"><span class="btn">Adjust</span></td></tr>
+          <tr><td>☐</td><td><span class="n-tag">3</span>7 · Measure pre-boil</td><td>Gravity <span class="input">1.0__</span> volume <span class="input">__ L</span> <span class="tiny muted">expected 1.046 · 29.4 L</span></td><td class="right"><span class="btn">Adjust</span></td></tr>
+          <tr><td>☐</td><td>8 · Boil 60 min</td><td>At boil start: 20 g Hallertauer Tradition</td><td class="right"><span class="btn">Adjust</span></td></tr>
+          <tr><td>☐</td><td>9 · Chill</td><td>To 18 °C</td><td class="right"><span class="btn">Adjust</span></td></tr>
+          <tr><td>☐</td><td>10 · Measure OG, transfer, pitch</td><td>OG <span class="input">1.0__</span> into fermenter <span class="input">__ L</span>; pitch 2 × 11.5 g WB-06 · expected 1.052, 25.0 L</td><td class="right"><span class="btn">Adjust</span></td></tr>
+          <tr><td colspan="4"><span class="btn ghost"><span class="n-tag">4</span>+ Add a step here</span> <span class="tiny muted">e.g. "Clean the pump"</span></td></tr>
+        </table>
+      </div>
+      <div class="side">
+        <div class="box fill numbers">
+          <h3 class="wf">Expected vs measured</h3>
+          <div class="n small"><span>Pre-boil gravity</span><b>1.046 · —</b></div>
+          <div class="n small"><span>Pre-boil volume</span><b>29.4 L · —</b></div>
+          <div class="n small"><span>OG</span><b>1.052 · —</b></div>
+          <div class="n small"><span>Into fermenter</span><b>25.0 L · —</b></div>
+          <div class="tiny muted" style="margin-top:8px">Measured values go to the batch log.</div>
+        </div>
+        <div class="box" style="margin-top:12px">
+          <h3 class="wf">Progress</h3>
+          <div class="small">3 of 10 steps · started 09:02</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="frame-label">B · Adjust a step (inline, step 4)</p>
+<div class="frame">
+  <div class="page">
+    <table class="wf" style="font-size:14px">
+      <tr class="hl"><td style="width:40px">☐</td><td><b>4 · Saccharification</b></td><td colspan="2">
+        <div class="overlay">
+          <div class="small">Temp <span class="input">66 °C</span> &nbsp; Time <span class="input">60 min</span> &nbsp; Note <span class="input wide">mash ran cold, raised 2 °C</span></div>
+          <div class="small" style="margin-top:8px">Changes: FG 1.011 → <b>1.013</b> · ABV 5.4 → <b>5.1 %</b> <span class="warn">ABV still inside 10A</span></div>
+          <div style="margin-top:8px"><span class="btn primary">Apply to this batch</span> <span class="btn">Cancel</span> <span class="tiny muted">Batch only: the recipe isn't changed.</span></div>
+        </div>
+      </td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="notes">
+  <h3>Annotations</h3>
+  <ol>
+    <li><b>Current step</b> is the first unticked one, larger and highlighted. Ticking is one click or Space; Cmd-Z unticks. Ticks save like edits (ADR 0005).</li>
+    <li><b>Adjust</b> (answer 3): change temperature, time, amount or note for <i>this batch</i>. Expected values downstream recompute from the snapshot. The recipe is never changed from here (answered 2026-12-02: batch only).</li>
+    <li><b>Measurements</b> are typed into the step; they feed the batch log and the expected-vs-measured panel. A measurement far from expected shows a subtle amber line, no alarm.</li>
+    <li><b>Add / remove / reorder</b> steps (drag handle on hover). Added steps are batch-only.</li>
+  </ol>
+  <div class="grid">
+    <div><span class="state-k">Before first tick</span>: banner "Recipe changed since you pressed Brew this · Refresh from recipe" when the recipe was edited (ADR 0002 refresh rule); gone after the first tick.</div>
+    <div><span class="state-k">Resumed after reload</span>: opens on the current step with ticks and measurements restored; nothing is lost on a laptop sleep.</div>
+    <div><span class="state-k">Finished</span>: all ticked → "Brew day done" with measured OG and volume, and "Go to batch log".</div>
+    <div><span class="state-k">Loading</span>: steps skeleton. <span class="state-k">Error</span>: batch not found → link to Batches. Wake lock refused → the chip reads "Screen may sleep" (no blocking).</div>
+  </div>
+</div>
+</div>
+</body>
+</html>

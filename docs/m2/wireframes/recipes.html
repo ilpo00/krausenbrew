@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe · Recipe list</title>
+<link rel="stylesheet" href="wf.css">
+</head>
+<body>
+<div class="doc">
+<div class="crumbs"><a href="index.html">← Wireframes index</a></div>
+<h1>Recipe list <span class="muted small">/recipes · #12</span></h1>
+<p class="lede">Reached from Home and the top navigation. One user, a few dozen recipes at most: a sortable table, a search box, and "New recipe". Sample values only.</p>
+
+<p class="frame-label">A · Many recipes</p>
+<div class="frame">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">krausenbrew.app/recipes</span></div>
+  <div class="topnav">
+    <span class="logo"><a href="home.html">Krausenbrew</a></span>
+    <span class="on">Recipes</span><span>Batches</span><span>Equipment</span><span>Library</span>
+    <span class="right"><span>Account ▾</span></span>
+  </div>
+  <div class="page">
+    <div class="row" style="align-items:center;margin-bottom:12px">
+      <div class="col"><h2 class="wf">Recipes</h2></div>
+      <span class="input wide">Search name or style</span>
+      <span class="btn primary"><a href="recipe-editor.html" style="color:#fff">+ New recipe</a></span>
+    </div>
+    <table class="wf">
+      <tr><th>Name ▾</th><th>Style</th><th class="num">OG</th><th class="num">IBU</th><th class="num">ABV</th><th class="num">EBC</th><th>Last edited</th><th></th></tr>
+      <tr><td><a href="recipe-editor.html">Weissbier clone</a></td><td>10A Weissbier</td><td class="num">1.052</td><td class="num">11</td><td class="num">5.4 %</td><td class="num">7</td><td>today 10:14</td><td class="right muted">⋯</td></tr>
+      <tr><td>Leftover-hop APA</td><td>18B American Pale Ale</td><td class="num">1.056</td><td class="num">30</td><td class="num">5.9 %</td><td class="num">10</td><td>2 Dec</td><td class="right muted">⋯</td></tr>
+      <tr><td>Christmas porter</td><td>20A American Porter</td><td class="num">1.060</td><td class="num">35</td><td class="num">6.0 %</td><td class="num">60</td><td>18 Nov</td><td class="right muted">⋯</td></tr>
+      <tr><td>Helles</td><td>4A Munich Helles</td><td class="num">1.048</td><td class="num">18</td><td class="num">4.8 %</td><td class="num">8</td><td>2 Oct</td><td class="right muted">⋯</td></tr>
+    </table>
+    <div class="tiny muted" style="margin-top:8px">⋯ menu: Duplicate · Delete (moves to a 30-day bin, undo toast)</div>
+  </div>
+</div>
+
+<p class="frame-label">B · Empty (first run)</p>
+<div class="frame">
+  <div class="topnav"><span class="logo"><a href="home.html">Krausenbrew</a></span><span class="on">Recipes</span><span>Batches</span><span>Equipment</span><span>Library</span></div>
+  <div class="page" style="padding:48px;text-align:center">
+    <div class="small"><b>No recipes yet.</b></div>
+    <div class="small muted" style="margin:6px 0 14px">Type in one you found (a video, a blog, a book). Numbers are calculated for your Brew Monk 30 L as you go.</div>
+    <span class="btn primary">+ New recipe</span>
+    <div class="tiny muted" style="margin-top:12px">First time? <u>Check your equipment profile</u> so the numbers fit your system.</div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="grid">
+    <div><span class="state-k">Loading</span>: table skeleton (5 rows).</div>
+    <div><span class="state-k">Error</span>: list can't load → "Couldn't load your recipes. Retry." Unsynced local edits still show with a "Saved on this computer" chip.</div>
+    <div><span class="state-k">No search results</span>: "No recipe matches 'xyz'" + clear search.</div>
+    <div>Numbers in the list are the engine outputs stored with each save, so the list never runs the engine.</div>
+  </div>
+</div>
+</div>
+</body>
+</html>

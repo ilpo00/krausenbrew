@@ -57,7 +57,7 @@ Labels-only is the cheapest, and it's what the factory does natively, but it fai
 - `gh auth refresh -s project` on every machine and cloud environment that runs the factory (part of B4).
 - A GitHub Actions workflow (≈15 lines, no secrets beyond `GITHUB_TOKEN` + the project scope) syncs: Status → Ready ⇒ add `factory`; label removed ⇒ back to Backlog.
 
-### 1.5 What I'd create (not created)
+### 1.5 What was created (2026-12-02)
 - Project "Krausenbrew v1" (user-owned, private), linked to `ilpo00/krausenbrew`, with the fields and views above. Built-in workflows: *Item added → Backlog*, *Item closed → Done*, *PR merged → Done*, *Auto-add issues from the repo*.
 - Labels `factory` (#5319E7), `factory:needs-info` (#FBCA04), `factory:needs-human` (#D93F0B), as in software-factory.md §4.
 - No new `area:`/`type:`/`size:` labels.
@@ -94,6 +94,8 @@ S0 app/CI/Supabase ─► #9 sign-in ─► #10 equipment ─┐                
 Wave 0 starting before M2 is a **change to the user's "idle until coding" call**, so it's offered as an option: **needs user OK**. It's the cheapest way to exercise the factory end to end on work with an objective oracle (43/43) and no design dependency.
 
 ### 2.3 What the approver will do with these (honest forecast)
+
+> **Superseded 2026-12-02:** the user verifies every PR, and the approver always escalates ([[proof-over-comments]]). The forecast below applies only once the user relaxes that rule.
 
 With the current escalation list (software-factory.md A2, A16), **most of v1 escalates**:
 
@@ -164,7 +166,7 @@ The committed spec is the **contract**; the GitHub issue mirrors its acceptance 
 
 ## 5. Decisions needed from the user
 
-1. **Board** (§1): approve the Projects v2 board, the five columns ("Needs you" replacing "In review"), and the fields. Then the coordinator creates it and the three `factory` labels.
+1. **Board** (§1): approve the Projects v2 board, the five columns ("Needs you" replacing "In review"), and the fields. Then the coordinator creates it and the three `factory` labels.  **Done 2026-12-02:** project #2 "Krausenbrew v1" and the three labels created.
 2. **Wave 0 before M2** (§2.2): let the factory build #7 and #8 once the package scaffold exists, or keep the factory fully idle until M2 closes?
 3. **Approver rules** (§2.3): accept the two narrower escalation rules (calc: fixtures unchanged ⇒ merge; migrations: additive with RLS ⇒ merge), or keep escalating every calc change and migration?
 4. **S0** (§2.1): open a scaffold-and-CI issue?
