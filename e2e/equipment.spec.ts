@@ -195,28 +195,21 @@ test.describe("signed in", () => {
     await expect(page.getByRole("status")).toHaveText(/^Saved\./);
   });
 
-  test("warns before leaving with unsaved changes and not otherwise", async ({ page, context }) => {
+  test("warns before leaving with unsaved changes and not otherwise", async ({ page }) => {
+    const guarded = () =>
+      page.evaluate(() => {
+        const event = new Event("beforeunload", { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      });
     await signIn(page, "dirty");
     await page.goto("/equipment");
-    const dialogs: string[] = [];
-    page.on("dialog", (dialog) => {
-      dialogs.push(dialog.type());
-      void dialog.dismiss();
-    });
+    expect(await guarded()).toBe(false);
     await page.locator("#boilOffLPerHour").fill("3.3");
     await expect(page.getByText("Not saved yet")).toBeVisible();
-    await page.close({ runBeforeUnload: true });
-    expect(dialogs).toEqual(["beforeunload"]);
-
-    const clean = await context.newPage();
-    const cleanDialogs: string[] = [];
-    clean.on("dialog", (dialog) => {
-      cleanDialogs.push(dialog.type());
-      void dialog.dismiss();
-    });
-    await clean.goto("/equipment");
-    await clean.locator("#boilOffLPerHour").focus();
-    await clean.close({ runBeforeUnload: true });
-    expect(cleanDialogs).toEqual([]);
+    expect(await guarded()).toBe(true);
+    await page.getByRole("button", { name: "Reset all to preset" }).click();
+    await expect(page.getByText("Not saved yet")).toHaveCount(0);
+    expect(await guarded()).toBe(false);
   });
 });
