@@ -1,0 +1,66 @@
+import { expect, test } from "@playwright/test";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const mailpit = process.env.SUPABASE_MAILPIT_URL;
+const googleClientId = process.env.SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID;
+
+async function readCode(address: string): Promise<string> {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const list = await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`);
+    const { messages } = (await list.json()) as { messages: { ID: string }[] };
+    if (messages.length > 0) {
+      const message = await fetch(`${mailpit}/api/v1/message/${messages[0].ID}`);
+      const { Text } = (await message.json()) as { Text: string };
+      const match = Text.match(/\b(\d{6})\b/);
+      if (match) return match[1];
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`No sign-in code arrived for ${address}`);
+}
+
+test.describe("email code", () => {
+  test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
+  test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
+
+  test("signs in with a 6-digit code and signs out", async ({ page }) => {
+    const address = `brewer-${Date.now()}@example.com`;
+    await page.goto("/sign-in");
+    await page.getByLabel("Email").fill(address);
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    await expect(page.getByText("We sent a 6-digit code")).toBeVisible();
+
+    await page.getByLabel("6-digit code").fill("000000");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("alert")).toContainText("That code didn't match. Check the latest email.");
+
+    await page.getByLabel("6-digit code").fill(await readCode(address));
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page).toHaveURL(/\/recipes$/);
+    await expect(page.getByRole("heading", { name: "Your recipes" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await page.goto("/recipes");
+    await expect(page).toHaveURL(/\/sign-in$/);
+  });
+});
+
+test.describe("google", () => {
+  test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
+  test.skip(!googleClientId, "SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID is not set");
+
+  test("redirects to the Google authorize URL", async ({ page, baseURL }) => {
+    await page.route("https://accounts.google.com/**", (route) => route.fulfill({ status: 200, body: "google" }));
+    const authorize = page.waitForRequest((request) => request.url().includes("/auth/v1/authorize"));
+    await page.goto("/sign-in");
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+
+    const redirectTo = new URL((await authorize).url()).searchParams.get("redirect_to");
+    expect(redirectTo).toBe(`${baseURL}/auth/callback`);
+
+    await page.waitForURL(/accounts\.google\.com/);
+    expect(new URL(page.url()).searchParams.get("client_id")).toBe(googleClientId);
+  });
+});

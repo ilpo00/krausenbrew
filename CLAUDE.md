@@ -18,6 +18,8 @@ Stack (accepted ADRs in `docs/phase-3/adr/`): Next.js App Router on Vercel, Supa
 
 Commands: `npm test` (unit + golden, no secrets), `npm run test:golden`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:e2e` (after `build`). `factory/checks.sh` runs all of them, the same as CI.
 
+Auth (#9): Supabase Auth with Google and a 6-digit email code, cookie sessions through `@supabase/ssr` (`lib/supabase/`, `/sign-in`, `/auth/callback`, `/recipes`). Env vars are listed in `.env.example`: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (without them the app builds and `/sign-in` shows "not connected"), plus the Google client id and secret read by `supabase/config.toml`. App code never reads a service-role key (`scripts/check-client-bundle.mjs` checks the build). RLS tests are pgTAP in `supabase/tests/database/`; they and the Supabase Playwright specs (`e2e/sign-in-supabase.spec.ts`, skipped without env vars) run only in the `supabase` CI job (`supabase start` needs Docker), not in `npm test`.
+
 ## Read first
 
 1. [wiki/index.md](wiki/index.md): every settled decision and convention. `wiki/AGENTS.md` is the wiki's schema; follow it when writing there.
