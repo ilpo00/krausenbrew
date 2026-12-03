@@ -64,3 +64,35 @@ test.describe("google", () => {
     expect(new URL(page.url()).searchParams.get("client_id")).toBe(googleClientId);
   });
 });
+
+test.describe("focus", () => {
+  test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
+
+  test("returns to the code field after a wrong code and after a new code", async ({ page }) => {
+    await page.route("**/auth/v1/otp*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    await page.route("**/auth/v1/verify", (route) =>
+      route.fulfill({
+        status: 403,
+        contentType: "application/json",
+        body: JSON.stringify({ code: 403, error_code: "otp_expired", msg: "Token has expired or is invalid" }),
+      }),
+    );
+    await page.clock.install();
+    await page.goto("/sign-in");
+    await page.getByLabel("Email").fill("brewer@example.com");
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    const codeField = page.getByLabel("6-digit code");
+    await expect(codeField).toBeFocused();
+
+    await codeField.fill("123456");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("That code didn't match. Check the latest email.")).toBeVisible();
+    await expect(codeField).toBeFocused();
+    await expect(codeField).toHaveValue("123456");
+
+    await page.clock.fastForward(31_000);
+    await page.getByRole("button", { name: "Send a new code" }).click();
+    await expect(page.getByText("We sent a new code.")).toBeVisible();
+    await expect(codeField).toBeFocused();
+  });
+});
