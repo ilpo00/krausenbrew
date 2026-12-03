@@ -62,21 +62,29 @@ test.describe("signed in", () => {
   test("creates the preset profile once, then edits, saves and resets it", async ({ page }) => {
     await signIn(page, "equipment");
     await page.goto("/equipment");
-    await expect(page.getByRole("heading", { name: "Your equipment" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Brew Monk 30L", level: 1 })).toBeVisible();
     for (const [name, value] of Object.entries(PRESET_TEXT)) {
       await expect(page.locator(`#${name}`)).toHaveValue(value);
       await expect(field(page, name).getByText("preset", { exact: true })).toBeVisible();
     }
     await expect(page.getByTestId("preview-preboil")).toHaveText(`${preBoilFor(3.6)} L`);
+    await expect(page.getByText("Based on the Brew Monk 30L preset · no values changed")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Mash" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Boil and transfer" })).toBeVisible();
+    await expect(page.getByText("Not saved yet")).toHaveCount(0);
 
     await page.reload();
     await expect(page.locator("#boilOffLPerHour")).toHaveValue("3.6");
 
     await page.locator("#boilOffLPerHour").fill("3.0");
     await expect(field(page, "boilOffLPerHour").getByText("changed", { exact: true })).toBeVisible();
+    await expect(page.getByText("Based on the Brew Monk 30L preset · 1 value changed")).toBeVisible();
+    await expect(page.getByText("Not saved yet")).toBeVisible();
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("status")).toHaveText(/^Saved\./);
     await expect(page.getByRole("status")).toBeFocused();
+    await expect(page.getByText("Not saved yet")).toHaveCount(0);
+    await expect(page.locator("#boilOffLPerHour")).toHaveValue("3.0");
     const lowered = preBoilFor(3.0);
     await expect(page.getByTestId("preview-preboil")).toHaveText(`${lowered} L`);
     expect(Number(preBoilFor(3.6)) - Number(lowered)).toBeCloseTo(0.6, 10);
@@ -94,6 +102,7 @@ test.describe("signed in", () => {
     await page.locator("#efficiency").fill("80");
     await page.locator("#lossesL").fill("1");
     await page.getByRole("button", { name: "Reset all to preset" }).click();
+    await expect(page.locator('[aria-live="polite"]')).toHaveText("Form reset to the preset. Save to keep it.");
     for (const [name, value] of Object.entries(PRESET_TEXT)) {
       await expect(page.locator(`#${name}`)).toHaveValue(value);
     }
@@ -113,13 +122,13 @@ test.describe("signed in", () => {
     await page.locator("#lossesL").fill("-1");
     await page.locator("#efficiency").fill("101");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Trub and chiller loss must be 0 L or more.")).toBeVisible();
+    await expect(page.getByText("Trub and chiller loss must be between 0 and 100 L.")).toBeVisible();
     await expect(page.getByText("Efficiency must be above 0 and at most 100 %.")).toBeVisible();
     await expect(page.locator("#lossesL")).toBeFocused();
 
     await page.locator("#lossesL").fill("abc");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Enter a number. Trub and chiller loss must be 0 L or more.")).toBeVisible();
+    await expect(page.getByText("Enter a number. Trub and chiller loss must be between 0 and 100 L.")).toBeVisible();
 
     await page.reload();
     await expect(page.locator("#lossesL")).toHaveValue("0.2");
@@ -161,6 +170,8 @@ test.describe("signed in", () => {
     await expect(page.getByRole("status")).toHaveText(/^This profile was changed somewhere else\./);
     await expect(page.getByRole("status")).toBeFocused();
     await expect(page.locator("#lossesL")).toHaveValue("0.4");
+    await page.getByRole("button", { name: "Reload" }).click();
+    await expect(page.locator("#lossesL")).toHaveValue("0.3");
   });
 
   test("keeps the Save button focused while saving", async ({ page }) => {
@@ -182,5 +193,30 @@ test.describe("signed in", () => {
     await expect(page.locator("form")).toHaveAttribute("aria-busy", "true");
     release();
     await expect(page.getByRole("status")).toHaveText(/^Saved\./);
+  });
+
+  test("warns before leaving with unsaved changes and not otherwise", async ({ page, context }) => {
+    await signIn(page, "dirty");
+    await page.goto("/equipment");
+    const dialogs: string[] = [];
+    page.on("dialog", (dialog) => {
+      dialogs.push(dialog.type());
+      void dialog.dismiss();
+    });
+    await page.locator("#boilOffLPerHour").fill("3.3");
+    await expect(page.getByText("Not saved yet")).toBeVisible();
+    await page.close({ runBeforeUnload: true });
+    expect(dialogs).toEqual(["beforeunload"]);
+
+    const clean = await context.newPage();
+    const cleanDialogs: string[] = [];
+    clean.on("dialog", (dialog) => {
+      cleanDialogs.push(dialog.type());
+      void dialog.dismiss();
+    });
+    await clean.goto("/equipment");
+    await clean.locator("#boilOffLPerHour").focus();
+    await clean.close({ runBeforeUnload: true });
+    expect(cleanDialogs).toEqual([]);
   });
 });

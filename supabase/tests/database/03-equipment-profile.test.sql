@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(23);
 
 insert into auth.users (id, instance_id, aud, role, email)
 values
@@ -52,6 +52,16 @@ select throws_ok(
   $$insert into public.equipment_profile (id, owner_id, name, schema_version, body)
     values (gen_random_uuid(), '00000000-0000-0000-0000-00000000000a', 'x', 2, tests.valid_body())$$,
   '23514', null, 'an unknown schema_version is rejected'
+);
+select throws_ok(
+  $$insert into public.equipment_profile (id, owner_id, name, body)
+    values (gen_random_uuid(), '00000000-0000-0000-0000-00000000000a', 'x', tests.valid_body() || '{"batchSizeL":1e300}')$$,
+  '23514', null, 'an absurd batch size is rejected'
+);
+select throws_ok(
+  $$insert into public.equipment_profile (id, owner_id, name, body)
+    values (gen_random_uuid(), '00000000-0000-0000-0000-00000000000a', repeat('x', 101), tests.valid_body())$$,
+  '23514', null, 'a name over 100 characters is rejected'
 );
 select lives_ok(
   $$insert into public.equipment_profile (id, owner_id, name, body)

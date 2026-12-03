@@ -15,7 +15,7 @@ export default async function EquipmentPage() {
 
   return (
     <main className={styles.page}>
-      <h1 className={styles.title}>Your equipment</h1>
+      <h1 className={styles.title}>{profile ? profile.name : "Your equipment"}</h1>
       {profile ? (
         <EquipmentForm
           id={profile.id}

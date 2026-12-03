@@ -12,7 +12,11 @@ export const FIELD_COPY: Record<EquipmentField, { label: string; unit: string; h
 
 export const MESSAGES = {
   saved: "Saved. The preview below now uses these values.",
-  conflict: "This profile was changed somewhere else. Reload the page to see the latest, then make your edit again.",
+  conflict: "This profile was changed somewhere else. Reload to see the latest, then make your edit again.",
+  reloadAction: "Reload",
+  resetAnnouncement: "Form reset to the preset. Save to keep it.",
+  resetHelp: "Resets the form only. Save to keep it.",
+  unsaved: "Not saved yet",
   failed: "Couldn't save. Your edits are still here. Check your connection and try again.",
   loadFailed: "Couldn't load your equipment. Reload the page to try again.",
   fixFields: "Some values are out of range. Fix the marked fields, then save.",
@@ -20,14 +24,19 @@ export const MESSAGES = {
 
 export type SaveNotice = "saved" | "conflict" | "failed";
 
+const NBSP = "\u00a0";
+
+export function withUnit(value: number | string, unit: string): string {
+  return `${value}${NBSP}${unit}`;
+}
+
 export function rangeMessage(field: EquipmentField): string {
   const { label, unit } = FIELD_COPY[field];
   const { min, minInclusive, max } = RANGES[field];
   const lower = toDisplay(field, min);
-  if (max !== null) return `${label} must be above ${lower} and at most ${toDisplay(field, max)} ${unit}.`;
-  return minInclusive
-    ? `${label} must be ${lower} ${unit} or more.`
-    : `${label} must be above ${lower} ${unit}.`;
+  const upper = toDisplay(field, max);
+  if (minInclusive) return `${label} must be between ${lower} and ${withUnit(upper, unit)}.`;
+  return `${label} must be above ${lower} and at most ${withUnit(upper, unit)}.`;
 }
 
 export function fieldError(field: EquipmentField, isNumber: boolean): string {

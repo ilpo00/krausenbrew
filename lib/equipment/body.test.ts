@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIELDS, fromDisplay, parseInput, toDisplay, toEngineEquipment, validateBody } from "./body";
+import { FIELDS, fromDisplay, parseInput, toDisplay, toEngineEquipment, validName, validateBody } from "./body";
 import { PRESET } from "./preset";
 import { previewVolumes, sampleRecipe } from "./preview";
 import { calculateRecipe } from "@krausenbrew/brew-calc";
@@ -25,6 +25,13 @@ describe("validateBody", () => {
     ["efficiency", 0],
     ["efficiency", 1.01],
     ["efficiency", -0.1],
+    ["batchSizeL", 1001],
+    ["lossesL", 101],
+    ["boilOffLPerHour", 101],
+    ["mashDeadSpaceL", 101],
+    ["mashRatioLPerKg", 21],
+    ["grainAbsorptionLPerKg", 5.1],
+    ["batchSizeL", 1e300],
     ["batchSizeL", "23"],
     ["batchSizeL", Number.NaN],
     ["batchSizeL", Number.POSITIVE_INFINITY],
@@ -103,5 +110,15 @@ describe("previewVolumes", () => {
   it("drops the pre-boil volume by 0.6 L for 0.6 L/h less boil-off", () => {
     const lower = previewVolumes({ ...PRESET, boilOffLPerHour: 3.0 });
     expect(previewVolumes(PRESET).preBoilL - lower.preBoilL).toBeCloseTo(0.6, 10);
+  });
+});
+
+describe("validName", () => {
+  it("accepts 1 to 100 characters", () => {
+    expect(validName("Brew Monk 30L")).toBe(true);
+    expect(validName("x".repeat(100))).toBe(true);
+    expect(validName("x".repeat(101))).toBe(false);
+    expect(validName("  ")).toBe(false);
+    expect(validName(5)).toBe(false);
   });
 });

@@ -10,10 +10,10 @@ import {
   type EquipmentBody,
   type EquipmentField,
 } from "../../lib/equipment/body";
-import { PRESET } from "../../lib/equipment/preset";
+import { PRESET, PRESET_NAME } from "../../lib/equipment/preset";
 import { SAMPLE_BOIL_TIME_MIN, SAMPLE_GRAIN_KG } from "../../lib/equipment/sample";
 import { saveEquipment } from "./actions";
-import { FIELD_COPY, MESSAGES, fieldError, type SaveNotice } from "./messages";
+import { FIELD_COPY, MESSAGES, fieldError, withUnit, type SaveNotice } from "./messages";
 import styles from "./equipment.module.css";
 
 type Props = {
@@ -32,6 +32,11 @@ function toValues(body: EquipmentBody): Values {
 
 const PRESET_VALUES = toValues(PRESET);
 
+const GROUPS: { title: string; fields: EquipmentField[] }[] = [
+  { title: "Mash", fields: ["mashDeadSpaceL", "mashRatioLPerKg", "grainAbsorptionLPerKg", "efficiency"] },
+  { title: "Boil and transfer", fields: ["batchSizeL", "lossesL", "boilOffLPerHour"] },
+];
+
 function isPreset(field: EquipmentField, text: string): boolean {
   return parseInput(field, text) === PRESET[field];
 }
@@ -40,19 +45,35 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes 
   const [values, setValues] = useState<Values>(() => toValues(initialBody));
   const [errors, setErrors] = useState<Partial<Record<EquipmentField, string>>>({});
   const [version, setVersion] = useState(initialVersion);
-  const [savedBatchSize, setSavedBatchSize] = useState(initialBody.batchSizeL);
+  const [saved, setSaved] = useState(initialBody);
   const [volumes, setVolumes] = useState(initialVolumes);
   const [notice, setNotice] = useState<SaveNotice | "fixFields" | null>(null);
   const [busy, setBusy] = useState(false);
   const [focus, setFocus] = useState<Focus | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const reloading = useRef(false);
   const fields = useRef<Partial<Record<EquipmentField, HTMLInputElement | null>>>({});
-  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (focus === null) return;
     if (focus.kind === "notice") noticeRef.current?.focus();
     else fields.current[focus.field]?.focus();
   }, [focus]);
+
+  const changedCount = FIELDS.filter((f) => !isPreset(f, values[f])).length;
+  const dirty = FIELDS.some((f) => parseInput(f, values[f]) !== saved[f]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const guard = (event: BeforeUnloadEvent) => {
+      if (reloading.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [dirty]);
 
   function invalidFields(): Partial<Record<EquipmentField, string>> {
     const found: Partial<Record<EquipmentField, string>> = {};
@@ -98,9 +119,14 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes 
       return;
     }
     if (result.status === "saved") {
-      setValues(toValues(result.body));
+      const stored = result.body;
+      setValues((current) =>
+        Object.fromEntries(
+          FIELDS.map((f) => [f, parseInput(f, current[f]) === stored[f] ? current[f] : String(toDisplay(f, stored[f]))]),
+        ) as Values,
+      );
       setVersion(result.version);
-      setSavedBatchSize(result.body.batchSizeL);
+      setSaved(result.body);
       setVolumes(result.volumes);
     }
     setNotice(result.status === "saved" ? "saved" : result.status);
@@ -108,6 +134,7 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes 
   }
 
   function setValue(field: EquipmentField, text: string) {
+    setAnnouncement("");
     setValues((current) => ({ ...current, [field]: text }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
@@ -122,23 +149,46 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes 
     setValues(PRESET_VALUES);
     setErrors({});
     setNotice(null);
+    setAnnouncement(MESSAGES.resetAnnouncement);
+  }
+
+  function reload() {
+    reloading.current = true;
+    window.location.reload();
   }
 
   return (
     <>
+      <div className={styles.srOnly} aria-live="polite">
+        {announcement}
+      </div>
       {notice && (
-        <p
+        <div
           ref={noticeRef}
           tabIndex={-1}
           role="status"
           className={notice === "fixFields" ? styles.warnNotice : styles.notice}
         >
           {MESSAGES[notice]}
-        </p>
+          {notice === "conflict" && (
+            <button type="button" className={styles.link} onClick={reload}>
+              {MESSAGES.reloadAction}
+            </button>
+          )}
+        </div>
       )}
+      <p className={styles.summary}>
+        Based on the {PRESET_NAME} preset ·{" "}
+        {changedCount === 0 ? "no values changed" : `${changedCount} ${changedCount === 1 ? "value" : "values"} changed`}
+      </p>
       <form onSubmit={onSave} noValidate aria-busy={busy} className={styles.form}>
         <div className={styles.grid}>
-          {FIELDS.map((field) => {
+          {GROUPS.map((group) => (
+            <section key={group.title} aria-labelledby={`group-${group.title}`} className={styles.group}>
+              <h2 id={`group-${group.title}`} className={styles.subtitle}>
+                {group.title}
+              </h2>
+              {group.fields.map((field) => {
             const copy = FIELD_COPY[field];
             const preset = isPreset(field, values[field]);
             const error = errors[field];
@@ -169,17 +219,19 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes 
                     onChange={(event) => setValue(field, event.target.value)}
                   />
                   <span className={styles.unit}>{copy.unit}</span>
-                  {!preset && (
-                    <button
-                      type="button"
-                      className={styles.link}
-                      aria-label={`Reset ${copy.label} to preset`}
-                      aria-disabled={busy}
-                      onClick={() => !busy && resetField(field)}
-                    >
-                      Reset
-                    </button>
-                  )}
+                  <span className={styles.resetSlot}>
+                    {!preset && (
+                      <button
+                        type="button"
+                        className={styles.link}
+                        aria-label={`Reset ${copy.label} to preset`}
+                        aria-disabled={busy}
+                        onClick={() => !busy && resetField(field)}
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </span>
                 </div>
                 <p id={`${field}-help`} className={styles.help}>
                   {copy.help}
@@ -192,36 +244,48 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes 
               </div>
             );
           })}
+            </section>
+          ))}
         </div>
         <div className={styles.actions}>
           <button type="submit" className={styles.primary} aria-disabled={busy}>
             {busy ? "Saving…" : "Save"}
           </button>
-          <button type="button" className={styles.secondary} aria-disabled={busy} onClick={resetAll}>
+          <button
+            type="button"
+            className={styles.secondary}
+            aria-disabled={busy}
+            aria-describedby="reset-help"
+            onClick={resetAll}
+          >
             Reset all to preset
           </button>
+          {dirty && <span className={styles.unsaved}>{MESSAGES.unsaved}</span>}
         </div>
+        <p id="reset-help" className={styles.help}>
+          {MESSAGES.resetHelp}
+        </p>
       </form>
       <section aria-labelledby="preview-title" className={styles.preview}>
         <h2 id="preview-title" className={styles.subtitle}>
           Volumes preview
         </h2>
         <p className={styles.help}>
-          A sample brew: {SAMPLE_GRAIN_KG} kg of grain, a {SAMPLE_BOIL_TIME_MIN} min boil and {savedBatchSize} L in
+          A sample brew: {withUnit(SAMPLE_GRAIN_KG, "kg")} of grain, a {withUnit(SAMPLE_BOIL_TIME_MIN, "min")} boil and {withUnit(saved.batchSizeL, "L")} in
           the fermenter, on your saved equipment.
         </p>
         <dl className={styles.volumes}>
           <div>
             <dt>Pre-boil</dt>
-            <dd data-testid="preview-preboil">{volumes.preBoilL.toFixed(2)} L</dd>
+            <dd data-testid="preview-preboil">{withUnit(volumes.preBoilL.toFixed(2), "L")}</dd>
           </div>
           <div>
             <dt>Mash</dt>
-            <dd data-testid="preview-mash">{volumes.mashL.toFixed(2)} L</dd>
+            <dd data-testid="preview-mash">{withUnit(volumes.mashL.toFixed(2), "L")}</dd>
           </div>
           <div>
             <dt>Sparge</dt>
-            <dd data-testid="preview-sparge">{volumes.spargeL.toFixed(2)} L</dd>
+            <dd data-testid="preview-sparge">{withUnit(volumes.spargeL.toFixed(2), "L")}</dd>
           </div>
         </dl>
       </section>

@@ -10,25 +10,26 @@ create table public.equipment_profile (
   updated_at timestamptz not null default now(),
   deleted_at timestamptz,
   unique (id, owner_id),
+  constraint equipment_profile_name_length check (char_length(name) between 1 and 100),
   constraint equipment_profile_body_object check (jsonb_typeof(body) = 'object'),
   constraint equipment_profile_schema_version_known check (schema_version = 1),
   constraint equipment_profile_batchsizel_range check (
-    case when jsonb_typeof(body -> 'batchSizeL') = 'number' then (body ->> 'batchSizeL')::numeric > 0 else false end
+    case when jsonb_typeof(body -> 'batchSizeL') = 'number' then (body ->> 'batchSizeL')::numeric > 0 and (body ->> 'batchSizeL')::numeric <= 1000 else false end
   ),
   constraint equipment_profile_lossesl_range check (
-    case when jsonb_typeof(body -> 'lossesL') = 'number' then (body ->> 'lossesL')::numeric >= 0 else false end
+    case when jsonb_typeof(body -> 'lossesL') = 'number' then (body ->> 'lossesL')::numeric >= 0 and (body ->> 'lossesL')::numeric <= 100 else false end
   ),
   constraint equipment_profile_boilofflperhour_range check (
-    case when jsonb_typeof(body -> 'boilOffLPerHour') = 'number' then (body ->> 'boilOffLPerHour')::numeric >= 0 else false end
+    case when jsonb_typeof(body -> 'boilOffLPerHour') = 'number' then (body ->> 'boilOffLPerHour')::numeric >= 0 and (body ->> 'boilOffLPerHour')::numeric <= 100 else false end
   ),
   constraint equipment_profile_mashratiolperkg_range check (
-    case when jsonb_typeof(body -> 'mashRatioLPerKg') = 'number' then (body ->> 'mashRatioLPerKg')::numeric > 0 else false end
+    case when jsonb_typeof(body -> 'mashRatioLPerKg') = 'number' then (body ->> 'mashRatioLPerKg')::numeric > 0 and (body ->> 'mashRatioLPerKg')::numeric <= 20 else false end
   ),
   constraint equipment_profile_mashdeadspacel_range check (
-    case when jsonb_typeof(body -> 'mashDeadSpaceL') = 'number' then (body ->> 'mashDeadSpaceL')::numeric >= 0 else false end
+    case when jsonb_typeof(body -> 'mashDeadSpaceL') = 'number' then (body ->> 'mashDeadSpaceL')::numeric >= 0 and (body ->> 'mashDeadSpaceL')::numeric <= 100 else false end
   ),
   constraint equipment_profile_grainabsorptionlperkg_range check (
-    case when jsonb_typeof(body -> 'grainAbsorptionLPerKg') = 'number' then (body ->> 'grainAbsorptionLPerKg')::numeric >= 0 else false end
+    case when jsonb_typeof(body -> 'grainAbsorptionLPerKg') = 'number' then (body ->> 'grainAbsorptionLPerKg')::numeric >= 0 and (body ->> 'grainAbsorptionLPerKg')::numeric <= 5 else false end
   ),
   constraint equipment_profile_efficiency_range check (
     case when jsonb_typeof(body -> 'efficiency') = 'number'

@@ -15,15 +15,17 @@ export const FIELDS = [
 export type EquipmentField = (typeof FIELDS)[number];
 export type EquipmentBody = Record<EquipmentField, number>;
 
-export type Range = { min: number; minInclusive: boolean; max: number | null };
+export type Range = { min: number; minInclusive: boolean; max: number };
+
+export const MAX_NAME_LENGTH = 100;
 
 export const RANGES: Record<EquipmentField, Range> = {
-  batchSizeL: { min: 0, minInclusive: false, max: null },
-  lossesL: { min: 0, minInclusive: true, max: null },
-  boilOffLPerHour: { min: 0, minInclusive: true, max: null },
-  mashDeadSpaceL: { min: 0, minInclusive: true, max: null },
-  mashRatioLPerKg: { min: 0, minInclusive: false, max: null },
-  grainAbsorptionLPerKg: { min: 0, minInclusive: true, max: null },
+  batchSizeL: { min: 0, minInclusive: false, max: 1000 },
+  lossesL: { min: 0, minInclusive: true, max: 100 },
+  boilOffLPerHour: { min: 0, minInclusive: true, max: 100 },
+  mashDeadSpaceL: { min: 0, minInclusive: true, max: 100 },
+  mashRatioLPerKg: { min: 0, minInclusive: false, max: 20 },
+  grainAbsorptionLPerKg: { min: 0, minInclusive: true, max: 5 },
   efficiency: { min: 0, minInclusive: false, max: 1 },
 };
 
@@ -35,7 +37,7 @@ export function inRange(field: EquipmentField, value: unknown): value is number 
   if (typeof value !== "number" || !Number.isFinite(value)) return false;
   const { min, minInclusive, max } = RANGES[field];
   if (value < min || (!minInclusive && value === min)) return false;
-  return max === null || value <= max;
+  return value <= max;
 }
 
 export function validateBody(input: unknown): Validation {
@@ -74,4 +76,8 @@ export function parseInput(field: EquipmentField, text: string): number | null {
   const trimmed = text.trim().replace(",", ".");
   if (trimmed === "" || !/^[+-]?(\d+\.?\d*|\.\d+)$/.test(trimmed)) return null;
   return fromDisplay(field, Number(trimmed));
+}
+
+export function validName(name: unknown): name is string {
+  return typeof name === "string" && name.trim().length > 0 && name.length <= MAX_NAME_LENGTH;
 }

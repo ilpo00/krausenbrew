@@ -26,6 +26,14 @@ describe("equipment form", () => {
     expect(html).toContain("Reset all to preset");
   });
 
+  it("groups the fields and summarises the changes against the preset", () => {
+    expect(render()).toContain("Based on the Brew Monk 30L preset · no values changed");
+    expect(render()).toContain(">Mash</h2>");
+    expect(render()).toContain(">Boil and transfer</h2>");
+    expect(render({ ...PRESET, boilOffLPerHour: 3, lossesL: 1 })).toContain("· 2 values changed");
+    expect(render()).not.toContain("Not saved yet");
+  });
+
   it("marks a changed field and offers its reset", () => {
     const html = render({ ...PRESET, boilOffLPerHour: 3 });
     expect(html.match(/>changed</g)).toHaveLength(1);
@@ -35,17 +43,17 @@ describe("equipment form", () => {
   it("shows the sample volumes from the engine", () => {
     const html = render();
     const { preBoilL, mashL, spargeL } = previewVolumes(PRESET);
-    expect(html).toContain(`${preBoilL.toFixed(2)} L`);
-    expect(html).toContain(`${mashL.toFixed(2)} L`);
-    expect(html).toContain(`${spargeL.toFixed(2)} L`);
+    expect(html).toContain(`${preBoilL.toFixed(2)}\u00a0L`);
+    expect(html).toContain(`${mashL.toFixed(2)}\u00a0L`);
+    expect(html).toContain(`${spargeL.toFixed(2)}\u00a0L`);
   });
 });
 
 describe("copy", () => {
   it("names the allowed range", () => {
-    expect(fieldError("boilOffLPerHour", true)).toBe("Boil-off must be 0 L/h or more.");
-    expect(fieldError("efficiency", true)).toBe("Efficiency must be above 0 and at most 100 %.");
-    expect(fieldError("batchSizeL", false)).toBe("Enter a number. Batch size must be above 0 L.");
+    expect(fieldError("boilOffLPerHour", true)).toBe("Boil-off must be between 0 and 100\u00a0L/h.");
+    expect(fieldError("efficiency", true)).toBe("Efficiency must be above 0 and at most 100\u00a0%.");
+    expect(fieldError("batchSizeL", false)).toBe("Enter a number. Batch size must be above 0 and at most 1000\u00a0L.");
   });
 
   it("has no exclamation marks", () => {
