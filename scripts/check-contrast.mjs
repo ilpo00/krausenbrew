@@ -1,0 +1,53 @@
+import { readFileSync } from "node:fs";
+
+const file = process.argv[2] ?? "app/tokens.css";
+const css = readFileSync(file, "utf8");
+
+function block(re) {
+  const m = css.match(re);
+  if (!m) throw new Error(`block not found: ${re}`);
+  return Object.fromEntries([...m[1].matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map((x) => [x[1], x[2]]));
+}
+
+const light = block(/^:root\s*\{([\s\S]*?)^\}/m);
+const darkMedia = block(/:root:not\(\[data-theme="light"\]\)\s*\{([\s\S]*?)\}/);
+const dark = { ...light, ...block(/:root\[data-theme="dark"\]\s*\{([\s\S]*?)\}/) };
+
+const lum = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (a, b) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+
+const TEXT = 4.5;
+const UI = 3;
+const pairs = [
+  ["ink", "bg", TEXT], ["ink", "surface", TEXT], ["ink", "field", TEXT], ["ink", "current", TEXT], ["ink", "surface-sunk", TEXT],
+  ["mute", "bg", TEXT], ["mute", "surface", TEXT], ["mute", "surface-sunk", TEXT],
+  ["accent", "surface", TEXT], ["accent", "bg", TEXT], ["on-accent", "accent", TEXT], ["on-accent", "accent-hover", TEXT],
+  ["warn", "surface", TEXT], ["warn", "bg", TEXT], ["warn", "warn-bg", TEXT],
+  ["ok", "surface", TEXT], ["ok", "bg", TEXT], ["danger", "surface", TEXT],
+  ["line-strong", "surface", UI], ["line-strong", "field", UI], ["line-strong", "bg", UI],
+  ["ink", "track", UI], ["warn", "track", UI], ["focus", "surface", UI],
+];
+
+let failed = 0;
+const darkKeys = Object.keys(darkMedia);
+const mismatch = darkKeys.filter((k) => darkMedia[k] !== dark[k]);
+if (mismatch.length) {
+  failed++;
+  console.log(`FAIL dark media block and [data-theme="dark"] differ: ${mismatch.join(", ")}`);
+}
+for (const [name, theme] of [["light", light], ["dark", dark]]) {
+  for (const [fg, bg, min] of pairs) {
+    const r = ratio(theme[fg], theme[bg]);
+    const ok = r >= min;
+    if (!ok) failed++;
+    console.log(`${ok ? "PASS" : "FAIL"} ${name.padEnd(5)} ${fg.padEnd(12)} on ${bg.padEnd(12)} ${r.toFixed(2).padStart(5)} (min ${min})`);
+  }
+}
+console.log(failed ? `${failed} failing` : `all ${pairs.length * 2} pairs pass WCAG AA`);
+process.exit(failed ? 1 : 0);
