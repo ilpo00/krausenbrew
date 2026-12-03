@@ -1,5 +1,5 @@
 :root {
-  --font-ui: "Nunito Sans", "Avenir Next", Avenir, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ui: var(--font-nunito), "Nunito Sans", "Avenir Next", Avenir, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-num: var(--font-ui);
   --num-features: "tnum" 1, "lnum" 1;
 

@@ -75,3 +75,41 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  supabase:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci-google-client-id.apps.googleusercontent.com
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci-google-secret
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.102.0
+      - run: npm ci
+      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,postgres-meta
+      - run: supabase test db
+      - name: Export local Supabase URL and anon key
+        run: |
+          supabase status -o env | grep -E '^(API_URL|ANON_KEY)=' | tr -d '"' > supabase.env
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(grep '^API_URL=' supabase.env | cut -d= -f2-)"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(grep '^ANON_KEY=' supabase.env | cut -d= -f2-)"
+            echo "SUPABASE_MAILPIT_URL=http://127.0.0.1:54324"
+          } >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: node scripts/check-client-bundle.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          PORT: 3000
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-supabase
+          path: playwright-report/
+          retention-days: 7
