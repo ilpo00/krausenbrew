@@ -154,7 +154,7 @@ test.describe("signed in", () => {
     await styleForm(page).getByRole("button", { name: "Add style" }).click();
     await expect(page.locator("#style-ibuMax")).toBeFocused();
     await expect(styleForm(page).getByText("The maximum must be at least the minimum.")).toBeVisible();
-    await expect(styleForm(page).getByText("Alcohol by volume must be between 0 and 20 %.")).toBeVisible();
+    await expect(styleForm(page).getByText("Alcohol by volume must be between 0.0 and 20.0 %.")).toBeVisible();
   });
 
   test("keeps focus on the right element after a failed save and a retry", async ({ page }) => {
