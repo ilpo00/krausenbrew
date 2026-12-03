@@ -126,7 +126,7 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Trub and chiller loss must be between 0 and 100 L.")).toBeVisible();
     await expect(page.getByText("Efficiency must be above 0 and at most 100 %.")).toBeVisible();
-    await expect(page.locator("#lossesL")).toBeFocused();
+    await expect(page.locator("#efficiency")).toBeFocused();
 
     await page.locator("#lossesL").fill("abc");
     await page.getByRole("button", { name: "Save" }).click();
