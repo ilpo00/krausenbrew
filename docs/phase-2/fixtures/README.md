@@ -54,7 +54,7 @@ Nine user recipes carry a saved water-calculator result. That is the ion ppm, re
 - **Water volumes are rounded to 2 decimals before the ion calculation.** That is the only subtlety.
 - **1285904 is a stale snapshot.** Its volumes and acid entry don't match the current recipe (acid amounts are present with acid type "unassigned"). Re-saving the water calculator in Grainfather would refresh it.
 - **Not yet covered:** acid additions (lactic, phosphoric, sulfuric, hydrochloric), RO dilution, slaked lime and canning salt. These need a probe made with the water calculator.
-- The salt constants used are the standard published stoichiometry used by EZ Water-type calculators. The public citation is still to be added to `formula-catalogue.md` [unverified source].
+- The salt constants (molar-mass fractions, plus the two Grainfather-calibrated values) are tabulated with sources in `formula-catalogue.md` §6.2.
 
 ## IBU methods (account setting switched temporarily, 2026-11-17)
 `gf-probe-ibu-methods.json` holds probes 01, 02 and 05, re-saved under each account bitterness method. With the user's approval, the setting was switched Tinseth → Rager → Garetz → Daniel → mIBU, then **restored to Tinseth**. The restore was confirmed from the server, and the probes were re-saved so their stored values are Tinseth again. Grainfather's other mIBU options were unchanged: alpha-acid solubility correction on, hold hop-stand temperature off, advanced pellet handling off. The equipment was Brew Monk 30L: 45 cm kettle, immersion chiller (0.13), 3.6 L/h boil-off.

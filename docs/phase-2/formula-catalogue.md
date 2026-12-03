@@ -220,7 +220,7 @@ Grainfather's calculator list includes "Hydrometer Adjustment" and "Real & Appar
 
 ## 6. Out of pilot scope: water chemistry and mash pH
 
-> **Update 2026-11-22 (M1):** salt additions and the ion mass balance (source profile + salts → ions, residual alkalinity, SO₄:Cl) **move into v1**; the fixtures already show 8/9 exact matches. Acids, RO dilution and mash-pH prediction stay out of v1. See `docs/m1/v1-scope-and-roadmap.md`.
+> **Update 2026-11-22 (M1):** salt additions and the ion mass balance (source profile + salts → ions, residual alkalinity, SO₄:Cl) **move into v1**; the fixtures already show 8/9 exact matches. Acids, RO dilution and mash-pH prediction stay out of v1. See `docs/m1/v1-scope-and-roadmap.md`. Salt constants are in §6.2 (implemented in #8).
 
 Listed so nothing is forgotten; foundations §4.1 already puts these after the pilot.
 
@@ -259,6 +259,24 @@ Each computed N agrees with the source's own molarity column × n to 3 decimals 
   - phosphoric pKa₁ ≈ 2.15 and pKa₂ ≈ 7.2, so in practice only the first proton counts between water pH and mash pH.
   - These pKa values are standard textbook values [unverified this session]. A pH-dependent `n` (Troester's approach) is more exact for phosphoric and is a possible later refinement.
 - **Other strengths.** Grainfather's acid strength menus were not fully listed during the probes; only 88 % lactic and 10 % phosphoric, sulfuric and hydrochloric were exercised. Any further strength needs its own density row from a cited table, interpolated linearly between rows of the same table. Do not extrapolate.
+
+### 6.2 Salt constants (water salt additions, #8)
+
+Ion added (ppm, mg/L) = `salt_g × fraction × 1000 / V_L`, with V rounded to 2 decimals first. Fractions are computed from the atomic weights in `packages/brew-calc/src/water.ts` (H 1.01, C 12.011, O 15.999, Na 22.99, Mg 24.31, S 32.06, Cl 35.453, Ca 40.08). These are the rounded values that reproduce the Grainfather snapshots within 0.01; the exact IUPAC values (e.g. Ca 40.078, Mg 24.305) differ in the 4th digit [unverified: IUPAC table not opened this session, see [CIAAW standard atomic weights](https://iupac.qmul.ac.uk/AtWt/)]. Alkalinity is ppm as CaCO₃ with 50.04 g per equivalent; HCO₃ = alkalinity × 1.22.
+
+| Salt | Formula | Molar mass (g/mol) | Stoichiometric fractions (g ion per g salt) | Engine fractions | Source |
+|---|---|---|---|---|---|
+| Gypsum | CaSO₄·2H₂O | 172.174 | Ca 0.23279, SO₄ 0.55790 | Ca 0.23279, **SO₄ 0.5557** (calibrated) | [PubChem: calcium sulfate dihydrate](https://pubchem.ncbi.nlm.nih.gov/compound/Calcium-sulfate-dihydrate) [unverified] |
+| Calcium chloride, dihydrate (default) | CaCl₂·2H₂O | 147.024 | Ca 0.27261, Cl 0.48228 | same | [PubChem: calcium chloride dihydrate](https://pubchem.ncbi.nlm.nih.gov/compound/Calcium-chloride-dihydrate) [unverified] |
+| Calcium chloride, anhydrous | CaCl₂ | 110.986 | Ca 0.36113, Cl 0.63887 | same | [PubChem: calcium chloride](https://pubchem.ncbi.nlm.nih.gov/compound/Calcium-chloride) [unverified] |
+| Epsom salt | MgSO₄·7H₂O | 246.499 | Mg 0.09862, SO₄ 0.38968 | same | [PubChem: magnesium sulfate heptahydrate](https://pubchem.ncbi.nlm.nih.gov/compound/Magnesium-sulfate-heptahydrate) [unverified] |
+| Canning salt | NaCl | 58.443 | Na 0.39337, Cl 0.60663 | same (stoichiometry only, no snapshot uses it) | [PubChem: sodium chloride](https://pubchem.ncbi.nlm.nih.gov/compound/Sodium-chloride) [unverified] |
+| Baking soda | NaHCO₃ | 84.008 | Na 0.27366, alkalinity 0.59536 (HCO₃ ÷ 1.22) | same Na, **alkalinity 0.58917** (calibrated) | [PubChem: sodium bicarbonate](https://pubchem.ncbi.nlm.nih.gov/compound/Sodium-bicarbonate) [unverified] |
+| Slaked lime | Ca(OH)₂ | 74.098 | Ca 0.54091, alkalinity 1.35064 (2 × 50.04 ÷ M) | same (stoichiometry only, only the unexplained `lactic88_2_1` round contains lime) | [PubChem: calcium hydroxide](https://pubchem.ncbi.nlm.nih.gov/compound/Calcium-hydroxide) [unverified] |
+
+**Calibrated values.** Grainfather is the oracle (see `wiki/decisions/grainfather-as-oracle.md`). Two of its stored results differ from stoichiometry, so the engine uses fractions fitted to its stored outputs, not copied data:
+- Gypsum sulfate 0.5557 (stoichiometry 0.5579, 0.4 % lower) and baking soda alkalinity 0.58917 (stoichiometry 0.59536, 1.0 % lower). Source snapshots: the `water_calculator.rangeMeter` values of recipes 1224172, 1241062, 1246211, 1253589, 1253600, 1263627, 1263645 and 1289903 (mash and sparge) in `fixtures/gf-user-recipes.json`. Per-target fits scatter within ±0.0001 for gypsum sulfate and ±0.0001 for baking soda alkalinity (rounding noise of the stored 2-decimal values).
+- The cause of the 0.4 % and 1.0 % gaps is not known. Recipe 1285904 is excluded (stale snapshot).
 
 ---
 
