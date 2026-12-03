@@ -1,9 +1,33 @@
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+const ENGINE_FORBIDDEN_GLOBALS = [
+  "window", "document", "navigator", "location", "self", "globalThis",
+  "localStorage", "sessionStorage", "indexedDB", "caches",
+  "fetch", "XMLHttpRequest", "WebSocket", "EventSource",
+  "process", "require", "Buffer", "__dirname", "__filename",
+].map((name) => ({ name, message: "brew-calc is pure: no DOM, Node or network APIs (ADR 0004)." }));
+
 const config = [
   ...nextVitals,
   ...nextTs,
+  {
+    files: ["packages/brew-calc/src/**"],
+    rules: {
+      "no-restricted-globals": ["error", ...ENGINE_FORBIDDEN_GLOBALS],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(?!\\./|\\.\\./)",
+              message: "brew-calc imports only its own files: no packages, no node: modules, no app code (ADR 0004).",
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     ignores: [".claude/**", "factory/**", ".next/**", "next-env.d.ts", "playwright-report/**", "test-results/**"],
   },
