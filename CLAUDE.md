@@ -20,6 +20,8 @@ Commands: `npm test` (unit + golden, no secrets), `npm run test:golden`, `npm ru
 
 Auth (#9): Supabase Auth with Google and a 6-digit email code, cookie sessions through `@supabase/ssr` (`lib/supabase/`, `/sign-in`, `/auth/callback`, `/recipes`). Env vars are listed in `.env.example`: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (without them the app builds and `/sign-in` shows "not connected"), plus the Google client id and secret read by `supabase/config.toml`. App code never reads a service-role key (`scripts/check-client-bundle.mjs` checks the build). RLS tests are pgTAP in `supabase/tests/database/`; they and the Supabase Playwright specs (`e2e/sign-in-supabase.spec.ts`, skipped without env vars) run only in the `supabase` CI job (`supabase start` needs Docker), not in `npm test`.
 
+Equipment (#10): `/equipment` (signed in) edits the owner's `equipment_profile` document row (`supabase/migrations/`, ADR 0002 shape, check constraints on `body`), seeded from the Brew Monk 30L preset in `lib/equipment/` (proven equal to the golden fixture by a unit test) and previewing volumes from `@krausenbrew/brew-calc`. Its DB-to-engine integration test (`lib/equipment/integration.test.ts`) and `e2e/equipment.spec.ts` skip without Supabase env vars and run in the `supabase` CI job.
+
 ## Read first
 
 1. [wiki/index.md](wiki/index.md): every settled decision and convention. `wiki/AGENTS.md` is the wiki's schema; follow it when writing there.
