@@ -12,9 +12,11 @@ The project is also a portfolio piece about **how** the work is done. Every phas
 
 ## Where we are
 
-**Design phases, no app code yet.** The phase plan, its exit gates and the open decisions are in [docs/00-foundations.md](docs/00-foundations.md). Don't scaffold an app, install packages or deploy unless an issue explicitly asks for it.
+**M3 · v1 build.** The app skeleton exists (S0, #28): Next.js App Router at the repo root, npm workspaces, `packages/brew-calc`, Vitest, Playwright, CI, and a Supabase config with no migrations yet. Features #7–#18 are built on it, one issue per PR. The phase plan and open decisions are in [docs/00-foundations.md](docs/00-foundations.md). Add a dependency or deploy target only when an issue asks for it; versions are pinned exactly.
 
-Planned stack (provisional until the phase 3 ADRs): Next.js App Router on Vercel, Supabase (Postgres + RLS, social sign-in), GitHub Issues + Project board, calc engine as a pure TypeScript package.
+Stack (accepted ADRs in `docs/phase-3/adr/`): Next.js App Router on Vercel, Supabase (Postgres + RLS + Auth), calc engine as a zero-dependency TypeScript package compiled by Next (`transpilePackages`), GitHub Issues + Project board.
+
+Commands: `npm test` (unit + golden, no secrets), `npm run test:golden`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:e2e` (after `build`). `factory/checks.sh` runs all of them, the same as CI.
 
 ## Read first
 
@@ -47,7 +49,7 @@ Carried over from liesi; they become binding when the relevant phase lands:
 Work must be doable from a Claude Code cloud session started on a phone:
 
 1. Everything a session needs is in the repo. No knowledge lives only on a laptop.
-2. Once code exists, `npm install && npm test` passes in a fresh clone **without secrets**.
+2. `npm install && npm test` passes in a fresh clone **without secrets**.
 3. An issue is **Ready** only when its acceptance criteria can be verified by an agent without asking the user.
 4. The PR's Vercel preview is the review surface.
 
@@ -59,4 +61,4 @@ Work must be doable from a Claude Code cloud session started on a phone:
 
 ## Software factory
 
-Installed under `.claude/` and `factory/`, **idle** until phase 8 (`factory/checks.sh` exits 1 on purpose). Adaptation plan and open proposals: [docs/software-factory.md](docs/software-factory.md). Don't run `/factory run` or create GitHub labels for it until the user approves.
+Installed under `.claude/` and `factory/`. `factory/checks.sh` is real since S0 and gates every job, but the factory stays **idle** until the remaining conditions in [docs/factory-workflow.md](docs/factory-workflow.md) §3 are met. Adaptation plan and open proposals: [docs/software-factory.md](docs/software-factory.md). Don't run `/factory run` or create GitHub labels for it until the user approves.
