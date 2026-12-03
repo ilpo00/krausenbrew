@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { catalog, fermentables, hops, searchCatalog, yeasts } from "../src/index";
-import { engineProblems, licenceRows, provenanceProblems, unlistedFiles } from "./checks";
+import { UNVERIFIED_BASIS_PREFIX, engineProblems, licenceRows, provenanceProblems, statusProblems, unlistedFiles } from "./checks";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const DATA_DIR = join(ROOT, "packages/catalog/data");
@@ -13,9 +13,25 @@ type Dataset = { schema_version: number; dataset: string; items: Record<string, 
 const datasets: Dataset[] = FILES.map((file) => JSON.parse(readFileSync(join(ROOT, file), "utf8")));
 
 describe("licence table", () => {
-  it("lists every data file as verified", () => {
+  it("lists every data file with a status that matches its rows", () => {
     expect(FILES).toHaveLength(3);
     expect(unlistedFiles(FILES, LICENCE_DOC)).toEqual([]);
+    datasets.forEach((d, index) => expect(statusProblems(FILES[index], LICENCE_DOC, d.items)).toEqual([]));
+  });
+
+  it("marks files with unverified rows authored-unverified, never verified", () => {
+    const statuses = licenceRows(LICENCE_DOC).filter((row) => FILES.includes(row.file));
+    expect(statuses.map((row) => row.status)).toEqual(["authored-unverified", "authored-unverified", "authored-unverified"]);
+    expect(datasets.every((d) => d.items.every((item) => item.verified === false))).toBe(true);
+  });
+
+  it("fails when a file claims verified but has unverified rows, or the reverse", () => {
+    const file = FILES[0];
+    const claimed = `| \`${file}\` | source | verified |`;
+    expect(statusProblems(file, claimed, [{ verified: false }])).toHaveLength(1);
+    const honest = `| \`${file}\` | source | authored-unverified |`;
+    expect(statusProblems(file, honest, [{ verified: true }])).toHaveLength(1);
+    expect(statusProblems(file, honest, [{ verified: false }])).toEqual([]);
   });
 
   it("fails on a data file with no verified row, naming it", () => {
@@ -23,6 +39,7 @@ describe("licence table", () => {
     const draft = "| `packages/catalog/data/x.json` | source | draft |";
     expect(licenceRows(draft)).toEqual([{ file: "packages/catalog/data/x.json", status: "draft" }]);
     expect(unlistedFiles(["packages/catalog/data/x.json"], draft)).toEqual(["packages/catalog/data/x.json"]);
+    expect(unlistedFiles(["packages/catalog/data/x.json"], "| `packages/catalog/data/x.json` | source | authored-unverified |")).toEqual([]);
   });
 });
 
@@ -79,7 +96,7 @@ describe("datasets", () => {
 
 describe("the checks fail on bad rows", () => {
   const HOST = ["Grain", "father.com"].join("");
-  const good = { source_name: "n", source_url: "https://example.org/a", retrieved_at: "2026-12-04", basis: "b" };
+  const good = { source_name: "n", source_url: "https://example.org/a", retrieved_at: "2026-12-04", basis: "b", verified: true };
 
   it("accepts a good row", () => {
     expect(provenanceProblems(good)).toEqual([]);
@@ -95,11 +112,28 @@ describe("the checks fail on bad rows", () => {
   });
 
   it("rejects missing source_name, retrieved_at and basis", () => {
-    expect(provenanceProblems({ source_url: good.source_url })).toEqual([
+    expect(provenanceProblems({ source_url: good.source_url, verified: true })).toEqual([
       "source_name is empty",
       "retrieved_at is empty",
       "basis is empty",
     ]);
+  });
+
+  it("rejects a verified row that cites only a homepage", () => {
+    expect(provenanceProblems({ ...good, source_url: "https://example.org/" })).toEqual(["a verified row cites a homepage, not a page"]);
+    expect(provenanceProblems({ ...good, source_url: "https://example.org" })).toHaveLength(1);
+    expect(provenanceProblems({ ...good, source_url: "https://example.org/", verified: false, basis: `${UNVERIFIED_BASIS_PREFIX} x` })).toEqual([]);
+  });
+
+  it("rejects a row without the verified flag", () => {
+    const { verified: _flag, ...unflagged } = good;
+    void _flag;
+    expect(provenanceProblems(unflagged)).toEqual(["verified is missing"]);
+  });
+
+  it("rejects an unverified row that does not say so, and a verified row that still does", () => {
+    expect(provenanceProblems({ ...good, verified: false })).toEqual(["an unverified row must say so in basis"]);
+    expect(provenanceProblems({ ...good, basis: `${UNVERIFIED_BASIS_PREFIX} x` })).toEqual(["a verified row still says it is unchecked"]);
   });
 
   it("rejects an out-of-range value", () => {
@@ -122,6 +156,8 @@ describe("searchCatalog", () => {
     expect(searchCatalog("crystal").length).toBe(4);
     expect(searchCatalog("lager").some((item) => item.type === "yeast")).toBe(true);
     expect(searchCatalog("east-kent")).toHaveLength(1);
+    expect(searchCatalog("yeast")).toHaveLength(yeasts.length);
+    expect(searchCatalog("hop").filter((item) => item.type === "hop")).toHaveLength(hops.length);
   });
 
   it("filters by type", () => {

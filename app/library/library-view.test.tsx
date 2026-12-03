@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { checkIngredientTexts } from "../../lib/library/body";
 import type { OwnIngredient, OwnStyle } from "../../lib/library/repository";
 import { LibraryView } from "./library-view";
-import { FIELD_COPY, MESSAGES, STYLE_COPY, createdIngredient, createdStyle, numberFieldError, styleFieldError } from "./messages";
+import { FIELD_COPY, MESSAGES, noMatches, STYLE_COPY, createdIngredient, createdStyle, numberFieldError, styleFieldError } from "./messages";
 
 const OWN: OwnIngredient[] = [
   { id: "i1", name: "House malt", kind: "fermentable", body: { potentialPpg: 36, colourLovibond: 10, fermentable: true } },
@@ -34,8 +34,9 @@ describe("library page", () => {
     expect(html).toContain('<label for="library-search"');
     expect(html).toContain('id="library-search"');
     for (const column of ["Name", "Type", "Key values", "Origin"]) expect(html).toContain(`>${column}</th>`);
-    expect(html).toContain(">Pilsner malt</th>");
+    expect(html).toContain(">Pilsner malt<span");
     expect(html).toContain(">Catalogue</td>");
+    expect(html).toContain("typical value");
     expect(html).toContain("58 results");
   });
 
@@ -43,9 +44,9 @@ describe("library page", () => {
     const html = render({ ingredients: OWN, styles: STYLES });
     expect(html.indexOf("House malt")).toBeLessThan(html.indexOf("Pilsner malt"));
     expect(html).toContain(">Yours</td>");
-    expect(html).toContain("PPG\u00a036");
+    expect(html).toContain("36\u00a0PPG");
     expect(html).toContain("19.7 EBC");
-    expect(html).toContain("10 °L");
+    expect(html).toContain("10.0 °L");
     expect(html).toContain("α 6.0 %");
     expect(html).toContain("Attenuation 78 %");
     expect(html).toContain("OG 1.044–1.056 · IBU 20–40");
@@ -54,7 +55,14 @@ describe("library page", () => {
 
   it("shows colour in EBC as the primary unit with degrees Lovibond in smaller text", () => {
     const html = render();
-    expect(html).toMatch(/3 EBC <span class="[^"]*small[^"]*">1\.5 °L<\/span>/);
+    expect(html).toMatch(/3\.0 EBC <span class="[^"]*small[^"]*">1\.5 °L<\/span>/);
+  });
+
+  it("shows no typical-value marker on the user's own rows and folds type and origin into the name cell", () => {
+    const html = render({ ingredients: OWN });
+    const own = html.slice(html.indexOf("House malt"), html.indexOf("Pilsner malt"));
+    expect(own).not.toContain("typical value");
+    expect(own).toContain("Fermentable · Yours");
   });
 
   it("invites when there is nothing of the user's own, and not otherwise", () => {
@@ -66,7 +74,7 @@ describe("library page", () => {
     const html = render({ loadFailed: true });
     expect(html).toContain('role="alert"');
     expect(html).toContain("Couldn&#x27;t load your own ingredients");
-    expect(html).toContain(">Pilsner malt</th>");
+    expect(html).toContain(">Pilsner malt<span");
     expect(html).not.toContain(MESSAGES.emptyOwn);
   });
 });
@@ -120,6 +128,10 @@ describe("form validation", () => {
 });
 
 describe("copy", () => {
+  it("gives spelling advice for an empty search", () => {
+    expect(noMatches(" yest ")).toBe("Nothing matches “yest”. Check the spelling, or try another word.");
+  });
+
   it("has no exclamation marks", () => {
     const all = [
       ...Object.values(MESSAGES),

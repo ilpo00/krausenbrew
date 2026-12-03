@@ -26,6 +26,6 @@ export function searchCatalog(query: string, types?: readonly IngredientType[]):
   return catalog.filter((item) => {
     if (types && !types.includes(item.type)) return false;
     if (needle === "") return true;
-    return [item.name, item.id, groupOf(item)].some((text) => text.toLowerCase().includes(needle));
+    return [item.name, item.id, groupOf(item), item.type].some((text) => text.toLowerCase().includes(needle));
   });
 }

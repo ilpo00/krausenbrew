@@ -10,10 +10,11 @@
       "alphaAcidPercent": 5.5,
       "alphaMinPercent": 4.5,
       "alphaMaxPercent": 7,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "centennial",
@@ -23,10 +24,11 @@
       "alphaAcidPercent": 10,
       "alphaMinPercent": 9.5,
       "alphaMaxPercent": 11.5,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "chinook",
@@ -36,10 +38,11 @@
       "alphaAcidPercent": 13,
       "alphaMinPercent": 12,
       "alphaMaxPercent": 14,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "citra",
@@ -49,10 +52,11 @@
       "alphaAcidPercent": 12,
       "alphaMinPercent": 11,
       "alphaMaxPercent": 13,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "columbus",
@@ -62,10 +66,11 @@
       "alphaAcidPercent": 15,
       "alphaMinPercent": 14,
       "alphaMaxPercent": 16,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "fuggle",
@@ -75,10 +80,11 @@
       "alphaAcidPercent": 4.5,
       "alphaMinPercent": 3.5,
       "alphaMaxPercent": 5.5,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "east-kent-goldings",
@@ -88,10 +94,11 @@
       "alphaAcidPercent": 5,
       "alphaMinPercent": 4,
       "alphaMaxPercent": 6,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "hallertau-mittelfr-h",
@@ -101,10 +108,11 @@
       "alphaAcidPercent": 4,
       "alphaMinPercent": 3,
       "alphaMaxPercent": 5.5,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "saaz",
@@ -114,10 +122,11 @@
       "alphaAcidPercent": 3.5,
       "alphaMinPercent": 2.5,
       "alphaMaxPercent": 4.5,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "tettnang",
@@ -127,10 +136,11 @@
       "alphaAcidPercent": 4.5,
       "alphaMinPercent": 3.5,
       "alphaMaxPercent": 5.5,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "magnum",
@@ -140,10 +150,11 @@
       "alphaAcidPercent": 13,
       "alphaMinPercent": 12,
       "alphaMaxPercent": 15,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "northern-brewer",
@@ -153,10 +164,11 @@
       "alphaAcidPercent": 8.5,
       "alphaMinPercent": 7,
       "alphaMaxPercent": 10,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "perle",
@@ -166,10 +178,11 @@
       "alphaAcidPercent": 8,
       "alphaMinPercent": 6,
       "alphaMaxPercent": 9.5,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "willamette",
@@ -179,10 +192,11 @@
       "alphaAcidPercent": 5,
       "alphaMinPercent": 4,
       "alphaMaxPercent": 6,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "mosaic",
@@ -192,10 +206,11 @@
       "alphaAcidPercent": 12,
       "alphaMinPercent": 10.5,
       "alphaMaxPercent": 14,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "simcoe",
@@ -205,10 +220,11 @@
       "alphaAcidPercent": 13,
       "alphaMinPercent": 12,
       "alphaMaxPercent": 14,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "amarillo",
@@ -218,10 +234,11 @@
       "alphaAcidPercent": 9,
       "alphaMinPercent": 8,
       "alphaMaxPercent": 11,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "galaxy",
@@ -231,10 +248,11 @@
       "alphaAcidPercent": 14,
       "alphaMinPercent": 13,
       "alphaMaxPercent": 15,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "challenger",
@@ -244,10 +262,11 @@
       "alphaAcidPercent": 7.5,
       "alphaMinPercent": 6.5,
       "alphaMaxPercent": 8.5,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     },
     {
       "id": "target",
@@ -257,10 +276,11 @@
       "alphaAcidPercent": 10,
       "alphaMinPercent": 9,
       "alphaMaxPercent": 12,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical alpha acid range for the variety (percent by weight), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical alpha acid range for the variety (percent by weight), value is the middle of the range"
     }
   ]
 }

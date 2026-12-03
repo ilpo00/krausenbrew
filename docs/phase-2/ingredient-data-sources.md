@@ -1,6 +1,6 @@
 # Phase 2 · Ingredient data sources
 
-> Status: **research draft** · 2026-11-17 · Owner: phase-2 research session · §8 (bundled datasets) added 2026-12-04 with the generic catalogue (#11)
+> Status: **research draft** · 2026-11-17 · Owner: phase-2 research session · §8 (bundled datasets) added 2026-12-04 with the generic catalogue (#11); its values are `authored-unverified`
 > Question: where can Krausenbrew get malt, hop and yeast data, which fields does each source give, in what format, and **may we reuse it**?
 > Every licence/terms row below was read on the source's own site on 2026-11-17 unless marked otherwise. Nothing here is legal advice; the coordinating session should treat the "reuse" column as a risk rating, not a clearance.
 
@@ -97,12 +97,12 @@ Not checked this session (candidates for a follow-up): BeerSmith's add-on ingred
 
 ## 8. Bundled datasets
 
-Every file in `packages/catalog/data/` needs a `verified` row here; `packages/catalog/test/` fails on a data file without one. Each item carries its own `source_name`, `source_url`, `retrieved_at` and `basis`.
+Every file in `packages/catalog/data/` needs a row here; `packages/catalog/test/` fails on a data file without one. Status is `verified` only when every row in the file has `verified: true` (a named page or table was read and recorded in `basis`); otherwise it is `authored-unverified`. Method and caveats: [`packages/catalog/README.md`](../../packages/catalog/README.md#provenance).
 
 | Data file | Source | Status |
 |---|---|---|
-| `packages/catalog/data/fermentables.json` | Krausenbrew generic catalogue, authored in-repo, facts from cited textbooks | verified |
-| `packages/catalog/data/hops.json` | Krausenbrew generic catalogue, authored in-repo, facts from cited textbooks | verified |
-| `packages/catalog/data/yeasts.json` | Krausenbrew generic catalogue, authored in-repo, facts from cited textbooks | verified |
+| `packages/catalog/data/fermentables.json` | Krausenbrew generic catalogue, authored in-repo from the author's general knowledge of typical values, not checked against a cited source | authored-unverified |
+| `packages/catalog/data/hops.json` | Krausenbrew generic catalogue, authored in-repo from the author's general knowledge of typical values, not checked against a cited source | authored-unverified |
+| `packages/catalog/data/yeasts.json` | Krausenbrew generic catalogue, authored in-repo from the author's general knowledge of typical values, not checked against a cited source | authored-unverified |
 
-Grainfather data and supplier data (maltsters, hop merchants, yeast labs) are excluded, as are Brewtarget, Brewken, brewerwall and BJCP data. Yeast rows are generic strain families, not products. Hop and yeast values are mid-points of textbook ranges, so they are convenient defaults, not supplier specifications; a human still signs off on provenance.
+Grainfather data and supplier data (maltsters, hop merchants, yeast labs) are excluded, as are Brewtarget, Brewken, brewerwall and BJCP data. Yeast rows are generic strain families, not products. Hop and yeast values are mid-points of typical ranges, so they are convenient defaults, not supplier specifications; brewers should use the values on their own bag. A human still has to read real sources before any row is flagged `verified`.

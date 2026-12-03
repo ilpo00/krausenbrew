@@ -72,3 +72,13 @@ describe("checkIngredientTexts", () => {
     expect(checkIngredientTexts("fermentable", "M", { potentialPpg: "37", colourLovibond: "1182" }, true).errors).toEqual({});
   });
 });
+
+describe("colour rounding", () => {
+  it("rounds half up to one decimal and always shows one decimal", async () => {
+    const { oneDecimal, round } = await import("./colour");
+    expect(oneDecimal(lovibondToEbc(5))).toBe("9.9");
+    expect(oneDecimal(lovibondToEbc(1))).toBe("2.0");
+    expect(oneDecimal(2)).toBe("2.0");
+    expect(round(1.005, 2)).toBe(1.01);
+  });
+});

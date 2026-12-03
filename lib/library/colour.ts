@@ -11,5 +11,10 @@ export function ebcToLovibond(value: number): number {
 }
 
 export function round(value: number, digits: number): number {
-  return Number(value.toFixed(digits));
+  const scale = 10 ** digits;
+  return Math.round(Number((value * scale).toPrecision(PRECISION))) / scale;
+}
+
+export function oneDecimal(value: number): string {
+  return round(value, 1).toFixed(1);
 }

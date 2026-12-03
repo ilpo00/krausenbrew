@@ -42,10 +42,10 @@ export const STYLE_COPY: Record<StyleParameter, { label: string; unit: string; d
 export const MESSAGES = {
   title: "Library",
   searchLabel: "Search the library",
-  searchHelp: "Search malts, hops, yeasts and styles by name.",
+  searchHelp: "Search by name or type, like “hop”, “yeast” or “lager”.",
   resultsTitle: "Results",
   emptyOwn: "Custom ingredients you create appear here.",
-  noMatches: "Nothing matches your search. Try a shorter word.",
+  typicalValue: "typical value",
   loadFailed: "Couldn't load your own ingredients and styles. The catalogue is still here. Reload the page to try again.",
   failed: "Couldn't save. Your entries are still here. Check your connection and try again.",
   fixFields: "Some entries need another look. Fix the marked fields, then add again.",
@@ -67,16 +67,20 @@ export const MESSAGES = {
 
 export const COLUMNS = ["Name", "Type", "Key values", "Origin"] as const;
 
+export function noMatches(query: string): string {
+  return `Nothing matches “${query.trim()}”. Check the spelling, or try another word.`;
+}
+
 export function resultsCount(count: number): string {
   return `${count} ${count === 1 ? "result" : "results"}`;
 }
 
 export function createdIngredient(name: string): string {
-  return `Added “${name}” to your ingredients. Search for it to find it again.`;
+  return `Added “${name}” to your ingredients.`;
 }
 
 export function createdStyle(name: string): string {
-  return `Added “${name}” to your styles. Search for it to find it again.`;
+  return `Added “${name}” to your styles.`;
 }
 
 function rangeText(min: number | string, minInclusive: boolean, max: number | string, unit: string): string {

@@ -7,6 +7,7 @@ export interface Provenance {
   source_url: string;
   retrieved_at: string;
   basis: string;
+  verified: boolean;
 }
 
 interface Described extends Provenance {

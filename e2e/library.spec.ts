@@ -79,9 +79,9 @@ test.describe("signed in", () => {
     const row = page.getByRole("row", { name: new RegExp(name) });
     await expect(row).toHaveCount(1);
     await expect(row).toContainText("Fermentable");
-    await expect(row).toContainText("PPG 36");
+    await expect(row).toContainText("36 PPG");
     await expect(row).toContainText("39.4 EBC");
-    await expect(row).toContainText("20 °L");
+    await expect(row).toContainText("20.0 °L");
     await expect(row).toContainText("Yours");
 
     await page.reload();
@@ -93,7 +93,7 @@ test.describe("signed in", () => {
     await signIn(other, "library-b");
     await other.goto("/library");
     await search(other, name);
-    await expect(other.getByText("Nothing matches your search. Try a shorter word.")).toBeVisible();
+    await expect(other.getByText(`Nothing matches “${name}”. Check the spelling, or try another word.`)).toBeVisible();
     await expect(other.getByRole("row", { name: new RegExp(name) })).toHaveCount(0);
     await search(other, "Pilsner");
     await expect(other.getByRole("row", { name: /Pilsner malt/ })).toBeVisible();
@@ -221,6 +221,51 @@ test.describe("signed in", () => {
     await expect(form.locator("form")).toHaveAttribute("aria-busy", "true");
     release();
     await expect(form.getByRole("status")).toHaveText(/^Added /);
+  });
+
+  test("shows one message per style parameter on an empty submit, in a neutral notice", async ({ page }) => {
+    await signIn(page, "library-empty-style");
+    await page.goto("/library");
+    await styleForm(page).getByRole("button", { name: "Add style" }).click();
+    await expect(page.locator("#style-name")).toBeFocused();
+    const alert = styleForm(page).getByRole("alert");
+    await expect(alert).toHaveText(/^Some entries need another look/);
+    const colour = await alert.evaluate((node) => getComputedStyle(node).color);
+    const warn = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--warn)";
+      document.body.append(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    });
+    expect(colour).not.toBe(warn);
+    await expect(styleForm(page).getByText("Enter a number.")).toHaveCount(5);
+    await expect(styleForm(page).getByLabel("Original gravity minimum")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("finds ingredients by type word and shows the typical-value marker on catalogue rows", async ({ page }) => {
+    await signIn(page, "library-type");
+    await page.goto("/library");
+    await search(page, "yeast");
+    await expect(page.getByRole("row", { name: /Clean American ale, dry/ })).toBeVisible();
+    await expect(page.getByRole("row", { name: /Pilsner malt/ })).toHaveCount(0);
+    await search(page, "hop");
+    await expect(page.getByRole("row", { name: /Cascade/ })).toBeVisible();
+    await expect(page.getByRole("row", { name: /Cascade/ })).toContainText("typical value");
+  });
+
+  test("fits a phone width with type and origin folded into the name cell", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await signIn(page, "library-phone");
+    await page.goto("/library");
+    const overflow = await page.evaluate(() => {
+      const wrap = document.querySelector("table")!.parentElement!;
+      return wrap.scrollWidth - wrap.clientWidth;
+    });
+    expect(overflow).toBeLessThanOrEqual(0);
+    await expect(page.getByRole("row", { name: /Pilsner malt/ })).toContainText("Fermentable · Catalogue");
+    await expect(page.getByRole("columnheader", { name: "Origin" })).toBeHidden();
   });
 
   test("meets the 44 px target size on inputs and buttons", async ({ page }) => {

@@ -4,13 +4,12 @@ import styles from "./library.module.css";
 type NoticeProps = {
   ref: Ref<HTMLDivElement>;
   role: "status" | "alert";
-  tone: "neutral" | "warn";
   children: ReactNode;
 };
 
-export function Notice({ ref, role, tone, children }: NoticeProps) {
+export function Notice({ ref, role, children }: NoticeProps) {
   return (
-    <div ref={ref} tabIndex={-1} role={role} className={tone === "warn" ? styles.warnNotice : styles.notice}>
+    <div ref={ref} tabIndex={-1} role={role} className={styles.notice}>
       {children}
     </div>
   );
@@ -23,13 +22,17 @@ type NumberRowProps = {
   help?: string;
   value: string;
   error?: string;
+  invalid?: boolean;
+  describedBy?: string;
+  ariaLabel?: string;
   busy: boolean;
   inputRef: (node: HTMLInputElement | null) => void;
   onChange: (text: string) => void;
 };
 
-export function NumberRow({ id, label, unit, help, value, error, busy, inputRef, onChange }: NumberRowProps) {
-  const describedBy = [help ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(" ");
+export function NumberRow({ id, label, unit, help, value, error, invalid, describedBy: extraDescribedBy, ariaLabel, busy, inputRef, onChange }: NumberRowProps) {
+  const describedBy = [help ? `${id}-help` : null, error ? `${id}-error` : null, extraDescribedBy].filter(Boolean).join(" ");
+  const flagged = Boolean(error) || Boolean(invalid);
   return (
     <div>
       <label htmlFor={id} className={styles.label}>
@@ -43,9 +46,10 @@ export function NumberRow({ id, label, unit, help, value, error, busy, inputRef,
           inputMode="decimal"
           autoComplete="off"
           readOnly={busy}
-          aria-invalid={error ? true : undefined}
+          aria-label={ariaLabel}
+          aria-invalid={flagged ? true : undefined}
           aria-describedby={describedBy || undefined}
-          className={error ? `${styles.input} ${styles.invalid}` : styles.input}
+          className={flagged ? `${styles.input} ${styles.invalid}` : styles.input}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />

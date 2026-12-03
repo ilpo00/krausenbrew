@@ -21,9 +21,20 @@ export function licenceRows(markdown: string): { file: string; status: string }[
   return rows;
 }
 
+export const LISTED_STATUSES = ["verified", "authored-unverified"];
+export const UNVERIFIED_BASIS_PREFIX = "Typical value from the author's general knowledge, not checked against a cited source;";
+
 export function unlistedFiles(files: string[], markdown: string): string[] {
-  const verified = new Set(licenceRows(markdown).filter((row) => row.status === "verified").map((row) => row.file));
-  return files.filter((file) => !verified.has(file));
+  const listed = new Set(licenceRows(markdown).filter((row) => LISTED_STATUSES.includes(row.status)).map((row) => row.file));
+  return files.filter((file) => !listed.has(file));
+}
+
+export function statusProblems(file: string, markdown: string, items: Record<string, unknown>[]): string[] {
+  const status = licenceRows(markdown).find((row) => row.file === file)?.status;
+  const allVerified = items.every((item) => item.verified === true);
+  if (status === "verified" && !allVerified) return [`${file} is marked verified but has unverified rows`];
+  if (status === "authored-unverified" && allVerified) return [`${file} is marked authored-unverified but every row is verified`];
+  return [];
 }
 
 export function provenanceProblems(item: Record<string, unknown>): string[] {
@@ -36,8 +47,24 @@ export function provenanceProblems(item: Record<string, unknown>): string[] {
   if (typeof url === "string" && url.trim() !== "") {
     if (!url.startsWith("https://")) problems.push("source_url is not https");
     if (FORBIDDEN_HOST.test(url)) problems.push("source_url uses a forbidden host");
+    if (item.verified === true && isHomepage(url)) problems.push("a verified row cites a homepage, not a page");
+  }
+  if (typeof item.verified !== "boolean") problems.push("verified is missing");
+  else if (item.verified === false && !String(item.basis ?? "").startsWith(UNVERIFIED_BASIS_PREFIX)) {
+    problems.push("an unverified row must say so in basis");
+  } else if (item.verified === true && String(item.basis ?? "").startsWith(UNVERIFIED_BASIS_PREFIX)) {
+    problems.push("a verified row still says it is unchecked");
   }
   return problems;
+}
+
+function isHomepage(url: string): boolean {
+  try {
+    const { pathname, hash } = new URL(url);
+    return (pathname === "" || pathname === "/") && hash === "";
+  } catch {
+    return true;
+  }
 }
 
 export function engineProblems(dataset: string, item: unknown): string[] {

@@ -11,10 +11,11 @@
       "attenuation": 0.75,
       "attenuationMin": 0.73,
       "attenuationMax": 0.77,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
     },
     {
       "id": "english-ale-dry",
@@ -25,10 +26,11 @@
       "attenuation": 0.725,
       "attenuationMin": 0.7,
       "attenuationMax": 0.75,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
     },
     {
       "id": "clean-american-ale-liquid",
@@ -39,10 +41,11 @@
       "attenuation": 0.75,
       "attenuationMin": 0.73,
       "attenuationMax": 0.77,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
     },
     {
       "id": "english-ale-liquid",
@@ -53,10 +56,11 @@
       "attenuation": 0.7,
       "attenuationMin": 0.68,
       "attenuationMax": 0.72,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
     },
     {
       "id": "german-wheat-ale",
@@ -67,10 +71,11 @@
       "attenuation": 0.75,
       "attenuationMin": 0.73,
       "attenuationMax": 0.77,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
     },
     {
       "id": "belgian-abbey-ale",
@@ -81,10 +86,11 @@
       "attenuation": 0.765,
       "attenuationMin": 0.73,
       "attenuationMax": 0.8,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
     },
     {
       "id": "belgian-saison",
@@ -95,10 +101,11 @@
       "attenuation": 0.84,
       "attenuationMin": 0.78,
       "attenuationMax": 0.9,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
     },
     {
       "id": "belgian-witbier",
@@ -109,10 +116,11 @@
       "attenuation": 0.74,
       "attenuationMin": 0.72,
       "attenuationMax": 0.76,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
     },
     {
       "id": "k-lsch-and-altbier-ale",
@@ -123,10 +131,11 @@
       "attenuation": 0.75,
       "attenuationMin": 0.73,
       "attenuationMax": 0.77,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
     },
     {
       "id": "clean-german-lager",
@@ -137,10 +146,11 @@
       "attenuation": 0.75,
       "attenuationMin": 0.73,
       "attenuationMax": 0.77,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
     },
     {
       "id": "czech-pilsner-lager",
@@ -151,10 +161,11 @@
       "attenuation": 0.725,
       "attenuationMin": 0.7,
       "attenuationMax": 0.75,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
     },
     {
       "id": "california-common-lager",
@@ -165,10 +176,11 @@
       "attenuation": 0.69,
       "attenuationMin": 0.67,
       "attenuationMax": 0.71,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
     },
     {
       "id": "norwegian-farmhouse-kveik",
@@ -179,10 +191,11 @@
       "attenuation": 0.785,
       "attenuationMin": 0.75,
       "attenuationMax": 0.82,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical apparent attenuation range for the strain family (as a fraction), value is the middle of the range"
     }
   ]
 }

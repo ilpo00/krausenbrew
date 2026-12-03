@@ -3,12 +3,12 @@
 import { searchCatalog, type CatalogItem } from "@krausenbrew/catalog";
 import { useState, type ReactNode } from "react";
 import type { FermentableBody, HopBody, YeastBody } from "../../lib/library/body";
-import { lovibondToEbc, round } from "../../lib/library/colour";
+import { lovibondToEbc, oneDecimal, round } from "../../lib/library/colour";
 import type { OwnIngredient, OwnStyle } from "../../lib/library/repository";
 import { searchOwn } from "../../lib/library/search";
 import type { StyleBody } from "../../lib/library/style";
 import { IngredientForm } from "./ingredient-form";
-import { COLUMNS, KIND_LABEL, MESSAGES, resultsCount, withUnit } from "./messages";
+import { COLUMNS, KIND_LABEL, MESSAGES, noMatches, resultsCount, withUnit } from "./messages";
 import { StyleForm } from "./style-form";
 import styles from "./library.module.css";
 
@@ -18,12 +18,19 @@ type Props = {
   loadFailed: boolean;
 };
 
-type Row = { key: string; name: string; type: keyof typeof KIND_LABEL; origin: "Catalogue" | "Yours"; values: ReactNode };
+type Row = {
+  key: string;
+  name: string;
+  type: keyof typeof KIND_LABEL;
+  origin: "Catalogue" | "Yours";
+  values: ReactNode;
+  typical: boolean;
+};
 
 function Colour({ lovibond }: { lovibond: number }) {
   return (
     <>
-      {withUnit(round(lovibondToEbc(lovibond), 1), "EBC")} <span className={styles.small}>{withUnit(round(lovibond, 1), "°L")}</span>
+      {withUnit(oneDecimal(lovibondToEbc(lovibond)), "EBC")} <span className={styles.small}>{withUnit(oneDecimal(lovibond), "°L")}</span>
     </>
   );
 }
@@ -31,7 +38,7 @@ function Colour({ lovibond }: { lovibond: number }) {
 function fermentableValues(body: FermentableBody): ReactNode {
   return (
     <>
-      PPG&nbsp;{body.potentialPpg} · <Colour lovibond={body.colourLovibond} />
+      {withUnit(body.potentialPpg, "PPG")} · <Colour lovibond={body.colourLovibond} />
     </>
   );
 }
@@ -48,8 +55,8 @@ function styleValues(body: StyleBody): ReactNode {
   return (
     <>
       OG {body.ogMin.toFixed(3)}–{body.ogMax.toFixed(3)} · IBU {body.ibuMin}–{body.ibuMax} ·{" "}
-      {withUnit(`${round(lovibondToEbc(body.srmMin), 1)}–${round(lovibondToEbc(body.srmMax), 1)}`, "EBC")}{" "}
-      <span className={styles.small}>{withUnit(`${round(body.srmMin, 1)}–${round(body.srmMax, 1)}`, "°L")}</span>
+      {withUnit(`${oneDecimal(lovibondToEbc(body.srmMin))}–${oneDecimal(lovibondToEbc(body.srmMax))}`, "EBC")}{" "}
+      <span className={styles.small}>{withUnit(`${oneDecimal(body.srmMin)}–${oneDecimal(body.srmMax)}`, "°L")}</span>
     </>
   );
 }
@@ -61,7 +68,7 @@ function catalogRow(item: CatalogItem): Row {
       : item.type === "hop"
         ? hopValues(item)
         : yeastValues(item);
-  return { key: `catalogue-${item.type}-${item.id}`, name: item.name, type: item.type, origin: "Catalogue", values };
+  return { key: `catalogue-${item.type}-${item.id}`, name: item.name, type: item.type, origin: "Catalogue", values, typical: !item.verified };
 }
 
 function ingredientRow(item: OwnIngredient): Row {
@@ -71,11 +78,11 @@ function ingredientRow(item: OwnIngredient): Row {
       : item.kind === "hop"
         ? hopValues(item.body as HopBody)
         : yeastValues(item.body as YeastBody);
-  return { key: `own-${item.id}`, name: item.name, type: item.kind, origin: "Yours", values };
+  return { key: `own-${item.id}`, name: item.name, type: item.kind, origin: "Yours", values, typical: false };
 }
 
 function styleRow(item: OwnStyle): Row {
-  return { key: `own-${item.id}`, name: item.name, type: "style", origin: "Yours", values: styleValues(item.body) };
+  return { key: `own-${item.id}`, name: item.name, type: "style", origin: "Yours", values: styleValues(item.body), typical: false };
 }
 
 export function LibraryView({ initialIngredients, initialStyles, loadFailed }: Props) {
@@ -123,16 +130,16 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
         <p className={styles.help} aria-live="polite">
           {resultsCount(rows.length)}
         </p>
-        {noneOfYours && <p className={styles.help}>{MESSAGES.emptyOwn}</p>}
+        {noneOfYours && query.trim() === "" && <p className={styles.help}>{MESSAGES.emptyOwn}</p>}
         {rows.length === 0 ? (
-          <p className={styles.help}>{MESSAGES.noMatches}</p>
+          <p className={styles.help}>{noMatches(query)}</p>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
                 <tr>
                   {COLUMNS.map((column) => (
-                    <th key={column} scope="col">
+                    <th key={column} scope="col" className={column === "Type" ? styles.typeCol : column === "Origin" ? styles.originCol : undefined}>
                       {column}
                     </th>
                   ))}
@@ -141,10 +148,18 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.key}>
-                    <th scope="row">{row.name}</th>
-                    <td>{KIND_LABEL[row.type]}</td>
-                    <td className={styles.values}>{row.values}</td>
-                    <td>{row.origin}</td>
+                    <th scope="row">
+                      {row.name}
+                      <span className={styles.meta}>
+                        {KIND_LABEL[row.type]} · {row.origin}
+                      </span>
+                    </th>
+                    <td className={styles.typeCol}>{KIND_LABEL[row.type]}</td>
+                    <td className={styles.values}>
+                      {row.values}
+                      {row.typical && <span className={`${styles.small} ${styles.typical}`}>{MESSAGES.typicalValue}</span>}
+                    </td>
+                    <td className={styles.originCol}>{row.origin}</td>
                   </tr>
                 ))}
               </tbody>

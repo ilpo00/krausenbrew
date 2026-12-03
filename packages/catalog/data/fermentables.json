@@ -10,10 +10,11 @@
       "potentialPpg": 37,
       "colourLovibond": 1.5,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical base malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical base malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "pale-ale-malt",
@@ -23,10 +24,11 @@
       "potentialPpg": 37,
       "colourLovibond": 3,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical base malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical base malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "english-pale-ale-malt",
@@ -36,10 +38,11 @@
       "potentialPpg": 38,
       "colourLovibond": 3,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical base malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical base malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "vienna-malt",
@@ -49,10 +52,11 @@
       "potentialPpg": 36,
       "colourLovibond": 4,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical base malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical base malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "munich-malt-light",
@@ -62,10 +66,11 @@
       "potentialPpg": 35,
       "colourLovibond": 9,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical kilned malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical kilned malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "munich-malt-dark",
@@ -75,10 +80,11 @@
       "potentialPpg": 34,
       "colourLovibond": 20,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical kilned malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical kilned malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "wheat-malt",
@@ -88,10 +94,11 @@
       "potentialPpg": 38,
       "colourLovibond": 2,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical malted wheat value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical malted wheat value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "rye-malt",
@@ -101,10 +108,11 @@
       "potentialPpg": 35,
       "colourLovibond": 3,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical malted rye value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical malted rye value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "flaked-oats",
@@ -114,10 +122,11 @@
       "potentialPpg": 33,
       "colourLovibond": 2,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical flaked adjunct value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical flaked adjunct value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "flaked-barley",
@@ -127,10 +136,11 @@
       "potentialPpg": 32,
       "colourLovibond": 2,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical flaked adjunct value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical flaked adjunct value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "flaked-wheat",
@@ -140,10 +150,11 @@
       "potentialPpg": 35,
       "colourLovibond": 2,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical flaked adjunct value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical flaked adjunct value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "flaked-maize",
@@ -153,10 +164,11 @@
       "potentialPpg": 37,
       "colourLovibond": 1,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical flaked adjunct value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical flaked adjunct value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "crystal-malt-20-l",
@@ -166,10 +178,11 @@
       "potentialPpg": 34,
       "colourLovibond": 20,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical crystal malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical crystal malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "crystal-malt-40-l",
@@ -179,10 +192,11 @@
       "potentialPpg": 34,
       "colourLovibond": 40,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical crystal malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical crystal malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "crystal-malt-80-l",
@@ -192,10 +206,11 @@
       "potentialPpg": 34,
       "colourLovibond": 80,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical crystal malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical crystal malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "crystal-malt-120-l",
@@ -205,10 +220,11 @@
       "potentialPpg": 33,
       "colourLovibond": 120,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical crystal malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical crystal malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "biscuit-malt",
@@ -218,10 +234,11 @@
       "potentialPpg": 35,
       "colourLovibond": 25,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical toasted malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical toasted malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "honey-malt",
@@ -231,10 +248,11 @@
       "potentialPpg": 37,
       "colourLovibond": 25,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical specialty malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical specialty malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "chocolate-malt",
@@ -244,10 +262,11 @@
       "potentialPpg": 28,
       "colourLovibond": 350,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical roasted malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical roasted malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "roasted-barley",
@@ -257,10 +276,11 @@
       "potentialPpg": 25,
       "colourLovibond": 300,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical roasted grain value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical roasted grain value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "black-malt",
@@ -270,10 +290,11 @@
       "potentialPpg": 25,
       "colourLovibond": 500,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical roasted malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical roasted malt value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "table-sugar-sucrose",
@@ -283,10 +304,11 @@
       "potentialPpg": 46,
       "colourLovibond": 0,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical sugar value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical sugar value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "dextrose-corn-sugar",
@@ -296,10 +318,11 @@
       "potentialPpg": 42,
       "colourLovibond": 0,
       "fermentable": true,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical sugar value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical sugar value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "lactose",
@@ -309,10 +332,11 @@
       "potentialPpg": 41,
       "colourLovibond": 0,
       "fermentable": false,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical sugar value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical sugar value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     },
     {
       "id": "maltodextrin",
@@ -322,10 +346,11 @@
       "potentialPpg": 40,
       "colourLovibond": 0,
       "fermentable": false,
-      "source_name": "Palmer, How to Brew (online edition)",
-      "source_url": "https://howtobrew.com/",
+      "source_name": "Krausenbrew author, typical value",
+      "source_url": "https://github.com/ilpo00/krausenbrew/blob/main/packages/catalog/README.md#provenance",
       "retrieved_at": "2026-12-04",
-      "basis": "typical carbohydrate value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
+      "verified": false,
+      "basis": "Typical value from the author's general knowledge, not checked against a cited source; typical carbohydrate value, extract in PPG (points per pound per gallon), colour in degrees Lovibond"
     }
   ]
 }

@@ -81,14 +81,15 @@ export function StyleForm({ onCreated }: Props) {
 
   function row(parameter: StyleParameter, side: "Min" | "Max") {
     const field = `${parameter}${side}` as StyleField;
-    const error = errors[field];
     return (
       <NumberRow
         id={`style-${field}`}
         label={side === "Min" ? MESSAGES.minLabel : MESSAGES.maxLabel}
+        ariaLabel={`${STYLE_COPY[parameter].label} ${side === "Min" ? "minimum" : "maximum"}`}
         unit={STYLE_COPY[parameter].unit}
         value={texts[field] ?? ""}
-        error={error ? styleFieldError(parameter, error) : undefined}
+        invalid={Boolean(errors[field])}
+        describedBy={errors[`${parameter}Min`] || errors[`${parameter}Max`] ? `style-${parameter}-error` : undefined}
         busy={busy}
         inputRef={(node) => {
           fields.current[field] = node;
@@ -108,7 +109,6 @@ export function StyleForm({ onCreated }: Props) {
         <Notice
           ref={noticeRef}
           role={notice.kind === "created" ? "status" : "alert"}
-          tone={notice.kind === "fixFields" ? "warn" : "neutral"}
         >
           {notice.kind === "created"
             ? createdStyle(notice.name)
@@ -145,7 +145,9 @@ export function StyleForm({ onCreated }: Props) {
             </p>
           )}
         </div>
-        {STYLE_PARAMETERS.map((parameter) => (
+        {STYLE_PARAMETERS.map((parameter) => {
+          const pairError = errors[`${parameter}Min`] ?? errors[`${parameter}Max`];
+          return (
           <fieldset key={parameter} className={styles.fieldset}>
             <legend className={styles.legend}>{STYLE_COPY[parameter].label}</legend>
             <p className={styles.help}>{STYLE_COPY[parameter].help}</p>
@@ -153,8 +155,14 @@ export function StyleForm({ onCreated }: Props) {
               {row(parameter, "Min")}
               {row(parameter, "Max")}
             </div>
+            {pairError && (
+              <p id={`style-${parameter}-error`} className={styles.fieldError}>
+                {styleFieldError(parameter, pairError)}
+              </p>
+            )}
           </fieldset>
-        ))}
+          );
+        })}
         <div className={styles.actions}>
           <button type="submit" className={styles.primary} aria-disabled={busy}>
             {busy ? MESSAGES.adding : MESSAGES.addStyle}

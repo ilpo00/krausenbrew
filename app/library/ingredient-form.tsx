@@ -108,7 +108,6 @@ export function IngredientForm({ onCreated }: Props) {
         <Notice
           ref={noticeRef}
           role={notice.kind === "created" ? "status" : "alert"}
-          tone={notice.kind === "fixFields" ? "warn" : "neutral"}
         >
           {notice.kind === "created"
             ? createdIngredient(notice.name)
