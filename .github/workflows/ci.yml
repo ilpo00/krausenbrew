@@ -91,7 +91,6 @@ jobs:
         with:
           version: 2.102.0
       - run: npm ci
-      - run: sudo ss -ltnp | grep -E ':5432[0-9]' || true
       - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,postgres-meta
       - run: supabase test db
       - name: Export local Supabase URL and anon key

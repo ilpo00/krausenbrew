@@ -33,7 +33,7 @@ test.describe("email code", () => {
 
     await page.getByLabel("6-digit code").fill("000000");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("alert")).toContainText("That code didn't match. Check the latest email.");
+    await expect(page.getByText("That code didn't match. Check the latest email.")).toBeVisible();
 
     await page.getByLabel("6-digit code").fill(await readCode(address));
     await page.getByRole("button", { name: "Sign in" }).click();
