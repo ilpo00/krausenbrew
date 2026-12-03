@@ -95,4 +95,35 @@ test.describe("focus", () => {
     await expect(page.getByText("We sent a new code.")).toBeVisible();
     await expect(codeField).toBeFocused();
   });
+
+  test("stays on the field after a rate-limited send and resend", async ({ page }) => {
+    let limited = true;
+    await page.route("**/auth/v1/otp*", (route) =>
+      limited
+        ? route.fulfill({
+            status: 429,
+            contentType: "application/json",
+            body: JSON.stringify({ code: 429, error_code: "over_email_send_rate_limit", msg: "email rate limit exceeded" }),
+          })
+        : route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
+    );
+    await page.clock.install();
+    await page.goto("/sign-in");
+    const emailField = page.getByLabel("Email");
+    await emailField.fill("brewer@example.com");
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    await expect(page.getByText("Wait a minute, then ask for a new code.")).toBeVisible();
+    await expect(emailField).toBeFocused();
+
+    limited = false;
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    const codeField = page.getByLabel("6-digit code");
+    await expect(codeField).toBeFocused();
+
+    limited = true;
+    await page.clock.fastForward(31_000);
+    await page.getByRole("button", { name: "Send a new code" }).click();
+    await expect(page.getByText("Wait a minute, then ask for a new code.")).toBeVisible();
+    await expect(codeField).toBeFocused();
+  });
 });

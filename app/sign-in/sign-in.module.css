@@ -46,6 +46,7 @@
 .field {
   box-sizing: border-box;
   width: 100%;
+  min-height: 44px;
   margin: var(--space-1) 0 var(--space-3);
   padding: var(--space-2) var(--space-3);
   background: var(--field);

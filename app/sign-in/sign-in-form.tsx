@@ -26,7 +26,7 @@ export function SignInForm({ connected, initialNotice }: Props) {
   const [sentAt, setSentAt] = useState(0);
   const router = useRouter();
   const stepChanged = useRef(false);
-  const refocusCode = useRef(false);
+  const refocus = useRef<"email" | "code" | null>(null);
   const emailField = useRef<HTMLInputElement>(null);
   const codeField = useRef<HTMLInputElement>(null);
   const disabled = !connected || busy !== null;
@@ -49,9 +49,9 @@ export function SignInForm({ connected, initialNotice }: Props) {
   }, [sentTo]);
 
   useEffect(() => {
-    if (!refocusCode.current || busy !== null) return;
-    refocusCode.current = false;
-    codeField.current?.focus();
+    if (refocus.current === null || busy !== null) return;
+    (refocus.current === "email" ? emailField : codeField).current?.focus();
+    refocus.current = null;
   }, [busy, notice]);
 
   useEffect(() => {
@@ -84,6 +84,7 @@ export function SignInForm({ connected, initialNotice }: Props) {
     setBusy(null);
     if (error) {
       setNotice(noticeForSendError(error));
+      refocus.current = again ? "code" : "email";
       return;
     }
     const sent = Date.now();
@@ -93,7 +94,7 @@ export function SignInForm({ connected, initialNotice }: Props) {
     setCode("");
     if (again) {
       setNotice("resent");
-      refocusCode.current = true;
+      refocus.current = "code";
     }
   }
 
@@ -112,7 +113,7 @@ export function SignInForm({ connected, initialNotice }: Props) {
     if (error) {
       setNotice(noticeForVerifyError(error, sentAt, Date.now()));
       setBusy(null);
-      refocusCode.current = true;
+      refocus.current = "code";
       return;
     }
     router.push("/recipes");
