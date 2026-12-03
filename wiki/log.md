@@ -31,3 +31,9 @@ The user accepted the six ADRs in `docs/phase-3/adr/` and answered Q1–Q8. All 
 
 ## [2026-12-02] research | water acid constants sourced
 Per-acid normality and anion weights for lactic 88/80 %, phosphoric, sulfuric and hydrochloric 10 % are now in `docs/phase-2/formula-catalogue.md` §6.1, each with a public density source. This closes the open item in [[water-acid-constants]].
+
+## [2026-12-02] decision | every PR carries proof; the user verifies; minimal comments
+The user's hard rule, recorded in [[proof-over-comments]]. PR template, builder, reviewer-code and approver (always ESCALATE) updated; the 95 % autonomy forecast in `docs/factory-workflow.md` §2.3 is superseded.
+
+## [2026-12-02] decision | no Rust; AI stays in v2
+The user accepted `docs/research/rust-evaluation.md`: TypeScript stays, with four reopen triggers, recorded in [[v1-stack]]. The user also kept the AI-generated baseline recipe in v2; [[ai-pipeline-deferred]] notes the editor is designed so a v2 AI draft drops into the same flow.

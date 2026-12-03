@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe · Batches and batch log</title>
+<link rel="stylesheet" href="wf.css">
+</head>
+<body>
+<div class="doc">
+<div class="crumbs"><a href="index.html">← Wireframes index</a></div>
+<h1>Batches and batch log <span class="muted small">/batches, /batches/:id · #18</span></h1>
+<p class="lede">Minimal by design: brew date, measured OG/FG against predicted, notes, and a link to the frozen recipe snapshot. Readings are RAPT-ready in the data model, but v1 enters them by hand. Sample values only.</p>
+
+<p class="frame-label">A · Batches list</p>
+<div class="frame">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">krausenbrew.app/batches</span></div>
+  <div class="topnav">
+    <span class="logo"><a href="home.html">Krausenbrew</a></span>
+    <span>Recipes</span><span class="on">Batches</span><span>Equipment</span><span>Library</span>
+    <span class="right"><span>Account ▾</span></span>
+  </div>
+  <div class="page">
+    <h2 class="wf" style="margin-bottom:12px">Batches</h2>
+    <table class="wf">
+      <tr><th>Brewed</th><th>Recipe</th><th class="num">OG pred · meas</th><th class="num">FG pred · meas</th><th class="num">ABV</th><th>Status</th></tr>
+      <tr><td>12 Dec 2026</td><td><a href="#log">Weissbier clone</a></td><td class="num">1.052 · 1.050</td><td class="num">1.011 · —</td><td class="num">—</td><td>Fermenting</td></tr>
+      <tr><td>14 Nov 2026</td><td>Christmas porter</td><td class="num">1.060 · 1.061</td><td class="num">1.015 · 1.016</td><td class="num">5.9 %</td><td>Done</td></tr>
+    </table>
+  </div>
+</div>
+
+<p class="frame-label" id="log">B · Batch log</p>
+<div class="frame">
+  <div class="topnav">
+    <span class="logo"><a href="home.html">Krausenbrew</a></span>
+    <span>Recipes</span><span class="on">Batches</span><span>Equipment</span><span>Library</span>
+    <span class="right"><span class="chip">✓ Saved</span></span>
+  </div>
+  <div class="page">
+    <div class="row" style="align-items:center;margin-bottom:12px">
+      <div class="col"><h2 class="wf">Weissbier clone · batch #3</h2><div class="small muted">Brewed 12 Dec 2026 · <u>view recipe as brewed</u> (snapshot) · <u>open current recipe</u></div></div>
+      <span class="btn"><a href="brew-day.html">Brew-day checklist</a></span>
+    </div>
+    <div class="row">
+      <div class="col">
+        <div class="box">
+          <h3 class="wf">Readings</h3>
+          <table class="wf">
+            <tr><th>When</th><th>What</th><th class="num">Value</th><th>Source</th></tr>
+            <tr><td>12 Dec 10:20</td><td>Pre-boil gravity</td><td class="num">1.045</td><td class="tiny muted">brew day</td></tr>
+            <tr><td>12 Dec 12:55</td><td>OG</td><td class="num">1.050</td><td class="tiny muted">brew day</td></tr>
+            <tr><td><span class="input">date</span></td><td><span class="input">FG ▾</span></td><td class="num"><span class="input">1.0__</span></td><td><span class="btn">Add</span></td></tr>
+          </table>
+        </div>
+        <div class="box" style="margin-top:12px">
+          <h3 class="wf">Notes</h3>
+          <div class="placeholder" style="min-height:70px">Mash ran cold, raised saccharification to 66 °C. Fermenting at 18 °C.</div>
+        </div>
+      </div>
+      <div class="side">
+        <div class="box fill numbers">
+          <h3 class="wf">Predicted vs measured</h3>
+          <div class="n"><span>OG</span><b>1.052 · 1.050</b></div>
+          <div class="n"><span>FG</span><b>1.011 · —</b></div>
+          <div class="n"><span>ABV</span><b>5.4 % · —</b></div>
+          <div class="n"><span>Into fermenter</span><b>25.0 · 24.6 L</b></div>
+          <div class="n"><span>Efficiency</span><b>72 · 70 %</b></div>
+          <div class="tiny muted" style="margin-top:8px">Measured ABV and efficiency are computed by the engine from your readings.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="notes">
+  <div class="grid">
+    <div><span class="state-k">Batches empty</span>: "No batches yet. Open a recipe and press Brew this."</div>
+    <div><span class="state-k">No readings yet</span>: measured column shows "—"; one line "Add OG on brew day or here".</div>
+    <div><span class="state-k">Loading</span>: skeleton rows. <span class="state-k">Error</span>: batch not found / not yours → link to Batches.</div>
+    <div>Status is derived: Brewing (checklist open) → Fermenting (OG, no FG) → Done (FG entered). No manual status field.</div>
+  </div>
+</div>
+</div>
+</body>
+</html>

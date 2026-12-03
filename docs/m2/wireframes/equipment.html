@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe · Equipment</title>
+<link rel="stylesheet" href="wf.css">
+</head>
+<body>
+<div class="doc">
+<div class="crumbs"><a href="index.html">← Wireframes index</a></div>
+<h1>Equipment profile <span class="muted small">/equipment · #10</span></h1>
+<p class="lede">One profile in v1: the Brew Monk 30 L preset, adjusted to the user's measurements. Profiles stay first-class in the data model, but the UI edits only this one. Sample values only.</p>
+
+<p class="frame-label">A · Default</p>
+<div class="frame">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">krausenbrew.app/equipment</span></div>
+  <div class="topnav">
+    <span class="logo"><a href="home.html">Krausenbrew</a></span>
+    <span>Recipes</span><span>Batches</span><span class="on">Equipment</span><span>Library</span>
+    <span class="right"><span class="chip">✓ Saved</span></span>
+  </div>
+  <div class="page">
+    <h2 class="wf" style="margin-bottom:4px">Brew Monk 30 L</h2>
+    <div class="small muted" style="margin-bottom:12px">Based on the Brew Monk 30 L preset · 3 values changed · <u>Reset all to preset</u></div>
+    <div class="row">
+      <div class="box col">
+        <h3 class="wf">Mash</h3>
+        <table class="wf">
+          <tr><td>Mash tun capacity</td><td class="num"><span class="input">30 L</span></td><td class="tiny muted">preset</td></tr>
+          <tr><td>Grain absorption</td><td class="num"><span class="input">0.8 L/kg</span></td><td class="tiny muted">preset</td></tr>
+          <tr><td>Mash tun dead space</td><td class="num"><span class="input">3.5 L</span></td><td class="tiny">changed · <u>reset</u></td></tr>
+          <tr><td>Default water/grain ratio</td><td class="num"><span class="input">3.2 L/kg</span></td><td class="tiny muted">preset</td></tr>
+          <tr><td>Brewhouse efficiency</td><td class="num"><span class="input">72 %</span></td><td class="tiny">changed · <u>reset</u></td></tr>
+        </table>
+      </div>
+      <div class="box col">
+        <h3 class="wf">Boil and transfer</h3>
+        <table class="wf">
+          <tr><td>Boil-off rate</td><td class="num"><span class="input">3.0 L/h</span></td><td class="tiny">changed · <u>reset</u></td></tr>
+          <tr><td>Cooling shrinkage</td><td class="num"><span class="input">4 %</span></td><td class="tiny muted">preset</td></tr>
+          <tr><td>Kettle losses / trub</td><td class="num"><span class="input">1.0 L</span></td><td class="tiny muted">preset</td></tr>
+          <tr><td>Hop utilisation factor</td><td class="num"><span class="input">100 %</span></td><td class="tiny muted">preset</td></tr>
+          <tr><td>Default batch size</td><td class="num"><span class="input">25 L</span></td><td class="tiny muted">preset</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="notes">
+  <div class="grid">
+    <div><span class="state-k">Changed-profile warning</span>: after an edit, a quiet line "Recipes that use this profile will recalculate (12). Batches already brewed keep their snapshot."</div>
+    <div><span class="state-k">Empty</span>: first sign-in creates the profile from the preset; there is no empty state.</div>
+    <div><span class="state-k">Loading</span>: field skeletons. <span class="state-k">Error</span>: invalid values (negative, efficiency &gt; 100 %) rejected at the field with the allowed range.</div>
+    <div>Field list is indicative; spec #10 owns the exact set and units. Every field has a one-line "what this is" tooltip.</div>
+  </div>
+</div>
+</div>
+</body>
+</html>

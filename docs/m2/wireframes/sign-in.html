@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe · Sign-in</title>
+<link rel="stylesheet" href="wf.css">
+</head>
+<body>
+<div class="doc">
+<div class="crumbs"><a href="index.html">← Wireframes index</a></div>
+<h1>Sign-in <span class="muted small">/sign-in · #9</span></h1>
+<p class="lede">Google, or a 6-digit code by email (ADR 0003). Production sign-ups are closed for round 1, so an unknown email gets a plain "not open yet" message.</p>
+
+<div class="row" style="width:1280px;max-width:100%">
+  <div class="col">
+    <p class="frame-label">A · Start</p>
+    <div class="frame" style="width:100%">
+      <div class="page" style="display:flex;justify-content:center;padding:48px">
+        <div class="box" style="width:340px">
+          <h2 class="wf" style="margin-bottom:12px">Krausenbrew</h2>
+          <span class="btn" style="display:block;text-align:center;padding:8px">Continue with Google</span>
+          <div class="tiny muted" style="text-align:center;margin:10px 0">or</div>
+          <div class="small">Email</div>
+          <span class="input" style="display:block;margin:4px 0 8px">you@example.com</span>
+          <span class="btn primary" style="display:block;text-align:center;padding:8px">Email me a code</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <p class="frame-label">B · Code sent</p>
+    <div class="frame" style="width:100%">
+      <div class="page" style="display:flex;justify-content:center;padding:48px">
+        <div class="box" style="width:340px">
+          <div class="small">We sent a 6-digit code to <b>i•••@gmail.com</b>.</div>
+          <span class="input" style="display:block;margin:10px 0;font-size:18px;letter-spacing:.4em;text-align:center">_ _ _ _ _ _</span>
+          <span class="btn primary" style="display:block;text-align:center;padding:8px">Sign in</span>
+          <div class="tiny muted" style="margin-top:8px">Didn't get it? <u>Send a new code</u> (after 30 s) · <u>Use another email</u></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="grid">
+    <div><span class="state-k">Wrong code</span>: "That code didn't match. Check the latest email." Field keeps focus, stays filled for editing.</div>
+    <div><span class="state-k">Expired code</span>: "That code has expired" + "Send a new code".</div>
+    <div><span class="state-k">Sign-ups closed</span>: unknown email → "Krausenbrew isn't open for new accounts yet." No account is created.</div>
+    <div><span class="state-k">Loading</span>: buttons show a spinner and disable; Google opens a redirect. <span class="state-k">Error</span>: network/provider failure → "Couldn't reach sign-in. Try again."</div>
+  </div>
+  <p class="small">Signed in → <code>/recipes</code>. Re-authentication mid-edit is inline in the editor, never this page (see <a href="recipe-editor.html">recipe editor, frame E</a>).</p>
+</div>
+</div>
+</body>
+</html>

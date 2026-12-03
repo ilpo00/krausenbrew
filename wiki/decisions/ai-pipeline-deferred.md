@@ -1,7 +1,7 @@
 ---
 type: decision
 status: stable
-updated: 2026-11-23
+updated: 2026-12-02
 sources: [foundations-md, m1-plan]
 tags: [ai, scope, v2]
 ---
@@ -21,5 +21,7 @@ Model, provider, cost ceiling (D8) and prompt design would be chosen without a r
 5. **Ingredient data rules still apply:** generic ingredients from textbook ranges, never supplier data a licence forbids.
 
 The v2 ADR is written when the first AI feature is scheduled.
+
+**Reconfirmed 2026-12-02.** The user wants an AI-generated recipe as the baseline that is then adjusted by hand; this stays in v2. v1's recipe editor is designed as "baseline + manual adjustment" so a v2 AI draft enters the same flow (`docs/m2/information-architecture.md` §7). The round-2 recipe-generation benchmark informs whether the generator is worth building.
 
 Related: [[phase-0-decisions]] (D8), [[m1-plan]].

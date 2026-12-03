@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe · Home and navigation</title>
+<link rel="stylesheet" href="wf.css">
+</head>
+<body>
+<div class="doc">
+<div class="crumbs"><a href="index.html">← Wireframes index</a></div>
+<h1>Home and navigation <span class="muted small">/ · added 2026-12-02</span></h1>
+<p class="lede">Where you land after sign-in and where the logo takes you. One brewer, one brewhouse: the home page answers "what was I doing?" in one look and gets out of the way. No feed, no stats dashboard. Sample values only.</p>
+
+<p class="frame-label">A · Something in progress (the usual case)</p>
+<div class="frame">
+  <div class="chrome"><i></i><i></i><i></i><span class="url">krausenbrew.app/</span></div>
+  <div class="topnav">
+    <span class="logo"><span class="n-tag">1</span>Krausenbrew</span>
+    <span><a href="recipes.html">Recipes</a></span><span><a href="batches.html">Batches</a></span><span><a href="equipment.html">Equipment</a></span><span><a href="library.html">Library</a></span>
+    <span class="right"><span>Account ▾</span></span>
+  </div>
+  <div class="page">
+    <div class="row">
+      <div class="col stack">
+        <div class="box">
+          <h3 class="wf"><span class="n-tag">2</span>Continue</h3>
+          <div class="row" style="align-items:center">
+            <div class="col"><b><a href="recipe-editor.html">Weissbier clone</a></b> <span class="small muted">· 10A · edited today 10:14</span>
+              <div class="small">OG 1.052 · IBU 11 · ABV 5.4 % · 7 EBC</div></div>
+            <span class="btn"><a href="recipe-editor.html">Open recipe</a></span>
+            <span class="btn ghost"><a href="shopping.html">Shopping list</a></span>
+            <span class="btn primary"><a href="brew-day.html" style="color:#fff">Brew this</a></span>
+          </div>
+        </div>
+        <div class="box">
+          <h3 class="wf"><span class="n-tag">3</span>In the fermenter</h3>
+          <div class="row" style="align-items:center">
+            <div class="col"><b><a href="batches.html#log">Christmas porter · batch #2</a></b> <span class="small muted">· brewed 14 Nov · day 18</span>
+              <div class="small">OG 1.061 measured · FG not yet <span class="warn">add FG when it's stable</span></div></div>
+            <span class="btn"><a href="batches.html#log">Add reading</a></span>
+          </div>
+        </div>
+        <div class="box">
+          <h3 class="wf">Recent recipes</h3>
+          <table class="wf">
+            <tr><td><a href="recipe-editor.html">Weissbier clone</a></td><td>10A</td><td>today</td></tr>
+            <tr><td>Leftover-hop APA</td><td>18B</td><td>2 Dec</td></tr>
+            <tr><td>Christmas porter</td><td>20A</td><td>18 Nov</td></tr>
+          </table>
+          <div class="small" style="margin-top:6px"><a href="recipes.html">All recipes →</a></div>
+        </div>
+      </div>
+      <div class="side stack">
+        <div class="box">
+          <span class="btn primary" style="display:block;text-align:center;padding:8px"><span class="n-tag" style="background:#fff;color:#222">4</span><a href="recipe-editor.html" style="color:#fff">New recipe</a></span>
+        </div>
+        <div class="box fill small">
+          <h3 class="wf">Your brewhouse</h3>
+          <div>Brew Monk 30 L · 72 % efficiency</div>
+          <div>Source water: Espoo tap 2026</div>
+          <div class="tiny muted" style="margin-top:6px"><a href="equipment.html">Equipment</a> · <a href="library.html">Water profiles</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row" style="width:1280px;max-width:100%">
+  <div class="col">
+    <p class="frame-label">B · First run</p>
+    <div class="frame" style="width:100%">
+      <div class="topnav"><span class="logo">Krausenbrew</span><span>Recipes</span><span>Batches</span><span>Equipment</span><span>Library</span></div>
+      <div class="page stack">
+        <div class="small"><b>Welcome.</b> Three steps to your first brew:</div>
+        <div class="box small">☐ <a href="equipment.html">Check your Brew Monk 30 L profile</a> <span class="tiny muted">efficiency, boil-off, losses</span></div>
+        <div class="box small">☐ <a href="library.html">Add your source water</a> <span class="tiny muted">optional, for water chemistry</span></div>
+        <div class="box small">☐ <a href="recipe-editor.html">Type in your first recipe</a></div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <p class="frame-label">C · Nothing in progress</p>
+    <div class="frame" style="width:100%">
+      <div class="topnav"><span class="logo">Krausenbrew</span><span>Recipes</span><span>Batches</span><span>Equipment</span><span>Library</span></div>
+      <div class="page stack">
+        <div class="box small muted">No batch in the fermenter.</div>
+        <div class="box"><h3 class="wf">Recent recipes</h3><div class="small">Weissbier clone · Leftover-hop APA · …</div></div>
+        <span class="btn primary">New recipe</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <h3>Annotations</h3>
+  <ol>
+    <li><b>Logo = Home.</b> The top navigation is the same on every page except brew day, which hides it and shows only "Exit to batch".</li>
+    <li><b>Continue</b>: the most recently edited recipe, with its next likely actions. Hidden when there are no recipes.</li>
+    <li><b>In the fermenter</b>: batches with OG but no FG, oldest first, with one next action. Hidden when none. A batch with an unfinished checklist shows "Resume brew day" instead.</li>
+    <li><b>New recipe</b> is always one click from Home and Recipes.</li>
+  </ol>
+  <div class="grid">
+    <div><span class="state-k">Loading</span>: three card skeletons. <span class="state-k">Error</span>: "Couldn't load. Retry." Unsynced local edits still appear under Continue with "Saved on this computer".</div>
+    <div>Home reads only stored engine outputs (no calculation on this page).</div>
+  </div>
+</div>
+
+<p class="frame-label">D · Page map (who links where)</p>
+<div class="frame">
+  <div class="page">
+<pre class="small" style="margin:0">
+Home (/) ── logo on every page
+ ├─ Recipes (/recipes) ──► Recipe editor (/recipes/:id)
+ │                           ├─ tabs: Recipe · Water (/water) · Shopping list (/shopping)
+ │                           ├─ inline: picker, swap panel, re-auth
+ │                           └─ Brew this ──► creates batch ──► Brew day (/batches/:id/brew)  [no top nav]
+ ├─ Batches (/batches) ──► Batch log (/batches/:id) ◄──► Brew day
+ ├─ Equipment (/equipment)        ◄── read-only equipment values in the editor link here
+ ├─ Library (/library/water, /library/ingredients) ◄── "add my own" on Water and in the picker
+ └─ Account menu: sign out
+</pre>
+  </div>
+</div>
+</div>
+</body>
+</html>

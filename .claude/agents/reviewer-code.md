@@ -45,7 +45,11 @@ rewrites files, such as `--fix`.
 - **Reuse**: it uses existing helpers, components and patterns instead of
   duplicating them.
 - **Conventions**: the repo's style as AGENTS.md and the neighbouring code show
-  it, and comment density like the neighbouring code.
+  it. Comments are minimal: FAIL comments that explain or justify the change.
+- **Proof**: the PR body's `## Proof` section exists, its commands and outputs
+  match what the branch actually does when you re-run them, and every
+  acceptance criterion has evidence. Missing or unreproducible proof is a FAIL
+  (`wiki/decisions/proof-over-comments.md`).
 - **Docs**: AGENTS.md and any docs it lists are updated where the change
   requires it.
 - **Tests**: new behaviour has tests where the repo has a test runner, and no

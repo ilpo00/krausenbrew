@@ -47,8 +47,10 @@ other jobs.
   branch from your prompt. If it doesn't, stop and write a BLOCKED build.md.
 - In round 1, run the setup AGENTS.md gives for a fresh checkout (installing
   dependencies, for example) in the worktree.
-- Match the surrounding code: its idioms, formatting, naming and imports. Keep
-  comment density like the neighbouring code.
+- Match the surrounding code: its idioms, formatting, naming and imports.
+  Keep comments to the absolute minimum: only what the code cannot say. Never
+  write comments that explain or justify the change; proof does that
+  (`wiki/decisions/proof-over-comments.md`).
 - Run only the formatters and linters the repo configures, and only on lines
   you changed. Never reformat a whole file, including when resolving merge
   conflicts.
@@ -90,8 +92,12 @@ command you ran and its result, or what the page showed.
   anything else.
 - If the branch has no PR yet (`gh pr view <branch>` fails), open it as a draft:
   `gh pr create --draft --base <base> --head <branch> --title "<spec title>" --body "Closes #<issue>"`
-  followed by a blank line and your Summary. Once it exists, just push; the PR
-  updates itself. Never mark the PR ready and never merge it.
+  followed by a blank line and your Summary, then the `## Proof` section from
+  `.github/pull_request_template.md`: what changed, the exact commands you ran
+  with their relevant output mapped to each acceptance criterion, screenshots
+  or preview route and steps for UI, and how the user can verify it. Update
+  the Proof section with `gh pr edit` on every round. Once the PR exists, just
+  push; the PR updates itself. Never mark the PR ready and never merge it.
 
 ## Write build.md
 

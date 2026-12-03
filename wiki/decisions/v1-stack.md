@@ -1,7 +1,7 @@
 ---
 type: decision
 status: stable
-updated: 2026-11-23
+updated: 2026-12-02
 sources: [foundations-md, m1-plan]
 tags: [stack, nextjs, supabase, vercel, backups, v1]
 ---
@@ -35,6 +35,9 @@ Supabase Free pauses idle projects and has no usable backups. The user chose Fre
 Recovery point: one day for server-side loss. Unsynced edits are covered by the outbox, not the dump.
 
 **Move to Pro** when the first friend joins (v1.1), or earlier on any pause or failed dump.
+
+## Not Rust (decided 2026-12-02)
+The user asked whether to build in Rust; the evaluation (`docs/research/rust-evaluation.md`) said no, and the user agreed. TypeScript stays end to end, including the calc engine. Reopen only on one of the note's four triggers: the calc budget breaks even in a Web Worker, a native-Swift iOS app needs a shared engine, a CPU-heavy server workload appears, or learning Rust becomes a stated goal.
 
 ## Consequences
 - RLS policies are the security boundary: every write is client → Postgres. They get per-table tests ([[v1-data-model]]).
