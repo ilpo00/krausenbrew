@@ -41,7 +41,7 @@ Carried over from liesi; they become binding when the relevant phase lands:
 ## Proof, verification, comments (hard rule)
 
 - **Every PR has a `## Proof` section** (template: `.github/pull_request_template.md`): what changed, how its impact was proven (exact commands and output, fixture diffs, screenshots or preview route), and how to verify it. No proof, no merge.
-- **The user verifies every PR** for now. Nothing auto-merges; the factory approver always escalates.
+- **Until v1 works (user, 2026-12-03):** the factory approver merges low/medium-risk work; the coordinator merges escalated work after reading its proof. Every judgment call made without the user goes into [docs/review-later.md](docs/review-later.md), which the user reviews afterwards.
 - **Minimal code comments.** A comment never justifies a change; proof does. See [[proof-over-comments]].
 
 ## Agent-ready rules (cloud-first)
