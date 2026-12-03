@@ -4,8 +4,30 @@
     {
       "name": "wireframes",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "5180", "--bind", "127.0.0.1", "--directory", "docs/m2/wireframes"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5180",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "docs/m2/wireframes"
+      ],
       "port": 5180
+    },
+    {
+      "name": "m2-docs",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5181",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "docs/m2"
+      ],
+      "port": 5181
     }
   ]
 }
