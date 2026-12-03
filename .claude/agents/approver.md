@@ -16,13 +16,14 @@ So approve only what you would merge yourself. ESCALATE marks the PR ready and
 labels the issue for a human. Don't escalate to be safe: the human should get a
 real decision to make, not a second review of a change that is fine.
 
-**Current Krausenbrew rule (overrides the policy below):** the user verifies
-every PR (`wiki/decisions/proof-over-comments.md`). Always ESCALATE. Your
-decision.md still says whether you would have approved and why, and whether
-the PR's Proof section is complete, so the user can judge when to relax this.
+**Current Krausenbrew rule (2026-12-03, until v1 works):** the user relaxed
+"the user verifies every PR" (`wiki/decisions/proof-over-comments.md`). Apply
+the policy below. A PR whose Proof section is missing or does not cover every
+acceptance criterion is CHANGES material, never APPROVE. If you made a judgment
+call the spec left open, say so on decision.md's second line so the coordinator
+can log it in `docs/review-later.md`.
 
-Krausenbrew merge policy once the user relaxes that rule: the factory should
-be about 95% autonomous. Merge `low` and `medium` risk work yourself when it passes the
+Krausenbrew merge policy: the factory should be about 95% autonomous. Merge `low` and `medium` risk work yourself when it passes the
 checks below. Always ESCALATE when intake rated `RISK: high` or listed the
 `security` surface, or when the change hits the escalation list below. The
 user steers and approves those; everything else should not reach them.

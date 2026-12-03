@@ -79,3 +79,13 @@
 2. **Baking soda alone (no acid) has no clean fixture yet.** The only baking-soda snapshot also had an acid entry and an unexplained alkalinity result. One probe recipe with baking soda and no acid closes this.
 3. **Open:** does the user rely on Grainfather's *recommended salts* (the solver that picks grams to hit the target), or adjust grams by hand? The solver is a feature, not a displayed calculation, and isn't reverse-engineered.
 4. Platform answer settles the D6 revision: desktop-first web app for v1.
+
+## Decided by the coordinator under delegated authority (2026-12-03)
+
+The user delegated v1 decisions on 2026-12-03; each is logged in `docs/review-later.md` for the user to revisit.
+
+| Topic | Decision |
+|---|---|
+| Recommended-salt solver (#25) | **Not in v1.** The brewer enters grams; the water section shows each ion against the target with the difference, so tuning by hand is quick. A solver becomes its own issue if the user misses it |
+| Baking soda / slaked lime alkalinity (#24) | #8 ships without the probe. Alkalinity and RA are shown with an "unverified" marker when baking soda or slaked lime is present, until the user saves the probe in Grainfather (#24 stays open) |
+| Calcium chloride form (#8 open question 2) | Default **dihydrate (CaCl₂·2H₂O)**, the form sold for brewing; anhydrous is a selectable option |

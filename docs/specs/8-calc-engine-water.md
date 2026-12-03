@@ -51,5 +51,5 @@ None. Pure functions in the same package as #7.
 - The **recommended-salt solver** decision. If the user wants it, it is a separate issue, not this one.
 
 ## Open questions
-1. The only snapshot with baking soda and slaked lime (`lactic88_2_1`) stores alkalinity and RA as 0, which is unexplained (README). Should v1 show RA at all when baking soda or slaked lime is present before a probe confirms it? Recommendation: show it, with an "unverified" marker until the probe lands.
-2. CaCl₂ hydrate: which form does the user's salt inventory use? This sets the default.
+1. The only snapshot with baking soda and slaked lime (`lactic88_2_1`) stores alkalinity and RA as 0, which is unexplained (README). Should v1 show RA at all when baking soda or slaked lime is present before a probe confirms it? Recommendation: show it, with an "unverified" marker until the probe lands. **Decided 2026-12-03: as recommended.**
+2. CaCl₂ hydrate: which form does the user's salt inventory use? This sets the default. **Decided 2026-12-03: dihydrate default, anhydrous selectable.**

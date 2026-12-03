@@ -31,7 +31,7 @@ New table `water_profiles` (owner, name, kind source/target, six ions). Recipe f
 ## Left to M2
 - The layout of profiles vs result, and how "against the target" is visualised.
 - Where water profiles are managed (their own page or inside the recipe).
-- **Recommended-salt solver:** decided in M2 (roadmap §3). If yes, it becomes a separate issue.
+- **Recommended-salt solver:** not in v1 (decided 2026-12-03, `docs/m1/interview.md`). Show each ion's difference to the target so grams can be tuned by hand.
 
 ## Open questions
 1. Should water profiles be per brewer only, or also bundled (well-known city profiles)? Bundled profiles need a licensed source. Recommendation: per brewer only in v1.

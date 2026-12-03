@@ -19,7 +19,7 @@ Catalog of every page. Read this first for "why" questions. The schema is in `AG
 | [[never-lose-an-edit]] | IndexedDB outbox, versioned whole-document saves, saving device wins with overwritten version kept, S3 events (ADR 0005) |
 | [[ai-pipeline-deferred]] | No AI in v1; five commitments for v2 (ADR 0006) |
 | [[design-direction]] | Malt & hop refined: friendly and easygoing, hop-green accent, near-square inputs, tokens in `app/tokens.css` with an AA contrast check |
-| [[proof-over-comments]] | Every PR carries proof; the user verifies every PR for now (no auto-merge); minimal code comments |
+| [[proof-over-comments]] | Every PR carries proof; minimal code comments; merges delegated to the factory until v1 works (2026-12-03), judgment calls logged in `docs/review-later.md` |
 | [[phase-0-decisions]] | Pilot audience, sign-in, dev DB, repo visibility, PWA-first, RAPT, cloud-first, factory as experiment, main protection by convention |
 
 ## Concepts
