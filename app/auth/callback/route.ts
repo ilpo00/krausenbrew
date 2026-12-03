@@ -7,6 +7,7 @@ export async function GET(request: Request) {
   const failure = (error: string) => NextResponse.redirect(new URL(`/sign-in?error=${error}`, origin));
 
   if (searchParams.get("error_code") === "signup_disabled") return failure("closed");
+  if (searchParams.get("error") === "access_denied") return failure("cancelled");
   if (!code) return failure("auth");
 
   const supabase = await createClient();

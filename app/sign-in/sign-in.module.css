@@ -27,8 +27,9 @@
 }
 
 .notice {
-  background: var(--warn-bg);
-  color: var(--warn);
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  color: var(--mute);
 }
 
 .error {
@@ -119,13 +120,21 @@
 
 .links {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
   margin: var(--space-3) 0 0;
 }
 
+.didnt {
+  align-self: center;
+  font-size: var(--text-sm);
+  color: var(--mute);
+}
+
 .link {
-  padding: 0;
+  min-height: 44px;
+  padding: 0 var(--space-2);
   background: none;
   border: none;
   color: var(--accent);

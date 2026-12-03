@@ -32,6 +32,11 @@ describe("GET /auth/callback", () => {
     expect(res.headers.get("location")).toBe("http://localhost:3000/sign-in?error=auth");
   });
 
+  it("reports a cancelled Google consent", async () => {
+    const res = await call("?error=access_denied");
+    expect(res.headers.get("location")).toBe("http://localhost:3000/sign-in?error=cancelled");
+  });
+
   it("reports closed sign-ups", async () => {
     exchangeCodeForSession.mockResolvedValue({ error: { code: "signup_disabled" } });
     const res = await call("?code=abc");

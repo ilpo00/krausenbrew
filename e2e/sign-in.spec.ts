@@ -13,7 +13,7 @@ test("sign-in has no Sign in with Apple", async ({ page }) => {
 test("sign-in shows the not-connected state without Supabase env vars", async ({ page }) => {
   test.skip(connected, "Supabase env vars are set; the connected specs cover this page");
   await page.goto("/sign-in");
-  await expect(page.getByText("Sign-in is not connected in this environment")).toBeVisible();
+  await expect(page.getByText("Sign-in isn't set up on this site yet.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Email me a code" })).toBeDisabled();
 });

@@ -6,6 +6,7 @@ import type { SignInNotice } from "./messages";
 const NOTICES: Record<string, SignInNotice> = {
   auth: "network",
   closed: "closed",
+  cancelled: "cancelled",
 };
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {

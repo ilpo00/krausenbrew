@@ -10,7 +10,7 @@ describe("not-connected state", () => {
   it("is what the page renders when the Supabase env vars are absent", () => {
     expect(getSupabaseEnv()).toBeNull();
     const html = renderToStaticMarkup(<SignInForm connected={getSupabaseEnv() !== null} initialNotice={null} />);
-    expect(html).toContain("Sign-in is not connected in this environment.");
+    expect(html.replaceAll("&#x27;", "'")).toContain("Sign-in isn't set up on this site yet.");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Continue with Google<\/button>/);
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Email me a code<\/button>/);
   });

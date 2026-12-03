@@ -1,28 +1,62 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/browser";
-import { MESSAGES, maskEmail, noticeForSendError, noticeForVerifyError, type SignInNotice } from "./messages";
+import {
+  MESSAGES,
+  RESEND_WAIT_MS,
+  maskEmail,
+  noticeForSendError,
+  noticeForVerifyError,
+  type SignInNotice,
+} from "./messages";
 import styles from "./sign-in.module.css";
 
 type Props = { connected: boolean; initialNotice: SignInNotice | null };
+type Busy = "google" | "send" | "verify" | null;
 
 export function SignInForm({ connected, initialNotice }: Props) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [notice, setNotice] = useState<SignInNotice | null>(initialNotice);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<Busy>(null);
+  const [now, setNow] = useState(0);
+  const [sentAt, setSentAt] = useState(0);
   const router = useRouter();
-  const sentAt = useRef(0);
+  const stepChanged = useRef(false);
+  const emailField = useRef<HTMLInputElement>(null);
   const codeField = useRef<HTMLInputElement>(null);
-  const disabled = !connected || busy;
+  const disabled = !connected || busy !== null;
+  const waitLeft = Math.max(0, Math.ceil((sentAt + RESEND_WAIT_MS - now) / 1000));
+
+  useEffect(() => {
+    const reset = (event: PageTransitionEvent) => {
+      if (event.persisted) setBusy(null);
+    };
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
+  useEffect(() => {
+    if (!stepChanged.current) {
+      stepChanged.current = true;
+      return;
+    }
+    (sentTo === null ? emailField : codeField).current?.focus();
+  }, [sentTo]);
+
+  useEffect(() => {
+    if (sentTo === null) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [sentTo]);
 
   async function google() {
     const supabase = createClient();
     if (!supabase) return;
-    setBusy(true);
+    setBusy("google");
     setNotice(null);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -30,41 +64,47 @@ export function SignInForm({ connected, initialNotice }: Props) {
     });
     if (error) {
       setNotice("network");
-      setBusy(false);
+      setBusy(null);
     }
   }
 
-  async function sendCode(address: string) {
+  async function sendCode(address: string, again: boolean) {
     const supabase = createClient();
     if (!supabase) return;
-    setBusy(true);
+    setBusy("send");
     setNotice(null);
     const { error } = await supabase.auth.signInWithOtp({ email: address });
-    setBusy(false);
+    setBusy(null);
     if (error) {
       setNotice(noticeForSendError(error));
       return;
     }
-    sentAt.current = Date.now();
+    const sent = Date.now();
+    setSentAt(sent);
+    setNow(sent);
     setSentTo(address);
     setCode("");
+    if (again) {
+      setNotice("resent");
+      codeField.current?.focus();
+    }
   }
 
   async function onSendCode(event: FormEvent) {
     event.preventDefault();
-    await sendCode(email.trim());
+    await sendCode(email.trim(), false);
   }
 
   async function onVerify(event: FormEvent) {
     event.preventDefault();
     const supabase = createClient();
     if (!supabase || !sentTo) return;
-    setBusy(true);
+    setBusy("verify");
     setNotice(null);
     const { error } = await supabase.auth.verifyOtp({ email: sentTo, token: code, type: "email" });
     if (error) {
-      setNotice(noticeForVerifyError(error, sentAt.current, Date.now()));
-      setBusy(false);
+      setNotice(noticeForVerifyError(error, sentAt, Date.now()));
+      setBusy(null);
       setTimeout(() => codeField.current?.focus());
       return;
     }
@@ -78,10 +118,15 @@ export function SignInForm({ connected, initialNotice }: Props) {
         <h1 className={styles.title}>Krausenbrew</h1>
         {!connected && (
           <p role="status" className={styles.notice}>
-            Sign-in is not connected in this environment.
+            Sign-in isn&apos;t set up on this site yet.
           </p>
         )}
-        {notice && (
+        {notice === "resent" && (
+          <p role="status" className={styles.sent}>
+            {MESSAGES.resent}
+          </p>
+        )}
+        {notice && notice !== "resent" && (
           <p role="alert" className={styles.error}>
             {MESSAGES[notice]}
           </p>
@@ -89,15 +134,16 @@ export function SignInForm({ connected, initialNotice }: Props) {
         {sentTo === null ? (
           <>
             <button type="button" className={styles.secondary} disabled={disabled} onClick={google}>
-              Continue with Google
+              {busy === "google" ? "Opening Google…" : "Continue with Google"}
             </button>
             <p className={styles.or}>or</p>
-            <form onSubmit={onSendCode}>
+            <form onSubmit={onSendCode} aria-busy={busy !== null}>
               <label className={styles.label} htmlFor="email">
                 Email
               </label>
               <input
                 id="email"
+                ref={emailField}
                 type="email"
                 name="email"
                 autoComplete="email"
@@ -109,12 +155,12 @@ export function SignInForm({ connected, initialNotice }: Props) {
                 onChange={(event) => setEmail(event.target.value)}
               />
               <button type="submit" className={styles.primary} disabled={disabled}>
-                Email me a code
+                {busy === "send" ? "Sending…" : "Email me a code"}
               </button>
             </form>
           </>
         ) : (
-          <form onSubmit={onVerify}>
+          <form onSubmit={onVerify} aria-busy={busy !== null}>
             <p className={styles.sent}>
               We sent a 6-digit code to <strong>{maskEmail(sentTo)}</strong>.
             </p>
@@ -130,22 +176,28 @@ export function SignInForm({ connected, initialNotice }: Props) {
               maxLength={6}
               pattern="[0-9]{6}"
               required
-              disabled={busy}
+              disabled={busy !== null}
               className={`${styles.field} ${styles.code}`}
               value={code}
               onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
             />
-            <button type="submit" className={styles.primary} disabled={busy || code.length !== 6}>
-              Sign in
+            <button type="submit" className={styles.primary} disabled={busy !== null || code.length !== 6}>
+              {busy === "verify" ? "Signing in…" : "Sign in"}
             </button>
             <p className={styles.links}>
-              <button type="button" className={styles.link} disabled={busy} onClick={() => sendCode(sentTo)}>
-                Send a new code
+              <span className={styles.didnt}>Didn&apos;t get it?</span>
+              <button
+                type="button"
+                className={styles.link}
+                disabled={busy !== null || waitLeft > 0}
+                onClick={() => sendCode(sentTo, true)}
+              >
+                {waitLeft > 0 ? `Send a new code (${waitLeft} s)` : "Send a new code"}
               </button>
               <button
                 type="button"
                 className={styles.link}
-                disabled={busy}
+                disabled={busy !== null}
                 onClick={() => {
                   setSentTo(null);
                   setNotice(null);
