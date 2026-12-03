@@ -62,13 +62,15 @@ test.describe("signed in", () => {
   test("creates the preset profile once, then edits, saves and resets it", async ({ page }) => {
     await signIn(page, "equipment");
     await page.goto("/equipment");
-    await expect(page.getByRole("heading", { name: "Brew Monk 30L", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
     for (const [name, value] of Object.entries(PRESET_TEXT)) {
       await expect(page.locator(`#${name}`)).toHaveValue(value);
       await expect(field(page, name).getByText("preset", { exact: true })).toBeVisible();
     }
     await expect(page.getByTestId("preview-preboil")).toHaveText(`${preBoilFor(3.6)} L`);
-    await expect(page.getByText("Based on the Brew Monk 30L preset · no values changed")).toBeVisible();
+    await expect(page.getByText("Based on the Brew Monk 30 L preset · no values changed")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Mash" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Boil and transfer" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Mash" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Boil and transfer" })).toBeVisible();
     await expect(page.getByText("Not saved yet")).toHaveCount(0);
@@ -78,7 +80,7 @@ test.describe("signed in", () => {
 
     await page.locator("#boilOffLPerHour").fill("3.0");
     await expect(field(page, "boilOffLPerHour").getByText("changed", { exact: true })).toBeVisible();
-    await expect(page.getByText("Based on the Brew Monk 30L preset · 1 value changed")).toBeVisible();
+    await expect(page.getByText("Based on the Brew Monk 30 L preset · 1 value changed")).toBeVisible();
     await expect(page.getByText("Not saved yet")).toBeVisible();
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("status")).toHaveText(/^Saved\./);
@@ -133,6 +135,15 @@ test.describe("signed in", () => {
     await page.reload();
     await expect(page.locator("#lossesL")).toHaveValue("0.2");
     await expect(page.locator("#efficiency")).toHaveValue("79.4");
+  });
+
+  test("focuses the first invalid field in page order", async ({ page }) => {
+    await signIn(page, "order");
+    await page.goto("/equipment");
+    await page.locator("#boilOffLPerHour").fill("-1");
+    await page.locator("#efficiency").fill("101");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.locator("#efficiency")).toBeFocused();
   });
 
   test("keeps focus on the right element after a failed save, a retry and a conflict", async ({ page, context }) => {

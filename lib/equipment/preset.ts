@@ -1,7 +1,7 @@
 import type { EquipmentBody } from "./body";
 
 export const PRESET_KEY = "brew-monk-30l";
-export const PRESET_NAME = "Brew Monk 30L";
+export const PRESET_NAME = "Brew Monk 30 L";
 
 export const PRESET: EquipmentBody = {
   batchSizeL: 23,

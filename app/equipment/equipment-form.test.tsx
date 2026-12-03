@@ -27,7 +27,7 @@ describe("equipment form", () => {
   });
 
   it("groups the fields and summarises the changes against the preset", () => {
-    expect(render()).toContain("Based on the Brew Monk 30L preset · no values changed");
+    expect(render()).toContain("Based on the Brew Monk 30 L preset · no values changed");
     expect(render()).toContain(">Mash</h2>");
     expect(render()).toContain(">Boil and transfer</h2>");
     expect(render({ ...PRESET, boilOffLPerHour: 3, lossesL: 1 })).toContain("· 2 values changed");

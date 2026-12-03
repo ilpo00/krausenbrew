@@ -32,10 +32,12 @@ function toValues(body: EquipmentBody): Values {
 
 const PRESET_VALUES = toValues(PRESET);
 
-const GROUPS: { title: string; fields: EquipmentField[] }[] = [
-  { title: "Mash", fields: ["mashDeadSpaceL", "mashRatioLPerKg", "grainAbsorptionLPerKg", "efficiency"] },
-  { title: "Boil and transfer", fields: ["batchSizeL", "lossesL", "boilOffLPerHour"] },
+const GROUPS: { id: string; title: string; fields: EquipmentField[] }[] = [
+  { id: "group-mash", title: "Mash", fields: ["mashDeadSpaceL", "mashRatioLPerKg", "grainAbsorptionLPerKg", "efficiency"] },
+  { id: "group-boil-and-transfer", title: "Boil and transfer", fields: ["batchSizeL", "lossesL", "boilOffLPerHour"] },
 ];
+
+const FIELD_ORDER = GROUPS.flatMap((group) => group.fields);
 
 function isPreset(field: EquipmentField, text: string): boolean {
   return parseInput(field, text) === PRESET[field];
@@ -77,7 +79,7 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes 
 
   function invalidFields(): Partial<Record<EquipmentField, string>> {
     const found: Partial<Record<EquipmentField, string>> = {};
-    for (const field of FIELDS) {
+    for (const field of FIELD_ORDER) {
       const parsed = parseInput(field, values[field]);
       if (!inRange(field, parsed)) found[field] = fieldError(field, parsed !== null);
     }
@@ -87,7 +89,7 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes 
   function showErrors(found: Partial<Record<EquipmentField, string>>) {
     setErrors(found);
     setNotice("fixFields");
-    const first = FIELDS.find((f) => found[f]);
+    const first = FIELD_ORDER.find((f) => found[f]);
     if (first) setFocus({ kind: "field", field: first });
   }
 
@@ -112,7 +114,7 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes 
     setBusy(false);
     if (result.status === "invalid") {
       const found: Partial<Record<EquipmentField, string>> = {};
-      for (const field of FIELDS) {
+      for (const field of FIELD_ORDER) {
         if (result.errors[field]) found[field] = fieldError(field, parseInput(field, values[field]) !== null);
       }
       showErrors(found);
@@ -181,11 +183,11 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes 
         Based on the {PRESET_NAME} preset ·{" "}
         {changedCount === 0 ? "no values changed" : `${changedCount} ${changedCount === 1 ? "value" : "values"} changed`}
       </p>
-      <form onSubmit={onSave} noValidate aria-busy={busy} className={styles.form}>
+      <form onSubmit={onSave} noValidate aria-busy={busy}>
         <div className={styles.grid}>
           {GROUPS.map((group) => (
-            <section key={group.title} aria-labelledby={`group-${group.title}`} className={styles.group}>
-              <h2 id={`group-${group.title}`} className={styles.subtitle}>
+            <section key={group.title} aria-labelledby={group.id} className={styles.group}>
+              <h2 id={group.id} className={styles.subtitle}>
                 {group.title}
               </h2>
               {group.fields.map((field) => {
@@ -193,7 +195,7 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes 
             const preset = isPreset(field, values[field]);
             const error = errors[field];
             return (
-              <div key={field} data-field={field} className={styles.field}>
+              <div key={field} data-field={field}>
                 <div className={styles.labelRow}>
                   <label htmlFor={field} className={styles.label}>
                     {copy.label}
