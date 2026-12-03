@@ -58,7 +58,7 @@
 ### 1.5 Final gravity (estimate)
 | | |
 |---|---|
-| Formula | `FG = OG − (OG − 1) × A`, where `A` is apparent attenuation. Grainfather adjusts for mash temperature: `A = A_yeast − 0.0225 × (T_mash − 67.5)`, with `T_mash` the **lowest** mash step inside the 62.5–72.5 °C window. |
+| Formula | `FG = OG − (OG − 1) × A`, where `A` is apparent attenuation. Grainfather adjusts for mash temperature: `A = A_yeast − 0.0225 × (T_mash − 67.5)`, with `T_mash` the **lowest** mash step inside the 59–72.5 °C window (lower bound inclusive, upper bound exclusive: a 72.5 °C step is outside, probe 04). The engine uses 59–72.5 °C per the fixtures, see `fixtures/README.md`. With no yeast the attenuation is a flat 75 % with no adjustment. |
 | Inputs | OG, yeast attenuation (midpoint of lab range), mash steps |
 | Source | Grainfather OG/FG article [verified]: default 75 % with no yeast; midpoint of the lab's range; **average** of attenuations if several yeasts; "Brewers window" 62.5–72.5 °C centred on 67.5 °C; cites Lewis & Young, *Brewing* 2nd ed. (2002) and Palmer (2017). |
 | App variants | Units of the 0.0225 coefficient are not stated (fraction per °C → 2.25 percentage points per °C is the plausible reading) **[unverified]**. Brewfather and BeerSmith use their own attenuation models; Grainfather's own app lists "Advanced configuration for Final Gravity estimation" ([app showcase](https://eu.grainfather.com/pages/app-showcase) [verified]), so there may be a second, configurable model. Non-fermentables (lactose, maltodextrin) are added separately per the Grainfather article [verified]. |
