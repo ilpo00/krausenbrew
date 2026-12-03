@@ -1,0 +1,252 @@
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-2xl);
+}
+
+.subtitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xl);
+}
+
+.notice,
+.warnNotice {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-input);
+  font-size: var(--text-sm);
+}
+
+.notice {
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  color: var(--mute);
+}
+
+.warnNotice {
+  background: var(--warn-bg);
+  border: 1px solid var(--warn);
+  color: var(--warn);
+}
+
+.notice:focus-visible,
+.warnNotice:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--text-sm);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+.markerPreset,
+.markerChanged {
+  font-size: var(--text-sm);
+  color: var(--mute);
+}
+
+.markerChanged {
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-input);
+  font: inherit;
+  font-family: var(--font-num);
+  font-feature-settings: var(--num-features);
+}
+
+.invalid {
+  border-color: var(--warn);
+}
+
+.unit {
+  flex: none;
+  width: 4.5ch;
+  font-size: var(--text-sm);
+  color: var(--mute);
+}
+
+.resetSlot {
+  flex: none;
+  width: 56px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.summary {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--mute);
+}
+
+.unsaved {
+  align-self: center;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.group .subtitle {
+  margin: 0;
+}
+
+.help {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--mute);
+}
+
+.fieldError {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--warn);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.primary,
+.secondary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-button);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid var(--accent);
+}
+
+.primary:hover:not([aria-disabled="true"]) {
+  background: var(--accent-hover);
+}
+
+.secondary {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+}
+
+.link {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-2);
+  background: none;
+  border: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.primary[aria-disabled="true"],
+.secondary[aria-disabled="true"],
+.link[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.input:focus-visible,
+.link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.preview {
+  margin-top: var(--space-6);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.volumes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: var(--space-3) 0 0;
+}
+
+.volumes dt {
+  font-size: var(--text-sm);
+  color: var(--mute);
+}
+
+.volumes dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-family: var(--font-num);
+  font-feature-settings: var(--num-features);
+}
