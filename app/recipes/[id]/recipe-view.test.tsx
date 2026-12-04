@@ -306,6 +306,6 @@ describe("mash steps in the view", () => {
     expect(second).toContain(`data-testid="number-fg">${fgOf(at(70))}<`);
     expect(fgOf(at(66))).not.toBe(fgOf(at(70)));
     expect(second).toContain(">Mash steps</h2>");
-    expect(second).not.toContain("fixed 66");
+    expect(second).toContain(TEXT.fgNote);
   });
 });
