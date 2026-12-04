@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SCHEMA_VERSION as BATCH_SCHEMA_VERSION, TABLE as BATCH_TABLE } from "../../../lib/batch/body";
+import type { BatchSummary } from "../../../lib/batch/repository";
+import { buildBatchBody } from "../../../lib/batch/snapshot";
 import { getOutbox } from "../../../lib/outbox/browser";
 import { getSupabaseEnv } from "../../../lib/supabase/env";
 import { bindPageLifecycle, createCommitQueue } from "../../../lib/outbox/commit";
@@ -15,6 +18,7 @@ import type { WaterProfileOption } from "../../../lib/recipe/water";
 import type { OwnIngredient } from "../../../lib/library/repository";
 import { TEXT, statusView, type StatusView } from "./messages";
 import { RecipeView, addButtonId, firstFieldId, type Actions, type EditMode } from "./recipe-view";
+import { BatchSection, type BrewResult } from "./batch-section";
 import { SaveStatus } from "./save-status";
 import styles from "./recipe-editor.module.css";
 
@@ -28,11 +32,12 @@ type Props = {
   equipment: EquipmentOption[];
   waterProfiles: WaterProfileOption[];
   ingredients: OwnIngredient[];
+  batches: BatchSummary[] | null;
 };
 
 type Phase = "opening" | "ready" | "missing" | "invalid";
 
-export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment, waterProfiles, ingredients }: Props) {
+export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment, waterProfiles, ingredients, batches }: Props) {
   const [phase, setPhase] = useState<Phase>("opening");
   const [body, setBody] = useState<RecipeBody | null>(null);
   const [view, setView] = useState<StatusView>({ text: TEXT.saved, signIn: false });
@@ -142,12 +147,25 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     [edit],
   );
 
+  const brew = async (): Promise<BrewResult> => {
+    const outbox = outboxRef.current;
+    if (!outbox || !bodyRef.current) return { ok: false, reason: "failed" };
+    await queueRef.current?.flush();
+    if (outbox.status(TABLE, recipeId).status !== "synced") return { ok: false, reason: "unsaved" };
+    const batch = buildBatchBody({ recipeId, recipe: bodyRef.current, equipment, waterProfiles });
+    if (!batch) return { ok: false, reason: "failed" };
+    const id = crypto.randomUUID();
+    await outbox.create(BATCH_TABLE, id, BATCH_SCHEMA_VERSION, batch);
+    return { ok: true, id };
+  };
+
   if (!getSupabaseEnv()) return <p className={styles.notice}>{TEXT.notConnected}</p>;
   if (phase === "missing") return <p className={styles.notice}>{TEXT.notFound}</p>;
   if (phase === "invalid") return <p role="alert" className={styles.notice}>{TEXT.loadFailed}</p>;
   if (phase === "opening" || !body) return <p className={styles.notice}>{TEXT.opening}</p>;
 
   const equipmentBody = equipment.find((profile) => profile.id === body.equipmentProfileId)?.body ?? null;
+  const numbers = computeNumbers(body, equipmentBody);
 
   return (
     <>
@@ -163,10 +181,11 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         equipment={equipment}
         waterProfiles={waterProfiles}
         ingredients={ingredients}
-        numbers={computeNumbers(body, equipmentBody)}
+        numbers={numbers}
         adding={adding}
         actions={actions}
       />
+      <BatchSection canBrew={numbers !== null} batches={batches} brew={brew} />
     </>
   );
 }

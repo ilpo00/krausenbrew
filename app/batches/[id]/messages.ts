@@ -1,0 +1,86 @@
+import { NBSP } from "../../../lib/recipe/fields";
+import type { DocStatus } from "../../../lib/outbox/types";
+import type { BatchStatus } from "../../../lib/batch/body";
+import type { StatusView } from "../../recipes/[id]/messages";
+import { TEXT as RECIPE_TEXT } from "../../recipes/[id]/messages";
+
+export const TEXT = {
+  opening: "Opening your batch…",
+  notFound: "We couldn't find this batch.",
+  loadFailed: "Couldn't load this batch. Reload the page to try again.",
+  notConnected: "This app isn't connected to its database, so batches can't open here.",
+  recipeLink: "Open the recipe",
+  recipeDeleted: "This recipe was deleted. The batch keeps its own copy of it.",
+  brewDate: "Brew date",
+  notes: "Notes",
+  numbersTitle: "Calculated and measured",
+  numbersNote: "Calculated numbers were frozen when you started this batch. Editing the recipe later doesn't change them.",
+  readingsTitle: "Readings",
+  noReadings: "No readings yet. Add the gravity you measured.",
+  addTitle: "Add a reading",
+  kind: "Reading of",
+  gravity: "Gravity",
+  measuredAt: "Measured at",
+  add: "Add reading",
+  adding: "Adding…",
+  gravityError: `Enter a gravity from 0.990 to 1.200${NBSP}SG.`,
+  timeError: "Enter the date and time you measured it.",
+  addFailed: "Couldn't add this reading. Give it another go.",
+  latestNote: "The latest reading of each kind shows here. To correct a mistake, add a new reading.",
+  notMeasured: "Not measured yet",
+  notMeasuredHere: "Not measured",
+  dismiss: "Dismiss",
+  localOnly: "Saved on this computer. Will sync when online",
+  saving: "Saving…",
+} as const;
+
+export const STATUS_LABEL: Record<BatchStatus, string> = {
+  planned: "Planned",
+  brewing: "Brewing",
+  fermenting: "Fermenting",
+  done: "Done",
+};
+
+const REASONS: Record<string, string> = {
+  invalid_body: "the batch has a value the server can't accept",
+  unknown_reference: "its recipe isn't on the server",
+  unknown_table: "the server doesn't know this kind of document",
+  not_found: "the server doesn't have this batch",
+  id_taken: "this batch id belongs to another account",
+  conflict: "its batch isn't on the server",
+};
+
+export function reasonText(reason: string | null): string {
+  return reason ? (REASONS[reason] ?? reason) : "something went wrong";
+}
+
+export function statusView(status: DocStatus): StatusView {
+  switch (status.status) {
+    case "synced":
+    case "pending":
+    case "no-local-store":
+      return { text: RECIPE_TEXT.saved, signIn: false };
+    case "local-only":
+      return { text: RECIPE_TEXT.localOnly, signIn: false };
+    case "auth-required":
+      return { text: RECIPE_TEXT.authRequired, signIn: true };
+    case "rejected":
+      return { text: `Couldn't save to the server: ${reasonText(status.reason)}. Your changes are kept here`, signIn: false };
+  }
+}
+
+export function rowNote(status: DocStatus): string | null {
+  switch (status.status) {
+    case "synced":
+      return null;
+    case "pending":
+    case "no-local-store":
+      return TEXT.saving;
+    case "local-only":
+      return TEXT.localOnly;
+    case "auth-required":
+      return RECIPE_TEXT.authRequired;
+    case "rejected":
+      return `Couldn't save to the server: ${reasonText(status.reason)}`;
+  }
+}
