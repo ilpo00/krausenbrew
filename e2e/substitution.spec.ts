@@ -269,12 +269,12 @@ test.describe("substitution", () => {
       expect((await page.getByRole("button", { name, exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     for (const when of ["before", "after"]) {
-      const marker = page.getByTestId(`sub-${when}-fit-ibu`).getByRole("img");
-      if ((await marker.count()) === 0) continue;
+      const marker = page.getByTestId(`sub-${when}-fit-og`).getByRole("img");
+      await expect(marker).toHaveCount(1);
       const box = (await marker.boundingBox())!;
       const lineHeight = await marker.evaluate((node) => parseFloat(getComputedStyle(node).lineHeight) || node.getBoundingClientRect().height);
       expect(box.height).toBeLessThan(lineHeight * 2);
-      const cellBox = (await page.getByTestId(`sub-${when}-fit-ibu`).boundingBox())!;
+      const cellBox = (await page.getByTestId(`sub-${when}-fit-og`).boundingBox())!;
       expect(box.x + box.width).toBeLessThanOrEqual(cellBox.x + cellBox.width + 1);
     }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
