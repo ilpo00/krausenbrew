@@ -177,10 +177,12 @@ describe("read-only copy", () => {
     expect(lockMessage("idle", false)).not.toContain("read it");
   });
 
-  it("says the other tab isn't answering and that closing it switches this tab, keeping the control", () => {
+  it("says to close the other tab only once it shows Saved, keeping the control", () => {
     expect(lockMessage("asking", true)).toBe("Asking the other tab to hand over…");
     const html = renderToStaticMarkup(<LockNotice progress="slow" hasRecipe onTakeOver={() => undefined} />);
-    expect(html).toContain("The other tab isn&#x27;t answering. Close it and this tab will switch to editing.");
+    expect(html).toContain("If it shows Saved, close it and this tab will switch to editing.");
+    expect(html).toContain("keep it open so its change isn&#x27;t lost");
+    expect(html).not.toContain("isn&#x27;t answering");
     expect(html).toContain("Open in another tab: edit here instead");
     expect(html).not.toContain("disabled");
   });

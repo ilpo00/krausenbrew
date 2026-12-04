@@ -18,7 +18,7 @@ export const TEXT = {
   lockedTakeOver: "Open in another tab: edit here instead",
   lockedAsking: "Asking the other tab to hand over…",
   lockedRefused: "The other tab has a change it hasn't saved yet. Keep it open, and try again once it shows Saved.",
-  lockedSlow: "The other tab isn't answering. Close it and this tab will switch to editing.",
+  lockedSlow: "The other tab hasn't handed over yet. If it shows Saved, close it and this tab will switch to editing. If it doesn't, keep it open so its change isn't lost.",
   brewReadOnly: "Edit this recipe in this tab to brew it.",
   noEquipment: "Set up your equipment to see the numbers.",
   noEquipmentLink: "Go to equipment",
