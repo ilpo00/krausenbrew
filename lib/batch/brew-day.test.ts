@@ -118,4 +118,11 @@ describe("generateSteps", () => {
       expect(gravities).toEqual([b.calc_snapshot.numbers.og.toFixed(3)]);
     }
   });
+
+  it("does not crash on a recipe saved before water existed", () => {
+    const b = buildBatchBody({ recipeId: "r1", recipe: recipe(), equipment: EQUIPMENT, waterProfiles: WATER })!;
+    const old = { ...b.recipe_snapshot.recipe } as Partial<RecipeBody>;
+    delete old.water;
+    expect(generateSteps(old as RecipeBody, b.calc_snapshot).map((step) => step.id)).toContain("mash-water");
+  });
 });

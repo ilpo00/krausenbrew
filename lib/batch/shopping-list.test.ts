@@ -35,7 +35,7 @@ describe("buildShoppingList", () => {
     expect(rows(list, "Hops")).toEqual([
       { name: "Cascade", amount: `15${NBSP}g` },
       { name: "Cascade", amount: `7${NBSP}g` },
-      { name: " Saaz ", amount: `10${NBSP}g` },
+      { name: "Saaz", amount: `10${NBSP}g` },
       { name: "Cascade", amount: `3${NBSP}g` },
     ]);
   });
@@ -79,6 +79,26 @@ describe("buildShoppingList", () => {
       { name: "US-05", amount: `2${NBSP}packs` },
       { name: "Kveik", amount: `1${NBSP}pack` },
     ]);
+  });
+
+  it("treats a recipe saved before water existed as having no salts", () => {
+    const old = { ...make({ hops: [hop("a", "Cascade", 10)] }) } as Partial<RecipeBody>;
+    delete old.water;
+    expect(buildShoppingList(old as RecipeBody).map((group) => group.title)).toEqual(["Hops"]);
+  });
+
+  it("drops rows that round to zero and trims names", () => {
+    const base = newRecipeBody("Ale");
+    const list = make({
+      hops: [hop("a", "Tiny", 0.3), hop("b", " Cascade ", 5)],
+      fermentables: [malt("a", "Dust", 0.0004)],
+      water: { ...base.water, mashSalts: { ...base.water.mashSalts, gypsum: 0.004 } },
+    });
+    expect(buildShoppingList(list)).toEqual([{ title: "Hops", rows: [{ name: "Cascade", amount: `5${NBSP}g` }] }]);
+  });
+
+  it("shows 1 kg instead of 1000 g at the boundary", () => {
+    expect(rows(make({ fermentables: [malt("a", "Pale", 0.9996)] }), "Fermentables")).toEqual([{ name: "Pale", amount: `1${NBSP}kg` }]);
   });
 
   it("omits empty groups and keeps the group order", () => {

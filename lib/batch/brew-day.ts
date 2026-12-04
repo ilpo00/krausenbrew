@@ -1,5 +1,5 @@
 import type { SaltGrams } from "@krausenbrew/brew-calc";
-import { DEFAULT_MASH_TEMPERATURE_C, SALTS, type HopLine, type RecipeBody } from "../recipe/body";
+import { DEFAULT_MASH_TEMPERATURE_C, SALTS, type HopLine, type RecipeBody, withWater } from "../recipe/body";
 import type { CalcSnapshot } from "./body";
 import { SALT_NAME, amount } from "./format";
 
@@ -18,7 +18,8 @@ function hopStep(line: HopLine, title: string, details: string[]): Step {
   return { id: `hop-${line.id}`, title, details };
 }
 
-export function generateSteps(recipe: RecipeBody, calc: CalcSnapshot): Step[] {
+export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
+  const recipe = withWater(source);
   const { numbers } = calc;
   const steps: Step[] = [];
   const mashHops = recipe.hops.filter((line) => line.use === "mash");

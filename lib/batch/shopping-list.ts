@@ -1,4 +1,4 @@
-import { SALTS, type RecipeBody } from "../recipe/body";
+import { SALTS, withWater, type RecipeBody } from "../recipe/body";
 import { NBSP } from "../recipe/fields";
 import { SALT_NAME, amount } from "./format";
 
@@ -16,14 +16,20 @@ function merge<T extends Item>(lines: T[], quantity: (line: T) => number): { nam
     const key = identity(line);
     const row = merged.get(key);
     if (row) row.total += quantity(line);
-    else merged.set(key, { name: line.name, total: quantity(line) });
+    else merged.set(key, { name: line.name.trim(), total: quantity(line) });
   }
   return [...merged.values()].filter((row) => row.total > 0);
 }
 
-const kgOrG = (kg: number) => (kg < 1 ? amount(kg * 1000, "g", 0) : amount(kg, "kg", 2));
+const kgOrG = (kg: number) => {
+  const grams = Math.round(kg * 1000);
+  return grams < 1000 ? amount(grams, "g", 0) : amount(kg, "kg", 2);
+};
 
-export function buildShoppingList(recipe: RecipeBody): ShoppingList {
+const shown = (row: ShoppingRow) => Number.parseFloat(row.amount) !== 0;
+
+export function buildShoppingList(source: RecipeBody): ShoppingList {
+  const recipe = withWater(source);
   const fermentables = merge(recipe.fermentables, (line) => line.massKg).map((row) => ({ name: row.name, amount: kgOrG(row.total) }));
   const hops = merge(recipe.hops, (line) => line.massG).map((row) => ({ name: row.name, amount: amount(row.total, "g", 0) }));
   const yeasts = merge(recipe.yeasts, () => 1).map((row) => ({ name: row.name, amount: `${row.total}${NBSP}${row.total === 1 ? "pack" : "packs"}` }));
@@ -33,10 +39,10 @@ export function buildShoppingList(recipe: RecipeBody): ShoppingList {
     .map((row) => ({ name: row.name, amount: amount(row.total, "g", 2) }));
 
   return [
-    { title: "Fermentables", rows: fermentables },
-    { title: "Hops", rows: hops },
+    { title: "Fermentables", rows: fermentables.filter(shown) },
+    { title: "Hops", rows: hops.filter(shown) },
     { title: "Yeast", rows: yeasts },
-    { title: "Water salts", rows: salts },
+    { title: "Water salts", rows: salts.filter(shown) },
   ].filter((group) => group.rows.length > 0);
 }
 

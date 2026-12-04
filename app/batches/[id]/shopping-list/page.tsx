@@ -21,6 +21,7 @@ export default async function ShoppingListPage({ params }: { params: Promise<{ i
         <ShoppingListView name={batch.body.recipe_snapshot.recipe.name} batchId={id} list={buildShoppingList(batch.body.recipe_snapshot.recipe)} />
       ) : (
         <>
+          <h1 className={styles.title}>{TEXT.title}</h1>
           <p role={batch.status === "failed" ? "alert" : undefined} className={styles.notice}>
             {batch.status === "failed" ? TEXT.loadFailed : TEXT.notFound}
           </p>
