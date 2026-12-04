@@ -14,11 +14,17 @@ const SYNCED: DocStatus = { status: "synced", reason: null, localStoreFailed: fa
 const body = () => buildBatchBody({ recipeId: "r1", recipe: recipe(), equipment: EQUIPMENT, waterProfiles: WATER })!;
 const entry = (reading: Reading, status: DocStatus = SYNCED): ReadingEntry => ({ reading, status });
 const render = (recipeId: string | null, readings: ReadingEntry[] = []) =>
-  renderToStaticMarkup(<BatchView body={body()} recipeId={recipeId} readings={readings} actions={NOOP} />);
+  renderToStaticMarkup(<BatchView body={body()} batchId="b1" recipeId={recipeId} readings={readings} actions={NOOP} />);
 
 describe("BatchView", () => {
   it("links back to the recipe while it exists", () => {
     expect(render("r1")).toContain('href="/recipes/r1"');
+  });
+
+  it("links once to the brew day checklist", () => {
+    const html = render("r1");
+    expect(html.match(/href="\/batches\/b1\/brew-day"/g)).toHaveLength(1);
+    expect(html).toContain("Brew day checklist");
   });
 
   it("says the recipe was deleted and still shows the batch when there is no recipe", () => {

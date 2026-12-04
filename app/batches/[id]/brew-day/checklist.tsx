@@ -1,0 +1,55 @@
+import Link from "next/link";
+import type { BatchBody } from "../../../../lib/batch/body";
+import { generateSteps } from "../../../../lib/batch/brew-day";
+import { TEXT } from "./messages";
+import styles from "./brew-day.module.css";
+
+type Props = {
+  body: BatchBody;
+  batchId: string;
+  onToggle: (stepId: string, checked: boolean) => void;
+};
+
+export function Checklist({ body, batchId, onToggle }: Props) {
+  const steps = generateSteps(body.recipe_snapshot.recipe, body.calc_snapshot);
+  const ticked = new Set(body.ticked ?? []);
+  const done = steps.filter((step) => ticked.has(step.id)).length;
+  return (
+    <section aria-labelledby="steps-title" className={styles.group}>
+      <h2 id="steps-title" className={styles.subtitle}>
+        {TEXT.stepsLabel}
+      </h2>
+      <p className={styles.help}>{TEXT.frozenNote}</p>
+      <p className={styles.help} role="status">
+        {TEXT.progress(done, steps.length)}
+      </p>
+      <ol className={styles.steps}>
+        {steps.map((step) => (
+          <li key={step.id} className={styles.step}>
+            <label className={styles.stepLabel}>
+              <input
+                type="checkbox"
+                className={styles.checkbox}
+                checked={ticked.has(step.id)}
+                onChange={(event) => onToggle(step.id, event.target.checked)}
+              />
+              <span className={styles.stepText}>
+                <span className={styles.stepTitle}>{step.title}</span>
+                {step.details.map((detail) => (
+                  <span key={detail} className={styles.stepDetail}>
+                    {detail}
+                  </span>
+                ))}
+              </span>
+            </label>
+            {step.id === "record-og" && (
+              <Link className={styles.link} href={`/batches/${batchId}#readings-title`}>
+                {TEXT.recordOg}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

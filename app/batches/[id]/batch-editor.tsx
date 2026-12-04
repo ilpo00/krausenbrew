@@ -169,7 +169,7 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
         </h1>
         <SaveStatus view={shown} localStoreFailed={localStoreFailed} />
       </header>
-      <BatchView body={body} recipeId={recipeId} readings={readings} actions={actions} />
+      <BatchView body={body} batchId={batchId} recipeId={recipeId} readings={readings} actions={actions} />
     </>
   );
 }

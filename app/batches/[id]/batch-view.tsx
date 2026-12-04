@@ -18,7 +18,7 @@ export type Actions = {
   dismiss: (id: string) => void;
 };
 
-type Props = { body: BatchBody; recipeId: string | null; readings: ReadingEntry[]; actions: Actions };
+type Props = { body: BatchBody; batchId: string; recipeId: string | null; readings: ReadingEntry[]; actions: Actions };
 
 const KIND_LABEL: Record<ReadingRole, string> = { og: "OG", fg: "FG" };
 
@@ -113,13 +113,14 @@ function ReadingItem({ entry, dismiss }: { entry: ReadingEntry; dismiss: (id: st
   );
 }
 
-export function BatchView({ body, recipeId, readings, actions }: Props) {
+export function BatchView({ body, batchId, recipeId, readings, actions }: Props) {
   const sorted = [...readings].sort((a, b) => Date.parse(b.reading.measuredAt) - Date.parse(a.reading.measuredAt));
   return (
     <>
       <p className={styles.meta}>
         <span>{STATUS_LABEL[body.status]}</span>
         {recipeId ? <Link href={`/recipes/${recipeId}`}>{TEXT.recipeLink}</Link> : <span>{TEXT.recipeDeleted}</span>}
+        <Link href={`/batches/${batchId}/brew-day`}>{TEXT.brewDayLink}</Link>
       </p>
       <section aria-labelledby="details-title" className={styles.group}>
         <h2 id="details-title" className={styles.subtitle}>
