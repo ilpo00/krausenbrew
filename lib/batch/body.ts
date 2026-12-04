@@ -7,6 +7,7 @@ import { validateBody as validateWater } from "../water/body";
 export const SCHEMA_VERSION = 1;
 export const TABLE = "batch";
 export const MAX_NOTES_LENGTH = 10_000;
+export const MAX_TICKED = 200;
 
 export const STATUSES = ["planned", "brewing", "fermenting", "done"] as const;
 export type BatchStatus = (typeof STATUSES)[number];
@@ -29,6 +30,7 @@ export type BatchBody = {
   notes: string;
   recipe_snapshot: RecipeSnapshot;
   calc_snapshot: CalcSnapshot;
+  ticked?: string[];
 };
 
 const NUMBER_KEYS = ["og", "fg", "abv", "ibu", "ebc", "preBoilL", "postBoilL", "mashL", "spargeL"] as const;
@@ -73,6 +75,10 @@ export function validateBatchBody(input: unknown): input is BatchBody {
   if (input.brewDate !== null && !validDate(input.brewDate)) return false;
   if (typeof input.engineVersion !== "string" || input.engineVersion === "") return false;
   if (typeof input.notes !== "string" || input.notes.length > MAX_NOTES_LENGTH) return false;
+  if (input.ticked !== undefined) {
+    if (!Array.isArray(input.ticked) || input.ticked.length > MAX_TICKED) return false;
+    if (!input.ticked.every((id) => typeof id === "string")) return false;
+  }
   return validRecipeSnapshot(input.recipe_snapshot) && validCalcSnapshot(input.calc_snapshot);
 }
 
