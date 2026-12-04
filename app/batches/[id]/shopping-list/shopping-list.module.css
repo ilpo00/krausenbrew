@@ -72,6 +72,11 @@
   cursor: pointer;
 }
 
+.button:hover:not([aria-disabled="true"]) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
 .button[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
