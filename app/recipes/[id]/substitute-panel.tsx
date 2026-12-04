@@ -34,11 +34,11 @@ const ROWS: { key: "og" | "ibu" | "ebc"; label: string; unit: string | null }[] 
 export const substituteButtonId = (id: string) => `${id}-substitute`;
 
 function Cell({ when, rowKey, numbers, unit, style }: { when: "before" | "after"; rowKey: FitKey; numbers: Numbers | null; unit: string | null; style: StyleOption | undefined }) {
-  if (!numbers) return <td data-testid={`sub-${when}-${rowKey}`}>–</td>;
+  if (!numbers) return <td data-label={when === "before" ? "Before" : "After"} data-testid={`sub-${when}-${rowKey}`}>–</td>;
   const value = format(rowKey, numbers[rowKey]);
   const fit = style ? styleFit(rowKey, numbers[rowKey], style.body) : null;
   return (
-    <td>
+    <td data-label={when === "before" ? "Before" : "After"}>
       <div data-testid={`sub-${when}-${rowKey}`}>{unit ? withUnit(value, unit) : value}</div>
       {fit && (
         <div className={styles.fitNote} data-testid={`sub-${when}-fit-${rowKey}`}>
@@ -139,7 +139,7 @@ export function SubstitutePreview({ kind, line, picked, amount, body, equipment,
       </fieldset>
       {computable ? (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={`${styles.table} ${styles.previewTable}`}>
             <caption>{TEXT.substitutePreviewTitle}</caption>
             <thead>
               <tr>
