@@ -374,6 +374,7 @@
 
 .waterLink {
   padding-block: 12px;
+  font-feature-settings: var(--num-features);
   color: var(--accent);
 }
 

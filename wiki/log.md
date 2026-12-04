@@ -43,3 +43,6 @@ The user picked C with less rounding (inputs almost square) and a friendly, easy
 
 ## [2026-12-03] decision | merges delegated until v1 works
 The user delegated merging to the factory and coordinator until v1 works. [[proof-over-comments]] rule 2 is relaxed; proof stays mandatory; every call made without the user is logged in `docs/review-later.md`. Water: no salt solver in v1, #8 proceeds before the baking-soda probe.
+
+## [2026-12-04] update | batch snapshot and readings built (#18)
+Noted in [[v1-data-model]]: snapshot fully frozen by a trigger, no refresh window yet; readings insert-only.

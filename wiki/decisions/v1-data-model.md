@@ -1,7 +1,7 @@
 ---
 type: decision
 status: stable
-updated: 2026-11-23
+updated: 2026-12-04
 sources: [m1-plan, phase-2-research]
 tags: [data-model, postgres, rls, jsonb, batch, rapt, v1]
 ---
@@ -19,6 +19,7 @@ Editable things (recipe, equipment profile, water profile, custom ingredient, ba
 - **Equipment and water profiles are referenced live.** Editing the profile re-scales every unbrewed recipe (#10).
 - **Batch freezes** a snapshot: recipe body + equipment + water, the engine's outputs, and `engine_version`. **The snapshot may be refreshed until the first checklist step is ticked, then it is frozen** (decided 2026-11-23). The checklist comes from the snapshot.
 - **Reading** rows: `measured_at`, gravity and/or temperature, `role` (og/fg), `source`, `external_id` with `unique (owner_id, source, external_id)`: ready for RAPT (D7).
+- **Built in #18:** the snapshot is never refreshed (the refresh-while-planned window is not built); a trigger on `batch` rejects any change to `recipe_snapshot`, `calc_snapshot` or `engine_version`. Readings are insert-only in the UI; a correction is a new reading and the latest per role is shown.
 - `document_revision`: server-written history for every document table (checkpoints, overwritten conflict versions, pre-delete, pre-upgrade).
 - `client_event`: insert-only telemetry for pilot metrics S2 and S3.
 - **Computed numbers are never stored**, except inside batch snapshots ([[calc-engine-owns-the-numbers]]).

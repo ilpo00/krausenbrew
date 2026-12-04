@@ -14,6 +14,8 @@ import {
   TransportError,
   type Draft,
   type DraftStore,
+  type InsertRequest,
+  type InsertResponse,
   type OutboxEvent,
   type SaveRequest,
   type SaveResponse,
@@ -40,10 +42,23 @@ async function advance(ms: number): Promise<void> {
   await vi.advanceTimersByTimeAsync(0);
 }
 
-function setup(options: { user?: string | null; handler?: Handler; store?: DraftStore; random?: () => number; refresh?: () => Promise<boolean> } = {}) {
+type RowHandler = (request: InsertRequest, call: number) => Promise<InsertResponse> | InsertResponse;
+
+function setup(
+  options: {
+    user?: string | null;
+    handler?: Handler;
+    rowHandler?: RowHandler;
+    store?: DraftStore;
+    random?: () => number;
+    refresh?: () => Promise<boolean>;
+  } = {},
+) {
   const store = options.store ?? openDraftStore(USER, new IDBFactory());
   const requests: SaveRequest[] = [];
   const events: OutboxEvent[] = [];
+  const inserts: InsertRequest[] = [];
+  const stored = new Map<string, Record<string, unknown>>();
   const handler: Handler = options.handler ?? ((request) => ({ status: "ok", version: request.expectedVersion + 1 }));
   const transport: Transport = {
     save: vi.fn(async (request: SaveRequest) => {
@@ -52,6 +67,12 @@ function setup(options: { user?: string | null; handler?: Handler; store?: Draft
     }),
     sendEvents: vi.fn(async (batch: OutboxEvent[]) => {
       events.push(...batch.filter((event) => !events.some((seen) => seen.id === event.id)));
+    }),
+    insertRow: vi.fn(async (request: InsertRequest) => {
+      inserts.push(request);
+      const response = await (options.rowHandler ?? (() => ({ status: "ok" as const })))(request, inserts.length);
+      if (response.status === "ok" && !stored.has(request.id)) stored.set(request.id, request.row);
+      return response;
     }),
     refreshSession: vi.fn(options.refresh ?? (async () => true)),
     currentUserId: vi.fn(async () => (options.user === undefined ? USER : options.user)),
@@ -64,7 +85,7 @@ function setup(options: { user?: string | null; handler?: Handler; store?: Draft
     uuid: () => `uuid-${++counter}`,
     random: options.random ?? (() => 0),
   });
-  return { outbox, store, transport, requests, events };
+  return { outbox, store, transport, requests, events, inserts, stored };
 }
 
 const kinds = (events: OutboxEvent[]) => events.map((event) => event.kind);
@@ -508,5 +529,298 @@ describe("local store failure", () => {
     await outbox.commit(TABLE, ID, { name: "b" });
     await until(() => requests.length === 1);
     expect(outbox.status(TABLE, ID).localStoreFailed).toBe(true);
+  });
+});
+
+describe("insert_row", () => {
+  const TABLE_ROWS = "reading";
+  const row = { batch_id: "b1", gravity_sg: 1.05 };
+  const sent = (outbox: Outbox, id: string) => outbox.openRows(TABLE_ROWS).then((rows) => rows.some((entry) => entry.id === id));
+
+  it("sends a queued row once and removes it from the store after the acknowledgement", async () => {
+    const { outbox, store, inserts, stored } = setup();
+    await outbox.insertRow(TABLE_ROWS, "r1", row);
+    await until(() => stored.has("r1"));
+    expect(inserts).toEqual([{ table: TABLE_ROWS, id: "r1", row }]);
+    await until(async () => (await store.listRows(TABLE_ROWS)).length === 0);
+    expect(await sent(outbox, "r1")).toBe(false);
+  });
+
+  it("keeps a row while the transport fails and sends it once when it recovers", async () => {
+    let failing = true;
+    const { outbox, store, inserts, stored } = setup({
+      rowHandler: () => {
+        if (failing) throw new TransportError("network");
+        return { status: "ok" };
+      },
+    });
+    const seen: string[] = [];
+    outbox.subscribeRows(TABLE_ROWS, (id, status) => seen.push(`${id}:${status.status}`));
+    await outbox.insertRow(TABLE_ROWS, "r1", row);
+    await until(() => seen.includes("r1:local-only"));
+    expect(stored.size).toBe(0);
+    expect(await store.listRows(TABLE_ROWS)).toHaveLength(1);
+    expect((await store.listRows(TABLE_ROWS))[0]).toMatchObject({ id: "r1", attempts: 1, last_error: "network", rejected: false });
+
+    failing = false;
+    await advance(backoffDelay(1, () => 0));
+    await until(() => stored.has("r1"));
+    expect(inserts).toHaveLength(2);
+    expect(seen.at(-1)).toBe("r1:synced");
+    await until(async () => (await store.listRows(TABLE_ROWS)).length === 0);
+  });
+
+  it("backs off between attempts with the document backoff", async () => {
+    const { outbox, inserts } = setup({ rowHandler: offline });
+    await outbox.insertRow(TABLE_ROWS, "r1", row);
+    await until(() => inserts.length === 1);
+    await advance(backoffDelay(1, () => 0) - 1);
+    expect(inserts).toHaveLength(1);
+    await advance(1);
+    await until(() => inserts.length === 2);
+    await advance(backoffDelay(2, () => 0) - 1);
+    expect(inserts).toHaveLength(2);
+    await advance(1);
+    await until(() => inserts.length === 3);
+  });
+
+  it("does not create a second row when the same id is re-sent after a lost acknowledgement", async () => {
+    let lost = true;
+    const { outbox, inserts, stored } = setup({
+      rowHandler: (request, call) => {
+        if (lost && call === 1) {
+          lost = false;
+          throw new TransportError("timeout");
+        }
+        return { status: "ok" };
+      },
+    });
+    await outbox.insertRow(TABLE_ROWS, "r1", row);
+    await until(() => inserts.length === 1);
+    await advance(backoffDelay(1, () => 0));
+    await until(() => inserts.length === 2);
+    expect(inserts.map((request) => request.id)).toEqual(["r1", "r1"]);
+    expect([...stored.keys()]).toEqual(["r1"]);
+  });
+
+  it("sends rows left in the store by a previous instance after a reload", async () => {
+    const store = openDraftStore(USER, new IDBFactory());
+    const first = setup({ store, rowHandler: offline });
+    await first.outbox.insertRow(TABLE_ROWS, "r1", row);
+    await until(() => first.inserts.length === 1);
+
+    const second = setup({ store });
+    const views = await second.outbox.openRows(TABLE_ROWS);
+    expect(views.map((view) => view.id)).toEqual(["r1"]);
+    await until(() => second.stored.has("r1"));
+    expect(second.stored.get("r1")).toEqual(row);
+  });
+
+  it("does not send rows when the session belongs to another user, and sends them once it is back", async () => {
+    let user: string | null = "someone-else";
+    const store = openDraftStore(USER, new IDBFactory());
+    const { outbox, transport, stored } = setup({ store });
+    vi.mocked(transport.currentUserId).mockImplementation(async () => user);
+    await outbox.insertRow(TABLE_ROWS, "r1", row);
+    await advance(SYNC_MAX_WAIT_MS);
+    expect(transport.insertRow).not.toHaveBeenCalled();
+    expect((await outbox.openRows(TABLE_ROWS))[0].status.status).toBe("auth-required");
+    expect(await store.listRows(TABLE_ROWS)).toHaveLength(1);
+
+    user = USER;
+    outbox.handleAuth("SIGNED_IN", USER);
+    await until(() => stored.has("r1"));
+  });
+
+  it("ignores stored rows that belong to another owner", async () => {
+    const store = openDraftStore(USER, new IDBFactory());
+    await store.putRow({ table: TABLE_ROWS, id: "r9", owner_id: "other", row, queued_at: 0, attempts: 0, last_error: null, rejected: false, after: null });
+    const { outbox, transport } = setup({ store });
+    expect(await outbox.openRows(TABLE_ROWS)).toEqual([]);
+    await advance(SYNC_MAX_WAIT_MS);
+    expect(transport.insertRow).not.toHaveBeenCalled();
+  });
+
+  it("refreshes the session after an auth failure and retries once", async () => {
+    let calls = 0;
+    const { outbox, transport, stored } = setup({
+      rowHandler: () => {
+        calls += 1;
+        if (calls === 1) throw new TransportError("auth", 401);
+        return { status: "ok" };
+      },
+    });
+    await outbox.insertRow(TABLE_ROWS, "r1", row);
+    await until(() => stored.has("r1"));
+    expect(transport.refreshSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("flushes pending rows on trigger", async () => {
+    let failing = true;
+    const { outbox, stored } = setup({
+      rowHandler: () => {
+        if (failing) throw new TransportError("network");
+        return { status: "ok" };
+      },
+    });
+    const seen: string[] = [];
+    outbox.subscribeRows(TABLE_ROWS, (_id, status) => seen.push(status.status));
+    await outbox.insertRow(TABLE_ROWS, "r1", row);
+    await until(() => seen.includes("local-only"));
+    failing = false;
+    outbox.trigger();
+    await until(() => stored.has("r1"));
+  });
+
+  it("marks a rejected row, keeps it, and does not retry it", async () => {
+    const { outbox, store, inserts } = setup({ rowHandler: () => ({ status: "rejected", reason: "new row violates check" }) });
+    const seen: string[] = [];
+    outbox.subscribeRows(TABLE_ROWS, (id, status) => seen.push(`${id}:${status.status}:${status.reason}`));
+    await outbox.insertRow(TABLE_ROWS, "r1", row);
+    await until(() => seen.length > 0);
+    expect(seen.at(-1)).toBe("r1:rejected:new row violates check");
+    await advance(BACKOFF_CAP_MS * 2);
+    outbox.trigger();
+    await advance(SYNC_MAX_WAIT_MS);
+    expect(inserts).toHaveLength(1);
+    expect(await store.listRows(TABLE_ROWS)).toMatchObject([{ id: "r1", rejected: true, last_error: "new row violates check" }]);
+
+    const reopened = setup({ store });
+    const views = await reopened.outbox.openRows(TABLE_ROWS);
+    expect(views[0].status).toMatchObject({ status: "rejected", reason: "new row violates check" });
+    await advance(SYNC_MAX_WAIT_MS);
+    expect(reopened.inserts).toHaveLength(0);
+
+    await reopened.outbox.discardRow(TABLE_ROWS, "r1");
+    expect(await store.listRows(TABLE_ROWS)).toEqual([]);
+  });
+
+  it("never rejects a row for a missing parent: it keeps retrying at the capped backoff", async () => {
+    const { outbox, inserts } = setup({
+      rowHandler: () => {
+        throw new TransportError("server", 409);
+      },
+    });
+    const seen: string[] = [];
+    outbox.subscribeRows(TABLE_ROWS, (_id, status) => seen.push(status.status));
+    await outbox.insertRow(TABLE_ROWS, "r1", row);
+    await until(() => seen.length === 1);
+    for (let i = 0; i < 30; i++) await advance(BACKOFF_CAP_MS);
+    expect(inserts.length).toBeGreaterThan(12);
+    expect(seen.every((status) => status === "local-only")).toBe(true);
+  });
+
+  describe("after a parent document", () => {
+    const PARENT = { table: TABLE, id: ID };
+
+    it("holds the row while the parent save keeps failing, then sends both in order, across a reload", async () => {
+      const store = openDraftStore(USER, new IDBFactory());
+      const order: string[] = [];
+      const first = setup({
+        store,
+        handler: () => {
+          throw new TransportError("server", 503);
+        },
+      });
+      await first.outbox.create(TABLE, ID, 1, { name: "a" });
+      await first.outbox.insertRow(TABLE_ROWS, "r1", row, PARENT);
+      for (let i = 0; i < 12; i++) await advance(BACKOFF_CAP_MS);
+      expect(first.requests.length).toBeGreaterThan(8);
+      expect(first.inserts).toHaveLength(0);
+      expect((await store.listRows(TABLE_ROWS))[0]).toMatchObject({ id: "r1", rejected: false, after: PARENT });
+
+      const second = setup({
+        store,
+        handler: (request) => {
+          order.push("parent");
+          return { status: "ok", version: request.expectedVersion + 1 };
+        },
+        rowHandler: () => {
+          order.push("row");
+          return { status: "ok" };
+        },
+      });
+      await second.outbox.open(TABLE, ID, 1, null);
+      await advance(0);
+      const views = await second.outbox.openRows(TABLE_ROWS);
+      expect(views.map((view) => view.status.status)).toEqual(["pending"]);
+      await until(() => second.stored.has("r1"));
+      expect(order).toEqual(["parent", "row"]);
+    });
+
+    it("sends the row when the parent syncs, not before", async () => {
+      let release: (value: SaveResponse) => void = () => undefined;
+      const { outbox, inserts } = setup({
+        handler: () => new Promise<SaveResponse>((resolve) => (release = resolve)),
+      });
+      await outbox.create(TABLE, ID, 1, { name: "a" });
+      await outbox.insertRow(TABLE_ROWS, "r1", row, PARENT);
+      await advance(SYNC_DELAY_MS * 2);
+      expect(inserts).toHaveLength(0);
+      release({ status: "ok", version: 1 });
+      await until(() => inserts.length === 1);
+    });
+
+    it("keeps the row when the parent save is rejected", async () => {
+      const { outbox, inserts } = setup({ handler: () => ({ status: "rejected", reason: "invalid_body" }) });
+      await outbox.create(TABLE, ID, 1, { name: "a" });
+      await outbox.insertRow(TABLE_ROWS, "r1", row, PARENT);
+      await advance(SYNC_DELAY_MS * 3);
+      expect(inserts).toHaveLength(0);
+      expect((await outbox.openRows(TABLE_ROWS))[0].status.status).toBe("pending");
+    });
+  });
+
+  it("sends a row again after a conflict once the server accepts it", async () => {
+    let ready = false;
+    const { outbox, stored } = setup({
+      rowHandler: () => {
+        if (!ready) throw new TransportError("server", 409);
+        return { status: "ok" };
+      },
+    });
+    await outbox.insertRow(TABLE_ROWS, "r1", row);
+    await until(() => outbox.openRows(TABLE_ROWS).then((views) => views[0]?.status.status === "local-only"));
+    ready = true;
+    await advance(backoffDelay(1, () => 0));
+    await until(() => stored.has("r1"));
+  });
+
+  it("keeps the row in memory and sends it when the local store fails", async () => {
+    const base = openDraftStore(USER, new IDBFactory());
+    const store: DraftStore = {
+      ...base,
+      putRow: async () => {
+        throw new Error("quota");
+      },
+    };
+    const { outbox, stored } = setup({ store });
+    await outbox.insertRow(TABLE_ROWS, "r1", row);
+    await until(() => stored.has("r1"));
+  });
+
+  it("keeps existing drafts and events when the database is upgraded from version 1", async () => {
+    const factory = new IDBFactory();
+    await new Promise<void>((resolve, reject) => {
+      const request = factory.open(`krausenbrew-drafts-${USER}`, 1);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore("drafts");
+        request.result.createObjectStore("events", { keyPath: "id" });
+      };
+      request.onsuccess = () => {
+        const transaction = request.result.transaction(["drafts", "events"], "readwrite");
+        transaction.objectStore("drafts").put({ table: TABLE, id: ID, body: { name: "old" } }, `${TABLE}:${ID}`);
+        transaction.objectStore("events").put({ id: "e1", kind: "save_failed" });
+        transaction.oncomplete = () => {
+          request.result.close();
+          resolve();
+        };
+        transaction.onerror = () => reject(transaction.error);
+      };
+    });
+    const store = openDraftStore(USER, factory);
+    expect(await store.get(TABLE, ID)).toMatchObject({ body: { name: "old" } });
+    expect((await store.listEvents()).map((event) => event.id)).toEqual(["e1"]);
+    expect(await store.listRows(TABLE_ROWS)).toEqual([]);
   });
 });

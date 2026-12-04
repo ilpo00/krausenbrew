@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { listBatchesForRecipe } from "../../../lib/batch/repository";
 import { listOwn } from "../../../lib/library/repository";
 import { listEquipment, loadRecipe } from "../../../lib/recipe/repository";
 import { listWaterProfiles } from "../../../lib/water/repository";
@@ -13,11 +14,12 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
   if (!supabase || !user) redirect("/sign-in");
 
-  const [recipe, equipment, library, waterProfiles] = await Promise.all([
+  const [recipe, equipment, library, waterProfiles, batches] = await Promise.all([
     loadRecipe(supabase, id),
     listEquipment(supabase),
     listOwn(supabase),
     listWaterProfiles(supabase),
+    listBatchesForRecipe(supabase, id),
   ]);
 
   return (
@@ -35,6 +37,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
           equipment={equipment}
           waterProfiles={waterProfiles}
           ingredients={library.ingredients}
+          batches={batches}
         />
       )}
     </main>

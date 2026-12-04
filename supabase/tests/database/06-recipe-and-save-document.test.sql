@@ -308,7 +308,7 @@ select is(
   '{"name":"Mine"}'::jsonb, 'rejected saves write nothing'
 );
 select is(
-  (select public.save_document('batch', 'f0000000-0000-0000-0000-000000000001', 0, 1, '{}')),
+  (select public.save_document('nope', 'f0000000-0000-0000-0000-000000000001', 0, 1, '{}')),
   '{"status":"rejected","reason":"unknown_table"}'::jsonb, 'a table outside the allow-list is rejected'
 );
 select is(

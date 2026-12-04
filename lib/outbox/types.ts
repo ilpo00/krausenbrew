@@ -26,6 +26,20 @@ export type OutboxEvent = {
   occurred_at: string;
 };
 
+export type DocRef = { table: string; id: string };
+
+export type PendingRow = {
+  table: string;
+  id: string;
+  owner_id: string;
+  row: Record<string, unknown>;
+  queued_at: number;
+  attempts: number;
+  last_error: string | null;
+  rejected: boolean;
+  after: DocRef | null;
+};
+
 export interface DraftStore {
   put(draft: Draft): Promise<void>;
   get(table: string, id: string): Promise<Draft | undefined>;
@@ -33,6 +47,9 @@ export interface DraftStore {
   putEvent(event: OutboxEvent): Promise<void>;
   listEvents(): Promise<OutboxEvent[]>;
   removeEvents(ids: string[]): Promise<void>;
+  putRow(row: PendingRow): Promise<void>;
+  listRows(table: string): Promise<PendingRow[]>;
+  removeRow(table: string, id: string): Promise<void>;
 }
 
 export type SaveRequest = {
@@ -49,6 +66,10 @@ export type SaveResponse =
   | { status: "conflict"; version: number; serverBody: unknown }
   | { status: "rejected"; reason: string };
 
+export type InsertRequest = { table: string; id: string; row: Record<string, unknown> };
+
+export type InsertResponse = { status: "ok" } | { status: "rejected"; reason: string };
+
 export type FailureClass = "network" | "auth" | "server" | "timeout";
 
 export class TransportError extends Error {
@@ -63,6 +84,7 @@ export class TransportError extends Error {
 export interface Transport {
   save(request: SaveRequest, signal: AbortSignal): Promise<SaveResponse>;
   sendEvents(events: OutboxEvent[], signal: AbortSignal): Promise<void>;
+  insertRow(request: InsertRequest, signal: AbortSignal): Promise<InsertResponse>;
   refreshSession(): Promise<boolean>;
   currentUserId(): Promise<string | null>;
 }

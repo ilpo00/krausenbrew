@@ -1,0 +1,173 @@
+import Link from "next/link";
+import type { BatchBody } from "../../../lib/batch/body";
+import { latestByRole, type Reading, type ReadingRole } from "../../../lib/batch/reading";
+import type { DocStatus } from "../../../lib/outbox/types";
+import { format } from "../../../lib/recipe/style-fit";
+import { NBSP } from "../../../lib/recipe/fields";
+import { ReadingForm, type AddReading } from "./reading-form";
+import { STATUS_LABEL, TEXT, rowNote } from "./messages";
+import styles from "./batch.module.css";
+
+export type ReadingEntry = { reading: Reading; status: DocStatus };
+
+export type Actions = {
+  setBrewDate: (value: string | null) => void;
+  stageNotes: (text: string) => void;
+  flushNotes: () => void;
+  addReading: AddReading;
+  dismiss: (id: string) => void;
+};
+
+type Props = { body: BatchBody; recipeId: string | null; readings: ReadingEntry[]; actions: Actions };
+
+const KIND_LABEL: Record<ReadingRole, string> = { og: "OG", fg: "FG" };
+
+const formatWhen = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
+
+const sg = (value: number) => `${value.toFixed(3)}${NBSP}SG`;
+
+function Missing() {
+  return (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className={styles.srOnly}>{TEXT.notMeasuredHere}</span>
+    </>
+  );
+}
+
+function NumbersTable({ body, readings }: { body: BatchBody; readings: Reading[] }) {
+  const { numbers } = body.calc_snapshot;
+  const latest = latestByRole(readings);
+  const measured = (role: ReadingRole) => (latest[role]?.gravitySg != null ? sg(latest[role].gravitySg) : TEXT.notMeasured);
+  return (
+    <section aria-labelledby="numbers-title" className={styles.group}>
+      <h2 id="numbers-title" className={styles.subtitle}>
+        {TEXT.numbersTitle}
+      </h2>
+      <p className={styles.help}>{TEXT.numbersNote}</p>
+      <p className={styles.help}>{TEXT.fgNote}</p>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">Measure</th>
+              <th scope="col">Calculated</th>
+              <th scope="col">Measured</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Original gravity</th>
+              <td>{sg(numbers.og)}</td>
+              <td>{measured("og")}</td>
+            </tr>
+            <tr>
+              <th scope="row">{TEXT.fgLabel}</th>
+              <td>{sg(numbers.fg)}</td>
+              <td>{measured("fg")}</td>
+            </tr>
+            <tr>
+              <th scope="row">Alcohol by volume</th>
+              <td>{`${format("abv", numbers.abv)}${NBSP}%`}</td>
+              <td><Missing /></td>
+            </tr>
+            <tr>
+              <th scope="row">Bitterness</th>
+              <td>{`${format("ibu", numbers.ibu)}${NBSP}IBU`}</td>
+              <td><Missing /></td>
+            </tr>
+            <tr>
+              <th scope="row">Colour</th>
+              <td>{`${format("ebc", numbers.ebc)}${NBSP}EBC`}</td>
+              <td><Missing /></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function ReadingItem({ entry, dismiss }: { entry: ReadingEntry; dismiss: (id: string) => void }) {
+  const { reading, status } = entry;
+  const note = rowNote(status);
+  return (
+    <li id={`reading-${reading.id}`} tabIndex={-1} className={styles.reading}>
+      <span className={styles.kind}>{reading.role ? KIND_LABEL[reading.role] : "Reading"}</span>
+      {reading.gravitySg !== null && <span className={styles.value}>{sg(reading.gravitySg)}</span>}
+      <time dateTime={reading.measuredAt} className={styles.when}>
+        {formatWhen.format(new Date(reading.measuredAt))}
+      </time>
+      {note && <span className={styles.rowNote}>{note}</span>}
+      {status.status === "rejected" && (
+        <button
+          type="button"
+          className={`${styles.button} ${styles.quiet}`}
+          aria-label={`${TEXT.dismiss} rejected ${reading.role ? KIND_LABEL[reading.role] : ""} reading${reading.gravitySg !== null ? ` ${sg(reading.gravitySg)}` : ""}`}
+          onClick={() => dismiss(reading.id)}
+        >
+          {TEXT.dismiss}
+        </button>
+      )}
+    </li>
+  );
+}
+
+export function BatchView({ body, recipeId, readings, actions }: Props) {
+  const sorted = [...readings].sort((a, b) => Date.parse(b.reading.measuredAt) - Date.parse(a.reading.measuredAt));
+  return (
+    <>
+      <p className={styles.meta}>
+        <span>{STATUS_LABEL[body.status]}</span>
+        {recipeId ? <Link href={`/recipes/${recipeId}`}>{TEXT.recipeLink}</Link> : <span>{TEXT.recipeDeleted}</span>}
+      </p>
+      <section aria-labelledby="details-title" className={styles.group}>
+        <h2 id="details-title" className={styles.subtitle}>
+          Details
+        </h2>
+        <div className={styles.field}>
+          <label htmlFor="brew-date" className={styles.label}>
+            {TEXT.brewDate}
+          </label>
+          <input
+            id="brew-date"
+            type="date"
+            className={styles.input}
+            value={body.brewDate ?? ""}
+            onChange={(event) => actions.setBrewDate(event.target.value === "" ? null : event.target.value)}
+          />
+        </div>
+        <div className={styles.field}>
+          <label htmlFor="batch-notes" className={styles.label}>
+            {TEXT.notes}
+          </label>
+          <textarea
+            id="batch-notes"
+            className={styles.textarea}
+            defaultValue={body.notes}
+            maxLength={10000}
+            onChange={(event) => actions.stageNotes(event.target.value)}
+            onBlur={actions.flushNotes}
+          />
+        </div>
+      </section>
+      <NumbersTable body={body} readings={readings.filter((entry) => entry.status.status !== "rejected").map((entry) => entry.reading)} />
+      <section aria-labelledby="readings-title" className={styles.group}>
+        <h2 id="readings-title" tabIndex={-1} className={styles.subtitle}>
+          {TEXT.readingsTitle}
+        </h2>
+        <p className={styles.help}>{TEXT.latestNote}</p>
+        {sorted.length === 0 ? (
+          <p className={styles.help}>{TEXT.noReadings}</p>
+        ) : (
+          <ul className={styles.readings}>
+            {sorted.map((entry) => (
+              <ReadingItem key={entry.reading.id} entry={entry} dismiss={actions.dismiss} />
+            ))}
+          </ul>
+        )}
+        <ReadingForm add={actions.addReading} />
+      </section>
+    </>
+  );
+}

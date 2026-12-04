@@ -26,6 +26,14 @@ export const TEXT = {
   waterNoSource: "Choose a source water to see the ions.",
   waterNeedMore: "Add equipment, a fermentable and a yeast to see the ions.",
   waterUnverified: "Residual alkalinity with baking soda or slaked lime isn't verified against Grainfather yet.",
+  brewThis: "Brew this",
+  brewStarting: "Starting…",
+  brewNeedsNumbers: "Add equipment, a fermentable and a yeast to brew this.",
+  brewUnsaved: "This recipe hasn't finished saving yet. Wait for Saved, then try again.",
+  brewFailed: "Couldn't start a batch. Give it another go.",
+  batchesTitle: "Batches",
+  noBatches: "No batches yet.",
+  batchesFailed: "Couldn't load your batches. Reload the page to try again.",
   nameError: "Give the recipe a name, up to 100 characters.",
 } as const;
 
