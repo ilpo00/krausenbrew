@@ -757,7 +757,7 @@ export class Outbox {
     if (doc.table !== "recipe") return;
     const key = keyOf(doc.table, doc.id);
     const previous = this.sessions.get(key);
-    const continued = previous !== undefined && now - previous.last_edit_at <= SESSION_GAP_MS;
+    const continued = previous !== undefined && now - previous.last_edit_at < SESSION_GAP_MS;
     const session: EditSession =
       previous && continued
         ? { ...previous, last_edit_at: now, edits: previous.edits + 1 }
