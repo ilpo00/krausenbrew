@@ -103,6 +103,7 @@ jobs:
           } >> "$GITHUB_ENV"
       - run: npx vitest run lib/equipment
       - run: npx vitest run lib/library
+      - run: npx vitest run lib/outbox
       - run: npm run build
       - run: node scripts/check-client-bundle.mjs
       - run: npx playwright install --with-deps chromium
