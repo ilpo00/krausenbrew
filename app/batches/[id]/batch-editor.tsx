@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SCHEMA_VERSION, TABLE, validateBatchBody, type BatchBody } from "../../../lib/batch/body";
+import { TABLE, type BatchBody } from "../../../lib/batch/body";
 import { TABLE as READING_TABLE, manualReadingRow, toReading, type Reading } from "../../../lib/batch/reading";
 import { getOutbox } from "../../../lib/outbox/browser";
-import { bindPageLifecycle, createCommitQueue } from "../../../lib/outbox/commit";
 import type { Outbox } from "../../../lib/outbox/outbox";
 import type { DocStatus } from "../../../lib/outbox/types";
-import { statusViewWhileUnsent } from "../../../lib/batch/save-status";
+import { LockNotice, ReadOnlyFrame } from "../../../lib/batch/lock-notice";
+import { useBatchDocument } from "../../../lib/batch/use-batch-document";
 import { getSupabaseEnv } from "../../../lib/supabase/env";
 import { SaveStatus } from "../../recipes/[id]/save-status";
 import { TEXT as RECIPE_TEXT, type StatusView } from "../../recipes/[id]/messages";
@@ -24,80 +24,42 @@ type Props = {
   readings: Reading[];
 };
 
-type Phase = "opening" | "ready" | "missing" | "invalid";
+const SAVING: StatusView = { text: TEXT.saving, signIn: false };
+const SAVED: StatusView = { text: "Saved", signIn: false };
 
 export function BatchEditor({ userId, batchId, server, readings: serverReadings }: Props) {
-  const [phase, setPhase] = useState<Phase>("opening");
-  const [body, setBody] = useState<BatchBody | null>(null);
-  const [view, setView] = useState<StatusView>({ text: "Saved", signIn: false });
-  const [localStoreFailed, setLocalStoreFailed] = useState(false);
   const [readings, setReadings] = useState<ReadingEntry[]>(() => serverReadings.map((reading) => ({ reading, status: SYNCED })));
-  const bodyRef = useRef<BatchBody | null>(null);
-  const outboxRef = useRef<Outbox | null>(null);
-  const queueRef = useRef<ReturnType<typeof createCommitQueue<BatchBody>> | null>(null);
   const focusRef = useRef<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const committing = useRef(0);
-  const initial = useRef(server);
 
-  const onStatus = useCallback((next: DocStatus) => {
-    setLocalStoreFailed(next.localStoreFailed);
-    const unsent = committing.current > 0 || queueRef.current?.hasPending() === true;
-    setView(statusViewWhileUnsent(next, unsent, statusView));
-  }, []);
+  const onOpened = useCallback(
+    async (outbox: Outbox, cancelled: () => boolean) => {
+      const pending = await outbox.openRows(READING_TABLE);
+      if (cancelled()) return;
+      setReadings((current) => {
+        const known = new Set(current.map((entry) => entry.reading.id));
+        const added = pending.flatMap((entry) => {
+          const reading = entry.row.batch_id === batchId && !known.has(entry.id) ? toReading(entry.row, entry.id) : null;
+          return reading ? [{ reading, status: entry.status }] : [];
+        });
+        return [...current, ...added];
+      });
+      focusRef.current = "initial";
+    },
+    [batchId],
+  );
+
+  const doc = useBatchDocument<StatusView>({ userId, batchId, server, statusView, savingView: SAVING, initialView: SAVED, onOpened });
+  const { lockState, phase, body, view, localStoreFailed, writable, edit, flush, isWritable, takeOver, progress } = doc;
 
   useEffect(() => {
+    if (!writable) return;
     const outbox = getOutbox(userId);
     if (!outbox) return;
-    outboxRef.current = outbox;
-    const queue = createCommitQueue<BatchBody>(async (next) => {
-      committing.current += 1;
-      try {
-        await outbox.commit(TABLE, batchId, next);
-      } finally {
-        committing.current -= 1;
-        onStatus(outbox.status(TABLE, batchId));
-      }
-    });
-    queueRef.current = queue;
-    const unsubscribe = outbox.subscribe(TABLE, batchId, onStatus);
-    const unsubscribeRows = outbox.subscribeRows(READING_TABLE, (id, status) => {
+    return outbox.subscribeRows(READING_TABLE, (id, status) => {
       setReadings((current) => current.map((entry) => (entry.reading.id === id ? { ...entry, status } : entry)));
     });
-    const unbind = bindPageLifecycle(() => void queue.flush());
-    let cancelled = false;
-    void outbox.open(TABLE, batchId, SCHEMA_VERSION, initial.current).then(async (opened) => {
-      if (cancelled) return;
-      if (!opened) {
-        setPhase("missing");
-      } else if (!validateBatchBody(opened.body)) {
-        setPhase("invalid");
-      } else {
-        bodyRef.current = opened.body;
-        setBody(opened.body);
-        onStatus(outbox.status(TABLE, batchId));
-        const pending = await outbox.openRows(READING_TABLE);
-        if (cancelled) return;
-        setReadings((current) => {
-          const known = new Set(current.map((entry) => entry.reading.id));
-          const added = pending.flatMap((entry) => {
-            const reading = entry.row.batch_id === batchId && !known.has(entry.id) ? toReading(entry.row, entry.id) : null;
-            return reading ? [{ reading, status: entry.status }] : [];
-          });
-          return [...current, ...added];
-        });
-        focusRef.current = "initial";
-        setPhase("ready");
-      }
-    });
-    return () => {
-      cancelled = true;
-      unsubscribe();
-      unsubscribeRows();
-      unbind();
-      void queue.flush();
-    };
-  }, [userId, batchId, onStatus]);
+  }, [writable, userId]);
 
   useEffect(() => {
     const requested = focusRef.current;
@@ -113,24 +75,14 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
     });
   });
 
-  const edit = useCallback((update: (current: BatchBody) => BatchBody, mode: "stage" | "now") => {
-    if (!bodyRef.current || !queueRef.current) return;
-    const next = update(bodyRef.current);
-    bodyRef.current = next;
-    setBody(next);
-    setView({ text: TEXT.saving, signIn: false });
-    if (mode === "stage") queueRef.current.stage(next);
-    else void queueRef.current.commit(next);
-  }, []);
-
   const actions: Actions = useMemo(
     () => ({
       setBrewDate: (value) => edit((current) => ({ ...current, brewDate: value }), "now"),
       stageNotes: (text) => edit((current) => ({ ...current, notes: text }), "stage"),
-      flushNotes: () => void queueRef.current?.flush(),
+      flushNotes: () => flush(),
       addReading: async (role, gravitySg, measuredAt) => {
-        const outbox = outboxRef.current;
-        if (!outbox) return false;
+        const outbox = getOutbox(userId);
+        if (!outbox || !isWritable()) return false;
         const id = crypto.randomUUID();
         const row = manualReadingRow({ batchId, role, gravitySg, measuredAt });
         const reading = toReading(row, id);
@@ -146,18 +98,25 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
         return true;
       },
       dismiss: (id) => {
-        void outboxRef.current?.discardRow(READING_TABLE, id);
+        if (!isWritable()) return;
+        void getOutbox(userId)?.discardRow(READING_TABLE, id);
         setReadings((current) => current.filter((entry) => entry.reading.id !== id));
         focusRef.current = "readings-title";
       },
     }),
-    [edit, batchId],
+    [edit, flush, isWritable, batchId, userId],
   );
 
   if (!getSupabaseEnv()) return <p className={styles.notice}>{TEXT.notConnected}</p>;
-  if (phase === "missing") return <p className={styles.notice}>{TEXT.notFound}</p>;
-  if (phase === "invalid") return <p role="alert" className={styles.notice}>{TEXT.loadFailed}</p>;
-  if (phase === "opening" || !body) return <p className={styles.notice}>{TEXT.opening}</p>;
+  if (lockState === "acquiring") return <p className={styles.notice}>{TEXT.opening}</p>;
+  if (writable && phase === "missing") return <p className={styles.notice}>{TEXT.notFound}</p>;
+  if (writable && phase === "invalid") return <p role="alert" className={styles.notice}>{TEXT.loadFailed}</p>;
+  if (!body) {
+    if (writable) return <p className={styles.notice}>{TEXT.opening}</p>;
+    if (server === null) return <LockNotice progress={progress} hasBatch={false} onTakeOver={takeOver} />;
+    return <p role="alert" className={styles.notice}>{TEXT.loadFailed}</p>;
+  }
+  if (writable && phase === "opening") return <p className={styles.notice}>{TEXT.opening}</p>;
 
   const recipeId = server ? server.recipeId : body.recipeId;
   const rowStates = readings.map((entry) => entry.status.status);
@@ -176,9 +135,12 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
         <h1 ref={headingRef} tabIndex={-1} className={styles.title} id="batch-heading">
           {body.recipe_snapshot.recipe.name}
         </h1>
-        <SaveStatus view={shown} localStoreFailed={localStoreFailed} />
+        {writable && <SaveStatus view={shown} localStoreFailed={localStoreFailed} />}
       </header>
-      <BatchView body={body} batchId={batchId} recipeId={recipeId} readings={readings} actions={actions} />
+      {!writable && <LockNotice progress={progress} hasBatch onTakeOver={takeOver} />}
+      <ReadOnlyFrame writable={writable}>
+        <BatchView body={body} batchId={batchId} recipeId={recipeId} readings={readings} actions={actions} />
+      </ReadOnlyFrame>
     </>
   );
 }
