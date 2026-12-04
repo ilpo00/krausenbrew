@@ -130,6 +130,18 @@ test.describe("signed in", () => {
     await expect(page.getByText(/countdown/i)).toHaveCount(0);
   });
 
+  test("links to the readings on the batch page and focuses them", async ({ page, context }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, "brewday-readings");
+    await seedRecipe(page, context);
+    const batchId = await brewThis(page);
+    await page.goto(`/batches/${batchId}/brew-day`);
+    await page.getByRole("link", { name: "Go to readings" }).last().click();
+    await expect(page).toHaveURL(new RegExp(`/batches/${batchId}#readings-title$`));
+    await expect(page.getByRole("heading", { name: "Readings", level: 2 })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Readings", level: 2 })).toBeInViewport();
+  });
+
   test("fits 390 px with targets of at least 44 px", async ({ page, context }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, "brewday-narrow");

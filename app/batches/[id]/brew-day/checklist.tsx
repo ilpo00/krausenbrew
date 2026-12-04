@@ -44,7 +44,7 @@ export function Checklist({ body, batchId, onToggle }: Props) {
             </label>
             {(step.id === "record-og" || step.id === "pre-boil") && (
               <Link className={styles.link} href={`/batches/${batchId}#readings-title`}>
-                {TEXT.recordOg}
+                {TEXT.readings}
               </Link>
             )}
           </li>

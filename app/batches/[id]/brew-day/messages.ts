@@ -11,7 +11,7 @@ export const TEXT = {
   stepsLabel: "Steps",
   progress: (done: number, total: number) => `${done} of ${total} steps done`,
   frozenNote: "Amounts come from the numbers frozen when you started this batch.",
-  recordOg: "Add your reading on the batch page",
+  readings: "Go to readings",
   saved: "Saved",
   saving: "Saving…",
   localOnly: "Saved on this computer. Will sync when online",
