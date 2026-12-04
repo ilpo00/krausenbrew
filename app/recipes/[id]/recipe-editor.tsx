@@ -7,9 +7,10 @@ import { buildBatchBody } from "../../../lib/batch/snapshot";
 import { getOutbox } from "../../../lib/outbox/browser";
 import { getSupabaseEnv } from "../../../lib/supabase/env";
 import { bindPageLifecycle, createCommitQueue } from "../../../lib/outbox/commit";
+import { requestPersistentStorage } from "../../../lib/outbox/persist";
 import type { Outbox } from "../../../lib/outbox/outbox";
 import type { DocStatus } from "../../../lib/outbox/types";
-import { SCHEMA_VERSION, TABLE, validateRecipeBody, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
+import { SCHEMA_VERSION, TABLE, validateRecipeBody, withMashSteps, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { substitute } from "../../../lib/recipe/substitute";
 import { addLine, lineKindOf, moveLine, newLine, removeLine, type Source } from "../../../lib/recipe/edit";
@@ -18,14 +19,13 @@ import type { EquipmentOption } from "../../../lib/recipe/repository";
 import type { WaterProfileOption } from "../../../lib/recipe/water";
 import type { OwnIngredient } from "../../../lib/library/repository";
 import { TEXT, statusView, type StatusView } from "./messages";
+import { createMashActions } from "./mash-section";
 import { RecipeView, addButtonId, firstFieldId, type Actions, type EditMode } from "./recipe-view";
 import type { Substituting } from "./substitute-panel";
 import { substituteButtonId } from "./substitute-panel";
 import { BatchSection, type BrewResult } from "./batch-section";
 import { SaveStatus } from "./save-status";
 import styles from "./recipe-editor.module.css";
-
-const SAVING_AFTER_MS = 1000;
 
 type Props = {
   userId: string;
@@ -52,25 +52,28 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const queueRef = useRef<ReturnType<typeof createCommitQueue<RecipeBody>> | null>(null);
   const focusRef = useRef<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const savingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const committing = useRef(0);
   const initial = useRef({ server, equipment });
 
   const onStatus = useCallback((next: DocStatus) => {
-    if (savingTimer.current) clearTimeout(savingTimer.current);
-    savingTimer.current = null;
     setLocalStoreFailed(next.localStoreFailed);
-    if (next.status === "pending" || next.status === "no-local-store") {
-      savingTimer.current = setTimeout(() => setView({ text: TEXT.saving, signIn: false }), SAVING_AFTER_MS);
-    } else {
-      setView(statusView(next));
-    }
+    const unsent = committing.current > 0 || queueRef.current?.hasPending() === true;
+    setView(unsent && next.status === "synced" ? statusView({ ...next, status: "pending" }) : statusView(next));
   }, []);
 
   useEffect(() => {
     const outbox = getOutbox(userId);
     if (!outbox) return;
     outboxRef.current = outbox;
-    const queue = createCommitQueue<RecipeBody>((next) => outbox.commit(TABLE, recipeId, next));
+    const queue = createCommitQueue<RecipeBody>(async (next) => {
+      committing.current += 1;
+      try {
+        await outbox.commit(TABLE, recipeId, next);
+      } finally {
+        committing.current -= 1;
+        onStatus(outbox.status(TABLE, recipeId));
+      }
+    });
     queueRef.current = queue;
     const unsubscribe = outbox.subscribe(TABLE, recipeId, onStatus);
     const unbind = bindPageLifecycle(() => void queue.flush());
@@ -82,11 +85,12 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       } else if (!validateRecipeBody(opened.body)) {
         setPhase("invalid");
       } else {
-        const loaded = withWater(opened.body);
+        const loaded = withMashSteps(withWater(opened.body));
         bodyRef.current = loaded;
         setBody(loaded);
         onStatus(outbox.status(TABLE, recipeId));
         setPhase("ready");
+        requestPersistentStorage();
         focusRef.current = "recipe-heading";
         const profiles = initial.current.equipment;
         if (loaded.equipmentProfileId === null && profiles.length > 0) {
@@ -102,7 +106,6 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       unsubscribe();
       unbind();
       void queue.flush();
-      if (savingTimer.current) clearTimeout(savingTimer.current);
     };
   }, [userId, recipeId, onStatus]);
 
@@ -120,14 +123,24 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     if (next === bodyRef.current) return false;
     bodyRef.current = next;
     setBody(next);
+    setView({ text: TEXT.saving, signIn: false });
     if (mode === "stage") queueRef.current.stage(next);
     else void queueRef.current.commit(next);
     return true;
   }, []);
 
+  const moveFocus = useCallback((id: string) => {
+    focusRef.current = id;
+  }, []);
+
   const actions: Actions = useMemo(
     () => ({
       edit,
+      mash: {
+        add: () => createMashActions(edit, moveFocus, () => crypto.randomUUID()).add(),
+        remove: (id) => createMashActions(edit, moveFocus, () => crypto.randomUUID()).remove(id),
+        move: (id, offset, button) => createMashActions(edit, moveFocus, () => crypto.randomUUID()).move(id, offset, button),
+      },
       openAdd: (kind) => {
         setSubstituting(null);
         setAdding(kind);
@@ -170,14 +183,14 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         if (edit((latest) => moveLine(latest, kind, id, offset), "now")) focusRef.current = `${id}-${button}`;
       },
     }),
-    [edit],
+    [edit, moveFocus],
   );
 
   const brew = async (): Promise<BrewResult> => {
     const outbox = outboxRef.current;
     if (!outbox || !bodyRef.current) return { ok: false, reason: "failed" };
     await queueRef.current?.flush();
-    if (outbox.status(TABLE, recipeId).status !== "synced") return { ok: false, reason: "unsaved" };
+    if (outbox.status(TABLE, recipeId).status !== "synced" || queueRef.current?.hasPending()) return { ok: false, reason: "unsaved" };
     const batch = buildBatchBody({ recipeId, recipe: bodyRef.current, equipment, waterProfiles });
     if (!batch) return { ok: false, reason: "failed" };
     const id = crypto.randomUUID();

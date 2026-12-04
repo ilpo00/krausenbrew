@@ -126,3 +126,42 @@ describe("generateSteps", () => {
     expect(generateSteps(old as RecipeBody, b.calc_snapshot).map((step) => step.id)).toContain("mash-water");
   });
 });
+
+describe("generateSteps with mash steps", () => {
+  const run = (next: RecipeBody) => {
+    const b = batch(next);
+    return generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot);
+  };
+  const twoStep: RecipeBody = {
+    ...rich,
+    mashSteps: [
+      { id: "m1", temperatureC: 63, timeMin: 60 },
+      { id: "m2", temperatureC: 72, timeMin: null },
+      { id: "m3", temperatureC: 78.5, timeMin: 10 },
+    ],
+  };
+
+  it("emits the first step as mash and later ones as mash-<id>, between mash water and sparge", () => {
+    const steps = run(twoStep);
+    expect(steps.slice(0, 5).map((step) => step.id)).toEqual(["mash-water", "mash", "mash-m2", "mash-m3", "sparge"]);
+    expect(steps[1].title).toBe(`Mash at 63${NB}°C for 60${NB}min`);
+    expect(steps[2].title).toBe(`Mash at 72${NB}°C`);
+    expect(steps[3].title).toBe(`Mash at 78.5${NB}°C for 10${NB}min`);
+  });
+
+  it("keeps the mash hops on the first step only", () => {
+    const steps = run(twoStep);
+    expect(steps[1].details).toEqual([`Mash hop: Mash hop 5${NB}g`]);
+    expect(steps[2].details).toEqual([]);
+    expect(steps[3].details).toEqual([]);
+  });
+
+  it("gives the same output for a snapshot without mashSteps as for the single 66 step", () => {
+    const explicit = run({ ...rich, mashSteps: [{ id: "x", temperatureC: 66, timeMin: null }] });
+    const b = batch(rich);
+    const old = { ...b.recipe_snapshot.recipe } as Partial<RecipeBody>;
+    delete old.mashSteps;
+    expect(generateSteps(old as RecipeBody, b.calc_snapshot)).toEqual(explicit);
+    expect(explicit[1]).toEqual({ id: "mash", title: `Mash at 66${NB}°C`, details: [`Mash hop: Mash hop 5${NB}g`] });
+  });
+});

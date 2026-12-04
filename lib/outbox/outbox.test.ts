@@ -824,3 +824,66 @@ describe("insert_row", () => {
     expect(await store.listRows(TABLE_ROWS)).toEqual([]);
   });
 });
+
+describe("status stays pending until the server acknowledges", () => {
+  function held() {
+    const releases: Array<(response: SaveResponse) => void> = [];
+    const handler: Handler = () => new Promise<SaveResponse>((resolve) => releases.push(resolve));
+    return { handler, releases };
+  }
+  const ok = (version: number): SaveResponse => ({ status: "ok", version });
+
+  it("is pending after commit, before and during the save, and synced only after it resolves", async () => {
+    const { handler, releases } = held();
+    const { outbox, requests } = setup({ handler });
+    await outbox.open(TABLE, ID, 1, { version: 1, body: { name: "a" } });
+    await outbox.commit(TABLE, ID, { name: "b" });
+    expect(outbox.status(TABLE, ID).status).toBe("pending");
+    await advance(SYNC_DELAY_MS - 1);
+    expect(requests).toHaveLength(0);
+    expect(outbox.status(TABLE, ID).status).toBe("pending");
+    await advance(1);
+    await until(() => requests.length === 1);
+    expect(outbox.status(TABLE, ID).status).toBe("pending");
+    releases[0](ok(2));
+    await until(() => outbox.status(TABLE, ID).status === "synced");
+  });
+
+  it("stays pending after an older save resolves while a newer commit waits, then syncs", async () => {
+    const { handler, releases } = held();
+    const { outbox, requests } = setup({ handler });
+    await outbox.open(TABLE, ID, 1, { version: 1, body: { name: "a" } });
+    await outbox.commit(TABLE, ID, { name: "b" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => requests.length === 1);
+    await outbox.commit(TABLE, ID, { name: "c" });
+    releases[0](ok(2));
+    await until(() => outbox.status(TABLE, ID).status === "pending" && releases.length === 1);
+    expect(outbox.status(TABLE, ID).status).toBe("pending");
+    await advance(SYNC_DELAY_MS);
+    await until(() => requests.length === 2);
+    expect(requests[1].body).toEqual({ name: "c" });
+    expect(outbox.status(TABLE, ID).status).toBe("pending");
+    releases[1](ok(3));
+    await until(() => outbox.status(TABLE, ID).status === "synced");
+  });
+
+  it("keeps pending when a second commit lands while the first save is in flight", async () => {
+    const { handler, releases } = held();
+    const seen: string[] = [];
+    const { outbox, requests } = setup({ handler });
+    await outbox.open(TABLE, ID, 1, { version: 1, body: { name: "a" } });
+    outbox.subscribe(TABLE, ID, (status) => seen.push(status.status));
+    await outbox.commit(TABLE, ID, { name: "b" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => requests.length === 1);
+    await outbox.commit(TABLE, ID, { name: "c" });
+    releases[0](ok(2));
+    await advance(SYNC_DELAY_MS);
+    await until(() => requests.length === 2);
+    releases[1](ok(3));
+    await until(() => outbox.status(TABLE, ID).status === "synced");
+    expect(seen.filter((status) => status === "synced")).toHaveLength(1);
+    expect(seen.lastIndexOf("synced")).toBe(seen.length - 1);
+  });
+});

@@ -4,6 +4,7 @@ export type CommitQueue<T> = {
   stage(value: T): void;
   commit(value: T): Promise<void>;
   flush(): Promise<void>;
+  hasPending(): boolean;
 };
 
 export function createCommitQueue<T>(commit: (value: T) => Promise<void> | void, idleMs = IDLE_MS): CommitQueue<T> {
@@ -35,6 +36,7 @@ export function createCommitQueue<T>(commit: (value: T) => Promise<void> | void,
       await commit(value);
     },
     flush,
+    hasPending: () => pending !== null,
   };
 }
 
