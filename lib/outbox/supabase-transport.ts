@@ -46,6 +46,20 @@ export function supabaseTransport(supabase: SupabaseClient): Transport {
       }
       return parse(data);
     },
+    async keepRevision({ table, id, version }, signal) {
+      const { data, error, status } = await supabase
+        .rpc("keep_revision", { p_table: table, p_id: id, p_version: version })
+        .abortSignal(signal);
+      if (error) {
+        const failure = classify({ status, message: error.message, code: error.code });
+        if (failure instanceof TransportError) throw failure;
+        return { status: "rejected", reason: error.message };
+      }
+      const result = data as { status?: string; reason?: string } | null;
+      if (result?.status === "ok") return { status: "ok" };
+      if (result?.status === "rejected") return { status: "rejected", reason: String(result.reason ?? "rejected") };
+      throw new TransportError("server");
+    },
     async sendEvents(events, signal) {
       const { error, status } = await supabase
         .from("client_event")

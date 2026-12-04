@@ -66,6 +66,10 @@ export type SaveResponse =
   | { status: "conflict"; version: number; serverBody: unknown }
   | { status: "rejected"; reason: string };
 
+export type KeepRequest = { table: string; id: string; version: number };
+
+export type KeepResponse = { status: "ok" } | { status: "rejected"; reason: string };
+
 export type InsertRequest = { table: string; id: string; row: Record<string, unknown> };
 
 export type InsertResponse = { status: "ok" } | { status: "rejected"; reason: string };
@@ -85,6 +89,7 @@ export interface Transport {
   save(request: SaveRequest, signal: AbortSignal): Promise<SaveResponse>;
   sendEvents(events: OutboxEvent[], signal: AbortSignal): Promise<void>;
   insertRow(request: InsertRequest, signal: AbortSignal): Promise<InsertResponse>;
+  keepRevision(request: KeepRequest, signal: AbortSignal): Promise<KeepResponse>;
   refreshSession(): Promise<boolean>;
   currentUserId(): Promise<string | null>;
 }

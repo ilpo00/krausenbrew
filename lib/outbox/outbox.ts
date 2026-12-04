@@ -114,6 +114,27 @@ export class Outbox {
     this.notify(doc);
   }
 
+  async keep(table: string, id: string): Promise<boolean> {
+    const doc = this.docs.get(keyOf(table, id));
+    if (!doc) return false;
+    this.clearTimer(doc);
+    while (doc.running) await doc.running;
+    if (doc.dirtySince !== null && doc.status !== "auth-required" && doc.status !== "rejected") await this.sync(doc);
+    while (doc.running) await doc.running;
+    if (doc.dirtySince !== null) {
+      this.schedule(doc);
+      return false;
+    }
+    try {
+      const response = await this.authed((signal) =>
+        this.options.transport.keepRevision({ table, id, version: doc.baseVersion }, signal),
+      );
+      return response.status === "ok";
+    } catch {
+      return false;
+    }
+  }
+
   subscribe(table: string, id: string, listener: Listener): () => void {
     const key = keyOf(table, id);
     const set = this.listeners.get(key) ?? new Set<Listener>();

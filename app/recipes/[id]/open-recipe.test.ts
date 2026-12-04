@@ -16,6 +16,7 @@ function parts() {
     }),
     sendEvents: vi.fn(async () => undefined),
     insertRow: vi.fn(async () => ({ status: "ok" as const })),
+    keepRevision: vi.fn(async () => ({ status: "ok" as const })),
     refreshSession: vi.fn(async () => true),
     currentUserId: vi.fn(async () => USER),
   };
