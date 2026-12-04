@@ -26,7 +26,12 @@ export function LockNotice({ progress, hasBatch, onTakeOver }: Props) {
   return (
     <div id={LOCK_NOTICE_ID} role="status" tabIndex={-1} className={styles.notice}>
       <p className={styles.text}>{lockMessage(progress, hasBatch)}</p>
-      <button type="button" className={styles.button} onClick={onTakeOver}>
+      <button
+        type="button"
+        className={styles.button}
+        aria-disabled={progress === "asking" ? true : undefined}
+        onClick={progress === "asking" ? undefined : onTakeOver}
+      >
         {LOCK_TEXT.takeOver}
       </button>
     </div>

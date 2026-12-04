@@ -151,7 +151,7 @@
 .textarea:disabled {
   background: var(--surface-sunk);
   color: var(--mute);
-  border-color: var(--line);
+  border-color: var(--line-strong);
   cursor: not-allowed;
 }
 
@@ -200,7 +200,7 @@
 .button:disabled {
   background: var(--surface);
   color: var(--mute);
-  border-color: var(--line);
+  border-color: var(--line-strong);
   cursor: not-allowed;
 }
 

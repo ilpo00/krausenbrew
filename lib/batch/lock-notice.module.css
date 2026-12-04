@@ -36,6 +36,12 @@
   cursor: pointer;
 }
 
+.button[aria-disabled="true"] {
+  color: var(--mute);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+
 .button:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
