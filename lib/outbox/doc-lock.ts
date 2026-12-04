@@ -24,15 +24,20 @@ export type DocLock = {
   state(): LockState;
   subscribe(listener: (state: LockState) => void): () => void;
   onOtherHeld(listener: () => void): () => void;
+  onRefused(listener: () => void): () => void;
   requestHandover(): void;
   release(): void;
 };
 
 const HANDOVER = "handover";
 const HELD = "held";
+const REFUSED = "refused";
 
 const closing = new Map<string, number>();
 const deferred = new Set<() => void>();
+const freedAt = new Map<string, number>();
+const FREEING_MS = 100;
+const RETRY_MS = 30;
 
 export const isWritable = (state: LockState) => state === "held" || state === "unsupported";
 
@@ -52,6 +57,7 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
   const createChannel = options.createChannel === undefined ? defaultChannel() : options.createChannel;
   const listeners = new Set<(state: LockState) => void>();
   const holderListeners = new Set<() => void>();
+  const refusedListeners = new Set<() => void>();
   let state: LockState = "acquiring";
   let hold: (() => void) | null = null;
   let closed = false;
@@ -76,6 +82,7 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
         return () => undefined;
       },
       onOtherHeld: () => () => undefined,
+      onRefused: () => () => undefined,
       requestHandover: () => undefined,
       release: () => undefined,
     };
@@ -92,6 +99,7 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
   function uncount() {
     if (!counted) return;
     counted = false;
+    freedAt.set(name, Date.now());
     const left = (closing.get(name) ?? 1) - 1;
     if (left > 0) {
       closing.set(name, left);
@@ -128,6 +136,7 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
       yielding = false;
       if (kept && !closed) {
         set("held");
+        channel.postMessage({ type: REFUSED });
       } else {
         hold?.();
         hold = null;
@@ -142,23 +151,37 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
     const type = data?.type;
     if (type === HANDOVER && (data?.at ?? 0) > heldSince) void yieldLock();
     else if (type === HELD && state === "blocked") for (const listener of [...holderListeners]) listener();
+    else if (type === REFUSED && state === "blocked") for (const listener of [...refusedListeners]) listener();
   };
 
-  void locks.request(name, { ifAvailable: true }, (lock) => {
-    firstRequestPending = false;
-    if (lock !== null) return holdLock();
-    if (closed) return;
-    if (closing.has(name)) {
-      const check = () => {
-        deferred.delete(check);
-        if (state === "acquiring") set("blocked");
-      };
-      deferred.add(check);
-    } else {
-      set("blocked");
-    }
-    waitInQueue();
-  }).finally(uncount);
+  function tryAcquire() {
+    void locks!
+      .request(name, { ifAvailable: true }, (lock) => {
+        firstRequestPending = false;
+        if (lock !== null) return holdLock();
+        if (closed) return;
+        const retry = () => {
+          deferred.delete(retry);
+          if (!closed) {
+            firstRequestPending = true;
+            tryAcquire();
+          }
+        };
+        if (closing.has(name)) {
+          deferred.add(retry);
+          return;
+        }
+        if (Date.now() - (freedAt.get(name) ?? 0) < FREEING_MS) {
+          setTimeout(retry, RETRY_MS);
+          return;
+        }
+        set("blocked");
+        waitInQueue();
+      })
+      .finally(uncount);
+  }
+
+  tryAcquire();
 
   return {
     name,
@@ -166,6 +189,10 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    onRefused(listener) {
+      refusedListeners.add(listener);
+      return () => refusedListeners.delete(listener);
     },
     onOtherHeld(listener) {
       holderListeners.add(listener);
@@ -179,6 +206,7 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
       closed = true;
       listeners.clear();
       holderListeners.clear();
+      refusedListeners.clear();
       channel.onmessage = null;
       if (yielding) return;
       if (state === "held") {

@@ -58,6 +58,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const [lockState, setLockState] = useState<LockState>("acquiring");
   const [asked, setAsked] = useState(0);
   const [slow, setSlow] = useState(false);
+  const [refused, setRefused] = useState(false);
   const outboxRef = useRef<Outbox | null>(null);
   const lockRef = useRef<DocLock | null>(null);
   const focusRef = useRef<string | null>(null);
@@ -108,6 +109,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       } else if (next === "held") {
         setAsked(0);
         setSlow(false);
+        setRefused(false);
         if (gate.kept()) needsFresh.current = false;
         else setPhase("opening");
       }
@@ -117,10 +119,13 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     const stopWaiting = lock.onOtherHeld(() => {
       setAsked(0);
       setSlow(false);
+      setRefused(false);
     });
+    const stopRefused = lock.onRefused(() => setRefused(true));
     return () => {
       unsubscribe();
       stopWaiting();
+      stopRefused();
       lock.release();
       lockRef.current = null;
     };
@@ -273,8 +278,11 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const takeOver = () => {
     setAsked((count) => count + 1);
     setSlow(false);
+    setRefused(false);
     lockRef.current?.requestHandover();
   };
+
+  const progress = asked === 0 ? "idle" : refused ? "refused" : slow ? "slow" : "asking";
 
   const readOnlyBody = useMemo(
     () => (server && validateRecipeBody(server.body) ? withMisc(withMashSteps(withWater(server.body))) : null),
@@ -288,7 +296,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const shown = writable ? body : (body ?? readOnlyBody);
   if (!shown) {
     if (writable) return <p className={styles.notice}>{TEXT.opening}</p>;
-    if (server === null) return <LockNotice progress={asked === 0 ? "idle" : slow ? "slow" : "asking"} hasRecipe={false} onTakeOver={takeOver} />;
+    if (server === null) return <LockNotice progress={progress} hasRecipe={false} onTakeOver={takeOver} />;
     return <p role="alert" className={styles.notice}>{TEXT.loadFailed}</p>;
   }
   if (writable && phase === "opening") return <p className={styles.notice}>{TEXT.opening}</p>;
@@ -305,7 +313,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         {writable && <SaveStatus view={view} localStoreFailed={localStoreFailed} />}
       </header>
       {!writable && (
-        <LockNotice progress={asked === 0 ? "idle" : slow ? "slow" : "asking"} hasRecipe onTakeOver={takeOver} />
+        <LockNotice progress={progress} hasRecipe onTakeOver={takeOver} />
       )}
       <ReadOnlyFrame writable={writable}>
         <RecipeView

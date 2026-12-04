@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PRESET } from "../../../lib/equipment/preset";
 import { createDocLock, isWritable } from "../../../lib/outbox/doc-lock";
 import { fakeChannels, fakeLocks, settle } from "../../../lib/outbox/doc-lock.fakes";
@@ -53,6 +53,12 @@ function frame(writable: boolean) {
   );
 }
 
+let rid = "r0";
+let counter = 0;
+beforeEach(() => {
+  rid = `r${++counter}`;
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -80,7 +86,7 @@ describe("read-only editor", () => {
 
   it("renders editable with no notice when navigator.locks is missing", () => {
     vi.stubGlobal("navigator", {});
-    const lock = createDocLock("recipe", "r1");
+    const lock = createDocLock("recipe", rid);
     expect(lock.state()).toBe("unsupported");
     const html = frame(isWritable(lock.state()));
     expect(html).not.toContain("Open in another tab");
@@ -91,8 +97,8 @@ describe("read-only editor", () => {
     const locks = fakeLocks();
     const createChannel = fakeChannels();
     const yielded = vi.fn(async () => undefined);
-    const holder = createDocLock("recipe", "r1", { locks, createChannel, onYield: yielded });
-    const requester = createDocLock("recipe", "r1", { locks, createChannel });
+    const holder = createDocLock("recipe", rid, { locks, createChannel, onYield: yielded });
+    const requester = createDocLock("recipe", rid, { locks, createChannel });
     await settle();
     const notice = LockNotice({ progress: "idle", hasRecipe: true, onTakeOver: () => requester.requestHandover() });
     const button = (notice.props.children as { type: string; props: { onClick: () => void } }[]).find((child) => child.type === "button")!;
@@ -121,9 +127,9 @@ describe("hand-over never loses an edit", () => {
     gate.open(newRecipeBody("Pale ale"));
     const locks = fakeLocks();
     const createChannel = fakeChannels();
-    const holder = createDocLock("recipe", "r1", { locks, createChannel, onYield: () => gate.yieldEdits() });
+    const holder = createDocLock("recipe", rid, { locks, createChannel, onYield: () => gate.yieldEdits() });
     holder.subscribe((state) => state === "blocked" && gate.lock());
-    const requester = createDocLock("recipe", "r1", { locks, createChannel });
+    const requester = createDocLock("recipe", rid, { locks, createChannel });
     requester.subscribe((state) => calls.push(`requester:${state}`));
     await settle();
 
@@ -180,6 +186,32 @@ describe("read-only copy", () => {
   });
 });
 
+describe("a holder that keeps its unsaved change", () => {
+  it("does not tell the waiting tab to close it", () => {
+    const refused = lockMessage("refused", true);
+    expect(refused).toBe("The other tab has a change it hasn't saved yet. Keep it open, and try again once it shows Saved.");
+    expect(refused).not.toMatch(/isn't answering|Close it/);
+    const html = renderToStaticMarkup(<LockNotice progress="refused" hasRecipe onTakeOver={() => undefined} />);
+    expect(html).toContain("Open in another tab: edit here instead");
+  });
+
+  it("is signalled to the requester by the real controller when the gate keeps the lock", async () => {
+    const gate = createEditGate();
+    gate.bind({ commit: async () => undefined, release: async () => false });
+    gate.open(newRecipeBody("Pale ale"));
+    const locks = fakeLocks();
+    const createChannel = fakeChannels();
+    createDocLock("recipe", rid, { locks, createChannel, onYield: () => gate.yieldEdits() });
+    const requester = createDocLock("recipe", rid, { locks, createChannel });
+    const refused = vi.fn();
+    requester.onRefused(refused);
+    await settle();
+    requester.requestHandover();
+    await settle();
+    expect(refused).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("closing the editor never loses a staged edit", () => {
   it("commits and releases the outbox document before the lock goes to a waiting tab", async () => {
     const calls: string[] = [];
@@ -197,8 +229,8 @@ describe("closing the editor never loses a staged edit", () => {
     gate.open(newRecipeBody("Pale ale"));
     const locks = fakeLocks();
     const createChannel = fakeChannels();
-    const holder = createDocLock("recipe", "r1", { locks, createChannel, onYield: () => gate.yieldEdits() });
-    const waiting = createDocLock("recipe", "r1", { locks, createChannel });
+    const holder = createDocLock("recipe", rid, { locks, createChannel, onYield: () => gate.yieldEdits() });
+    const waiting = createDocLock("recipe", rid, { locks, createChannel });
     waiting.subscribe((state) => calls.push(`waiting:${state}`));
     await settle();
     gate.edit(renamed("Typed then navigated away"), "stage");
@@ -214,9 +246,9 @@ describe("closing the editor never loses a staged edit", () => {
     gate.open(newRecipeBody("Pale ale"));
     const locks = fakeLocks();
     const createChannel = fakeChannels();
-    const holder = createDocLock("recipe", "r1", { locks, createChannel, onYield: () => gate.yieldEdits() });
+    const holder = createDocLock("recipe", rid, { locks, createChannel, onYield: () => gate.yieldEdits() });
     holder.subscribe((state) => state === "blocked" && gate.lock());
-    const requester = createDocLock("recipe", "r1", { locks, createChannel });
+    const requester = createDocLock("recipe", rid, { locks, createChannel });
     await settle();
     requester.requestHandover();
     await settle();

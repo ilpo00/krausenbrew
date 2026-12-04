@@ -3,7 +3,7 @@ import type { ChannelLike, LockGrant, LockManagerLike } from "./doc-lock";
 type Callback = (lock: LockGrant | null) => Promise<void> | void;
 type Waiter = { callback: Callback; resolve: (value: unknown) => void };
 
-export function fakeLocks(): LockManagerLike & { held(name: string): boolean } {
+export function fakeLocks(releaseDelayMs = 0, settleBeforeFree = false): LockManagerLike & { held(name: string): boolean } {
   const holders = new Set<string>();
   const queues = new Map<string, Waiter[]>();
 
@@ -13,9 +13,10 @@ export function fakeLocks(): LockManagerLike & { held(name: string): boolean } {
     try {
       result = await waiter.callback({ name });
     } finally {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      if (settleBeforeFree) waiter.resolve(result);
+      await new Promise((resolve) => setTimeout(resolve, releaseDelayMs));
       holders.delete(name);
-      waiter.resolve(result);
+      if (!settleBeforeFree) waiter.resolve(result);
       const next = queues.get(name)?.shift();
       if (next) void run(name, next);
     }

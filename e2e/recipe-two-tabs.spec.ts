@@ -132,7 +132,7 @@ test.describe("signed in", () => {
     await expect.poll(() => conflicts(api, id)).toBe(0);
   });
 
-  test("an edit typed just before leaving the page reaches a waiting tab", async ({ page, context }) => {
+  test("navigating away with an edit leaves a waiting tab editable with no conflict", async ({ page, context }) => {
     await signIn(page, "leaving");
     const api = await serverClient(context);
     const id = await newRecipe(page);
