@@ -43,7 +43,7 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
   const onStatus = useCallback((next: DocStatus) => {
     setLocalStoreFailed(next.localStoreFailed);
     const unsent = committing.current > 0 || queueRef.current?.hasPending() === true;
-    window.setTimeout(() => setView(statusViewWhileUnsent(next, unsent, statusView)), 1000);
+    setView(statusViewWhileUnsent(next, unsent, statusView));
   }, []);
 
   useEffect(() => {
@@ -118,6 +118,7 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
     const next = update(bodyRef.current);
     bodyRef.current = next;
     setBody(next);
+    setView({ text: TEXT.saving, signIn: false });
     if (mode === "stage") queueRef.current.stage(next);
     else void queueRef.current.commit(next);
   }, []);
