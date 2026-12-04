@@ -258,7 +258,7 @@ function validFermentationStep(step: unknown): step is FermentationStep {
     step.name.length <= FERMENTATION_NAME_MAX &&
     finite(step.temperatureC) &&
     step.temperatureC >= FERMENTATION_TEMPERATURE_MIN_C &&
-    step.temperatureC <= FERMENTATION_TEMPERATURE_MAX_C + 5 &&
+    step.temperatureC <= FERMENTATION_TEMPERATURE_MAX_C &&
     Number.isInteger(step.days) &&
     (step.days as number) >= FERMENTATION_DAYS_MIN &&
     (step.days as number) <= FERMENTATION_DAYS_MAX
