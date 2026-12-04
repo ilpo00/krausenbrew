@@ -98,17 +98,17 @@ test.describe("signed in", () => {
     const name = section.getByLabel("Name");
     await expect(name).toBeFocused();
     await expect(name).toHaveValue("Primary");
-    await expect(section.getByLabel("Temperature (°C)")).toHaveValue("20");
+    await expect(section.getByLabel("Temperature")).toHaveValue("20");
     await expect(section.getByLabel("Days")).toHaveValue("7");
     await name.fill("Kveik primary");
-    await section.getByLabel("Temperature (°C)").fill("35");
+    await section.getByLabel("Temperature").fill("35");
     await section.getByLabel("Days").fill("4");
     await expect(status(page)).toHaveText("Saved", { timeout: 15_000 });
 
     await page.reload();
     const reloaded = page.getByRole("region", { name: "Fermentation" });
     await expect(reloaded.getByLabel("Name")).toHaveValue("Kveik primary");
-    await expect(reloaded.getByLabel("Temperature (°C)")).toHaveValue("35");
+    await expect(reloaded.getByLabel("Temperature")).toHaveValue("35");
     await expect(reloaded.getByLabel("Days")).toHaveValue("4");
 
     const batchId = await brewThis(page);

@@ -92,8 +92,9 @@ function StepItem({
         />
         <Field
           id={`${step.id}-temperature`}
-          label="Temperature (°C)"
+          label="Temperature"
           labelledBy={labelledBy}
+          unit={LIMITS.fermentationTemperatureC.unit}
           initial={String(step.temperatureC)}
           parse={(text) => parseLimited(text, "fermentationTemperatureC")}
           onStage={(temperatureC) => patch({ temperatureC }, "stage")}
@@ -103,6 +104,8 @@ function StepItem({
           id={`${step.id}-days`}
           label="Days"
           labelledBy={labelledBy}
+          unit={LIMITS.fermentationDays.unit}
+          inputMode="numeric"
           initial={String(step.days)}
           parse={(text) => parseWhole(text, "fermentationDays")}
           onStage={(days) => patch({ days }, "stage")}

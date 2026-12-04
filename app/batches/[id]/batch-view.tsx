@@ -95,6 +95,7 @@ function FermentationList({ body }: { body: BatchBody }) {
       <h2 id="fermentation-title" className={styles.subtitle}>
         {TEXT.fermentationTitle}
       </h2>
+      <p className={styles.help}>{TEXT.fermentationNote}</p>
       {steps.length === 0 ? (
         <p className={styles.help}>{TEXT.noFermentation}</p>
       ) : (

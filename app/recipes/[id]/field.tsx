@@ -14,13 +14,14 @@ type Props<T> = {
   initial: string;
   text?: boolean;
   maxLength?: number;
+  inputMode?: "numeric";
   parse: (text: string) => Result<T>;
   onStage: (value: T) => void;
   onCommit: (value: T) => void;
   onEnter?: () => void;
 };
 
-export function Field<T>({ id, label, labelledBy, unit, hideLabel, initial, text: isText, maxLength, parse, onStage, onCommit, onEnter }: Props<T>) {
+export function Field<T>({ id, label, labelledBy, unit, hideLabel, initial, text: isText, maxLength, inputMode, parse, onStage, onCommit, onEnter }: Props<T>) {
   const [text, setText] = useState(initial);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,7 +51,7 @@ export function Field<T>({ id, label, labelledBy, unit, hideLabel, initial, text
         <input
           id={id}
           name={id}
-          inputMode={isText ? "text" : "decimal"}
+          inputMode={isText ? "text" : (inputMode ?? "decimal")}
           maxLength={isText ? (maxLength ?? 100) : undefined}
           autoComplete="off"
           aria-labelledby={labelledBy ? `${labelledBy} ${id}-label` : undefined}

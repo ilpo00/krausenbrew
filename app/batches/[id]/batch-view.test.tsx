@@ -44,6 +44,7 @@ describe("BatchView fermentation", () => {
     expect(html).toContain("19\u00a0°C");
     expect(html).toContain("10\u00a0days");
     expect(html).toContain("1\u00a0day<");
+    expect(html).toContain("Frozen when you started this batch.");
     expect(html).not.toContain("No fermentation steps in this recipe.");
     const section = html.slice(html.indexOf('aria-labelledby="fermentation-title"'), html.indexOf('aria-labelledby="readings-title"'));
     expect(section).not.toContain("<input");

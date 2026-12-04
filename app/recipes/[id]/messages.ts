@@ -36,7 +36,7 @@ export const TEXT = {
   fermentationEmpty: "No fermentation steps yet.",
   fermentationMax: `A recipe can have at most ${FERMENTATION_STEPS_MAX} fermentation steps`,
   fermentationHint: "Fermentation steps are saved with the recipe. They don't change the numbers.",
-  fermentationNameError: `Give the step a name, up to ${FERMENTATION_NAME_MAX} characters.`,
+  fermentationNameError: `Give the step a name, 1 to ${FERMENTATION_NAME_MAX} characters.`,
   fermentationFirst: "This is the first step",
   fermentationFinal: "This is the last step",
   miscTitle: "Misc",

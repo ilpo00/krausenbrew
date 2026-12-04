@@ -436,12 +436,12 @@ export function RecipeView(props: ViewProps) {
 
       <MiscSection body={body} edit={actions.edit} actions={actions.misc} />
 
-      <FermentationSection body={body} edit={actions.edit} actions={actions.fermentation} />
-
       {anyUnverified && <p className={styles.notice}>{TEXT.unverifiedHelp}</p>}
       <Section kind="fermentables" props={props} />
       <Section kind="hops" props={props} />
       <Section kind="yeasts" props={props} />
+
+      <FermentationSection body={body} edit={actions.edit} actions={actions.fermentation} />
     </>
   );
 }

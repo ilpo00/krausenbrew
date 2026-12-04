@@ -24,7 +24,10 @@ describe("fermentation section", () => {
     const html = render(bodyWith(2));
     expect(html).toContain(">Fermentation</h2>");
     expect(html.match(/>Name<\/label>/g)).toHaveLength(2);
-    expect(html.match(/>Temperature \(°C\)<\/label>/g)).toHaveLength(2);
+    expect(html.match(/>Temperature<\/label>/g)).toHaveLength(2);
+    expect(html.match(/>°C<\/span>/g)).toHaveLength(2);
+    expect(html.match(/>days<\/span>/g)).toHaveLength(2);
+    expect(html).toContain('inputMode="numeric"');
     expect(html.match(/>Days<\/label>/g)).toHaveLength(2);
     expect(html).toContain(`18${NBSP}°C · 5${NBSP}days`);
     expect(html).toContain('aria-label="Move Step 1 up"');
