@@ -71,7 +71,7 @@ function StepItem({
       <div className={styles.lineHead}>
         <strong id={labelledBy}>{step.name}</strong>
         <span className={styles.facts}>
-          {withUnit(step.temperatureC, LIMITS.fermentationTemperatureC.unit)} · {withUnit(step.days, LIMITS.fermentationDays.unit)}
+          {withUnit(step.temperatureC, LIMITS.fermentationTemperatureC.unit)} · {withUnit(step.days, step.days === 1 ? "day" : LIMITS.fermentationDays.unit)}
         </span>
       </div>
       <div className={styles.lineFields}>
