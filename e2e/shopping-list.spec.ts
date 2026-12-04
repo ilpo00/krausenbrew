@@ -74,6 +74,7 @@ function recipeBody(equipmentId: string): RecipeBody {
     hops: [hop("h0", 10, "boil"), hop("h1", 10, "dryHop"), hop("h2", 10.4, "hopStand")],
     yeasts: [{ id: "y0", name: "Dry yeast", attenuation: 0.75 }],
     water,
+    misc: [{ id: "m0", name: "Irish moss", amount: 1, unit: "g", stage: "boil", timeMin: 15, notes: "" }],
   };
 }
 
@@ -134,6 +135,8 @@ test.describe("signed in", () => {
     const rendered = await page.locator("[data-testid='shopping-list'] li").evaluateAll((items) => items.map((item) => [...item.querySelectorAll("span")].map((span) => span.textContent)));
     expect(rendered).toEqual(list.flatMap((group) => group.rows.map((row) => [row.name, row.amount])));
     expect(list.find((group) => group.title === "Hops")!.rows).toHaveLength(1);
+    await expect(page.getByRole("heading", { name: "Misc", level: 2 })).toBeVisible();
+    await expect(page.getByTestId("shopping-list").getByRole("listitem").filter({ hasText: "Irish moss" })).toContainText(/1\s*g/);
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     const copy = page.getByRole("button", { name: "Copy" });

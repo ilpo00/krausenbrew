@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { HopLine, RecipeBody } from "../recipe/body";
+import type { HopLine, MiscLine, RecipeBody } from "../recipe/body";
 import { generateSteps, type Step } from "./brew-day";
 import { EQUIPMENT, WATER, recipe } from "./fixture";
 import { buildBatchBody } from "./snapshot";
@@ -163,5 +163,56 @@ describe("generateSteps with mash steps", () => {
     delete old.mashSteps;
     expect(generateSteps(old as RecipeBody, b.calc_snapshot)).toEqual(explicit);
     expect(explicit[1]).toEqual({ id: "mash", title: `Mash at 66${NB}°C`, details: [`Mash hop: Mash hop 5${NB}g`] });
+  });
+});
+
+describe("generateSteps misc", () => {
+  const line = (id: string, stage: MiscLine["stage"], timeMin: number | null, extra: Partial<MiscLine> = {}): MiscLine => ({
+    id, name: ` Item ${id} `, amount: 1.5, unit: "g", stage, timeMin, notes: "", ...extra,
+  });
+  const ids = (next: RecipeBody) => {
+    const b = batch(next);
+    return generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot);
+  };
+  const order = (next: RecipeBody) => ids(next).map((step) => step.id);
+  const hops: HopLine[] = [hop("h60", "Bittering", "boil", 25, 60), hop("h5", "Aroma", "boil", 10, 5), hop("h-dry", "Dry", "dryHop", 40, 0)];
+  const withHops = (misc: MiscLine[]): RecipeBody => ({ ...base, hops, misc });
+
+  it("matches a body with no misc when misc is empty", () => {
+    expect(ids({ ...withHops([]), misc: [] })).toEqual(ids({ ...withHops([]), misc: undefined }));
+    expect(order(withHops([]))).toEqual(["mash-water", "mash", "sparge", "pre-boil", "boil", "hop-h60", "hop-h5", "chill", "pitch", "record-og", "hop-h-dry"]);
+  });
+
+  it("titles a step with trimmed name, amount and trimmed notes", () => {
+    const steps = ids(withHops([line("a", "whirlpool", null, { notes: "  stir well " }), line("b", "whirlpool", null, { amount: 2, unit: "each" })]));
+    expect(steps.find((step) => step.id === "misc-a")).toEqual({ id: "misc-a", title: `Add Item a 1.5${NB}g`, details: ["stir well"] });
+    expect(steps.find((step) => step.id === "misc-b")).toEqual({ id: "misc-b", title: `Add Item b 2${NB}each`, details: [] });
+  });
+
+  it("puts mash lines after the last mash step before sparge, with the duration", () => {
+    const steps = ids(withHops([line("a", "mash", 20), line("b", "mash", null)]));
+    expect(steps.map((step) => step.id).slice(0, 5)).toEqual(["mash-water", "mash", "misc-a", "misc-b", "sparge"]);
+    expect(steps[2].title).toBe(`Add Item a 1.5${NB}g for 20${NB}min`);
+    expect(steps[3].title).toBe(`Add Item b 1.5${NB}g`);
+  });
+
+  it("interleaves timed boil lines with hops by minutes, hops first on a tie", () => {
+    const steps = ids(withHops([line("a", "boil", 15), line("b", "boil", 60), line("c", "boil", 5), line("d", "boil", 15)]));
+    expect(steps.map((step) => step.id).slice(4, 11)).toEqual(["boil", "hop-h60", "misc-b", "misc-a", "misc-d", "hop-h5", "misc-c"]);
+    expect(steps.find((step) => step.id === "misc-a")?.title).toBe(`Add Item a 1.5${NB}g at 15${NB}min`);
+  });
+
+  it("puts untimed boil lines straight after the boil step", () => {
+    expect(order(withHops([line("a", "boil", null), line("b", "boil", null)])).slice(4, 8)).toEqual(["boil", "misc-a", "misc-b", "hop-h60"]);
+  });
+
+  it("puts whirlpool lines before chill", () => {
+    const o = order({ ...withHops([line("a", "whirlpool", null)]), hops: [...hops, hop("h-s", "Stand", "hopStand", 5, 10)] });
+    expect(o.slice(o.indexOf("hop-h-s"), o.indexOf("chill") + 1)).toEqual(["hop-h-s", "misc-a", "chill"]);
+  });
+
+  it("appends fermentation and packaging lines after the last step in recipe order", () => {
+    const o = order(withHops([line("a", "packaging", null), line("b", "fermentation", null), line("c", "packaging", null)]));
+    expect(o.slice(-4)).toEqual(["hop-h-dry", "misc-a", "misc-b", "misc-c"]);
   });
 });

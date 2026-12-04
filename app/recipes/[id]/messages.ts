@@ -43,7 +43,7 @@ export const TEXT = {
   miscAdd: "Add misc",
   miscEmpty: "No additions yet.",
   miscMax: `A recipe can have at most ${MISC_MAX_LINES} misc additions`,
-  miscHint: "Misc additions are saved with the recipe. They don't change the numbers, and they aren't on the brew-day steps or shopping list yet.",
+  miscHint: "Misc additions are saved with the recipe. They don't change the numbers. They appear on the brew-day steps and the shopping list.",
   miscNameError: `Give the addition a name, up to ${MISC_NAME_MAX} characters.`,
   miscNotesError: `Notes can be up to ${MISC_NOTES_MAX} characters.`,
   needMore: "Add a fermentable and a yeast to see the numbers.",
