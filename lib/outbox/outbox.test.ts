@@ -965,4 +965,68 @@ describe("release", () => {
     const reopened = await outbox.open(TABLE, ID, 1, { version: 1, body: { name: "a" } });
     expect(reopened).toEqual({ body: { name: "b" }, fromDraft: true });
   });
+
+  it("leaves the draft and sends nothing when the save was rejected", async () => {
+    const { outbox, store, requests } = setup({ handler: () => ({ status: "rejected", reason: "bad" }) });
+    await outbox.open(TABLE, ID, 1, { version: 1, body: { name: "a" } });
+    await outbox.commit(TABLE, ID, { name: "b" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => outbox.status(TABLE, ID).status === "rejected");
+    const sent = requests.length;
+    expect(await outbox.release(TABLE, ID)).toBe(true);
+    expect(requests).toHaveLength(sent);
+    expect((await store.get(TABLE, ID))?.body).toEqual({ name: "b" });
+    const reopened = await outbox.open(TABLE, ID, 1, { version: 1, body: { name: "a" } });
+    expect(reopened).toEqual({ body: { name: "b" }, fromDraft: true });
+  });
+
+  it("leaves the draft and sends nothing when sign-in is needed", async () => {
+    const { outbox, store, requests } = setup({
+      handler: () => {
+        throw new TransportError("auth", 401);
+      },
+      refresh: async () => false,
+    });
+    await outbox.open(TABLE, ID, 1, { version: 1, body: { name: "a" } });
+    await outbox.commit(TABLE, ID, { name: "b" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => outbox.status(TABLE, ID).status === "auth-required");
+    const sent = requests.length;
+    expect(await outbox.release(TABLE, ID)).toBe(true);
+    expect(requests).toHaveLength(sent);
+    expect((await store.get(TABLE, ID))?.body).toEqual({ name: "b" });
+  });
+
+  it("keeps a dirty document that has no stored draft and says so", async () => {
+    const base = openDraftStore(USER, new IDBFactory());
+    const store: DraftStore = {
+      ...base,
+      put: async () => {
+        throw new Error("quota");
+      },
+    };
+    const { outbox } = setup({ store, handler: offline });
+    await outbox.open(TABLE, ID, 1, { version: 1, body: { name: "a" } });
+    await outbox.commit(TABLE, ID, { name: "typed" });
+    expect(outbox.status(TABLE, ID).localStoreFailed).toBe(true);
+    expect(await outbox.release(TABLE, ID)).toBe(false);
+    expect(outbox.status(TABLE, ID).localStoreFailed).toBe(true);
+    const reopened = await outbox.open(TABLE, ID, 1, { version: 1, body: { name: "a" } });
+    expect(reopened).toEqual({ body: { name: "typed" }, fromDraft: true });
+  });
+
+  it("still releases a document with no stored draft once the server has it", async () => {
+    const base = openDraftStore(USER, new IDBFactory());
+    const store: DraftStore = {
+      ...base,
+      put: async () => {
+        throw new Error("quota");
+      },
+    };
+    const { outbox, requests } = setup({ store });
+    await outbox.open(TABLE, ID, 1, { version: 1, body: { name: "a" } });
+    await outbox.commit(TABLE, ID, { name: "typed" });
+    expect(await outbox.release(TABLE, ID)).toBe(true);
+    expect(requests.map((request) => request.body)).toEqual([{ name: "typed" }]);
+  });
 });

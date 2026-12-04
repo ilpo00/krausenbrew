@@ -16,18 +16,23 @@ export type ChannelLike = {
 export type DocLockOptions = {
   locks?: LockManagerLike | null;
   createChannel?: ((name: string) => ChannelLike) | null;
-  onYield?: () => Promise<void>;
+  onYield?: () => Promise<boolean | void>;
 };
 
 export type DocLock = {
   readonly name: string;
   state(): LockState;
   subscribe(listener: (state: LockState) => void): () => void;
+  onOtherHeld(listener: () => void): () => void;
   requestHandover(): void;
   release(): void;
 };
 
 const HANDOVER = "handover";
+const HELD = "held";
+
+const closing = new Map<string, number>();
+const deferred = new Set<() => void>();
 
 export const isWritable = (state: LockState) => state === "held" || state === "unsupported";
 
@@ -46,10 +51,14 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
   const locks = options.locks === undefined ? defaultLocks() : options.locks;
   const createChannel = options.createChannel === undefined ? defaultChannel() : options.createChannel;
   const listeners = new Set<(state: LockState) => void>();
+  const holderListeners = new Set<() => void>();
   let state: LockState = "acquiring";
   let hold: (() => void) | null = null;
   let closed = false;
   let yielding = false;
+  let counted = false;
+  let firstRequestPending = true;
+  let heldSince = 0;
 
   function set(next: LockState) {
     if (state === next) return;
@@ -66,6 +75,7 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
         queueMicrotask(() => listener("unsupported"));
         return () => undefined;
       },
+      onOtherHeld: () => () => undefined,
       requestHandover: () => undefined,
       release: () => undefined,
     };
@@ -73,44 +83,82 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
 
   const channel = createChannel(name);
 
+  function count() {
+    if (counted) return;
+    counted = true;
+    closing.set(name, (closing.get(name) ?? 0) + 1);
+  }
+
+  function uncount() {
+    if (!counted) return;
+    counted = false;
+    const left = (closing.get(name) ?? 1) - 1;
+    if (left > 0) {
+      closing.set(name, left);
+      return;
+    }
+    closing.delete(name);
+    setTimeout(() => {
+      for (const check of [...deferred]) check();
+    }, 0);
+  }
+
   function holdLock(): Promise<void> | void {
     if (closed) return;
+    heldSince = Date.now();
     set("held");
+    channel.postMessage({ type: HELD });
     return new Promise<void>((resolve) => {
       hold = resolve;
     });
   }
 
   function waitInQueue() {
-    void locks!.request(name, holdLock);
+    void locks!.request(name, holdLock).finally(uncount);
   }
 
   async function yieldLock() {
     if (state !== "held" || yielding) return;
     yielding = true;
     set("blocked");
+    let kept = false;
     try {
-      await options.onYield?.();
+      kept = (await options.onYield?.()) === false;
     } finally {
-      hold?.();
-      hold = null;
       yielding = false;
-      if (!closed) waitInQueue();
+      if (kept && !closed) {
+        set("held");
+      } else {
+        hold?.();
+        hold = null;
+        if (closed) channel.close();
+        else waitInQueue();
+      }
     }
   }
 
   channel.onmessage = (event) => {
-    if ((event.data as { type?: string } | null)?.type === HANDOVER) void yieldLock();
+    const data = event.data as { type?: string; at?: number } | null;
+    const type = data?.type;
+    if (type === HANDOVER && (data?.at ?? 0) > heldSince) void yieldLock();
+    else if (type === HELD && state === "blocked") for (const listener of [...holderListeners]) listener();
   };
 
   void locks.request(name, { ifAvailable: true }, (lock) => {
-    if (lock === null) {
+    firstRequestPending = false;
+    if (lock !== null) return holdLock();
+    if (closed) return;
+    if (closing.has(name)) {
+      const check = () => {
+        deferred.delete(check);
+        if (state === "acquiring") set("blocked");
+      };
+      deferred.add(check);
+    } else {
       set("blocked");
-      waitInQueue();
-      return;
     }
-    return holdLock();
-  });
+    waitInQueue();
+  }).finally(uncount);
 
   return {
     name,
@@ -119,15 +167,38 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    onOtherHeld(listener) {
+      holderListeners.add(listener);
+      return () => holderListeners.delete(listener);
+    },
     requestHandover() {
-      if (state === "blocked") channel.postMessage({ type: HANDOVER });
+      if (state === "blocked") channel.postMessage({ type: HANDOVER, at: Date.now() });
     },
     release() {
+      if (closed) return;
       closed = true;
       listeners.clear();
+      holderListeners.clear();
+      channel.onmessage = null;
+      if (yielding) return;
+      if (state === "held") {
+        count();
+        void (async () => {
+          try {
+            await options.onYield?.();
+          } catch {
+            // the lock is released regardless
+          } finally {
+            hold?.();
+            hold = null;
+            channel.close();
+          }
+        })();
+        return;
+      }
+      if (state === "acquiring" && firstRequestPending) count();
       hold?.();
       hold = null;
-      channel.onmessage = null;
       channel.close();
     },
   };

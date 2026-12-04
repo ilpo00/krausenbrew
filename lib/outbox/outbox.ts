@@ -174,16 +174,21 @@ export class Outbox {
     this.schedule(doc);
   }
 
-  async release(table: string, id: string): Promise<void> {
+  async release(table: string, id: string): Promise<boolean> {
     const key = keyOf(table, id);
     const doc = this.docs.get(key);
-    if (!doc) return;
+    if (!doc) return true;
     this.clearTimer(doc);
     while (doc.running) await doc.running;
     if (doc.dirtySince !== null && doc.status !== "auth-required" && doc.status !== "rejected") await this.sync(doc);
     while (doc.running) await doc.running;
     this.clearTimer(doc);
+    if (doc.dirtySince !== null && doc.localStoreFailed) {
+      this.schedule(doc);
+      return false;
+    }
     this.docs.delete(key);
+    return true;
   }
 
   trigger(): void {

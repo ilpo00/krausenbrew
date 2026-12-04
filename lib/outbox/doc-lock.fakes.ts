@@ -9,10 +9,13 @@ export function fakeLocks(): LockManagerLike & { held(name: string): boolean } {
 
   async function run(name: string, waiter: Waiter) {
     holders.add(name);
+    let result: unknown;
     try {
-      waiter.resolve(await waiter.callback({ name }));
+      result = await waiter.callback({ name });
     } finally {
+      await new Promise((resolve) => setTimeout(resolve, 0));
       holders.delete(name);
+      waiter.resolve(result);
       const next = queues.get(name)?.shift();
       if (next) void run(name, next);
     }
