@@ -99,6 +99,37 @@ test.describe("signed in", () => {
     await expect(page.getByText(/Updated .*\sUTC/).first()).toBeVisible();
   });
 
+  test("shows Saving… until the server acknowledges the edit, then Saved", async ({ page, context }) => {
+    await signIn(page, "held");
+    const api = await serverClient(context);
+    const id = await newRecipe(page);
+    await expect.poll(async () => (await api.from("recipe").select("id").eq("id", id)).data?.length).toBe(1);
+    await expect(status(page)).toHaveText("Saved");
+
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    await page.route("**/rest/v1/rpc/save_document", async (route) => {
+      calls += 1;
+      await held;
+      await route.continue();
+    });
+    await page.locator("#recipe-name").fill("Held ale");
+    await expect(status(page)).toHaveText("Saving…");
+    await expect.poll(() => calls, { timeout: 10_000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(2_000);
+    await expect(status(page)).toHaveText("Saving…");
+
+    release();
+    await expect(status(page)).toHaveText("Saved", { timeout: 10_000 });
+    await expect
+      .poll(async () => (await api.from("recipe").select("name").eq("id", id).single()).data?.name)
+      .toBe("Held ale");
+    await page.unroute("**/rest/v1/rpc/save_document");
+  });
+
   test("restores an edit from the local draft when reloading before the server has it", async ({ page, context }) => {
     await signIn(page, "draft");
     const api = await serverClient(context);

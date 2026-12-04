@@ -243,6 +243,42 @@ describe("sync timing", () => {
   });
 });
 
+describe("commit during a successful save", () => {
+  it("stays pending and keeps the newer draft when a commit lands while the old draft is removed", async () => {
+    const base = openDraftStore(USER, new IDBFactory());
+    let release: () => void = () => {};
+    let removeCalls = 0;
+    let removed = false;
+    const store: DraftStore = {
+      ...base,
+      remove: async (table, id) => {
+        if (++removeCalls === 1) {
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+        }
+        await base.remove(table, id);
+        removed = true;
+      },
+    };
+    const { outbox, requests } = setup({ store });
+    await outbox.open(TABLE, ID, 1, { version: 1, body: { name: "a" } });
+    await outbox.commit(TABLE, ID, { name: "b" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => removeCalls === 1);
+    await outbox.commit(TABLE, ID, { name: "c" });
+    release();
+    await until(() => removed);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(outbox.status(TABLE, ID).status).toBe("pending");
+    expect((await base.get(TABLE, ID))?.body).toEqual({ name: "c" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => requests.length === 2);
+    expect(requests[1]).toMatchObject({ body: { name: "c" } });
+    await until(() => outbox.status(TABLE, ID).status === "synced");
+  });
+});
+
 describe("offline retry", () => {
   it("backs off from 1 s doubling to a 60 s cap with bounded jitter", () => {
     const seen = [1, 2, 3, 4, 5, 6, 7, 8, 12].map((attempt) => ({
