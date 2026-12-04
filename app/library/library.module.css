@@ -1,0 +1,247 @@
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-2xl);
+}
+
+.subtitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xl);
+}
+
+.notice {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-input);
+  font-size: var(--text-sm);
+}
+
+.notice {
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  color: var(--mute);
+}
+
+.notice:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.label,
+.legend {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  background: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-input);
+  font: inherit;
+  font-family: var(--font-num);
+  font-feature-settings: var(--num-features);
+}
+
+.invalid {
+  border-color: var(--warn);
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.control .input {
+  flex: 1;
+}
+
+.unit {
+  flex: none;
+  width: 4.5ch;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--mute);
+}
+
+.help {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--mute);
+}
+
+.fieldError {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--warn);
+}
+
+.results {
+  margin-top: var(--space-5);
+}
+
+.tableWrap {
+  margin-top: var(--space-3);
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.table thead th {
+  color: var(--mute);
+  font-weight: var(--weight-medium);
+}
+
+.table tbody th {
+  font-weight: var(--weight-medium);
+}
+
+.values {
+  font-family: var(--font-num);
+  font-feature-settings: var(--num-features);
+}
+
+.meta {
+  display: none;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  color: var(--mute);
+}
+
+@media (max-width: 640px) {
+  .meta {
+    display: block;
+  }
+
+  .typeCol,
+  .originCol {
+    display: none;
+  }
+}
+
+.typical {
+  display: block;
+}
+
+.small {
+  font-size: var(--text-xs);
+  color: var(--mute);
+}
+
+.forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .forms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card {
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+.check input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.primary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-button);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.primary:hover:not([aria-disabled="true"]) {
+  background: var(--accent-hover);
+}
+
+.primary[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.primary:focus-visible,
+.input:focus-visible,
+.check input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
