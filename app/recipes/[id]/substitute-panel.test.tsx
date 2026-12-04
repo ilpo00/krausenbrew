@@ -14,6 +14,7 @@ import { SubstitutePreview } from "./substitute-panel";
 const NOOP: Actions = {
   edit: () => undefined,
   mash: { add: () => undefined, remove: () => undefined, move: () => undefined },
+  misc: { add: () => undefined, remove: () => undefined },
   openAdd: () => undefined,
   closeAdd: () => undefined,
   pick: () => undefined,

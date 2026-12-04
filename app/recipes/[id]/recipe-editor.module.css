@@ -234,6 +234,10 @@
   flex: 1 1 9rem;
 }
 
+.fullRow {
+  flex: 1 1 100%;
+}
+
 .lineActions {
   display: flex;
   flex-wrap: wrap;
