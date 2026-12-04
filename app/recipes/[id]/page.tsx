@@ -40,7 +40,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
           waterProfiles={waterProfiles}
           ingredients={library.ingredients}
           batches={batches}
-          conflict={null}
+          conflict={recipe.status === "found" ? conflictFromRevision(recipe.version, revision) : null}
         />
       )}
     </main>
