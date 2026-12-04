@@ -9,6 +9,8 @@ import { newRecipeBody, toEngineRecipe, validateRecipeBody, type RecipeBody } fr
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { addLine, moveLine, newLine, removeLine, searchSources, updateLine, type Line } from "../../../lib/recipe/edit";
 import type { OwnIngredient } from "../../../lib/library/repository";
+import type { StyleBody } from "../../../lib/library/style";
+import { styleFit, type StyleOption } from "../../../lib/recipe/style-fit";
 import { TEXT, statusView } from "./messages";
 import { RecipeView, type Actions } from "./recipe-view";
 import { SaveStatus } from "./save-status";
@@ -43,11 +45,16 @@ function body(): RecipeBody {
   return addLine(next, "yeasts", yeast);
 }
 
-function render(current: RecipeBody, adding: "hops" | null = null) {
+const STYLE_BODY: StyleBody = {
+  ogMin: 1.04, ogMax: 1.048, fgMin: 1.008, fgMax: 1.012, ibuMin: 20, ibuMax: 40, srmMin: 3, srmMax: 6, abvMin: 4, abvMax: 5,
+};
+const STYLES: StyleOption[] = [{ id: "s1", name: "House pale", body: STYLE_BODY }];
+
+function render(current: RecipeBody, adding: "hops" | null = null, styles: StyleOption[] = STYLES) {
   return renderToStaticMarkup(
     <RecipeView
       body={current}
-      styleOptions={[{ id: "s1", name: "House pale" }]}
+      styleOptions={styles}
       equipment={EQUIPMENT}
       ingredients={OWN}
       numbers={computeNumbers(current, PRESET)}
@@ -187,6 +194,45 @@ describe("numbers", () => {
     expect(html).toContain(`data-testid="number-ibu">${result.ibu.toFixed(1)} IBU<`);
     expect(html).toContain(`data-testid="number-ebc">${result.ebc.toFixed(1)} EBC<`);
     expect(html).not.toContain("NaN");
+  });
+
+  it("shows every number from the engine with its unit and the FG label", () => {
+    const current = body();
+    const result = calculateRecipe(toEngineRecipe(current, PRESET), toEngineEquipment(PRESET));
+    const html = render(current);
+    const nbsp = "\u00a0";
+    expect(html).toContain(`data-testid="number-fg">${result.fg.toFixed(3)}<`);
+    expect(html).toContain(`data-testid="number-abv">${result.abv.toFixed(1)}${nbsp}%<`);
+    expect(html).toContain(`data-testid="number-pre-boil">${result.volumes.preBoilL.toFixed(1)}${nbsp}L<`);
+    expect(html).toContain(`data-testid="number-post-boil">${result.volumes.postBoilL.toFixed(1)}${nbsp}L<`);
+    expect(html).toContain(`data-testid="number-mash">${result.volumes.mashL.toFixed(1)}${nbsp}L<`);
+    expect(html).toContain(`data-testid="number-sparge">${result.volumes.spargeL.toFixed(1)}${nbsp}L<`);
+    expect(html).toContain(`<dt>${TEXT.fgLabel}</dt>`);
+    expect(TEXT.fgLabel).toBe("Final gravity (estimate)");
+    expect(html).toContain(TEXT.fgNote);
+  });
+
+  it("shows no ranges or markers without a style or with an unknown one", () => {
+    const current = body();
+    expect(render(current)).not.toContain("style range");
+    expect(render({ ...current, styleId: "gone" })).not.toContain("Style ");
+    expect(render({ ...current, styleId: "s1" }, null, [])).not.toContain("style range");
+  });
+
+  it("marks values above and below the style range with an accessible name", () => {
+    const current = { ...body(), styleId: "s1" };
+    const result = calculateRecipe(toEngineRecipe(current, PRESET), toEngineEquipment(PRESET));
+    const above = render(current);
+    expect(above).toContain(`aria-label="OG above style range, ${result.og.toFixed(3)} vs 1.040 to 1.048"`);
+    expect(above).toContain('data-testid="range-og"');
+    const below = render(current, null, [{ id: "s1", name: "High", body: { ...STYLE_BODY, ogMin: 1.2, ogMax: 1.2 } }]);
+    expect(below).toContain(`aria-label="OG below style range, ${result.og.toFixed(3)} vs 1.200 to 1.200"`);
+  });
+
+  it("leaves in-range values unmarked and converts the colour range to EBC", () => {
+    expect(styleFit("og", 1.044, STYLE_BODY)).toMatchObject({ verdict: null, name: null });
+    expect(styleFit("ebc", 5, STYLE_BODY)).toMatchObject({ verdict: "below", range: "5.9 to 11.8\u00a0EBC" });
+    expect(styleFit("abv", 5.2, STYLE_BODY).name).toBe("ABV above style range, 5.2 vs 4.0 to 5.0");
   });
 
   it("shows a placeholder instead of numbers for an incomplete recipe", () => {
