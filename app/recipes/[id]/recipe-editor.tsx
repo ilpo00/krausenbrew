@@ -296,7 +296,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         const line = newLine(source, crypto.randomUUID(), current.boilTimeMin);
         if (!edit((latest) => addLine(latest, kind, line), "now")) return;
         setAdding(null);
-        focusRef.current = firstFieldId(kind, line.id);
+        focusRef.current = null;
       },
       openSubstitute: (kind, id) => {
         setAdding(null);
