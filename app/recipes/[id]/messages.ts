@@ -34,6 +34,14 @@ export const TEXT = {
   batchesTitle: "Batches",
   noBatches: "No batches yet.",
   batchesFailed: "Couldn't load your batches. Reload the page to try again.",
+  substitute: "Substitute",
+  substitutePreviewTitle: "Before and after",
+  substituteNoStyle: "No style selected, so there is no style fit.",
+  substituteWithinStyle: "Within style range",
+  substituteNoNumbers: "The numbers can't be computed for this recipe, so there is nothing to compare.",
+  substituteAcceptBlocked: "Accept is unavailable until the numbers can be computed.",
+  keepIbuDry: "Dry hops add no bitterness, so there is no IBU to keep.",
+  keepIbuImpossible: "Keep IBU isn't possible here: the replacement would add no bitterness or need an amount over the limit.",
   nameError: "Give the recipe a name, up to 100 characters.",
 } as const;
 

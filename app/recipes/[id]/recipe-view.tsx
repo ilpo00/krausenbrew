@@ -13,6 +13,7 @@ import {
 } from "../../../lib/recipe/body";
 import type { Numbers } from "../../../lib/recipe/calc";
 import { updateLine, type Line, type Source } from "../../../lib/recipe/edit";
+import type { Amount } from "../../../lib/recipe/substitute";
 import { LIMITS, NBSP, parseLimited, type LimitKey } from "../../../lib/recipe/fields";
 import { format, styleFits, type Fit, type StyleOption } from "../../../lib/recipe/style-fit";
 import type { EquipmentOption } from "../../../lib/recipe/repository";
@@ -23,6 +24,7 @@ import type { OwnIngredient } from "../../../lib/library/repository";
 import { AddPanel } from "./add-panel";
 import { Field } from "./field";
 import { Select } from "./select";
+import { SubstitutePanel, substituteButtonId, type Substituting } from "./substitute-panel";
 import { WaterSection } from "./water-section";
 import { TEXT, moveLabel, withUnit } from "./messages";
 import styles from "./recipe-editor.module.css";
@@ -36,6 +38,9 @@ export type Actions = {
   pick: (kind: LineKind, source: Source) => void;
   remove: (kind: LineKind, id: string) => void;
   move: (kind: LineKind, id: string, offset: -1 | 1, button: "up" | "down") => void;
+  openSubstitute: (kind: "fermentables" | "hops", id: string) => void;
+  closeSubstitute: (id: string) => void;
+  substitute: (kind: "fermentables" | "hops", id: string, source: Source, amount: Amount) => void;
 };
 
 export type ViewProps = {
@@ -46,6 +51,7 @@ export type ViewProps = {
   ingredients: OwnIngredient[];
   numbers: Numbers | null;
   adding: LineKind | null;
+  substituting: Substituting | null;
   actions: Actions;
 };
 
@@ -101,12 +107,14 @@ function LineItem({
   index,
   count,
   actions,
+  panel,
 }: {
   kind: LineKind;
   line: Line;
   index: number;
   count: number;
   actions: Actions;
+  panel: React.ReactNode;
 }) {
   const setSelect = (patch: Partial<Line>) => actions.edit((body) => updateLine(body, kind, line.id, patch), "now");
   const addAnother = () => actions.openAdd(kind);
@@ -224,13 +232,27 @@ function LineItem({
         >
           Remove
         </button>
+        {kind !== "yeasts" && (
+          <button
+            type="button"
+            id={substituteButtonId(line.id)}
+            className={styles.secondary}
+            aria-label={`${TEXT.substitute} ${line.name}`}
+            onClick={() => actions.openSubstitute(kind, line.id)}
+          >
+            {TEXT.substitute}
+          </button>
+        )}
       </div>
+      {panel}
     </li>
   );
 }
 
 function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
-  const { body, ingredients, adding, actions } = props;
+  const { body, ingredients, adding, substituting, actions, equipment, styleOptions } = props;
+  const equipmentBody = equipment.find((profile) => profile.id === body.equipmentProfileId)?.body ?? null;
+  const style = styleOptions.find((option) => option.id === body.styleId);
   const { title, add, type } = SECTION[kind];
   const lines: Line[] = body[kind];
   return (
@@ -241,7 +263,28 @@ function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
       {lines.length > 0 && (
         <ul className={styles.lines}>
           {lines.map((line, index) => (
-            <LineItem key={line.id} kind={kind} line={line} index={index} count={lines.length} actions={actions} />
+            <LineItem
+              key={line.id}
+              kind={kind}
+              line={line}
+              index={index}
+              count={lines.length}
+              actions={actions}
+              panel={
+                substituting?.id === line.id && kind !== "yeasts" ? (
+                  <SubstitutePanel
+                    kind={kind}
+                    line={line}
+                    body={body}
+                    equipment={equipmentBody}
+                    style={style}
+                    ingredients={ingredients.filter((item) => item.kind === type)}
+                    onAccept={(source, amount) => actions.substitute(kind, line.id, source, amount)}
+                    onCancel={() => actions.closeSubstitute(line.id)}
+                  />
+                ) : null
+              }
+            />
           ))}
         </ul>
       )}

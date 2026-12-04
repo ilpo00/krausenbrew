@@ -11,6 +11,7 @@ import type { Outbox } from "../../../lib/outbox/outbox";
 import type { DocStatus } from "../../../lib/outbox/types";
 import { SCHEMA_VERSION, TABLE, validateRecipeBody, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
 import { computeNumbers } from "../../../lib/recipe/calc";
+import { substitute } from "../../../lib/recipe/substitute";
 import { addLine, lineKindOf, moveLine, newLine, removeLine, type Source } from "../../../lib/recipe/edit";
 import type { StyleOption } from "../../../lib/recipe/style-fit";
 import type { EquipmentOption } from "../../../lib/recipe/repository";
@@ -18,6 +19,8 @@ import type { WaterProfileOption } from "../../../lib/recipe/water";
 import type { OwnIngredient } from "../../../lib/library/repository";
 import { TEXT, statusView, type StatusView } from "./messages";
 import { RecipeView, addButtonId, firstFieldId, type Actions, type EditMode } from "./recipe-view";
+import type { Substituting } from "./substitute-panel";
+import { substituteButtonId } from "./substitute-panel";
 import { BatchSection, type BrewResult } from "./batch-section";
 import { SaveStatus } from "./save-status";
 import styles from "./recipe-editor.module.css";
@@ -43,6 +46,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const [view, setView] = useState<StatusView>({ text: TEXT.saved, signIn: false });
   const [localStoreFailed, setLocalStoreFailed] = useState(false);
   const [adding, setAdding] = useState<LineKind | null>(null);
+  const [substituting, setSubstituting] = useState<Substituting | null>(null);
   const bodyRef = useRef<RecipeBody | null>(null);
   const outboxRef = useRef<Outbox | null>(null);
   const queueRef = useRef<ReturnType<typeof createCommitQueue<RecipeBody>> | null>(null);
@@ -124,7 +128,10 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const actions: Actions = useMemo(
     () => ({
       edit,
-      openAdd: (kind) => setAdding(kind),
+      openAdd: (kind) => {
+        setSubstituting(null);
+        setAdding(kind);
+      },
       closeAdd: (kind) => {
         setAdding(null);
         focusRef.current = addButtonId(kind);
@@ -137,7 +144,26 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         setAdding(null);
         focusRef.current = firstFieldId(kind, line.id);
       },
+      openSubstitute: (kind, id) => {
+        setAdding(null);
+        setSubstituting({ kind, id });
+      },
+      closeSubstitute: (id) => {
+        setSubstituting(null);
+        focusRef.current = substituteButtonId(id);
+      },
+      substitute: (kind, id, source, amount) => {
+        const newId = crypto.randomUUID();
+        const profile = initial.current.equipment.find((item) => item.id === bodyRef.current?.equipmentProfileId);
+        const applied = edit(
+          (latest) => substitute(latest, profile?.body ?? null, kind, id, source, amount, newId) ?? latest,
+          "now",
+        );
+        setSubstituting(null);
+        focusRef.current = substituteButtonId(applied ? newId : id);
+      },
       remove: (kind, id) => {
+        setSubstituting(null);
         if (edit((latest) => removeLine(latest, kind, id), "now")) focusRef.current = addButtonId(kind);
       },
       move: (kind, id, offset, button) => {
@@ -183,6 +209,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         ingredients={ingredients}
         numbers={numbers}
         adding={adding}
+        substituting={substituting}
         actions={actions}
       />
       <BatchSection canBrew={numbers !== null} batches={batches} brew={brew} />
