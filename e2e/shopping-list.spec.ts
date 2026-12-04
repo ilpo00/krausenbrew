@@ -96,7 +96,7 @@ async function seedRecipe(page: Page, context: BrowserContext) {
 async function brewThis(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Brew this" }).click();
   await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("heading", { name: "Batch log ale", level: 1 })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Shopping ale", level: 1 })).toBeFocused();
   return page.url().split("/").pop()!;
 }
 
