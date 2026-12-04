@@ -6,6 +6,7 @@ import {
   type EventKind,
   type FailureClass,
   type OutboxEvent,
+  type PendingRow,
   type SaveResponse,
   type Spell,
   type SyncStatus,
@@ -18,6 +19,7 @@ export const REQUEST_TIMEOUT_MS = 10_000;
 export const BACKOFF_START_MS = 1000;
 export const BACKOFF_CAP_MS = 60_000;
 export const JITTER = 0.2;
+export const ROW_MAX_CONFLICTS = 8;
 
 export function backoffDelay(attempts: number, random: () => number): number {
   const base = Math.min(BACKOFF_CAP_MS, BACKOFF_START_MS * 2 ** Math.max(0, attempts - 1));
@@ -56,12 +58,26 @@ type Doc = {
 };
 
 type Listener = (status: DocStatus) => void;
+type RowListener = (id: string, status: DocStatus) => void;
+
+type RowEntry = PendingRow & {
+  status: SyncStatus;
+  reason: string | null;
+  localStoreFailed: boolean;
+  conflicts: number;
+  timer: ReturnType<typeof setTimeout> | null;
+  inflight: boolean;
+};
+
+export type RowView = { id: string; row: Record<string, unknown>; status: DocStatus };
 
 const keyOf = (table: string, id: string) => `${table}:${id}`;
 
 export class Outbox {
   private readonly docs = new Map<string, Doc>();
   private readonly listeners = new Map<string, Set<Listener>>();
+  private readonly rows = new Map<string, RowEntry>();
+  private readonly rowListeners = new Map<string, Set<RowListener>>();
   private readonly memoryEvents: OutboxEvent[] = [];
   private flushing = false;
   private flushAgain = false;
@@ -163,6 +179,7 @@ export class Outbox {
       if (doc.dirtySince === null || doc.status === "auth-required" || doc.status === "rejected") continue;
       void this.sync(doc);
     }
+    for (const entry of this.rows.values()) if (entry.status !== "auth-required" && !entry.rejected) void this.sendRow(entry);
     void this.flushEvents();
   }
 
@@ -173,7 +190,156 @@ export class Outbox {
       if (doc.status === "auth-required") this.setStatus(doc, "pending");
       void this.sync(doc);
     }
+    for (const entry of this.rows.values()) {
+      if (entry.status === "auth-required") this.setRowStatus(entry, "pending");
+      if (!entry.rejected) void this.sendRow(entry);
+    }
     void this.flushEvents();
+  }
+
+  async insertRow(table: string, id: string, row: Record<string, unknown>): Promise<void> {
+    const key = keyOf(table, id);
+    if (this.rows.has(key)) return;
+    const entry: RowEntry = {
+      table,
+      id,
+      owner_id: this.options.ownerId,
+      row,
+      queued_at: this.now(),
+      attempts: 0,
+      last_error: null,
+      rejected: false,
+      status: "pending",
+      reason: null,
+      localStoreFailed: false,
+      conflicts: 0,
+      timer: null,
+      inflight: false,
+    };
+    this.rows.set(key, entry);
+    try {
+      await this.options.store.putRow(this.recordOf(entry));
+    } catch {
+      entry.localStoreFailed = true;
+      this.setRowStatus(entry, "no-local-store");
+    }
+    void this.sendRow(entry);
+  }
+
+  async openRows(table: string): Promise<RowView[]> {
+    let stored: PendingRow[] = [];
+    try {
+      stored = await this.options.store.listRows(table);
+    } catch {
+      stored = [];
+    }
+    for (const record of stored) {
+      if (record.owner_id !== this.options.ownerId || this.rows.has(keyOf(table, record.id))) continue;
+      const entry: RowEntry = {
+        ...record,
+        status: record.rejected ? "rejected" : "pending",
+        reason: record.rejected ? record.last_error : null,
+        localStoreFailed: false,
+        conflicts: 0,
+        timer: null,
+        inflight: false,
+      };
+      this.rows.set(keyOf(table, record.id), entry);
+      if (!entry.rejected) void this.sendRow(entry);
+    }
+    return [...this.rows.values()].filter((entry) => entry.table === table).map((entry) => this.viewOf(entry));
+  }
+
+  subscribeRows(table: string, listener: RowListener): () => void {
+    const set = this.rowListeners.get(table) ?? new Set<RowListener>();
+    set.add(listener);
+    this.rowListeners.set(table, set);
+    return () => set.delete(listener);
+  }
+
+  async discardRow(table: string, id: string): Promise<void> {
+    const entry = this.rows.get(keyOf(table, id));
+    if (!entry?.rejected) return;
+    this.rows.delete(keyOf(table, id));
+    await this.options.store.removeRow(table, id).catch(() => undefined);
+  }
+
+  private recordOf(entry: RowEntry): PendingRow {
+    return {
+      table: entry.table,
+      id: entry.id,
+      owner_id: entry.owner_id,
+      row: entry.row,
+      queued_at: entry.queued_at,
+      attempts: entry.attempts,
+      last_error: entry.last_error,
+      rejected: entry.rejected,
+    };
+  }
+
+  private viewOf(entry: RowEntry): RowView {
+    return {
+      id: entry.id,
+      row: entry.row,
+      status: { status: entry.status, reason: entry.reason, localStoreFailed: entry.localStoreFailed },
+    };
+  }
+
+  private setRowStatus(entry: RowEntry, status: SyncStatus, reason: string | null = null): void {
+    entry.status = entry.localStoreFailed && status !== "synced" && status !== "rejected" ? "no-local-store" : status;
+    entry.reason = reason;
+    const { status: next } = this.viewOf(entry);
+    for (const listener of this.rowListeners.get(entry.table) ?? []) listener(entry.id, next);
+  }
+
+  private async persistRow(entry: RowEntry): Promise<void> {
+    await this.options.store.putRow(this.recordOf(entry)).catch(() => undefined);
+  }
+
+  private async sendRow(entry: RowEntry): Promise<void> {
+    if (entry.inflight || entry.rejected) return;
+    if (entry.timer !== null) clearTimeout(entry.timer);
+    entry.timer = null;
+    entry.inflight = true;
+    let persist = false;
+    try {
+      const response = await this.authed((signal) =>
+        this.options.transport.insertRow({ table: entry.table, id: entry.id, row: entry.row }, signal),
+      );
+      if (response.status === "ok") {
+        this.rows.delete(keyOf(entry.table, entry.id));
+        await this.options.store.removeRow(entry.table, entry.id).catch(() => undefined);
+        this.setRowStatus(entry, "synced");
+        return;
+      }
+      entry.attempts += 1;
+      entry.rejected = true;
+      entry.last_error = response.reason;
+      this.setRowStatus(entry, "rejected", response.reason);
+      persist = true;
+    } catch (error) {
+      const failure = error instanceof TransportError ? error : new TransportError("network");
+      entry.attempts += 1;
+      entry.last_error = failure.failure;
+      if (failure.httpStatus === 409) entry.conflicts += 1;
+      if (entry.conflicts >= ROW_MAX_CONFLICTS) {
+        entry.rejected = true;
+        entry.last_error = "conflict";
+        this.setRowStatus(entry, "rejected", "conflict");
+      } else if (failure.failure === "auth") {
+        this.setRowStatus(entry, "auth-required");
+      } else {
+        this.setRowStatus(entry, "local-only");
+        entry.timer = setTimeout(() => {
+          entry.timer = null;
+          void this.sendRow(entry);
+        }, backoffDelay(entry.attempts, this.random));
+      }
+      persist = true;
+    } finally {
+      entry.inflight = false;
+    }
+    if (persist) await this.persistRow(entry);
   }
 
   private blankDoc(table: string, id: string, schemaVersion: number, baseVersion: number, baseBody: unknown): Doc {
@@ -289,20 +455,23 @@ export class Outbox {
   }
 
   private async request(doc: Doc, expectedVersion: number, body: unknown, overwrite: boolean): Promise<SaveResponse> {
-    const send = () =>
-      this.withTimeout((signal) =>
-        this.options.transport.save(
-          {
-            table: doc.table,
-            id: doc.id,
-            expectedVersion,
-            schemaVersion: doc.schemaVersion,
-            body,
-            overwriteReason: overwrite ? "conflict" : null,
-          },
-          signal,
-        ),
-      );
+    return this.authed((signal) =>
+      this.options.transport.save(
+        {
+          table: doc.table,
+          id: doc.id,
+          expectedVersion,
+          schemaVersion: doc.schemaVersion,
+          body,
+          overwriteReason: overwrite ? "conflict" : null,
+        },
+        signal,
+      ),
+    );
+  }
+
+  private async authed<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const send = () => this.withTimeout(work);
     await this.assertOwner();
     try {
       return await send();

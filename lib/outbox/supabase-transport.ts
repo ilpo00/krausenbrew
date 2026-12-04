@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { TransportError, type SaveRequest, type SaveResponse, type Transport } from "./types";
 
+const ROW_TABLES = ["reading", "client_event"];
+
 type Failure = { status: number; message: string; code?: string };
 
 function classify({ status, message, code }: Failure): TransportError | SaveResponse {
@@ -50,6 +52,18 @@ export function supabaseTransport(supabase: SupabaseClient): Transport {
         .upsert(events, { onConflict: "id", ignoreDuplicates: true })
         .abortSignal(signal);
       if (error) throw asError(classify({ status, message: error.message, code: error.code }));
+    },
+    async insertRow({ table, id, row }, signal) {
+      if (!ROW_TABLES.includes(table)) return { status: "rejected", reason: "unknown_table" };
+      const { error, status } = await supabase
+        .from(table)
+        .upsert({ ...row, id }, { onConflict: "id", ignoreDuplicates: true })
+        .abortSignal(signal);
+      if (!error) return { status: "ok" };
+      if (error.code === "23503") throw new TransportError("server", 409);
+      const failure = classify({ status, message: error.message, code: error.code });
+      if (failure instanceof TransportError) throw failure;
+      return { status: "rejected", reason: error.message };
     },
     async currentUserId() {
       const { data } = await supabase.auth.getSession();
