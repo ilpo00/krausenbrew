@@ -185,7 +185,7 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
         count();
         void (async () => {
           try {
-            await options.onYield?.();
+            await Promise.resolve();
           } catch {
             // the lock is released regardless
           } finally {
