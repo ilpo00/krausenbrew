@@ -10,7 +10,7 @@ import {
 import { tinsethHopIbu } from "./bitterness";
 import { ebc, srm } from "./colour";
 import { mashVolume, preBoilVolume, spargeVolume } from "./volumes";
-import type { Equipment, Recipe, RecipeResult } from "./types";
+import type { Equipment, Hop, Recipe, RecipeResult } from "./types";
 
 /**
  * Every core number for a recipe on an equipment profile, at full float precision.
@@ -57,4 +57,35 @@ export function calculateRecipe(recipe: Recipe, equipment: Equipment): RecipeRes
       spargeL: spargeVolume(preBoilL, mashL, grainKg, equipment.grainAbsorptionLPerKg),
     },
   };
+}
+
+/**
+ * Mass in grams of a replacement hop that gives the same IBU as hop line `index` of the recipe, at
+ * that line's use, time and temperature and the recipe's boil gravity and post-boil volume. The
+ * replacement's own alpha acid and form apply. Returns null for a dry hop, a missing line, or a
+ * replacement that adds no bitterness (zero alpha acid or zero utilisation).
+ *
+ * @formula massG = IBU(old line) / IBU(replacement at 1 g), Tinseth IBU being linear in mass
+ * @catalogue 2.1
+ * @source Tinseth, Glenn's Hop Utilization Numbers (1997)
+ */
+export function hopMassForSameIbu(
+  recipe: Recipe,
+  equipment: Equipment,
+  index: number,
+  replacement: Hop,
+): number | null {
+  const old = recipe.hops[index];
+  if (!old || old.use === "dryHop") return null;
+  const postBoilL = recipe.batchSizeL + equipment.lossesL;
+  const bigGravity = boilGravity(recipe.fermentables, recipe.efficiency, postBoilL);
+  const target = tinsethHopIbu(old, bigGravity, postBoilL, recipe.boilTimeMin);
+  const perGram = tinsethHopIbu(
+    { ...replacement, massG: 1, use: old.use, timeMin: old.timeMin, temperatureC: old.temperatureC },
+    bigGravity,
+    postBoilL,
+    recipe.boilTimeMin,
+  );
+  const massG = target / perGram;
+  return perGram > 0 && Number.isFinite(massG) ? massG : null;
 }

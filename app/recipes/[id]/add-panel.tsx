@@ -11,18 +11,20 @@ const MAX_RESULTS = 20;
 type Props = {
   kind: LineKind;
   title: string;
+  label?: string;
+  idPrefix?: string;
   type: "fermentable" | "hop" | "yeast";
   ingredients: OwnIngredient[];
   onPick: (source: Source) => void;
   onCancel: () => void;
 };
 
-export function AddPanel({ kind, title, type, ingredients, onPick, onCancel }: Props) {
+export function AddPanel({ kind, title, label, idPrefix, type, ingredients, onPick, onCancel }: Props) {
   const [query, setQuery] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const matches = searchSources(type, ingredients, query);
   const shown = matches.slice(0, MAX_RESULTS);
-  const id = `${kind}-search`;
+  const id = `${idPrefix ?? kind}-search`;
 
   useEffect(() => input.current?.focus(), []);
 
@@ -36,7 +38,7 @@ export function AddPanel({ kind, title, type, ingredients, onPick, onCancel }: P
   return (
     <div role="group" aria-labelledby={`${id}-label`} className={styles.panel} onKeyDown={onKeyDown}>
       <label id={`${id}-label`} htmlFor={id} className={styles.label}>
-        Search {title.toLowerCase()}
+        {label ?? `Search ${title.toLowerCase()}`}
       </label>
       <input
         id={id}
