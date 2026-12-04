@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newRecipeBody, type FermentableLine, type HopLine, type RecipeBody, type YeastLine } from "../recipe/body";
+import { newRecipeBody, type FermentableLine, type HopLine, type MiscLine, type RecipeBody, type YeastLine } from "../recipe/body";
 import { NBSP } from "../recipe/fields";
 import { buildShoppingList, shoppingListText } from "./shopping-list";
 
@@ -105,6 +105,58 @@ describe("buildShoppingList", () => {
     expect(buildShoppingList(newRecipeBody("Ale"))).toEqual([]);
     const list = make({ yeasts: [yeast("a", "Kveik")], fermentables: [malt("a", "Pale", 2)] });
     expect(buildShoppingList(list).map((group) => group.title)).toEqual(["Fermentables", "Yeast"]);
+  });
+});
+
+const misc = (id: string, name: string, amount: number, unit: MiscLine["unit"] = "g"): MiscLine => ({
+  id, name, amount, unit, stage: "boil", timeMin: null, notes: "",
+});
+
+describe("buildShoppingList misc", () => {
+  it("merges case-insensitively with trimming and keeps the first trimmed name", () => {
+    expect(rows(make({ misc: [misc("a", " Irish moss ", 1), misc("b", "irish MOSS", 2)] }), "Misc")).toEqual([{ name: "Irish moss", amount: `3${NBSP}g` }]);
+  });
+
+  it("keeps the same name in different units apart, in first-appearance order", () => {
+    expect(rows(make({ misc: [misc("a", "Salt", 1), misc("b", "Zest", 2, "each"), misc("c", "Salt", 1, "kg")] }), "Misc")).toEqual([
+      { name: "Salt", amount: `1${NBSP}g` },
+      { name: "Zest", amount: `2${NBSP}each` },
+      { name: "Salt", amount: `1${NBSP}kg` },
+    ]);
+  });
+
+  it("sums to 2 dp", () => {
+    expect(rows(make({ misc: [misc("a", "Moss", 0.1), misc("b", "Moss", 0.2)] }), "Misc")).toEqual([{ name: "Moss", amount: `0.3${NBSP}g` }]);
+  });
+
+  it("never shows a positive amount as 0", () => {
+    const list = make({ misc: [misc("a", "Yeast nutrient", 0.004), misc("b", "Salt", 0.005, "kg"), misc("c", "Moss", 0.0049, "g")] });
+    expect(rows(list, "Misc")).toEqual([
+      { name: "Yeast nutrient", amount: `0.004${NBSP}g` },
+      { name: "Salt", amount: `0.005${NBSP}kg` },
+      { name: "Moss", amount: `0.0049${NBSP}g` },
+    ]);
+    expect(shoppingListText(buildShoppingList(list))).toContain(`Yeast nutrient: 0.004${NBSP}g`);
+  });
+
+  it("never uses exponent notation for tiny amounts", () => {
+    const list = make({ misc: [misc("a", "Dust", 0.0000001), misc("b", "Speck", 0.00000123, "kg")] });
+    expect(rows(list, "Misc")).toEqual([
+      { name: "Dust", amount: `0.0000001${NBSP}g` },
+      { name: "Speck", amount: `0.0000012${NBSP}kg` },
+    ]);
+    expect(rows(make({ misc: [misc("c", "Atom", 1e-100)] }), "Misc")).toEqual([{ name: "Atom", amount: `0.${"0".repeat(99)}1${NBSP}g` }]);
+  });
+
+  it("is the last group and absent without misc", () => {
+    const list = make({ fermentables: [malt("a", "Pale", 5)], misc: [misc("a", "Moss", 1)] });
+    expect(buildShoppingList(list).map((group) => group.title)).toEqual(["Fermentables", "Misc"]);
+    expect(buildShoppingList(make({ fermentables: [malt("a", "Pale", 5)] })).map((group) => group.title)).toEqual(["Fermentables"]);
+  });
+
+  it("appears as the last block of the copied text", () => {
+    const list = make({ fermentables: [malt("a", "Pale", 5)], misc: [misc("a", "Moss", 1)] });
+    expect(shoppingListText(buildShoppingList(list)).endsWith(`\n\nMisc\nMoss: 1${NBSP}g`)).toBe(true);
   });
 });
 

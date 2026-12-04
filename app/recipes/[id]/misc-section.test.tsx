@@ -39,7 +39,7 @@ describe("misc section", () => {
     expect(html).toContain('aria-labelledby="m0-title m0-amount-label"');
     expect(html).toContain('aria-label="Remove Item 1"');
     expect(html).not.toContain(">g</span>");
-    expect(html).toContain("aren&#x27;t on the brew-day steps or shopping list yet");
+    expect(html).toContain("They appear on the brew-day steps and the shopping list.");
   });
 
   it("shows Time for mash and boil lines and not for the others", () => {

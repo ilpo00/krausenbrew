@@ -56,6 +56,7 @@ function recipeBody(equipmentId: string): RecipeBody {
     hops: [{ id: "h0", name: "Pellet hop", form: "pellet", massG: 30, alphaAcidPercent: 6, use: "boil", timeMin: 60, temperatureC: null }],
     yeasts: [{ id: "y0", name: "Dry yeast", attenuation: 0.75 }],
     water: newWater(),
+    misc: [{ id: "m0", name: "Irish moss", amount: 1, unit: "g", stage: "boil", timeMin: 15, notes: "" }],
   };
 }
 
@@ -109,6 +110,7 @@ test.describe("signed in", () => {
     expect(titles[0]).toMatch(/^Fill the mash water: \d+(\.\d)?\s*L/);
     expect(titles[1]).toMatch(/^Mash at 66\s*°C/);
     expect(titles.some((title) => /^Add Pellet hop 30\s*g at 60\s*min/.test(title))).toBe(true);
+    expect(titles.some((title) => /^Add Irish moss 1\s*g at 15\s*min/.test(title))).toBe(true);
     expect(titles.at(-1)).toContain(frozenOg);
     expect(await checkboxes(page).count()).toBe(titles.length);
 
@@ -119,6 +121,11 @@ test.describe("signed in", () => {
     await expect(step(page, /^Fill the mash water/)).toBeChecked();
     await expect(step(page, /^Mash at/)).toBeChecked();
     await expect(step(page, /^Sparge/)).not.toBeChecked();
+
+    await step(page, /^Add Irish moss 1\s*g at 15\s*min/).check();
+    await expect(page.getByTestId("save-status")).toHaveText("Saved");
+    await page.reload();
+    await expect(step(page, /^Add Irish moss 1\s*g at 15\s*min/)).toBeChecked();
 
     await step(page, /^Mash at/).uncheck();
     await expect(page.getByTestId("save-status")).toHaveText("Saved");
