@@ -67,7 +67,7 @@ export const TEXT = {
   conflictNotice: "This recipe was also changed on another device. Your version is kept and the other version is saved on the server. Restore other version replaces the version on this page; the replaced version is saved on the server first, though the app can't show it yet.",
   conflictCompare: "Compare",
   conflictRestore: "Restore other version",
-  conflictRestoring: "Restoring…",
+  conflictRestoring: "Restoring the other version…",
   conflictDismiss: "Dismiss",
   conflictClose: "Close comparison",
   conflictTitle: "Your version and the other version",

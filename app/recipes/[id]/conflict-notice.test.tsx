@@ -146,9 +146,25 @@ describe("conflict notice", () => {
     expect(unescape(failed)).toContain(TEXT.conflictKeepFailed);
     expect(failed).toContain(`id="${CONFLICT_ERROR_ID}"`);
     const busy = renderToStaticMarkup(<ConflictNotice yours={yours} other={other} names={names} deps={harness(false, true, true, "busy").deps} />);
-    expect(busy).toMatch(/aria-disabled="true"[^>]*>Restoring…</);
-    expect(busy).not.toContain(">Restore other version<");
+    expect(busy).toMatch(/aria-disabled="true"[^>]*>Restore other version</);
+    expect(busy).toMatch(/<div role="status"[\s\S]*Restoring the other version…/);
+    const idle = renderToStaticMarkup(<ConflictNotice yours={yours} other={other} names={names} deps={harness().deps} />);
+    expect(idle).not.toContain(TEXT.conflictRestoring);
     expect(busy).not.toContain(CONFLICT_ERROR_ID);
+  });
+
+  it("fails the restore instead of staying busy when keep throws", async () => {
+    const { log, deps } = harness();
+    const actions = createConflictActions({
+      ...deps,
+      keep: async () => {
+        throw new Error("network");
+      },
+    });
+    await actions.restore();
+    expect(log.states).toEqual(["busy", "failed"]);
+    expect(log.edits).toHaveLength(0);
+    expect(log.focus).toEqual([CONFLICT_ERROR_ID]);
   });
 
   it("keeps the notice when the restore edit is refused", async () => {

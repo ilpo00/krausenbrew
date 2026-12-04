@@ -53,7 +53,13 @@ export function createConflictActions({ edit, other, open, restoreState, setRest
     restore: async () => {
       if (!other || restoreState === "busy") return;
       setRestoreState("busy");
-      if ((await keep()) && edit(() => normalise(other), "now")) {
+      let restored = false;
+      try {
+        restored = (await keep()) && edit(() => normalise(other), "now");
+      } catch {
+        restored = false;
+      }
+      if (restored) {
         setRestoreState("idle");
         settle();
         return;
@@ -138,12 +144,13 @@ export function ConflictNotice({ yours, other, names, deps }: Props) {
             aria-disabled={deps.restoreState === "busy" ? true : undefined}
             onClick={() => void actions().restore()}
           >
-            {deps.restoreState === "busy" ? TEXT.conflictRestoring : TEXT.conflictRestore}
+            {TEXT.conflictRestore}
           </button>
           <button type="button" className={styles.secondary} onClick={() => actions().dismiss()}>
             {TEXT.conflictDismiss}
           </button>
         </div>
+        {deps.restoreState === "busy" && <p className={styles.lockText}>{TEXT.conflictRestoring}</p>}
         {deps.restoreState === "failed" && (
           <p id={CONFLICT_ERROR_ID} role="alert" tabIndex={-1} className={styles.fieldError}>
             {TEXT.conflictKeepFailed}
