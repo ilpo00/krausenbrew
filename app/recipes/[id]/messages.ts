@@ -1,0 +1,57 @@
+import { NBSP } from "../../../lib/recipe/fields";
+import type { DocStatus } from "../../../lib/outbox/types";
+
+export const TEXT = {
+  saved: "Saved",
+  saving: "Saving…",
+  localOnly: "Saved on this computer. Will sync when online",
+  authRequired: "Saved on this computer.",
+  signIn: "Sign in to sync",
+  noLocalStore: "This browser can't save drafts. Changes are only safe once they show Saved",
+  notFound: "We couldn't find this recipe.",
+  loadFailed: "Couldn't load this recipe. Reload the page to try again.",
+  notConnected: "This app isn't connected to its database, so recipes can't open here.",
+  opening: "Opening your recipe…",
+  noEquipment: "Set up your equipment to see the numbers.",
+  noEquipmentLink: "Go to equipment",
+  needMore: "Add a fermentable and a yeast to see the numbers.",
+  unverifiedHelp: "Lines marked unverified use typical catalogue values. Check them against your pack.",
+  nameError: "Give the recipe a name, up to 100 characters.",
+} as const;
+
+const REASONS: Record<string, string> = {
+  invalid_body: "the recipe has a value the server can't accept",
+  unknown_reference: "its style or equipment is gone",
+  unknown_table: "the server doesn't know this kind of document",
+  not_found: "the server doesn't have this recipe",
+  id_taken: "this recipe id belongs to another account",
+};
+
+export function reasonText(reason: string | null): string {
+  return reason ? (REASONS[reason] ?? reason) : "something went wrong";
+}
+
+export type StatusView = { text: string; signIn: boolean };
+
+export function statusView(status: DocStatus): StatusView {
+  switch (status.status) {
+    case "synced":
+    case "pending":
+    case "no-local-store":
+      return { text: TEXT.saved, signIn: false };
+    case "local-only":
+      return { text: TEXT.localOnly, signIn: false };
+    case "auth-required":
+      return { text: TEXT.authRequired, signIn: true };
+    case "rejected":
+      return { text: `Couldn't save to the server: ${reasonText(status.reason)}. Your changes are kept here`, signIn: false };
+  }
+}
+
+export function withUnit(value: number | string, unit: string): string {
+  return `${value}${NBSP}${unit}`;
+}
+
+export function moveLabel(name: string, direction: "up" | "down"): string {
+  return `Move ${name} ${direction}`;
+}

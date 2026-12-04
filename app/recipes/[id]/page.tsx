@@ -1,0 +1,35 @@
+import { redirect } from "next/navigation";
+import { listOwn } from "../../../lib/library/repository";
+import { listEquipment, loadRecipe } from "../../../lib/recipe/repository";
+import { createClient } from "../../../lib/supabase/server";
+import { TEXT } from "./messages";
+import { RecipeEditor } from "./recipe-editor";
+import styles from "./recipe-editor.module.css";
+
+export default async function RecipePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+  if (!supabase || !user) redirect("/sign-in");
+
+  const [recipe, equipment, library] = await Promise.all([loadRecipe(supabase, id), listEquipment(supabase), listOwn(supabase)]);
+
+  return (
+    <main className={styles.page}>
+      {recipe.status === "failed" || !equipment || !library ? (
+        <p role="alert" className={styles.notice}>
+          {TEXT.loadFailed}
+        </p>
+      ) : (
+        <RecipeEditor
+          userId={user.id}
+          recipeId={id}
+          server={recipe.status === "found" ? { version: recipe.version, body: recipe.body } : null}
+          styleOptions={library.styles.map((style) => ({ id: style.id, name: style.name }))}
+          equipment={equipment}
+          ingredients={library.ingredients}
+        />
+      )}
+    </main>
+  );
+}

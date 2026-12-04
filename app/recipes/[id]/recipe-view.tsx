@@ -1,0 +1,398 @@
+import Link from "next/link";
+import type { FermentableUse, HopForm, HopUse } from "@krausenbrew/brew-calc";
+import {
+  FERMENTABLE_USES,
+  HOP_FORMS,
+  HOP_USES,
+  MAX_NAME_LENGTH,
+  type FermentableLine,
+  type HopLine,
+  type LineKind,
+  type RecipeBody,
+  type YeastLine,
+} from "../../../lib/recipe/body";
+import type { Numbers } from "../../../lib/recipe/calc";
+import { updateLine, type Line, type Source } from "../../../lib/recipe/edit";
+import { LIMITS, NBSP, parseLimited, type LimitKey } from "../../../lib/recipe/fields";
+import type { EquipmentOption } from "../../../lib/recipe/repository";
+import { toDisplay } from "../../../lib/library/body";
+import { lovibondToEbc, oneDecimal } from "../../../lib/library/colour";
+import type { OwnIngredient } from "../../../lib/library/repository";
+import { AddPanel } from "./add-panel";
+import { Field } from "./field";
+import { TEXT, moveLabel, withUnit } from "./messages";
+import styles from "./recipe-editor.module.css";
+
+export type EditMode = "stage" | "now";
+
+export type Actions = {
+  edit: (update: (body: RecipeBody) => RecipeBody, mode: EditMode) => void;
+  openAdd: (kind: LineKind) => void;
+  closeAdd: (kind: LineKind) => void;
+  pick: (kind: LineKind, source: Source) => void;
+  remove: (kind: LineKind, id: string) => void;
+  move: (kind: LineKind, id: string, offset: -1 | 1, button: "up" | "down") => void;
+};
+
+export type ViewProps = {
+  body: RecipeBody;
+  styleOptions: { id: string; name: string }[];
+  equipment: EquipmentOption[];
+  ingredients: OwnIngredient[];
+  numbers: Numbers | null;
+  adding: LineKind | null;
+  actions: Actions;
+};
+
+const USE_LABEL: Record<FermentableUse | HopUse, string> = {
+  mash: "Mash",
+  extract: "Extract",
+  steep: "Steep",
+  late: "Late addition",
+  firstWort: "First wort",
+  boil: "Boil",
+  hopStand: "Hop stand",
+  dryHop: "Dry hop",
+};
+
+const FORM_LABEL: Record<HopForm, string> = { leaf: "Leaf", pellet: "Pellet", plug: "Plug" };
+
+const SECTION: Record<LineKind, { title: string; add: string; type: "fermentable" | "hop" | "yeast" }> = {
+  fermentables: { title: "Fermentables", add: "Add a fermentable", type: "fermentable" },
+  hops: { title: "Hops", add: "Add a hop", type: "hop" },
+  yeasts: { title: "Yeast", add: "Add a yeast", type: "yeast" },
+};
+
+export const addButtonId = (kind: LineKind) => `${kind}-add`;
+export const firstFieldId = (kind: LineKind, id: string) => (kind === "yeasts" ? `${id}-attenuation` : `${id}-mass`);
+
+function Select<T extends string>({
+  id,
+  label,
+  labelledBy,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  labelledBy?: string;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className={styles.field}>
+      <label id={`${id}-label`} htmlFor={id} className={styles.label}>
+        {label}
+      </label>
+      <select
+        id={id}
+        name={id}
+        aria-labelledby={labelledBy ? `${labelledBy} ${id}-label` : undefined}
+        className={styles.select}
+        value={value}
+        onChange={(event) => onChange(event.target.value as T)}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function numberField(
+  actions: Actions,
+  kind: LineKind,
+  line: Line,
+  props: { id: string; label: string; limit: LimitKey; initial: string; patch: (value: number) => Partial<Line>; onEnter?: () => void },
+) {
+  const { id, label, limit, initial, patch, onEnter } = props;
+  const apply = (mode: EditMode) => (value: number) =>
+    actions.edit((body) => updateLine(body, kind, line.id, patch(value)), mode);
+  return (
+    <Field
+      id={id}
+      label={label}
+      labelledBy={`${line.id}-name`}
+      unit={LIMITS[limit].unit}
+      initial={initial}
+      parse={(text) => parseLimited(text, limit)}
+      onStage={apply("stage")}
+      onCommit={apply("now")}
+      onEnter={onEnter}
+    />
+  );
+}
+
+function LineItem({
+  kind,
+  line,
+  index,
+  count,
+  actions,
+}: {
+  kind: LineKind;
+  line: Line;
+  index: number;
+  count: number;
+  actions: Actions;
+}) {
+  const setSelect = (patch: Partial<Line>) => actions.edit((body) => updateLine(body, kind, line.id, patch), "now");
+  const addAnother = () => actions.openAdd(kind);
+  const unverified = line.verified === false;
+
+  let facts = "";
+  let fields: React.ReactNode;
+  if (kind === "fermentables") {
+    const item = line as FermentableLine;
+    facts = `${withUnit(item.potentialPpg, "PPG")} · ${withUnit(oneDecimal(lovibondToEbc(item.colourLovibond)), "EBC")}`;
+    fields = (
+      <>
+        <Select
+          id={`${item.id}-use`}
+          label="Use"
+          labelledBy={`${item.id}-name`}
+          value={item.use}
+          options={FERMENTABLE_USES.map((value) => ({ value, label: USE_LABEL[value] }))}
+          onChange={(use) => setSelect({ use })}
+        />
+        {numberField(actions, kind, item, {
+          id: `${item.id}-mass`,
+          label: "Amount",
+          limit: "massKg",
+          initial: String(item.massKg),
+          patch: (massKg) => ({ massKg }),
+          onEnter: addAnother,
+        })}
+      </>
+    );
+  } else if (kind === "hops") {
+    const item = line as HopLine;
+    facts = `α${NBSP}${item.alphaAcidPercent.toFixed(1)}${NBSP}%`;
+    fields = (
+      <>
+        <Select
+          id={`${item.id}-form`}
+          label="Form"
+          labelledBy={`${item.id}-name`}
+          value={item.form}
+          options={HOP_FORMS.map((value) => ({ value, label: FORM_LABEL[value] }))}
+          onChange={(form) => setSelect({ form })}
+        />
+        <Select
+          id={`${item.id}-use`}
+          label="Use"
+          labelledBy={`${item.id}-name`}
+          value={item.use}
+          options={HOP_USES.map((value) => ({ value, label: USE_LABEL[value] }))}
+          onChange={(use) => setSelect({ use })}
+        />
+        {numberField(actions, kind, item, {
+          id: `${item.id}-mass`,
+          label: "Amount",
+          limit: "massG",
+          initial: String(item.massG),
+          patch: (massG) => ({ massG }),
+        })}
+        {numberField(actions, kind, item, {
+          id: `${item.id}-time`,
+          label: "Time",
+          limit: "timeMin",
+          initial: String(item.timeMin),
+          patch: (timeMin) => ({ timeMin }),
+          onEnter: addAnother,
+        })}
+      </>
+    );
+  } else {
+    const item = line as YeastLine;
+    fields = numberField(actions, kind, item, {
+      id: `${item.id}-attenuation`,
+      label: "Attenuation",
+      limit: "attenuation",
+      initial: String(toDisplay("attenuation", item.attenuation)),
+      patch: (attenuation) => ({ attenuation }),
+      onEnter: addAnother,
+    });
+  }
+
+  return (
+    <li className={styles.line} data-line-id={line.id}>
+      <div className={styles.lineHead}>
+        <strong id={`${line.id}-name`}>{line.name}</strong>
+        {unverified && <span className={styles.marker}>unverified</span>}
+        {facts && <span className={styles.facts}>{facts}</span>}
+      </div>
+      <div className={styles.lineFields}>{fields}</div>
+      <div className={styles.lineActions}>
+        <button
+          type="button"
+          id={`${line.id}-up`}
+          className={styles.secondary}
+          aria-disabled={index === 0 ? true : undefined}
+          aria-label={moveLabel(line.name, "up")}
+          onClick={() => actions.move(kind, line.id, -1, "up")}
+        >
+          Up
+        </button>
+        <button
+          type="button"
+          id={`${line.id}-down`}
+          className={styles.secondary}
+          aria-disabled={index === count - 1 ? true : undefined}
+          aria-label={moveLabel(line.name, "down")}
+          onClick={() => actions.move(kind, line.id, 1, "down")}
+        >
+          Down
+        </button>
+        <button
+          type="button"
+          className={styles.secondary}
+          aria-label={`Remove ${line.name}`}
+          onClick={() => actions.remove(kind, line.id)}
+        >
+          Remove
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
+  const { body, ingredients, adding, actions } = props;
+  const { title, add, type } = SECTION[kind];
+  const lines: Line[] = body[kind];
+  return (
+    <section aria-labelledby={`${kind}-title`} className={styles.group}>
+      <h2 id={`${kind}-title`} className={styles.subtitle}>
+        {title}
+      </h2>
+      {lines.length > 0 && (
+        <ul className={styles.lines}>
+          {lines.map((line, index) => (
+            <LineItem key={line.id} kind={kind} line={line} index={index} count={lines.length} actions={actions} />
+          ))}
+        </ul>
+      )}
+      {adding === kind ? (
+        <AddPanel
+          kind={kind}
+          title={title}
+          type={type}
+          ingredients={ingredients.filter((item) => item.kind === type)}
+          onPick={(source) => actions.pick(kind, source)}
+          onCancel={() => actions.closeAdd(kind)}
+        />
+      ) : (
+        <div>
+          <button type="button" id={addButtonId(kind)} className={styles.secondary} onClick={() => actions.openAdd(kind)}>
+            {add}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function RecipeView(props: ViewProps) {
+  const { body, styleOptions, equipment, numbers, actions } = props;
+  const anyUnverified = [...body.fermentables, ...body.hops, ...body.yeasts].some((line) => line.verified === false);
+  const setBasic = (patch: Partial<RecipeBody>, mode: EditMode) => actions.edit((current) => ({ ...current, ...patch }), mode);
+
+  return (
+    <>
+      <section aria-labelledby="basics-title" className={styles.group}>
+        <h2 id="basics-title" className={styles.subtitle}>
+          Basics
+        </h2>
+        <div className={styles.grid}>
+          <Field
+            id="recipe-name"
+            label="Name"
+            text
+            initial={body.name}
+            parse={(text) =>
+              text.trim().length > 0 && text.length <= MAX_NAME_LENGTH
+                ? { ok: true, value: text }
+                : { ok: false, error: TEXT.nameError }
+            }
+            onStage={(name) => setBasic({ name }, "stage")}
+            onCommit={(name) => setBasic({ name }, "now")}
+          />
+          <Select
+            id="recipe-style"
+            label="Style"
+            value={body.styleId ?? ""}
+            options={[{ value: "", label: "No style" }, ...styleOptions.map((style) => ({ value: style.id, label: style.name }))]}
+            onChange={(styleId) => setBasic({ styleId: styleId || null }, "now")}
+          />
+          {equipment.length > 0 && (
+            <Select
+              id="recipe-equipment"
+              label="Equipment"
+              value={body.equipmentProfileId ?? ""}
+              options={[
+                ...(body.equipmentProfileId === null ? [{ value: "", label: "Choose equipment" }] : []),
+                ...equipment.map((profile) => ({ value: profile.id, label: profile.name })),
+              ]}
+              onChange={(equipmentProfileId) => setBasic({ equipmentProfileId: equipmentProfileId || null }, "now")}
+            />
+          )}
+          <Field
+            id="recipe-batch"
+            label="Batch size"
+            unit={LIMITS.batchSizeL.unit}
+            initial={String(body.batchSizeL)}
+            parse={(text) => parseLimited(text, "batchSizeL")}
+            onStage={(batchSizeL) => setBasic({ batchSizeL }, "stage")}
+            onCommit={(batchSizeL) => setBasic({ batchSizeL }, "now")}
+          />
+          <Field
+            id="recipe-boil"
+            label="Boil time"
+            unit={LIMITS.boilTimeMin.unit}
+            initial={String(body.boilTimeMin)}
+            parse={(text) => parseLimited(text, "boilTimeMin")}
+            onStage={(boilTimeMin) => setBasic({ boilTimeMin }, "stage")}
+            onCommit={(boilTimeMin) => setBasic({ boilTimeMin }, "now")}
+          />
+        </div>
+        {equipment.length === 0 && (
+          <p className={styles.notice}>
+            {TEXT.noEquipment} <Link href="/equipment">{TEXT.noEquipmentLink}</Link>
+          </p>
+        )}
+      </section>
+
+      <section aria-labelledby="numbers-title" className={styles.group}>
+        <h2 id="numbers-title" className={styles.subtitle}>
+          Numbers
+        </h2>
+        <dl className={styles.numbers}>
+          <div>
+            <dt>Original gravity</dt>
+            <dd data-testid="number-og">{numbers ? numbers.og.toFixed(3) : "–"}</dd>
+          </div>
+          <div>
+            <dt>Bitterness</dt>
+            <dd data-testid="number-ibu">{numbers ? withUnit(numbers.ibu.toFixed(1), "IBU") : "–"}</dd>
+          </div>
+          <div>
+            <dt>Colour</dt>
+            <dd data-testid="number-ebc">{numbers ? withUnit(numbers.ebc.toFixed(1), "EBC") : "–"}</dd>
+          </div>
+        </dl>
+        {!numbers && equipment.length > 0 && <p className={styles.help}>{TEXT.needMore}</p>}
+      </section>
+
+      {anyUnverified && <p className={styles.notice}>{TEXT.unverifiedHelp}</p>}
+      <Section kind="fermentables" props={props} />
+      <Section kind="hops" props={props} />
+      <Section kind="yeasts" props={props} />
+    </>
+  );
+}
