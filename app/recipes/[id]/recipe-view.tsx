@@ -14,6 +14,7 @@ import {
 import type { Numbers } from "../../../lib/recipe/calc";
 import { updateLine, type Line, type Source } from "../../../lib/recipe/edit";
 import { LIMITS, NBSP, parseLimited, type LimitKey } from "../../../lib/recipe/fields";
+import { format, styleFits, type Fit, type StyleOption } from "../../../lib/recipe/style-fit";
 import type { EquipmentOption } from "../../../lib/recipe/repository";
 import { toDisplay } from "../../../lib/library/body";
 import { lovibondToEbc, oneDecimal } from "../../../lib/library/colour";
@@ -36,7 +37,7 @@ export type Actions = {
 
 export type ViewProps = {
   body: RecipeBody;
-  styleOptions: { id: string; name: string }[];
+  styleOptions: StyleOption[];
   equipment: EquipmentOption[];
   ingredients: OwnIngredient[];
   numbers: Numbers | null;
@@ -298,8 +299,31 @@ function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
   );
 }
 
+const litres = (value: number) => withUnit(value.toFixed(1), "L");
+
+function Row({ id, label, value, fit, note }: { id: string; label: string; value: string | null; fit?: Fit; note?: string }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd data-testid={`number-${id}`}>{value ?? "–"}</dd>
+      {note && <dd className={styles.range}>{note}</dd>}
+      {fit && (
+        <dd className={styles.range} data-testid={`range-${id}`}>
+          Style {fit.range}
+          {fit.verdict && (
+            <span role="img" aria-label={fit.name ?? undefined} className={styles.outOfRange}>
+              {fit.verdict === "above" ? "Above" : "Below"} style range
+            </span>
+          )}
+        </dd>
+      )}
+    </div>
+  );
+}
+
 export function RecipeView(props: ViewProps) {
   const { body, styleOptions, equipment, numbers, actions } = props;
+  const fits = styleFits(numbers, styleOptions.find((style) => style.id === body.styleId)?.body);
   const anyUnverified = [...body.fermentables, ...body.hops, ...body.yeasts].some((line) => line.verified === false);
   const setBasic = (patch: Partial<RecipeBody>, mode: EditMode) => actions.edit((current) => ({ ...current, ...patch }), mode);
 
@@ -378,18 +402,15 @@ export function RecipeView(props: ViewProps) {
           Numbers
         </h2>
         <dl className={styles.numbers}>
-          <div>
-            <dt>Original gravity</dt>
-            <dd data-testid="number-og">{numbers ? numbers.og.toFixed(3) : "–"}</dd>
-          </div>
-          <div>
-            <dt>Bitterness</dt>
-            <dd data-testid="number-ibu">{numbers ? withUnit(numbers.ibu.toFixed(1), "IBU") : "–"}</dd>
-          </div>
-          <div>
-            <dt>Colour</dt>
-            <dd data-testid="number-ebc">{numbers ? withUnit(numbers.ebc.toFixed(1), "EBC") : "–"}</dd>
-          </div>
+          <Row id="og" label="Original gravity" value={numbers && format("og", numbers.og)} fit={fits?.og} />
+          <Row id="fg" label={TEXT.fgLabel} value={numbers && format("fg", numbers.fg)} fit={fits?.fg} note={TEXT.fgNote} />
+          <Row id="abv" label="Alcohol by volume" value={numbers && withUnit(format("abv", numbers.abv), "%")} fit={fits?.abv} />
+          <Row id="ibu" label="Bitterness" value={numbers && withUnit(format("ibu", numbers.ibu), "IBU")} fit={fits?.ibu} />
+          <Row id="ebc" label="Colour" value={numbers && withUnit(format("ebc", numbers.ebc), "EBC")} fit={fits?.ebc} />
+          <Row id="pre-boil" label="Pre-boil volume" value={numbers && litres(numbers.preBoilL)} />
+          <Row id="post-boil" label="Post-boil volume" value={numbers && litres(numbers.postBoilL)} />
+          <Row id="mash" label="Mash volume" value={numbers && litres(numbers.mashL)} />
+          <Row id="sparge" label="Sparge volume" value={numbers && litres(numbers.spargeL)} />
         </dl>
         {!numbers && equipment.length > 0 && <p className={styles.help}>{TEXT.needMore}</p>}
       </section>

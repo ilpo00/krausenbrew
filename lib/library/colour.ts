@@ -1,4 +1,4 @@
-import { EBC_PER_SRM, ebc } from "@krausenbrew/brew-calc";
+import { ebc, ebcToSrm } from "@krausenbrew/brew-calc";
 
 const PRECISION = 12;
 
@@ -7,7 +7,7 @@ export function lovibondToEbc(lovibond: number): number {
 }
 
 export function ebcToLovibond(value: number): number {
-  return Number((value / EBC_PER_SRM).toPrecision(PRECISION));
+  return Number(ebcToSrm(value).toPrecision(PRECISION));
 }
 
 export function round(value: number, digits: number): number {

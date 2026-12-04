@@ -9,6 +9,7 @@ import type { DocStatus } from "../../../lib/outbox/types";
 import { SCHEMA_VERSION, TABLE, validateRecipeBody, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { addLine, lineKindOf, moveLine, newLine, removeLine, type Source } from "../../../lib/recipe/edit";
+import type { StyleOption } from "../../../lib/recipe/style-fit";
 import type { EquipmentOption } from "../../../lib/recipe/repository";
 import type { OwnIngredient } from "../../../lib/library/repository";
 import { TEXT, statusView, type StatusView } from "./messages";
@@ -22,7 +23,7 @@ type Props = {
   userId: string;
   recipeId: string;
   server: { version: number; body: RecipeBody } | null;
-  styleOptions: { id: string; name: string }[];
+  styleOptions: StyleOption[];
   equipment: EquipmentOption[];
   ingredients: OwnIngredient[];
 };

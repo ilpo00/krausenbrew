@@ -25,7 +25,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
           userId={user.id}
           recipeId={id}
           server={recipe.status === "found" ? { version: recipe.version, body: recipe.body } : null}
-          styleOptions={library.styles.map((style) => ({ id: style.id, name: style.name }))}
+          styleOptions={library.styles.map((style) => ({ id: style.id, name: style.name, body: style.body }))}
           equipment={equipment}
           ingredients={library.ingredients}
         />

@@ -62,7 +62,14 @@ describe("recipe body", () => {
   it("computes the numbers with the engine and nothing else", () => {
     const body = filled();
     const direct = calculateRecipe(toEngineRecipe(body, PRESET), toEngineEquipment(PRESET));
-    expect(computeNumbers(body, PRESET)).toEqual({ og: direct.og, ibu: direct.ibu, ebc: direct.ebc });
+    expect(computeNumbers(body, PRESET)).toEqual({
+      og: direct.og,
+      fg: direct.fg,
+      abv: direct.abv,
+      ibu: direct.ibu,
+      ebc: direct.ebc,
+      ...direct.volumes,
+    });
   });
 
   it("shows no numbers for an incomplete recipe", () => {

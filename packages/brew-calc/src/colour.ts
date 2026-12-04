@@ -28,3 +28,14 @@ export function srm(fermentables: Fermentable[], postBoilVolumeL: number): numbe
 export function ebc(srmValue: number): number {
   return srmValue * EBC_PER_SRM;
 }
+
+/**
+ * SRM from colour in EBC, the inverse of `ebc`.
+ *
+ * @formula SRM = EBC / 1.97
+ * @catalogue 3.1
+ * @source Grainfather EBC calculation article
+ */
+export function ebcToSrm(ebcValue: number): number {
+  return ebcValue / EBC_PER_SRM;
+}

@@ -14,6 +14,8 @@ export const TEXT = {
   opening: "Opening your recipe…",
   noEquipment: "Set up your equipment to see the numbers.",
   noEquipmentLink: "Go to equipment",
+  fgLabel: "Final gravity (estimate)",
+  fgNote: "Final gravity assumes a fixed 66 °C mash until mash steps are editable.",
   needMore: "Add a fermentable and a yeast to see the numbers.",
   unverifiedHelp: "Lines marked unverified use typical catalogue values. Check them against your pack.",
   noStyles: "No styles yet. Add one in your library.",
