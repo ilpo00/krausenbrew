@@ -35,10 +35,10 @@ const config = [
     rules: {
       "no-restricted-syntax": [
         "error",
-        {
-          selector: "Literal[raw=/^(131\\.25|1\\.4922|0\\.000125|1\\.65|4\\.15)$/]",
+        ...["131.25", "1.4922", "0.000125", "1.65", "4.15"].map((value) => ({
+          selector: `Literal[value=${value}]:not([raw=/^[\\x22\\x27\\x60]/])`,
           message: "Brewing constants live in @krausenbrew/brew-calc; import the function that uses them.",
-        },
+        })),
       ],
       "no-restricted-imports": [
         "error",
