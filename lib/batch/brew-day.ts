@@ -1,20 +1,9 @@
 import type { SaltGrams } from "@krausenbrew/brew-calc";
 import { DEFAULT_MASH_TEMPERATURE_C, SALTS, type HopLine, type RecipeBody } from "../recipe/body";
-import { NBSP } from "../recipe/fields";
 import type { CalcSnapshot } from "./body";
+import { SALT_NAME, amount } from "./format";
 
 export type Step = { id: string; title: string; details: string[] };
-
-const SALT_NAME: Record<keyof SaltGrams, string> = {
-  gypsum: "Gypsum",
-  calciumChloride: "Calcium chloride",
-  epsomSalt: "Epsom salt",
-  canningSalt: "Canning salt",
-  bakingSoda: "Baking soda",
-  slakedLime: "Slaked lime",
-};
-
-const amount = (value: number, unit: string, digits = 1) => `${Number(value.toFixed(digits))}${NBSP}${unit}`;
 
 function saltDetails(label: string, salts: SaltGrams): string[] {
   const parts = SALTS.filter((salt) => salts[salt] > 0).map((salt) => `${SALT_NAME[salt]} ${amount(salts[salt], "g", 2)}`);

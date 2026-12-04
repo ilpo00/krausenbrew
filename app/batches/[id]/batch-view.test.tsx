@@ -27,6 +27,12 @@ describe("BatchView", () => {
     expect(html).toContain("Brew day checklist");
   });
 
+  it("links once to the shopping list", () => {
+    const html = render("r1");
+    expect(html.match(/href="\/batches\/b1\/shopping-list"/g)).toHaveLength(1);
+    expect(html).toContain("Shopping list");
+  });
+
   it("says the recipe was deleted and still shows the batch when there is no recipe", () => {
     const html = render(null);
     expect(html).toContain("This recipe was deleted");

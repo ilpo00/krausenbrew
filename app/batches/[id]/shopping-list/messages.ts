@@ -1,0 +1,15 @@
+export const TEXT = {
+  title: "Shopping list",
+  notFound: "We couldn't find this batch.",
+  loadFailed: "Couldn't load this batch. Reload the page to try again.",
+  backToBatch: "Back to the batch",
+  backToBatches: "Go to your recipes",
+  frozenNote: "Amounts come from the recipe frozen when you started this batch.",
+  empty: "Nothing to buy: this recipe has no ingredients yet.",
+  copy: "Copy",
+  print: "Print",
+  emptyReason: "Nothing to copy or print yet.",
+  copied: "Copied",
+  copyFailed: "Could not copy. Select the list and copy it by hand.",
+  actionsLabel: "List actions",
+} as const;

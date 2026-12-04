@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { newRecipeBody, type FermentableLine, type HopLine, type RecipeBody, type YeastLine } from "../recipe/body";
+import { NBSP } from "../recipe/fields";
+import { buildShoppingList, shoppingListText } from "./shopping-list";
+
+const malt = (id: string, name: string, massKg: number, ref?: FermentableLine["ref"]): FermentableLine => ({
+  id, name, ref, massKg, potentialPpg: 37, colourLovibond: 2, use: "mash", fermentable: true,
+});
+const hop = (id: string, name: string, massG: number, ref?: HopLine["ref"], use: HopLine["use"] = "boil"): HopLine => ({
+  id, name, ref, massG, form: "pellet", alphaAcidPercent: 6, use, timeMin: 60, temperatureC: null,
+});
+const yeast = (id: string, name: string, ref?: YeastLine["ref"]): YeastLine => ({ id, name, ref, attenuation: 0.75 });
+
+const make = (parts: Partial<RecipeBody>): RecipeBody => ({ ...newRecipeBody("Ale"), ...parts });
+const rows = (recipe: RecipeBody, title: string) => buildShoppingList(recipe).find((group) => group.title === title)?.rows;
+
+describe("buildShoppingList", () => {
+  it("sums one hop on three lines into one row", () => {
+    const ref = { kind: "catalog", id: "cascade" } as const;
+    const list = make({ hops: [hop("a", "Cascade", 10, ref), hop("b", "Cascade", 10, ref, "dryHop"), hop("c", "Cascade", 10.4, ref, "hopStand")] });
+    expect(rows(list, "Hops")).toEqual([{ name: "Cascade", amount: `30${NBSP}g` }]);
+  });
+
+  it("identifies by ref, then by trimmed case-insensitive name", () => {
+    const list = make({
+      hops: [
+        hop("a", "Cascade", 10, { kind: "catalog", id: "cascade" }),
+        hop("b", "Cascade US", 5, { kind: "catalog", id: "cascade" }),
+        hop("c", "Cascade", 7, { kind: "custom", id: "cascade" }),
+        hop("d", " Saaz ", 4),
+        hop("e", "saaz", 6),
+        hop("f", "Cascade", 3),
+      ],
+    });
+    expect(rows(list, "Hops")).toEqual([
+      { name: "Cascade", amount: `15${NBSP}g` },
+      { name: "Cascade", amount: `7${NBSP}g` },
+      { name: " Saaz ", amount: `10${NBSP}g` },
+      { name: "Cascade", amount: `3${NBSP}g` },
+    ]);
+  });
+
+  it("shows kg to 2 dp, grams under 1 kg and rounds the summed value", () => {
+    const list = make({ fermentables: [malt("a", "Pale", 5), malt("b", "Crystal", 0.35), malt("c", "Wheat", 0.4), malt("d", "Wheat", 0.4), malt("e", "Oats", 1.234)] });
+    expect(rows(list, "Fermentables")).toEqual([
+      { name: "Pale", amount: `5${NBSP}kg` },
+      { name: "Crystal", amount: `350${NBSP}g` },
+      { name: "Wheat", amount: `800${NBSP}g` },
+      { name: "Oats", amount: `1.23${NBSP}kg` },
+    ]);
+  });
+
+  it("rounds hops to whole grams and omits zero rows", () => {
+    const list = make({ hops: [hop("a", "Cascade", 30.4), hop("b", "Zero", 0)], fermentables: [malt("a", "None", 0)] });
+    expect(rows(list, "Hops")).toEqual([{ name: "Cascade", amount: `30${NBSP}g` }]);
+    expect(rows(list, "Fermentables")).toBeUndefined();
+  });
+
+  it("sums mash and sparge salts to 2 dp in checklist order and omits zero salts", () => {
+    const base = newRecipeBody("Ale");
+    const list = make({
+      water: {
+        ...base.water,
+        mashSalts: { ...base.water.mashSalts, gypsum: 1.234, epsomSalt: 2 },
+        spargeSalts: { ...base.water.spargeSalts, gypsum: 0.5, calciumChloride: 1 },
+      },
+    });
+    expect(rows(list, "Water salts")).toEqual([
+      { name: "Gypsum", amount: `1.73${NBSP}g` },
+      { name: "Calcium chloride", amount: `1${NBSP}g` },
+      { name: "Epsom salt", amount: `2${NBSP}g` },
+    ]);
+  });
+
+  it("counts one pack per yeast line and merges the same yeast", () => {
+    const ref = { kind: "catalog", id: "us-05" } as const;
+    const list = make({ yeasts: [yeast("a", "US-05", ref), yeast("b", "US-05", ref), yeast("c", "Kveik")] });
+    expect(rows(list, "Yeast")).toEqual([
+      { name: "US-05", amount: `2${NBSP}packs` },
+      { name: "Kveik", amount: `1${NBSP}pack` },
+    ]);
+  });
+
+  it("omits empty groups and keeps the group order", () => {
+    expect(buildShoppingList(newRecipeBody("Ale"))).toEqual([]);
+    const list = make({ yeasts: [yeast("a", "Kveik")], fermentables: [malt("a", "Pale", 2)] });
+    expect(buildShoppingList(list).map((group) => group.title)).toEqual(["Fermentables", "Yeast"]);
+  });
+});
+
+describe("shoppingListText", () => {
+  it("writes a heading and one name: amount row per line with blank lines between groups", () => {
+    const list = make({ fermentables: [malt("a", "Pale", 5)], hops: [hop("a", "Cascade", 30.4)] });
+    expect(shoppingListText(buildShoppingList(list))).toBe(`Fermentables\nPale: 5${NBSP}kg\n\nHops\nCascade: 30${NBSP}g`);
+  });
+
+  it("is empty for an empty list", () => {
+    expect(shoppingListText([])).toBe("");
+  });
+});
