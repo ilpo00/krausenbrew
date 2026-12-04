@@ -9,7 +9,7 @@ export type Fit = { range: string; verdict: "below" | "above" | null; name: stri
 
 export const DIGITS: Record<FitKey, number> = { og: 3, fg: 3, abv: 1, ibu: 1, ebc: 1 };
 export const FIT_LABEL: Record<FitKey, string> = { og: "OG", fg: "FG", abv: "ABV", ibu: "IBU", ebc: "Colour" };
-const UNIT: Partial<Record<FitKey, string>> = { abv: "%", ibu: "IBU", ebc: "EBC" };
+const UNIT: Record<FitKey, string> = { og: "SG", fg: "SG", abv: "%", ibu: "IBU", ebc: "EBC" };
 
 export const format = (key: FitKey, value: number) => value.toFixed(DIGITS[key]);
 
@@ -22,11 +22,12 @@ export function styleFit(key: FitKey, value: number, style: StyleBody): Fit {
   const { min, max } = bounds(key, style);
   const span = `${format(key, min)} to ${format(key, max)}`;
   const unit = UNIT[key];
+  const spoken = `${format(key, value)}${NBSP}${unit} vs ${span}${NBSP}${unit}`;
   const verdict = value < min ? "below" : value > max ? "above" : null;
   return {
-    range: unit ? `${span}${NBSP}${unit}` : span,
+    range: key === "og" || key === "fg" ? span : `${span}${NBSP}${unit}`,
     verdict,
-    name: verdict ? `${FIT_LABEL[key]} ${verdict} style range, ${format(key, value)} vs ${span}` : null,
+    name: verdict ? `${FIT_LABEL[key]} ${verdict} style range, ${spoken}` : null,
   };
 }
 

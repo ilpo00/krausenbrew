@@ -164,7 +164,7 @@ test.describe("live calculations", () => {
     const inputs = toEngineInputs(body, PRESET);
     const og = calculateRecipe(inputs.recipe, inputs.equipment).og;
     expect(og).toBeGreaterThan(1.048);
-    await expect(page.getByLabel(`OG above style range, ${og.toFixed(3)} vs 1.040 to 1.048`)).toBeVisible();
+    await expect(page.getByLabel(`OG above style range, ${og.toFixed(3)}\u00a0SG vs 1.040 to 1.048\u00a0SG`)).toBeVisible();
     await expect(page.getByLabel(/^FG (above|below) style range/)).toHaveCount(0);
     await expect(page.getByTestId("range-og")).toContainText("Style 1.040 to 1.048");
 

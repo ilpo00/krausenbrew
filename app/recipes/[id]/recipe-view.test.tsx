@@ -223,16 +223,18 @@ describe("numbers", () => {
     const current = { ...body(), styleId: "s1" };
     const result = calculateRecipe(toEngineRecipe(current, PRESET), toEngineEquipment(PRESET));
     const above = render(current);
-    expect(above).toContain(`aria-label="OG above style range, ${result.og.toFixed(3)} vs 1.040 to 1.048"`);
+    expect(above).toContain(`aria-label="OG above style range, ${result.og.toFixed(3)}\u00a0SG vs 1.040 to 1.048\u00a0SG"`);
     expect(above).toContain('data-testid="range-og"');
     const below = render(current, null, [{ id: "s1", name: "High", body: { ...STYLE_BODY, ogMin: 1.2, ogMax: 1.2 } }]);
-    expect(below).toContain(`aria-label="OG below style range, ${result.og.toFixed(3)} vs 1.200 to 1.200"`);
+    expect(below).toContain(`aria-label="OG below style range, ${result.og.toFixed(3)}\u00a0SG vs 1.200 to 1.200\u00a0SG"`);
   });
 
   it("leaves in-range values unmarked and converts the colour range to EBC", () => {
     expect(styleFit("og", 1.044, STYLE_BODY)).toMatchObject({ verdict: null, name: null });
     expect(styleFit("ebc", 5, STYLE_BODY)).toMatchObject({ verdict: "below", range: "5.9 to 11.8\u00a0EBC" });
-    expect(styleFit("abv", 5.2, STYLE_BODY).name).toBe("ABV above style range, 5.2 vs 4.0 to 5.0");
+    expect(styleFit("ibu", 19.4, STYLE_BODY).name).toBe("IBU below style range, 19.4\u00a0IBU vs 20.0 to 40.0\u00a0IBU");
+    expect(styleFit("ebc", 5, STYLE_BODY).name).toBe("Colour below style range, 5.0\u00a0EBC vs 5.9 to 11.8\u00a0EBC");
+    expect(styleFit("abv", 5.2, STYLE_BODY).name).toBe("ABV above style range, 5.2\u00a0% vs 4.0 to 5.0\u00a0%");
   });
 
   it("shows a placeholder instead of numbers for an incomplete recipe", () => {

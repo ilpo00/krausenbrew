@@ -301,11 +301,12 @@ function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
 
 const litres = (value: number) => withUnit(value.toFixed(1), "L");
 
-function Row({ id, label, value, fit }: { id: string; label: string; value: string | null; fit?: Fit }) {
+function Row({ id, label, value, fit, note }: { id: string; label: string; value: string | null; fit?: Fit; note?: string }) {
   return (
     <div>
       <dt>{label}</dt>
       <dd data-testid={`number-${id}`}>{value ?? "–"}</dd>
+      {note && <dd className={styles.range}>{note}</dd>}
       {fit && (
         <dd className={styles.range} data-testid={`range-${id}`}>
           Style {fit.range}
@@ -402,7 +403,7 @@ export function RecipeView(props: ViewProps) {
         </h2>
         <dl className={styles.numbers}>
           <Row id="og" label="Original gravity" value={numbers && format("og", numbers.og)} fit={fits?.og} />
-          <Row id="fg" label={TEXT.fgLabel} value={numbers && format("fg", numbers.fg)} fit={fits?.fg} />
+          <Row id="fg" label={TEXT.fgLabel} value={numbers && format("fg", numbers.fg)} fit={fits?.fg} note={TEXT.fgNote} />
           <Row id="abv" label="Alcohol by volume" value={numbers && withUnit(format("abv", numbers.abv), "%")} fit={fits?.abv} />
           <Row id="ibu" label="Bitterness" value={numbers && withUnit(format("ibu", numbers.ibu), "IBU")} fit={fits?.ibu} />
           <Row id="ebc" label="Colour" value={numbers && withUnit(format("ebc", numbers.ebc), "EBC")} fit={fits?.ebc} />
@@ -411,7 +412,6 @@ export function RecipeView(props: ViewProps) {
           <Row id="mash" label="Mash volume" value={numbers && litres(numbers.mashL)} />
           <Row id="sparge" label="Sparge volume" value={numbers && litres(numbers.spargeL)} />
         </dl>
-        <p className={styles.help}>{TEXT.fgNote}</p>
         {!numbers && equipment.length > 0 && <p className={styles.help}>{TEXT.needMore}</p>}
       </section>
 
