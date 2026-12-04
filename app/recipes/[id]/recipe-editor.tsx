@@ -6,11 +6,12 @@ import { getSupabaseEnv } from "../../../lib/supabase/env";
 import { bindPageLifecycle, createCommitQueue } from "../../../lib/outbox/commit";
 import type { Outbox } from "../../../lib/outbox/outbox";
 import type { DocStatus } from "../../../lib/outbox/types";
-import { SCHEMA_VERSION, TABLE, validateRecipeBody, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
+import { SCHEMA_VERSION, TABLE, validateRecipeBody, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { addLine, lineKindOf, moveLine, newLine, removeLine, type Source } from "../../../lib/recipe/edit";
 import type { StyleOption } from "../../../lib/recipe/style-fit";
 import type { EquipmentOption } from "../../../lib/recipe/repository";
+import type { WaterProfileOption } from "../../../lib/recipe/water";
 import type { OwnIngredient } from "../../../lib/library/repository";
 import { TEXT, statusView, type StatusView } from "./messages";
 import { RecipeView, addButtonId, firstFieldId, type Actions, type EditMode } from "./recipe-view";
@@ -25,12 +26,13 @@ type Props = {
   server: { version: number; body: RecipeBody } | null;
   styleOptions: StyleOption[];
   equipment: EquipmentOption[];
+  waterProfiles: WaterProfileOption[];
   ingredients: OwnIngredient[];
 };
 
 type Phase = "opening" | "ready" | "missing" | "invalid";
 
-export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment, ingredients }: Props) {
+export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment, waterProfiles, ingredients }: Props) {
   const [phase, setPhase] = useState<Phase>("opening");
   const [body, setBody] = useState<RecipeBody | null>(null);
   const [view, setView] = useState<StatusView>({ text: TEXT.saved, signIn: false });
@@ -71,14 +73,15 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       } else if (!validateRecipeBody(opened.body)) {
         setPhase("invalid");
       } else {
-        bodyRef.current = opened.body;
-        setBody(opened.body);
+        const loaded = withWater(opened.body);
+        bodyRef.current = loaded;
+        setBody(loaded);
         onStatus(outbox.status(TABLE, recipeId));
         setPhase("ready");
         focusRef.current = "recipe-heading";
         const profiles = initial.current.equipment;
-        if (opened.body.equipmentProfileId === null && profiles.length > 0) {
-          const next = { ...opened.body, equipmentProfileId: profiles[0].id };
+        if (loaded.equipmentProfileId === null && profiles.length > 0) {
+          const next = { ...loaded, equipmentProfileId: profiles[0].id };
           bodyRef.current = next;
           setBody(next);
           void outbox.commit(TABLE, recipeId, next);
@@ -158,6 +161,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         body={body}
         styleOptions={styleOptions}
         equipment={equipment}
+        waterProfiles={waterProfiles}
         ingredients={ingredients}
         numbers={computeNumbers(body, equipmentBody)}
         adding={adding}

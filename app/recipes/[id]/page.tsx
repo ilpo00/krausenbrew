@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { listOwn } from "../../../lib/library/repository";
 import { listEquipment, loadRecipe } from "../../../lib/recipe/repository";
+import { listWaterProfiles } from "../../../lib/water/repository";
 import { createClient } from "../../../lib/supabase/server";
 import { TEXT } from "./messages";
 import { RecipeEditor } from "./recipe-editor";
@@ -12,11 +13,16 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
   if (!supabase || !user) redirect("/sign-in");
 
-  const [recipe, equipment, library] = await Promise.all([loadRecipe(supabase, id), listEquipment(supabase), listOwn(supabase)]);
+  const [recipe, equipment, library, waterProfiles] = await Promise.all([
+    loadRecipe(supabase, id),
+    listEquipment(supabase),
+    listOwn(supabase),
+    listWaterProfiles(supabase),
+  ]);
 
   return (
     <main className={styles.page}>
-      {recipe.status === "failed" || !equipment || !library ? (
+      {recipe.status === "failed" || !equipment || !library || !waterProfiles ? (
         <p role="alert" className={styles.notice}>
           {TEXT.loadFailed}
         </p>
@@ -27,6 +33,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
           server={recipe.status === "found" ? { version: recipe.version, body: recipe.body } : null}
           styleOptions={library.styles.map((style) => ({ id: style.id, name: style.name, body: style.body }))}
           equipment={equipment}
+          waterProfiles={waterProfiles}
           ingredients={library.ingredients}
         />
       )}

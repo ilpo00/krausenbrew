@@ -10,6 +10,7 @@ type Props<T> = {
   label: string;
   labelledBy?: string;
   unit?: string;
+  hideLabel?: boolean;
   initial: string;
   text?: boolean;
   parse: (text: string) => Result<T>;
@@ -18,7 +19,7 @@ type Props<T> = {
   onEnter?: () => void;
 };
 
-export function Field<T>({ id, label, labelledBy, unit, initial, text: isText, parse, onStage, onCommit, onEnter }: Props<T>) {
+export function Field<T>({ id, label, labelledBy, unit, hideLabel, initial, text: isText, parse, onStage, onCommit, onEnter }: Props<T>) {
   const [text, setText] = useState(initial);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +42,7 @@ export function Field<T>({ id, label, labelledBy, unit, initial, text: isText, p
 
   return (
     <div className={styles.field}>
-      <label id={`${id}-label`} htmlFor={id} className={styles.label}>
+      <label id={`${id}-label`} htmlFor={id} className={hideLabel ? styles.srOnly : styles.label}>
         {label}
       </label>
       <div className={styles.control}>

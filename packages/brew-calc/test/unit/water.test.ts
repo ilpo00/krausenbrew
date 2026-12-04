@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   CALIBRATED_FRACTIONS,
+  alkalinityToBicarbonate,
+  bicarbonateToAlkalinity,
   SALT_FRACTIONS,
   calculateWater,
   type SaltGrams,
@@ -190,5 +192,19 @@ describe("no acid, dilution or pH input", () => {
     // @ts-expect-error acid is not part of the salt additions
     const salts: SaltGrams = { ...NONE, acid: 1 };
     expect([withAcid, withDilution, withPh, result, salts]).toHaveLength(5);
+  });
+});
+
+describe("bicarbonate and alkalinity conversion", () => {
+  it("maps 122 ppm HCO3 to 100 ppm alkalinity as CaCO3", () => {
+    expect(bicarbonateToAlkalinity(122)).toBeCloseTo(100, 10);
+    expect(alkalinityToBicarbonate(100)).toBeCloseTo(122, 10);
+  });
+
+  it("round-trips", () => {
+    for (const value of [0, 1, 53.7, 244, 1000]) {
+      expect(alkalinityToBicarbonate(bicarbonateToAlkalinity(value))).toBeCloseTo(value, 10);
+      expect(bicarbonateToAlkalinity(alkalinityToBicarbonate(value))).toBeCloseTo(value, 10);
+    }
   });
 });

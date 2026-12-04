@@ -6,6 +6,7 @@ import type {
   HopForm,
   HopUse,
   Recipe,
+  SaltGrams,
   Yeast,
 } from "@krausenbrew/brew-calc";
 import { toEngineEquipment, type EquipmentBody } from "../equipment/body";
@@ -29,6 +30,16 @@ export type YeastLine = Provenance & Yeast;
 
 export type LineKind = "fermentables" | "hops" | "yeasts";
 
+export const SALTS = ["gypsum", "calciumChloride", "epsomSalt", "canningSalt", "bakingSoda", "slakedLime"] as const satisfies readonly (keyof SaltGrams)[];
+export const MAX_SALT_GRAMS = 1000;
+
+export type WaterSelection = {
+  sourceProfileId: string | null;
+  targetProfileId: string | null;
+  mashSalts: SaltGrams;
+  spargeSalts: SaltGrams;
+};
+
 export type RecipeBody = {
   name: string;
   styleId: string | null;
@@ -38,7 +49,16 @@ export type RecipeBody = {
   fermentables: FermentableLine[];
   hops: HopLine[];
   yeasts: YeastLine[];
+  water: WaterSelection;
 };
+
+export function noSalts(): SaltGrams {
+  return { gypsum: 0, calciumChloride: 0, epsomSalt: 0, canningSalt: 0, bakingSoda: 0, slakedLime: 0 };
+}
+
+export function newWater(): WaterSelection {
+  return { sourceProfileId: null, targetProfileId: null, mashSalts: noSalts(), spargeSalts: noSalts() };
+}
 
 export function newRecipeBody(name: string): RecipeBody {
   return {
@@ -50,6 +70,7 @@ export function newRecipeBody(name: string): RecipeBody {
     fermentables: [],
     hops: [],
     yeasts: [],
+    water: newWater(),
   };
 }
 
@@ -110,8 +131,30 @@ function uniqueIds(...lists: { id: string }[][]): boolean {
   return new Set(ids).size === ids.length;
 }
 
+function validSalts(value: unknown): value is SaltGrams {
+  return (
+    isRecord(value) &&
+    SALTS.every((salt) => finite(value[salt]) && (value[salt] as number) >= 0 && (value[salt] as number) <= MAX_SALT_GRAMS)
+  );
+}
+
+function validWater(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    nullableString(value.sourceProfileId) &&
+    nullableString(value.targetProfileId) &&
+    validSalts(value.mashSalts) &&
+    validSalts(value.spargeSalts)
+  );
+}
+
+export function withWater(body: RecipeBody): RecipeBody {
+  return body.water === undefined ? { ...body, water: newWater() } : body;
+}
+
 export function validateRecipeBody(input: unknown): input is RecipeBody {
   if (!isRecord(input)) return false;
+  if (input.water !== undefined && !validWater(input.water)) return false;
   const { name, fermentables, hops, yeasts } = input;
   if (typeof name !== "string" || name.length > MAX_NAME_LENGTH) return false;
   if (!nullableString(input.styleId) || !nullableString(input.equipmentProfileId)) return false;
