@@ -96,7 +96,7 @@ test.describe("signed in", () => {
 
     await page.goto("/recipes");
     await expect(page.getByRole("link", { name: "Golden ale" })).toHaveAttribute("href", `/recipes/${id}`);
-    await expect(page.getByText(/Updated .* UTC/).first()).toBeVisible();
+    await expect(page.getByText(/Updated .*\sUTC/).first()).toBeVisible();
   });
 
   test("restores an edit from the local draft when reloading before the server has it", async ({ page, context }) => {
@@ -185,7 +185,7 @@ test.describe("signed in", () => {
     expect(await active()).toMatch(/-mass$/);
 
     const names = await page.locator("#fermentables-title + ul > li strong").allTextContents();
-    const moveUp = page.locator("#fermentables-title + ul > li").nth(1).getByRole("button", { name: /^Move .* up$/ });
+    const moveUp = page.getByRole("button", { name: `Move ${names[1]} up` });
     await moveUp.focus();
     await page.keyboard.press("Space");
     await expect(page.locator("#fermentables-title + ul > li strong").first()).toHaveText(names[1]);
