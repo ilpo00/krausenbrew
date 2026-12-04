@@ -70,10 +70,10 @@ export function useBatchDocument<View>({ userId, batchId, server, statusView, sa
 
   const lock = useDocLock(TABLE, batchId, {
     onYield: () => gate.yieldEdits(),
-    onBlocked: (wasHeld) => {
+    onBlocked: () => {
       gate.lock();
       needsFresh.current = true;
-      if (wasHeld) focusNotice.current = true;
+      focusNotice.current = true;
     },
     onHeld: () => {
       if (gate.kept()) needsFresh.current = false;

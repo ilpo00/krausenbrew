@@ -6,6 +6,7 @@ export const LOCK_NOTICE_ID = "batch-lock-notice";
 export const LOCK_TEXT = {
   notice: "This batch is open for editing in another tab. Changes made there may not show here until you take over.",
   noBatch: "This batch is open in another tab. Take over to see it here.",
+  readOnlyCue: "Read-only: this batch is open in another tab.",
   takeOver: "Open in another tab: edit here instead",
   asking: "Asking the other tab to hand over…",
   refused: "The other tab has a change it hasn't saved yet. Keep it open, and try again once it shows Saved.",

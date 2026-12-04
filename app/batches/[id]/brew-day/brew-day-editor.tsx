@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef } from "react";
 import type { BatchBody } from "../../../../lib/batch/body";
-import { LockNotice, ReadOnlyFrame } from "../../../../lib/batch/lock-notice";
+import { LOCK_TEXT, LockNotice, ReadOnlyFrame } from "../../../../lib/batch/lock-notice";
 import { useBatchDocument } from "../../../../lib/batch/use-batch-document";
 import { getSupabaseEnv } from "../../../../lib/supabase/env";
 import { Checklist } from "./checklist";
@@ -38,7 +38,7 @@ export function BrewDayEditor({ userId, batchId, server }: Props) {
     onOpened,
   });
 
-  useWakeLock(phase === "ready");
+  useWakeLock(phase === "ready" && writable);
 
   useEffect(() => {
     if (!focusHeading.current) return;
@@ -107,6 +107,7 @@ export function BrewDayEditor({ userId, batchId, server }: Props) {
           {TEXT.shoppingList}
         </Link>
       </p>
+      {!writable && <p className={styles.help}>{LOCK_TEXT.readOnlyCue}</p>}
       <ReadOnlyFrame writable={writable}>
         <Checklist body={body} batchId={batchId} onToggle={toggle} />
       </ReadOnlyFrame>

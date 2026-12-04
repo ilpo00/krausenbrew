@@ -146,6 +146,15 @@
   font-family: var(--font-ui);
 }
 
+.input:disabled,
+.select:disabled,
+.textarea:disabled {
+  background: var(--surface-sunk);
+  color: var(--mute);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+
 .invalid {
   border-color: var(--warn);
 }
@@ -186,6 +195,13 @@
   font: inherit;
   font-weight: var(--weight-medium);
   cursor: pointer;
+}
+
+.button:disabled {
+  background: var(--surface);
+  color: var(--mute);
+  border-color: var(--line);
+  cursor: not-allowed;
 }
 
 .button[aria-disabled="true"] {
