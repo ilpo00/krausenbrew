@@ -155,7 +155,10 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     if (!outbox) return;
     outboxRef.current = outbox;
     const unsubscribe = outbox.subscribe(TABLE, recipeId, onStatus);
-    const unbind = bindPageLifecycle(() => void gate.flush());
+    const unbind = bindPageLifecycle(
+      () => void gate.flush(),
+      () => outbox.endSession(TABLE, recipeId),
+    );
     let cancelled = false;
     void (async () => {
       const supabase = needsFresh.current ? createClient() : null;

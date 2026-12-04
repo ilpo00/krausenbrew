@@ -13,9 +13,19 @@ export type Draft = {
   attempts: number;
   last_error: string | null;
   spell: Spell | null;
+  stale_logged?: boolean;
 };
 
-export type EventKind = "save_failed" | "save_recovered" | "save_conflict" | "save_rejected" | "local_store_failed";
+export type EditSession = { table: string; id: string; started_at: number; last_edit_at: number; edits: number };
+
+export type EventKind =
+  | "save_failed"
+  | "save_recovered"
+  | "save_conflict"
+  | "save_rejected"
+  | "local_store_failed"
+  | "draft_stale"
+  | "entry_session";
 
 export type OutboxEvent = {
   id: string;
@@ -44,6 +54,10 @@ export interface DraftStore {
   put(draft: Draft): Promise<void>;
   get(table: string, id: string): Promise<Draft | undefined>;
   remove(table: string, id: string): Promise<void>;
+  listDrafts(): Promise<Draft[]>;
+  putSession(session: EditSession): Promise<void>;
+  getSession(table: string, id: string): Promise<EditSession | undefined>;
+  removeSession(table: string, id: string): Promise<void>;
   putEvent(event: OutboxEvent): Promise<void>;
   listEvents(): Promise<OutboxEvent[]>;
   removeEvents(ids: string[]): Promise<void>;
