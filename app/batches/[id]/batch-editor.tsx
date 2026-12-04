@@ -83,7 +83,7 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
           });
           return [...current, ...added];
         });
-        focusRef.current = window.location.hash === "#readings-title" ? "readings-title" : "batch-heading";
+        focusRef.current = "initial";
         setPhase("ready");
       }
     });
@@ -98,11 +98,17 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
   }, [userId, batchId, onStatus]);
 
   useEffect(() => {
-    const id = focusRef.current;
-    if (!id) return;
-    focusRef.current = null;
+    const requested = focusRef.current;
+    if (!requested) return;
+    const id =
+      requested === "initial" ? (window.location.hash === "#readings-title" ? "readings-title" : "batch-heading") : requested;
     const target = id === "batch-heading" ? headingRef.current : document.getElementById(id);
-    target?.focus();
+    if (!target) return;
+    focusRef.current = null;
+    target.focus();
+    requestAnimationFrame(() => {
+      if (document.activeElement !== target && target.isConnected) target.focus();
+    });
   });
 
   const edit = useCallback((update: (current: BatchBody) => BatchBody, mode: "stage" | "now") => {
