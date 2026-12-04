@@ -12,4 +12,7 @@ export const SALT_NAME: Record<keyof SaltGrams, string> = {
 
 export const amount = (value: number, unit: string, digits = 1) => `${Number(value.toFixed(digits))}${NBSP}${unit}`;
 
-export const miscAmount = (value: number, unit: string) => (value < 0.01 ? `${Number(value.toPrecision(2))}${NBSP}${unit}` : amount(value, unit, 2));
+const tiny = (value: number) => value.toFixed(1 - Math.floor(Math.log10(value))).replace(/0+$/, "");
+
+export const miscAmount = (value: number, unit: string) =>
+  value < 0.01 ? `${tiny(value)}${NBSP}${unit}` : amount(value, unit, 2);

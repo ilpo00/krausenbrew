@@ -139,6 +139,14 @@ describe("buildShoppingList misc", () => {
     expect(shoppingListText(buildShoppingList(list))).toContain(`Yeast nutrient: 0.004${NBSP}g`);
   });
 
+  it("never uses exponent notation for tiny amounts", () => {
+    const list = make({ misc: [misc("a", "Dust", 0.0000001), misc("b", "Speck", 0.00000123, "kg")] });
+    expect(rows(list, "Misc")).toEqual([
+      { name: "Dust", amount: `0.0000001${NBSP}g` },
+      { name: "Speck", amount: `0.0000012${NBSP}kg` },
+    ]);
+  });
+
   it("is the last group and absent without misc", () => {
     const list = make({ fermentables: [malt("a", "Pale", 5)], misc: [misc("a", "Moss", 1)] });
     expect(buildShoppingList(list).map((group) => group.title)).toEqual(["Fermentables", "Misc"]);
