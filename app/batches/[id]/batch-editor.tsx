@@ -83,8 +83,8 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
           });
           return [...current, ...added];
         });
-        setPhase("ready");
         focusRef.current = "batch-heading";
+        setPhase("ready");
       }
     });
     return () => {

@@ -242,7 +242,7 @@ test.describe("signed in", () => {
     const button = page.getByRole("button", { name: "Brew this" });
     await expect(button).toHaveAttribute("aria-disabled", "true");
     await expect(page.getByText("Add equipment, a fermentable and a yeast to brew this.")).toBeVisible();
-    await button.click();
+    await button.click({ force: true });
     await expect(page).toHaveURL(/\/recipes\//);
   });
 });
