@@ -24,7 +24,7 @@ begin
     return jsonb_build_object('status', 'rejected', 'reason', 'stale');
   end if;
 
-  if false and not exists (
+  if not exists (
     select 1 from public.document_revision
     where subject_table = p_table and subject_id = p_id and version = p_version and reason = 'restore_replaced'
   ) then
