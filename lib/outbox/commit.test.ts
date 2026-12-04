@@ -68,3 +68,20 @@ describe("commit rules", () => {
     expect(hidden.size).toBe(0);
   });
 });
+
+describe("pending staged value", () => {
+  it("reports pending from stage until the value is flushed or committed", async () => {
+    const queue = createCommitQueue<string>(vi.fn());
+    expect(queue.hasPending()).toBe(false);
+    queue.stage("a");
+    expect(queue.hasPending()).toBe(true);
+    await queue.flush();
+    expect(queue.hasPending()).toBe(false);
+    queue.stage("b");
+    await vi.advanceTimersByTimeAsync(IDLE_MS);
+    expect(queue.hasPending()).toBe(false);
+    queue.stage("c");
+    await queue.commit("d");
+    expect(queue.hasPending()).toBe(false);
+  });
+});

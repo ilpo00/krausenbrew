@@ -4,11 +4,14 @@ import { describe, expect, it } from "vitest";
 import { toEngineEquipment } from "../equipment/body";
 import { PRESET } from "../equipment/preset";
 import {
+  DEFAULT_MASH_STEP_ID,
   DEFAULT_MASH_TEMPERATURE_C,
+  defaultMashStep,
   newRecipeBody,
   newWater,
   toEngineRecipe,
   validateRecipeBody,
+  withMashSteps,
   withWater,
   type RecipeBody,
 } from "./body";
@@ -142,5 +145,52 @@ describe("field parsing", () => {
   it("names the range with a non-breaking space before the unit", () => {
     const result = parseLimited("", "massKg");
     expect(result).toEqual({ ok: false, error: "Enter a number from 0 to 1000 kg." });
+  });
+});
+
+describe("mash steps in the body", () => {
+  const step = (id: string, temperatureC = 66, timeMin: number | null = null) => ({ id, temperatureC, timeMin });
+  const withSteps = (mashSteps: unknown) => ({ ...filled(), mashSteps });
+  const legacy: Partial<RecipeBody> = { ...filled() };
+  delete legacy.mashSteps;
+
+  it("accepts a body without mashSteps and defaults it on load", () => {
+    expect(validateRecipeBody(legacy)).toBe(true);
+    expect(withMashSteps(legacy as RecipeBody).mashSteps).toEqual([
+      { id: DEFAULT_MASH_STEP_ID, temperatureC: DEFAULT_MASH_TEMPERATURE_C, timeMin: null },
+    ]);
+    expect(newRecipeBody("x").mashSteps).toEqual([defaultMashStep()]);
+  });
+
+  it("accepts one to ten steps within the limits", () => {
+    expect(validateRecipeBody(withSteps([step("a", 30, 0)]))).toBe(true);
+    expect(validateRecipeBody(withSteps([step("a", 80, 300)]))).toBe(true);
+    expect(validateRecipeBody(withSteps(Array.from({ length: 10 }, (_, i) => step(`s${i}`))))).toBe(true);
+  });
+
+  it("rejects empty and eleven steps, duplicate or empty ids", () => {
+    expect(validateRecipeBody(withSteps([]))).toBe(false);
+    expect(validateRecipeBody(withSteps(Array.from({ length: 11 }, (_, i) => step(`s${i}`))))).toBe(false);
+    expect(validateRecipeBody(withSteps([step("a"), step("a", 67)]))).toBe(false);
+    expect(validateRecipeBody(withSteps([step("")]))).toBe(false);
+    expect(validateRecipeBody(withSteps("nope"))).toBe(false);
+  });
+
+  it("rejects out-of-range, non-finite and malformed values", () => {
+    expect(validateRecipeBody(withSteps([step("a", 29.9)]))).toBe(false);
+    expect(validateRecipeBody(withSteps([step("a", 80.1)]))).toBe(false);
+    expect(validateRecipeBody(withSteps([step("a", Number.NaN)]))).toBe(false);
+    expect(validateRecipeBody(withSteps([step("a", Number.POSITIVE_INFINITY)]))).toBe(false);
+    expect(validateRecipeBody(withSteps([step("a", 66, -1)]))).toBe(false);
+    expect(validateRecipeBody(withSteps([step("a", 66, 301)]))).toBe(false);
+    expect(validateRecipeBody(withSteps([step("a", 66, Number.NaN)]))).toBe(false);
+    expect(validateRecipeBody(withSteps([{ id: "a", temperatureC: 66 }]))).toBe(false);
+    expect(validateRecipeBody(withSteps([{ id: "a", temperatureC: "66", timeMin: null }]))).toBe(false);
+  });
+
+  it("gives the engine the same input for a body without steps as before", () => {
+    expect(toEngineRecipe(legacy as RecipeBody, PRESET).mashSteps).toEqual([{ temperatureC: 66 }]);
+    const explicit = toEngineRecipe({ ...filled(), mashSteps: [step("a", 66, 60)] }, PRESET);
+    expect(explicit).toEqual(toEngineRecipe(legacy as RecipeBody, PRESET));
   });
 });

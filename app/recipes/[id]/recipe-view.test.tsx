@@ -22,7 +22,7 @@ const OWN: OwnIngredient[] = [
   { id: "c-yeast", name: "House yeast", kind: "yeast", body: { attenuation: 0.78 } },
 ];
 
-const NOOP: Actions = { edit: () => undefined, openAdd: () => undefined, closeAdd: () => undefined, pick: () => undefined, remove: () => undefined, move: () => undefined, openSubstitute: () => undefined, closeSubstitute: () => undefined, substitute: () => undefined };
+const NOOP: Actions = { edit: () => undefined, mash: { add: () => undefined, remove: () => undefined, move: () => undefined }, openAdd: () => undefined, closeAdd: () => undefined, pick: () => undefined, remove: () => undefined, move: () => undefined, openSubstitute: () => undefined, closeSubstitute: () => undefined, substitute: () => undefined };
 const EQUIPMENT = [{ id: "e1", name: "Brew Monk 30 L", body: PRESET }];
 
 function catalogue() {
@@ -183,7 +183,8 @@ describe("reorder, add and remove", () => {
     current = addLine(current, "fermentables", { ...malt, id: "a" } as Line);
     current = addLine(current, "fermentables", { ...malt, id: "b" } as Line);
     const html = render(current);
-    expect(html.match(/aria-disabled="true"/g)).toHaveLength(2);
+    const lines = html.slice(html.indexOf('id="fermentables-title"'));
+    expect(lines.match(/aria-disabled="true"/g)).toHaveLength(2);
     expect(html).not.toMatch(/<button[^>]* disabled/);
   });
 });
@@ -280,5 +281,31 @@ describe("form", () => {
 
   it("has no exclamation marks in its copy", () => {
     expect(Object.values(TEXT).join("")).not.toContain("!");
+  });
+});
+
+describe("save status never says Saved while unacknowledged", () => {
+  it("shows Saving for pending and no-local-store and Saved only for synced", () => {
+    expect(statusView(status("pending")).text).toBe(TEXT.saving);
+    expect(statusView(status("no-local-store")).text).toBe(TEXT.saving);
+    expect(statusView(status("synced")).text).toBe(TEXT.saved);
+    for (const value of ["pending", "no-local-store", "local-only", "auth-required", "rejected"] as const) {
+      expect(statusView(status(value)).text).not.toBe(TEXT.saved);
+    }
+  });
+});
+
+describe("mash steps in the view", () => {
+  it("changes the FG row when a step temperature changes, from the engine", () => {
+    const base = body();
+    const at = (temperatureC: number) => ({ ...base, mashSteps: [{ id: "m", temperatureC, timeMin: null }] });
+    const fgOf = (current: RecipeBody) => calculateRecipe(toEngineRecipe(current, PRESET), toEngineEquipment(PRESET)).fg.toFixed(3);
+    const first = render(at(66));
+    const second = render(at(70));
+    expect(first).toContain(`data-testid="number-fg">${fgOf(at(66))}<`);
+    expect(second).toContain(`data-testid="number-fg">${fgOf(at(70))}<`);
+    expect(fgOf(at(66))).not.toBe(fgOf(at(70)));
+    expect(second).toContain(">Mash steps</h2>");
+    expect(second).not.toContain("fixed 66");
   });
 });

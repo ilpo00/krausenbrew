@@ -1,5 +1,5 @@
 import type { SaltGrams } from "@krausenbrew/brew-calc";
-import { DEFAULT_MASH_TEMPERATURE_C, SALTS, type HopLine, type RecipeBody, withWater } from "../recipe/body";
+import { SALTS, type HopLine, type RecipeBody, withMashSteps, withWater } from "../recipe/body";
 import type { CalcSnapshot } from "./body";
 import { SALT_NAME, amount } from "./format";
 
@@ -19,7 +19,7 @@ function hopStep(line: HopLine, title: string, details: string[]): Step {
 }
 
 export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
-  const recipe = withWater(source);
+  const recipe = withMashSteps(withWater(source));
   const { numbers } = calc;
   const steps: Step[] = [];
   const mashHops = recipe.hops.filter((line) => line.use === "mash");
@@ -31,10 +31,13 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
     title: `Fill the mash water: ${amount(numbers.mashL, "L")}`,
     details: mashSalts,
   });
-  steps.push({
-    id: "mash",
-    title: `Mash at ${amount(DEFAULT_MASH_TEMPERATURE_C, "°C", 0)}`,
-    details: mashHops.map((line) => `Mash hop: ${hopText(line)}`),
+  recipe.mashSteps.forEach((step, index) => {
+    const time = step.timeMin === null ? "" : ` for ${amount(step.timeMin, "min")}`;
+    steps.push({
+      id: index === 0 ? "mash" : `mash-${step.id}`,
+      title: `Mash at ${amount(step.temperatureC, "°C")}${time}`,
+      details: index === 0 ? mashHops.map((line) => `Mash hop: ${hopText(line)}`) : [],
+    });
   });
   steps.push({ id: "sparge", title: `Sparge with ${amount(numbers.spargeL, "L")}`, details: spargeSalts });
   steps.push({

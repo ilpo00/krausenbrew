@@ -1,3 +1,4 @@
+import { MASH_STEPS_MAX } from "../../../lib/recipe/body";
 import { NBSP } from "../../../lib/recipe/fields";
 import type { DocStatus } from "../../../lib/outbox/types";
 
@@ -15,7 +16,14 @@ export const TEXT = {
   noEquipment: "Set up your equipment to see the numbers.",
   noEquipmentLink: "Go to equipment",
   fgLabel: "Final gravity (estimate)",
-  fgNote: "Final gravity assumes a fixed 66 °C mash until mash steps are editable.",
+  fgNote: "Final gravity is an estimate that follows your mash steps.",
+  mashTitle: "Mash steps",
+  mashAdd: "Add step",
+  mashLast: "A recipe needs at least one mash step",
+  mashMax: `A recipe can have at most ${MASH_STEPS_MAX} mash steps`,
+  mashFirst: "This is the first step",
+  mashFinal: "This is the last step",
+  mashTimeHint: "Leave minutes empty for no set time.",
   needMore: "Add a fermentable and a yeast to see the numbers.",
   unverifiedHelp: "Lines marked unverified use typical catalogue values. Check them against your pack.",
   noStyles: "No styles yet. Add one in your library.",
@@ -62,9 +70,10 @@ export type StatusView = { text: string; signIn: boolean };
 export function statusView(status: DocStatus): StatusView {
   switch (status.status) {
     case "synced":
+      return { text: TEXT.saved, signIn: false };
     case "pending":
     case "no-local-store":
-      return { text: TEXT.saved, signIn: false };
+      return { text: TEXT.saving, signIn: false };
     case "local-only":
       return { text: TEXT.localOnly, signIn: false };
     case "auth-required":

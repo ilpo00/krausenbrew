@@ -184,6 +184,10 @@ test.describe("signed in", () => {
       await page.keyboard.press("Tab");
       expect(await active()).toBe(expected);
     }
+    for (const expected of ["mash-step-1-temperature", "mash-step-1-time", "mash-step-1-up", "mash-step-1-down", "mash-step-1-remove", "mash-add"]) {
+      await page.keyboard.press("Tab");
+      expect(await active()).toBe(expected);
+    }
     await page.keyboard.press("Tab");
     expect(await active()).toBe("fermentables-add");
 
@@ -213,5 +217,35 @@ test.describe("signed in", () => {
     await page.keyboard.press("Enter");
     await expect(page.locator("#fermentables-title + ul > li")).toHaveCount(1);
     await expect(page.locator("#fermentables-add")).toBeFocused();
+  });
+
+  test("adds a mash step, focuses it, and the final gravity follows the steps", async ({ page }) => {
+    await signIn(page, "mash");
+    await page.route("**/rest/v1/rpc/save_document", (route) =>
+      route.fulfill({ contentType: "application/json", body: JSON.stringify({ status: "ok", version: 1 }) }),
+    );
+    await page.route("**/rest/v1/client_event*", (route) => route.fulfill({ status: 201, body: "" }));
+    await newRecipe(page);
+    await page.locator("#fermentables-add").click();
+    await page.locator("#fermentables-search").fill("pilsner");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("5");
+    await page.keyboard.press("Tab");
+    await page.locator("#yeasts-add").click();
+    await page.locator("#yeasts-search").fill("a");
+    await page.keyboard.press("Enter");
+    const fg = page.getByTestId("number-fg");
+    await expect(fg).not.toHaveText("–");
+    const before = await fg.textContent();
+
+    await page.locator("#mash-step-1-temperature").fill("72");
+    await page.locator("#mash-step-1-temperature").blur();
+    await expect(fg).not.toHaveText(before!);
+
+    await page.locator("#mash-add").click();
+    await expect(page.locator("#mash-title + ul > li")).toHaveCount(2);
+    await expect(page.locator("#mash-title + ul > li").nth(1).getByLabel("Temperature")).toBeFocused();
+    await page.locator("#mash-title + ul > li").nth(1).getByRole("button", { name: /^Remove / }).click();
+    await expect(page.locator("#mash-add")).toBeFocused();
   });
 });

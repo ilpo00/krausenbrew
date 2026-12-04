@@ -15,6 +15,12 @@ export const SCHEMA_VERSION = 1;
 export const TABLE = "recipe";
 export const MAX_NAME_LENGTH = 100;
 export const DEFAULT_MASH_TEMPERATURE_C = 66;
+export const DEFAULT_MASH_STEP_ID = "mash-step-1";
+export const MASH_TEMPERATURE_MIN_C = 30;
+export const MASH_TEMPERATURE_MAX_C = 80;
+export const MASH_STEPS_MIN = 1;
+export const MASH_STEPS_MAX = 10;
+export const MASH_TIME_MAX_MIN = 300;
 
 export const FERMENTABLE_USES: readonly FermentableUse[] = ["mash", "extract", "steep", "late"];
 export const HOP_USES: readonly HopUse[] = ["mash", "firstWort", "boil", "hopStand", "dryHop"];
@@ -40,6 +46,8 @@ export type WaterSelection = {
   spargeSalts: SaltGrams;
 };
 
+export type MashStepLine = { id: string; temperatureC: number; timeMin: number | null };
+
 export type RecipeBody = {
   name: string;
   styleId: string | null;
@@ -50,6 +58,7 @@ export type RecipeBody = {
   hops: HopLine[];
   yeasts: YeastLine[];
   water: WaterSelection;
+  mashSteps?: MashStepLine[];
 };
 
 export function noSalts(): SaltGrams {
@@ -58,6 +67,10 @@ export function noSalts(): SaltGrams {
 
 export function newWater(): WaterSelection {
   return { sourceProfileId: null, targetProfileId: null, mashSalts: noSalts(), spargeSalts: noSalts() };
+}
+
+export function defaultMashStep(): MashStepLine {
+  return { id: DEFAULT_MASH_STEP_ID, temperatureC: DEFAULT_MASH_TEMPERATURE_C, timeMin: null };
 }
 
 export function newRecipeBody(name: string): RecipeBody {
@@ -71,6 +84,7 @@ export function newRecipeBody(name: string): RecipeBody {
     hops: [],
     yeasts: [],
     water: newWater(),
+    mashSteps: [defaultMashStep()],
   };
 }
 
@@ -152,9 +166,36 @@ export function withWater(body: RecipeBody): RecipeBody {
   return body.water === undefined ? { ...body, water: newWater() } : body;
 }
 
+export function withMashSteps(body: RecipeBody): RecipeBody & { mashSteps: MashStepLine[] } {
+  return body.mashSteps === undefined ? { ...body, mashSteps: [defaultMashStep()] } : (body as RecipeBody & { mashSteps: MashStepLine[] });
+}
+
+function validMashStep(step: unknown): step is MashStepLine {
+  return (
+    isRecord(step) &&
+    typeof step.id === "string" &&
+    step.id !== "" &&
+    finite(step.temperatureC) &&
+    step.temperatureC >= MASH_TEMPERATURE_MIN_C &&
+    step.temperatureC <= MASH_TEMPERATURE_MAX_C &&
+    (step.timeMin === null || (finite(step.timeMin) && step.timeMin >= 0 && step.timeMin <= MASH_TIME_MAX_MIN))
+  );
+}
+
+function validMashSteps(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.length >= MASH_STEPS_MIN &&
+    value.length <= MASH_STEPS_MAX &&
+    value.every(validMashStep) &&
+    new Set(value.map((step) => step.id)).size === value.length
+  );
+}
+
 export function validateRecipeBody(input: unknown): input is RecipeBody {
   if (!isRecord(input)) return false;
   if (input.water !== undefined && !validWater(input.water)) return false;
+  if (input.mashSteps !== undefined && !validMashSteps(input.mashSteps)) return false;
   const { name, fermentables, hops, yeasts } = input;
   if (typeof name !== "string" || name.length > MAX_NAME_LENGTH) return false;
   if (!nullableString(input.styleId) || !nullableString(input.equipmentProfileId)) return false;
@@ -186,7 +227,7 @@ export function toEngineRecipe(body: RecipeBody, equipment: EquipmentBody): Reci
       temperatureC: line.temperatureC,
     })),
     yeasts: body.yeasts.map((line) => ({ attenuation: line.attenuation })),
-    mashSteps: [{ temperatureC: DEFAULT_MASH_TEMPERATURE_C }],
+    mashSteps: withMashSteps(body).mashSteps.map((step) => ({ temperatureC: step.temperatureC })),
   };
 }
 
