@@ -7,6 +7,7 @@ import styles from "./nav.module.css";
 const LINKS = [
   { href: "/recipes", label: "Recipes" },
   { href: "/equipment", label: "Equipment" },
+  { href: "/water", label: "Water" },
   { href: "/library", label: "Library" },
 ] as const;
 
