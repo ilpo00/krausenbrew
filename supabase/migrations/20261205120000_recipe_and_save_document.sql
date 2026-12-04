@@ -183,6 +183,15 @@ begin
     when foreign_key_violation then
       return jsonb_build_object('status', 'rejected', 'reason', 'unknown_reference');
     when unique_violation then
+      select * into v_row from public.recipe where id = p_id;
+      if found then
+        if v_row.body = p_body and v_row.schema_version = p_schema_version then
+          return jsonb_build_object('status', 'ok', 'version', v_row.version);
+        end if;
+        return jsonb_build_object(
+          'status', 'conflict', 'version', v_row.version, 'server_body', v_row.body
+        );
+      end if;
       return jsonb_build_object('status', 'rejected', 'reason', 'id_taken');
   end;
 
