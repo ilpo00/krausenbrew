@@ -17,6 +17,8 @@ export const TEXT = {
   notes: "Notes",
   numbersTitle: "Calculated and measured",
   numbersNote: "Calculated numbers were frozen when you started this batch. Editing the recipe later doesn't change them.",
+  fermentationTitle: "Fermentation",
+  noFermentation: "No fermentation steps in this recipe.",
   readingsTitle: "Readings",
   noReadings: "No readings yet. Add the gravity you measured.",
   addTitle: "Add a reading",

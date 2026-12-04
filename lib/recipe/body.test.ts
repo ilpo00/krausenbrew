@@ -6,6 +6,10 @@ import { PRESET } from "../equipment/preset";
 import {
   DEFAULT_MASH_STEP_ID,
   DEFAULT_MASH_TEMPERATURE_C,
+  FERMENTATION_DAYS_MAX,
+  FERMENTATION_NAME_MAX,
+  FERMENTATION_STEPS_MAX,
+  FERMENTATION_TEMPERATURE_MAX_C,
   MISC_AMOUNT_MAX,
   MISC_MAX_LINES,
   MISC_NAME_MAX,
@@ -13,6 +17,7 @@ import {
   MISC_STAGES,
   MISC_TIME_MAX_MIN,
   MISC_UNITS,
+  withFermentationSteps,
   withMisc,
   type MiscLine,
   defaultMashStep,
@@ -279,5 +284,58 @@ describe("misc validation", () => {
   it("lets misc ids repeat ids of other lines", () => {
     const body = { ...filled(), misc: [line({ id: "f-1" })] };
     expect(validateRecipeBody(body)).toBe(true);
+  });
+});
+
+describe("fermentation steps validation", () => {
+  const step = (patch: Record<string, unknown> = {}) => ({ id: "f1", name: "Primary", temperatureC: 20, days: 7, ...patch });
+  const valid = (...steps: unknown[]) => validateRecipeBody({ ...newRecipeBody("x"), fermentationSteps: steps });
+
+  it("accepts a body without the field and defaults it to an empty list", () => {
+    expect(validateRecipeBody(newRecipeBody("x"))).toBe(true);
+    expect(newRecipeBody("x")).not.toHaveProperty("fermentationSteps");
+    expect(withFermentationSteps(newRecipeBody("x")).fermentationSteps).toEqual([]);
+  });
+
+  it("accepts 0, 1 and the maximum number of steps", () => {
+    expect(valid()).toBe(true);
+    expect(valid(step())).toBe(true);
+    expect(valid(...Array.from({ length: FERMENTATION_STEPS_MAX }, (_, i) => step({ id: `f${i}` })))).toBe(true);
+    expect(valid(...Array.from({ length: FERMENTATION_STEPS_MAX + 1 }, (_, i) => step({ id: `f${i}` })))).toBe(false);
+  });
+
+  it("rejects a non-array", () => {
+    expect(validateRecipeBody({ ...newRecipeBody("x"), fermentationSteps: {} })).toBe(false);
+    expect(validateRecipeBody({ ...newRecipeBody("x"), fermentationSteps: null })).toBe(false);
+  });
+
+  it("rejects duplicate or empty ids", () => {
+    expect(valid(step(), step())).toBe(false);
+    expect(valid(step({ id: "" }))).toBe(false);
+  });
+
+  it("checks the name", () => {
+    expect(valid(step({ name: "" }))).toBe(false);
+    expect(valid(step({ name: " Primary" }))).toBe(false);
+    expect(valid(step({ name: "Primary " }))).toBe(false);
+    expect(valid(step({ name: "a".repeat(FERMENTATION_NAME_MAX) }))).toBe(true);
+    expect(valid(step({ name: "a".repeat(FERMENTATION_NAME_MAX + 1) }))).toBe(false);
+  });
+
+  it("checks the temperature at the edges", () => {
+    expect(valid(step({ temperatureC: 0 }))).toBe(true);
+    expect(valid(step({ temperatureC: FERMENTATION_TEMPERATURE_MAX_C }))).toBe(true);
+    expect(valid(step({ temperatureC: -0.1 }))).toBe(false);
+    expect(valid(step({ temperatureC: 40.1 }))).toBe(false);
+    expect(valid(step({ temperatureC: Number.NaN }))).toBe(false);
+    expect(valid(step({ temperatureC: "20" }))).toBe(false);
+  });
+
+  it("checks days as a whole number at the edges", () => {
+    expect(valid(step({ days: 1 }))).toBe(true);
+    expect(valid(step({ days: FERMENTATION_DAYS_MAX }))).toBe(true);
+    expect(valid(step({ days: 0 }))).toBe(false);
+    expect(valid(step({ days: FERMENTATION_DAYS_MAX + 1 }))).toBe(false);
+    expect(valid(step({ days: 1.5 }))).toBe(false);
   });
 });

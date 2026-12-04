@@ -16,6 +16,45 @@ const entry = (reading: Reading, status: DocStatus = SYNCED): ReadingEntry => ({
 const render = (recipeId: string | null, readings: ReadingEntry[] = []) =>
   renderToStaticMarkup(<BatchView body={body()} batchId="b1" recipeId={recipeId} readings={readings} actions={NOOP} />);
 
+const bodyWithSteps = () => {
+  const base = body();
+  return {
+    ...base,
+    recipe_snapshot: {
+      ...base.recipe_snapshot,
+      recipe: {
+        ...base.recipe_snapshot.recipe,
+        fermentationSteps: [
+          { id: "s1", name: "Primary", temperatureC: 19, days: 10 },
+          { id: "s2", name: "Cold crash", temperatureC: 2, days: 1 },
+        ],
+      },
+    },
+  };
+};
+
+describe("BatchView fermentation", () => {
+  it("lists the frozen steps in order, read-only", () => {
+    const html = renderToStaticMarkup(
+      <BatchView body={bodyWithSteps()} batchId="b1" recipeId="r1" readings={[]} actions={NOOP} />,
+    );
+    expect(html).toContain(">Fermentation</h2>");
+    expect(html.indexOf("Primary")).toBeGreaterThan(-1);
+    expect(html.indexOf("Primary")).toBeLessThan(html.indexOf("Cold crash"));
+    expect(html).toContain("19\u00a0°C");
+    expect(html).toContain("10\u00a0days");
+    expect(html).toContain("1\u00a0day<");
+    expect(html).not.toContain("No fermentation steps in this recipe.");
+    const section = html.slice(html.indexOf('aria-labelledby="fermentation-title"'), html.indexOf('aria-labelledby="readings-title"'));
+    expect(section).not.toContain("<input");
+    expect(section).not.toContain("<button");
+  });
+
+  it("says there are none when the recipe has no steps", () => {
+    expect(render("r1")).toContain("No fermentation steps in this recipe.");
+  });
+});
+
 describe("BatchView", () => {
   it("links back to the recipe while it exists", () => {
     expect(render("r1")).toContain('href="/recipes/r1"');

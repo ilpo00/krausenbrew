@@ -63,3 +63,16 @@ describe("misc lines do not change the numbers", () => {
     expect(computeNumbers(withMisc, PRESET)).not.toBeNull();
   });
 });
+
+describe("fermentation steps do not change numbers", () => {
+  it("gives identical numbers with and without fermentationSteps", () => {
+    const withFermentation: RecipeBody = {
+      ...filled(),
+      fermentationSteps: [
+        { id: "a", name: "Primary", temperatureC: 18, days: 10 },
+        { id: "b", name: "Cold crash", temperatureC: 2, days: 3 },
+      ],
+    };
+    expect(computeNumbers(withFermentation, PRESET)).toEqual(computeNumbers(filled(), PRESET));
+  });
+});

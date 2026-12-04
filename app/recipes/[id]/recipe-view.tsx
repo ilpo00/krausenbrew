@@ -25,6 +25,7 @@ import { AddPanel } from "./add-panel";
 import { Field } from "./field";
 import { Select } from "./select";
 import { SubstitutePanel, substituteButtonId, type Substituting } from "./substitute-panel";
+import { FermentationSection, type FermentationActions } from "./fermentation-section";
 import { MashSection, type MashActions } from "./mash-section";
 import { MiscSection, type MiscActions } from "./misc-section";
 import { WaterSection } from "./water-section";
@@ -37,6 +38,7 @@ export type Actions = {
   edit: (update: (body: RecipeBody) => RecipeBody, mode: EditMode) => void;
   mash: MashActions;
   misc: MiscActions;
+  fermentation: FermentationActions;
   openAdd: (kind: LineKind) => void;
   closeAdd: (kind: LineKind) => void;
   pick: (kind: LineKind, source: Source) => void;
@@ -433,6 +435,8 @@ export function RecipeView(props: ViewProps) {
       <MashSection body={body} edit={actions.edit} actions={actions.mash} />
 
       <MiscSection body={body} edit={actions.edit} actions={actions.misc} />
+
+      <FermentationSection body={body} edit={actions.edit} actions={actions.fermentation} />
 
       {anyUnverified && <p className={styles.notice}>{TEXT.unverifiedHelp}</p>}
       <Section kind="fermentables" props={props} />

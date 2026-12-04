@@ -18,6 +18,7 @@ const NOOP: Actions = {
   edit: () => undefined,
   mash: { add: () => undefined, remove: () => undefined, move: () => undefined },
   misc: { add: () => undefined, remove: () => undefined },
+  fermentation: { add: () => undefined, remove: () => undefined, move: () => undefined },
   openAdd: () => undefined,
   closeAdd: () => undefined,
   pick: () => undefined,
