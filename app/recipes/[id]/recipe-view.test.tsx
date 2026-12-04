@@ -56,6 +56,7 @@ function render(current: RecipeBody, adding: "hops" | null = null, styles: Style
       body={current}
       styleOptions={styles}
       equipment={EQUIPMENT}
+      waterProfiles={[]}
       ingredients={OWN}
       numbers={computeNumbers(current, PRESET)}
       adding={adding}
@@ -252,9 +253,9 @@ describe("form", () => {
       expect(html).toContain(`id="${id}"`);
       expect(html).toContain(`for="${id}"`);
     }
-    for (const slug of ["basics", "numbers", "fermentables", "hops", "yeasts"]) expect(html).toContain(`aria-labelledby="${slug}-title"`);
+    for (const slug of ["basics", "numbers", "water", "fermentables", "hops", "yeasts"]) expect(html).toContain(`aria-labelledby="${slug}-title"`);
     const none = renderToStaticMarkup(
-      <RecipeView body={newRecipeBody("x")} styleOptions={[]} equipment={[]} ingredients={[]} numbers={null} adding={null} actions={NOOP} />,
+      <RecipeView body={newRecipeBody("x")} styleOptions={[]} equipment={[]} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} actions={NOOP} />,
     );
     expect(none).toContain(TEXT.noEquipment);
     expect(none).toContain('href="/equipment"');
@@ -265,7 +266,7 @@ describe("form", () => {
     const html = render(body());
     expect(html).not.toContain(TEXT.noStyles);
     const none = renderToStaticMarkup(
-      <RecipeView body={body()} styleOptions={[]} equipment={EQUIPMENT} ingredients={[]} numbers={null} adding={null} actions={NOOP} />,
+      <RecipeView body={body()} styleOptions={[]} equipment={EQUIPMENT} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} actions={NOOP} />,
     );
     expect(none).toContain(TEXT.noStyles);
     expect(none).toContain('href="/library"');

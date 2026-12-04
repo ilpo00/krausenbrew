@@ -4,7 +4,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import type { FermentableUse, HopForm, HopUse } from "@krausenbrew/brew-calc";
 import { calculateRecipe } from "../packages/brew-calc/src/index";
 import { PRESET } from "../lib/equipment/preset";
-import { toEngineInputs, type RecipeBody } from "../lib/recipe/body";
+import { newWater, toEngineInputs, type RecipeBody } from "../lib/recipe/body";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -96,6 +96,7 @@ function bodyFromFixture(fixture: Fixture, equipmentId: string, styleId: string 
       temperatureC: h.temperature,
     })),
     yeasts: fixture.yeasts.map((y, index) => ({ id: `y${index}`, name: y.name, attenuation: y.attenuation })),
+    water: newWater(),
   };
 }
 

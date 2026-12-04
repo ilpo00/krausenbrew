@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { validateBody, validName, type EquipmentBody } from "../equipment/body";
 import type { OwnLibrary } from "../library/repository";
-import { validateRecipeBody, type RecipeBody } from "./body";
+import { validateRecipeBody, withWater, type RecipeBody } from "./body";
 
 export type RecipeSummary = { id: string; name: string; updatedAt: string; styleName: string | null };
 export type EquipmentOption = { id: string; name: string; body: EquipmentBody };
@@ -16,7 +16,7 @@ export async function loadRecipe(supabase: SupabaseClient, id: string): Promise<
     .maybeSingle();
   if (error) return { status: "failed" };
   if (!data) return { status: "missing" };
-  return validateRecipeBody(data.body) ? { status: "found", version: Number(data.version), body: data.body } : { status: "failed" };
+  return validateRecipeBody(data.body) ? { status: "found", version: Number(data.version), body: withWater(data.body) } : { status: "failed" };
 }
 
 export async function listRecipes(supabase: SupabaseClient, library: OwnLibrary | null): Promise<RecipeSummary[] | null> {

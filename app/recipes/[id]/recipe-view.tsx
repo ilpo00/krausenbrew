@@ -16,11 +16,14 @@ import { updateLine, type Line, type Source } from "../../../lib/recipe/edit";
 import { LIMITS, NBSP, parseLimited, type LimitKey } from "../../../lib/recipe/fields";
 import { format, styleFits, type Fit, type StyleOption } from "../../../lib/recipe/style-fit";
 import type { EquipmentOption } from "../../../lib/recipe/repository";
+import type { WaterProfileOption } from "../../../lib/recipe/water";
 import { toDisplay } from "../../../lib/library/body";
 import { lovibondToEbc, oneDecimal } from "../../../lib/library/colour";
 import type { OwnIngredient } from "../../../lib/library/repository";
 import { AddPanel } from "./add-panel";
 import { Field } from "./field";
+import { Select } from "./select";
+import { WaterSection } from "./water-section";
 import { TEXT, moveLabel, withUnit } from "./messages";
 import styles from "./recipe-editor.module.css";
 
@@ -39,6 +42,7 @@ export type ViewProps = {
   body: RecipeBody;
   styleOptions: StyleOption[];
   equipment: EquipmentOption[];
+  waterProfiles: WaterProfileOption[];
   ingredients: OwnIngredient[];
   numbers: Numbers | null;
   adding: LineKind | null;
@@ -66,44 +70,6 @@ const SECTION: Record<LineKind, { title: string; add: string; type: "fermentable
 
 export const addButtonId = (kind: LineKind) => `${kind}-add`;
 export const firstFieldId = (kind: LineKind, id: string) => (kind === "yeasts" ? `${id}-attenuation` : `${id}-mass`);
-
-function Select<T extends string>({
-  id,
-  label,
-  labelledBy,
-  value,
-  options,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  labelledBy?: string;
-  value: T;
-  options: readonly { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className={styles.field}>
-      <label id={`${id}-label`} htmlFor={id} className={styles.label}>
-        {label}
-      </label>
-      <select
-        id={id}
-        name={id}
-        aria-labelledby={labelledBy ? `${labelledBy} ${id}-label` : undefined}
-        className={styles.select}
-        value={value}
-        onChange={(event) => onChange(event.target.value as T)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
 
 function numberField(
   actions: Actions,
@@ -414,6 +380,8 @@ export function RecipeView(props: ViewProps) {
         </dl>
         {!numbers && equipment.length > 0 && <p className={styles.help}>{TEXT.needMore}</p>}
       </section>
+
+      <WaterSection body={body} profiles={props.waterProfiles} numbers={numbers} edit={actions.edit} />
 
       {anyUnverified && <p className={styles.notice}>{TEXT.unverifiedHelp}</p>}
       <Section kind="fermentables" props={props} />

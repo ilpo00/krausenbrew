@@ -20,6 +20,11 @@ export const TEXT = {
   unverifiedHelp: "Lines marked unverified use typical catalogue values. Check them against your pack.",
   noStyles: "No styles yet. Add one in your library.",
   noStylesLink: "Go to library",
+  waterNoProfiles: "No water profiles yet. Add the numbers from your water report to use them here.",
+  waterManage: "Manage water profiles",
+  waterNoSource: "Choose a source water to see the ions.",
+  waterNeedMore: "Add equipment, a fermentable and a yeast to see the ions.",
+  waterUnverified: "Residual alkalinity with baking soda or slaked lime isn't verified against Grainfather yet.",
   nameError: "Give the recipe a name, up to 100 characters.",
 } as const;
 

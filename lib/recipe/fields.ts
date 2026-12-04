@@ -10,6 +10,7 @@ export const LIMITS = {
   massKg: { min: 0, minInclusive: true, max: 1000, unit: "kg" },
   massG: { min: 0, minInclusive: true, max: 5000, unit: "g" },
   timeMin: { min: 0, minInclusive: true, max: 600, unit: "min" },
+  saltG: { min: 0, minInclusive: true, max: 1000, unit: "g" },
   attenuation: { min: 0, minInclusive: false, max: 100, unit: "%" },
 } as const satisfies Record<string, Limit>;
 

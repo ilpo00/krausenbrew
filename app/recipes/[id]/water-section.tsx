@@ -1,0 +1,214 @@
+import Link from "next/link";
+import type { SaltGrams, WaterResult, WaterTargets } from "@krausenbrew/brew-calc";
+import { SALTS, type RecipeBody } from "../../../lib/recipe/body";
+import type { Numbers } from "../../../lib/recipe/calc";
+import { LIMITS, parseLimited } from "../../../lib/recipe/fields";
+import { computeWater, type WaterProfileOption } from "../../../lib/recipe/water";
+import { Field } from "./field";
+import { TEXT } from "./messages";
+import { Select } from "./select";
+import type { EditMode } from "./recipe-view";
+import styles from "./recipe-editor.module.css";
+
+type Stage = "mash" | "sparge";
+type Edit = (update: (body: RecipeBody) => RecipeBody, mode: EditMode) => void;
+
+const SALT_LABEL: Record<keyof SaltGrams, string> = {
+  gypsum: "Gypsum",
+  calciumChloride: "Calcium chloride",
+  epsomSalt: "Epsom salt",
+  canningSalt: "Canning salt",
+  bakingSoda: "Baking soda",
+  slakedLime: "Slaked lime",
+};
+
+const STAGES: { stage: Stage; title: string; salts: "mashSalts" | "spargeSalts" }[] = [
+  { stage: "mash", title: "Mash", salts: "mashSalts" },
+  { stage: "sparge", title: "Sparge", salts: "spargeSalts" },
+];
+
+type Row = { key: string; label: string; dp: number; value: (result: WaterResult) => number };
+
+const ROWS: Row[] = [
+  { key: "calcium", label: "Calcium (ppm)", dp: 0, value: (r) => r.calciumPpm },
+  { key: "magnesium", label: "Magnesium (ppm)", dp: 0, value: (r) => r.magnesiumPpm },
+  { key: "sodium", label: "Sodium (ppm)", dp: 0, value: (r) => r.sodiumPpm },
+  { key: "chloride", label: "Chloride (ppm)", dp: 0, value: (r) => r.chloridePpm },
+  { key: "sulfate", label: "Sulfate (ppm)", dp: 0, value: (r) => r.sulfatePpm },
+  { key: "bicarbonate", label: "Bicarbonate (ppm)", dp: 0, value: (r) => r.bicarbonatePpm },
+  { key: "ra", label: "Residual alkalinity (ppm as CaCO₃)", dp: 0, value: (r) => r.residualAlkalinityPpmAsCaCO3 },
+  { key: "so4-cl", label: "Sulfate to chloride ratio", dp: 1, value: (r) => r.sulfateToChlorideRatio },
+];
+
+const MINUS = "−";
+
+function scaled(value: number, dp: number): number | null {
+  return Number.isFinite(value) ? Math.round(value * 10 ** dp) : null;
+}
+
+function show(units: number | null, dp: number): string {
+  if (units === null) return "–";
+  return (units / 10 ** dp).toFixed(dp);
+}
+
+function signed(units: number, dp: number): string {
+  if (units === 0) return show(0, dp);
+  return `${units > 0 ? "+" : MINUS}${show(Math.abs(units), dp)}`;
+}
+
+function ResultTable({
+  title,
+  stage,
+  result,
+  target,
+}: {
+  title: string;
+  stage: Stage;
+  result: WaterResult;
+  target: WaterResult | null;
+}) {
+  return (
+    <div className={styles.tableWrap}>
+      <table className={styles.table}>
+        <caption>{title}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Ion</th>
+            <th scope="col">Result</th>
+            {target && <th scope="col">Target</th>}
+            {target && <th scope="col">Difference</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {ROWS.map((row) => {
+            const got = scaled(row.value(result), row.dp);
+            const want = target ? scaled(row.value(target), row.dp) : null;
+            const id = `water-${stage}-${row.key}`;
+            return (
+              <tr key={row.key}>
+                <th scope="row">
+                  {row.label}
+                  {row.key === "ra" && result.raUnverified && (
+                    <span
+                      role="img"
+                      aria-label="Unverified: residual alkalinity, ppm as CaCO₃"
+                      className={`${styles.marker} ${styles.rowMarker}`}
+                    >
+                      unverified
+                    </span>
+                  )}
+                </th>
+                <td data-testid={id}>{show(got, row.dp)}</td>
+                {target && <td data-testid={`${id}-target`}>{show(want, row.dp)}</td>}
+                {target && (
+                  <td data-testid={`${id}-diff`}>{got === null || want === null ? "–" : signed(got - want, row.dp)}</td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {result.raUnverified && <p className={styles.help}>{TEXT.waterUnverified}</p>}
+    </div>
+  );
+}
+
+export function WaterSection({
+  body,
+  profiles,
+  numbers,
+  edit,
+}: {
+  body: RecipeBody;
+  profiles: WaterProfileOption[];
+  numbers: Numbers | null;
+  edit: Edit;
+}) {
+  const { water } = body;
+  const known = (id: string | null) => (profiles.some((profile) => profile.id === id) ? (id as string) : "");
+  const options = [{ value: "", label: "None selected" }, ...profiles.map((profile) => ({ value: profile.id, label: profile.name }))];
+  const outcome = computeWater(body, profiles, numbers);
+  const setWater = (patch: Partial<RecipeBody["water"]>) =>
+    edit((current) => ({ ...current, water: { ...current.water, ...patch } }), "now");
+  const setSalt = (salts: "mashSalts" | "spargeSalts", salt: keyof SaltGrams, grams: number, mode: EditMode) =>
+    edit((current) => ({ ...current, water: { ...current.water, [salts]: { ...current.water[salts], [salt]: grams } } }), mode);
+  const tables = (outcome: { result: WaterTargets; target: WaterTargets | null }) =>
+    STAGES.map(({ stage, title }) => (
+      <ResultTable
+        key={stage}
+        title={title}
+        stage={stage}
+        result={outcome.result[stage]}
+        target={outcome.target ? outcome.target[stage] : null}
+      />
+    ));
+
+  return (
+    <section aria-labelledby="water-title" className={styles.group}>
+      <h2 id="water-title" className={styles.subtitle}>
+        Water
+      </h2>
+      <div className={styles.grid}>
+        <Select
+          id="recipe-water-source"
+          label="Source water"
+          value={known(water.sourceProfileId)}
+          options={options}
+          onChange={(id) => setWater({ sourceProfileId: id || null })}
+        />
+        <Select
+          id="recipe-water-target"
+          label="Target water"
+          value={known(water.targetProfileId)}
+          options={options}
+          onChange={(id) => setWater({ targetProfileId: id || null })}
+        />
+      </div>
+      <div>
+        <Link href="/water" className={styles.waterLink}>
+          {TEXT.waterManage}
+        </Link>
+      </div>
+      {profiles.length === 0 && <p className={styles.help}>{TEXT.waterNoProfiles}</p>}
+
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <caption>Salt additions</caption>
+          <thead>
+            <tr>
+              <th scope="col">Salt</th>
+              <th scope="col">Mash (g)</th>
+              <th scope="col">Sparge (g)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SALTS.map((salt) => (
+              <tr key={salt}>
+                <th scope="row">{SALT_LABEL[salt]}</th>
+                {STAGES.map(({ stage, salts }) => (
+                  <td key={stage}>
+                    <Field
+                      id={`water-${stage}-${salt}`}
+                      label={`${SALT_LABEL[salt]} (${LIMITS.saltG.unit}), ${stage}`}
+                      hideLabel
+                      initial={String(water[salts][salt])}
+                      parse={(text) => parseLimited(text, "saltG")}
+                      onStage={(grams) => setSalt(salts, salt, grams, "stage")}
+                      onCommit={(grams) => setSalt(salts, salt, grams, "now")}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {outcome ? (
+        tables(outcome)
+      ) : (
+        <p className={styles.help}>{known(water.sourceProfileId) === "" ? TEXT.waterNoSource : TEXT.waterNeedMore}</p>
+      )}
+    </section>
+  );
+}

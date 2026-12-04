@@ -6,8 +6,10 @@ import { PRESET } from "../equipment/preset";
 import {
   DEFAULT_MASH_TEMPERATURE_C,
   newRecipeBody,
+  newWater,
   toEngineRecipe,
   validateRecipeBody,
+  withWater,
   type RecipeBody,
 } from "./body";
 import { computeNumbers } from "./calc";
@@ -76,6 +78,55 @@ describe("recipe body", () => {
     expect(computeNumbers(newRecipeBody("x"), PRESET)).toBeNull();
     expect(computeNumbers(filled(), null)).toBeNull();
     expect(computeNumbers({ ...filled(), batchSizeL: 0 }, PRESET)).toBeNull();
+  });
+});
+
+describe("recipe water", () => {
+  const salted = { ...newWater(), sourceProfileId: "a", targetProfileId: null, mashSalts: { ...newWater().mashSalts, gypsum: 3.5 } };
+
+  it("defaults to no profiles and no salts", () => {
+    expect(newRecipeBody("x").water).toEqual({
+      sourceProfileId: null,
+      targetProfileId: null,
+      mashSalts: { gypsum: 0, calciumChloride: 0, epsomSalt: 0, canningSalt: 0, bakingSoda: 0, slakedLime: 0 },
+      spargeSalts: { gypsum: 0, calciumChloride: 0, epsomSalt: 0, canningSalt: 0, bakingSoda: 0, slakedLime: 0 },
+    });
+  });
+
+  it("accepts a body saved before water existed and gives it the default", () => {
+    const old: Partial<RecipeBody> = filled();
+    delete old.water;
+    expect("water" in old).toBe(false);
+    expect(validateRecipeBody(old)).toBe(true);
+    expect(withWater(old as RecipeBody).water).toEqual(newWater());
+  });
+
+  it("accepts a well-formed water section and keeps it", () => {
+    const body = { ...filled(), water: salted };
+    expect(validateRecipeBody(body)).toBe(true);
+    expect(withWater(body)).toBe(body);
+  });
+
+  it("rejects malformed water", () => {
+    const body = filled();
+    const bad = [
+      null,
+      "x",
+      { ...salted, sourceProfileId: 4 },
+      { ...salted, targetProfileId: undefined },
+      { ...salted, mashSalts: null },
+      { ...salted, mashSalts: { ...salted.mashSalts, gypsum: -1 } },
+      { ...salted, mashSalts: { ...salted.mashSalts, gypsum: 1001 } },
+      { ...salted, spargeSalts: { ...salted.spargeSalts, slakedLime: "2" } },
+      { ...salted, spargeSalts: { ...salted.spargeSalts, epsomSalt: NaN } },
+      { ...salted, spargeSalts: { gypsum: 1 } },
+    ];
+    for (const water of bad) expect(validateRecipeBody({ ...body, water })).toBe(false);
+  });
+
+  it("accepts the gram edges 0 and 1000", () => {
+    const edges = { ...salted, spargeSalts: { ...salted.spargeSalts, canningSalt: 1000, gypsum: 0 } };
+    expect(validateRecipeBody({ ...filled(), water: edges })).toBe(true);
   });
 });
 
