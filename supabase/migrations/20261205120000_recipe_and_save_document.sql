@@ -53,7 +53,7 @@ create table public.document_revision (
 create index document_revision_subject_idx on public.document_revision (owner_id, subject_table, subject_id, created_at desc);
 
 alter table public.document_revision enable row level security;
-revoke all on public.document_revision from anon;
+revoke all on public.document_revision from anon, authenticated;
 grant select, insert on public.document_revision to authenticated;
 
 create policy owner_select on public.document_revision for select to authenticated
@@ -80,7 +80,7 @@ create table public.client_event (
 create index client_event_owner_id_idx on public.client_event (owner_id, kind);
 
 alter table public.client_event enable row level security;
-revoke all on public.client_event from anon;
+revoke all on public.client_event from anon, authenticated;
 grant select, insert on public.client_event to authenticated;
 
 create policy owner_select on public.client_event for select to authenticated
