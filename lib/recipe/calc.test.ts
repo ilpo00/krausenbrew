@@ -2,7 +2,7 @@ import { calculateRecipe } from "@krausenbrew/brew-calc";
 import { fermentables, hops, yeasts } from "@krausenbrew/catalog";
 import { describe, expect, it } from "vitest";
 import { PRESET } from "../equipment/preset";
-import { newRecipeBody, toEngineInputs, type MashStepLine, type RecipeBody } from "./body";
+import { newRecipeBody, toEngineInputs, type MashStepLine, type MiscLine, type RecipeBody } from "./body";
 import { computeNumbers } from "./calc";
 import { addLine, newLine } from "./edit";
 
@@ -43,5 +43,23 @@ describe("numbers follow the mash steps", () => {
     const numbers = computeNumbers(withSteps(step("a", 72), step("b", 64), step("c", 68)), PRESET)!;
     expect(numbers.fg).toBe(engineFg(72, 64, 68));
     expect(numbers.fg).toBe(computeNumbers(withSteps(step("b", 64)), PRESET)!.fg);
+  });
+});
+
+describe("misc lines do not change the numbers", () => {
+  const line = (id: string, stage: MiscLine["stage"], amount: number): MiscLine => ({
+    id,
+    name: "Whirlfloc",
+    amount,
+    unit: "g",
+    stage,
+    timeMin: stage === "boil" ? 10 : null,
+    notes: "",
+  });
+
+  it("gives identical numbers with and without misc lines", () => {
+    const withMisc: RecipeBody = { ...filled(), misc: [line("m1", "boil", 5), line("m2", "fermentation", 900)] };
+    expect(computeNumbers(withMisc, PRESET)).toEqual(computeNumbers(filled(), PRESET));
+    expect(computeNumbers(withMisc, PRESET)).not.toBeNull();
   });
 });

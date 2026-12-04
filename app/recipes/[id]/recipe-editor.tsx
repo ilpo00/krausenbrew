@@ -10,7 +10,7 @@ import { bindPageLifecycle, createCommitQueue } from "../../../lib/outbox/commit
 import { requestPersistentStorage } from "../../../lib/outbox/persist";
 import type { Outbox } from "../../../lib/outbox/outbox";
 import type { DocStatus } from "../../../lib/outbox/types";
-import { SCHEMA_VERSION, TABLE, validateRecipeBody, withMashSteps, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
+import { SCHEMA_VERSION, TABLE, validateRecipeBody, withMashSteps, withMisc, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { substitute } from "../../../lib/recipe/substitute";
 import { addLine, lineKindOf, moveLine, newLine, removeLine, type Source } from "../../../lib/recipe/edit";
@@ -20,6 +20,7 @@ import type { WaterProfileOption } from "../../../lib/recipe/water";
 import type { OwnIngredient } from "../../../lib/library/repository";
 import { TEXT, statusView, type StatusView } from "./messages";
 import { createMashActions } from "./mash-section";
+import { createMiscActions } from "./misc-section";
 import { RecipeView, addButtonId, firstFieldId, type Actions, type EditMode } from "./recipe-view";
 import type { Substituting } from "./substitute-panel";
 import { substituteButtonId } from "./substitute-panel";
@@ -85,7 +86,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       } else if (!validateRecipeBody(opened.body)) {
         setPhase("invalid");
       } else {
-        const loaded = withMashSteps(withWater(opened.body));
+        const loaded = withMisc(withMashSteps(withWater(opened.body)));
         bodyRef.current = loaded;
         setBody(loaded);
         onStatus(outbox.status(TABLE, recipeId));
@@ -140,6 +141,10 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         add: () => createMashActions(edit, moveFocus, () => crypto.randomUUID()).add(),
         remove: (id) => createMashActions(edit, moveFocus, () => crypto.randomUUID()).remove(id),
         move: (id, offset, button) => createMashActions(edit, moveFocus, () => crypto.randomUUID()).move(id, offset, button),
+      },
+      misc: {
+        add: () => createMiscActions(edit, moveFocus, () => crypto.randomUUID()).add(),
+        remove: (id) => createMiscActions(edit, moveFocus, () => crypto.randomUUID()).remove(id),
       },
       openAdd: (kind) => {
         setSubstituting(null);

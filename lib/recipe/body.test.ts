@@ -6,6 +6,15 @@ import { PRESET } from "../equipment/preset";
 import {
   DEFAULT_MASH_STEP_ID,
   DEFAULT_MASH_TEMPERATURE_C,
+  MISC_AMOUNT_MAX,
+  MISC_MAX_LINES,
+  MISC_NAME_MAX,
+  MISC_NOTES_MAX,
+  MISC_STAGES,
+  MISC_TIME_MAX_MIN,
+  MISC_UNITS,
+  withMisc,
+  type MiscLine,
   defaultMashStep,
   newRecipeBody,
   newWater,
@@ -192,5 +201,83 @@ describe("mash steps in the body", () => {
     expect(toEngineRecipe(legacy as RecipeBody, PRESET).mashSteps).toEqual([{ temperatureC: 66 }]);
     const explicit = toEngineRecipe({ ...filled(), mashSteps: [step("a", 66, 60)] }, PRESET);
     expect(explicit).toEqual(toEngineRecipe(legacy as RecipeBody, PRESET));
+  });
+});
+
+describe("misc validation", () => {
+  const line = (patch: Partial<MiscLine> = {}): MiscLine => ({
+    id: "m1",
+    name: "Whirlfloc",
+    amount: 1,
+    unit: "g",
+    stage: "boil",
+    timeMin: null,
+    notes: "",
+    ...patch,
+  });
+  const ok = (...misc: unknown[]) => validateRecipeBody({ ...newRecipeBody("x"), misc });
+  const raw = (misc: unknown) => validateRecipeBody({ ...newRecipeBody("x"), misc });
+
+  it("accepts a body with no misc, and gives it an empty list on load", () => {
+    expect(validateRecipeBody(newRecipeBody("x"))).toBe(true);
+    expect(withMisc(newRecipeBody("x")).misc).toEqual([]);
+  });
+
+  it("accepts every unit and every stage", () => {
+    for (const unit of MISC_UNITS) expect(ok(line({ unit }))).toBe(true);
+    for (const stage of MISC_STAGES) expect(ok(line({ stage }))).toBe(true);
+    expect(ok()).toBe(true);
+  });
+
+  it("checks the amount", () => {
+    for (const amount of [0, -1, MISC_AMOUNT_MAX + 1, NaN, Infinity]) expect(ok(line({ amount }))).toBe(false);
+    expect(ok(line({ amount: MISC_AMOUNT_MAX }))).toBe(true);
+    expect(ok({ ...line(), amount: "1" })).toBe(false);
+  });
+
+  it("checks the name", () => {
+    for (const name of ["", "   ", " padded", "padded ", "x".repeat(MISC_NAME_MAX + 1)]) expect(ok(line({ name }))).toBe(false);
+    expect(ok(line({ name: "x".repeat(MISC_NAME_MAX) }))).toBe(true);
+    expect(ok({ ...line(), name: 3 })).toBe(false);
+  });
+
+  it("checks the notes", () => {
+    expect(ok(line({ notes: "x".repeat(MISC_NOTES_MAX + 1) }))).toBe(false);
+    expect(ok(line({ notes: "x".repeat(MISC_NOTES_MAX) }))).toBe(true);
+    expect(ok({ ...line(), notes: null })).toBe(false);
+  });
+
+  it("rejects unknown units and stages", () => {
+    expect(ok({ ...line(), unit: "oz" })).toBe(false);
+    expect(ok({ ...line(), stage: "lagering" })).toBe(false);
+  });
+
+  it("checks the time", () => {
+    for (const stage of ["mash", "boil"] as const) {
+      for (const timeMin of [0, MISC_TIME_MAX_MIN]) expect(ok(line({ stage, timeMin }))).toBe(true);
+      for (const timeMin of [MISC_TIME_MAX_MIN + 1, -1, 1.5]) expect(ok(line({ stage, timeMin }))).toBe(false);
+    }
+    for (const stage of ["whirlpool", "fermentation", "packaging"] as const) {
+      expect(ok(line({ stage, timeMin: 10 }))).toBe(false);
+      expect(ok(line({ stage, timeMin: 0 }))).toBe(false);
+      expect(ok(line({ stage, timeMin: null }))).toBe(true);
+    }
+  });
+
+  it("rejects duplicate or empty ids, non-arrays, non-objects and too many lines", () => {
+    expect(ok(line({ id: "a" }), line({ id: "a" }))).toBe(false);
+    expect(ok(line({ id: "" }))).toBe(false);
+    expect(raw("nope")).toBe(false);
+    expect(raw(null)).toBe(false);
+    expect(ok("line")).toBe(false);
+    expect(ok(null)).toBe(false);
+    const many = (count: number) => Array.from({ length: count }, (_, i) => line({ id: `m${i}` }));
+    expect(raw(many(MISC_MAX_LINES))).toBe(true);
+    expect(raw(many(MISC_MAX_LINES + 1))).toBe(false);
+  });
+
+  it("lets misc ids repeat ids of other lines", () => {
+    const body = { ...filled(), misc: [line({ id: "f-1" })] };
+    expect(validateRecipeBody(body)).toBe(true);
   });
 });

@@ -21,6 +21,13 @@ export const MASH_TEMPERATURE_MAX_C = 80;
 export const MASH_STEPS_MIN = 1;
 export const MASH_STEPS_MAX = 10;
 export const MASH_TIME_MAX_MIN = 300;
+export const MISC_UNITS = ["g", "kg", "ml", "l", "tsp", "tbsp", "each"] as const;
+export const MISC_STAGES = ["mash", "boil", "whirlpool", "fermentation", "packaging"] as const;
+export const MISC_NAME_MAX = 100;
+export const MISC_NOTES_MAX = 500;
+export const MISC_AMOUNT_MAX = 1000;
+export const MISC_TIME_MAX_MIN = 300;
+export const MISC_MAX_LINES = 30;
 
 export const FERMENTABLE_USES: readonly FermentableUse[] = ["mash", "extract", "steep", "late"];
 export const HOP_USES: readonly HopUse[] = ["mash", "firstWort", "boil", "hopStand", "dryHop"];
@@ -48,6 +55,19 @@ export type WaterSelection = {
 
 export type MashStepLine = { id: string; temperatureC: number; timeMin: number | null };
 
+export type MiscUnit = (typeof MISC_UNITS)[number];
+export type MiscStage = (typeof MISC_STAGES)[number];
+
+export type MiscLine = {
+  id: string;
+  name: string;
+  amount: number;
+  unit: MiscUnit;
+  stage: MiscStage;
+  timeMin: number | null;
+  notes: string;
+};
+
 export type RecipeBody = {
   name: string;
   styleId: string | null;
@@ -59,6 +79,7 @@ export type RecipeBody = {
   yeasts: YeastLine[];
   water: WaterSelection;
   mashSteps?: MashStepLine[];
+  misc?: MiscLine[];
 };
 
 export function noSalts(): SaltGrams {
@@ -170,6 +191,47 @@ export function withMashSteps(body: RecipeBody): RecipeBody & { mashSteps: MashS
   return body.mashSteps === undefined ? { ...body, mashSteps: [defaultMashStep()] } : (body as RecipeBody & { mashSteps: MashStepLine[] });
 }
 
+export function withMisc(body: RecipeBody): RecipeBody & { misc: MiscLine[] } {
+  return body.misc === undefined ? { ...body, misc: [] } : (body as RecipeBody & { misc: MiscLine[] });
+}
+
+export function miscStageHasTime(stage: MiscStage): boolean {
+  return stage === "mash" || stage === "boil";
+}
+
+function validMiscLine(line: unknown): line is MiscLine {
+  return (
+    isRecord(line) &&
+    typeof line.id === "string" &&
+    line.id !== "" &&
+    typeof line.name === "string" &&
+    line.name !== "" &&
+    line.name === line.name.trim() &&
+    line.name.length <= MISC_NAME_MAX &&
+    finite(line.amount) &&
+    line.amount > 0 &&
+    line.amount <= MISC_AMOUNT_MAX &&
+    oneOf(MISC_UNITS, line.unit) &&
+    oneOf(MISC_STAGES, line.stage) &&
+    (line.timeMin === null ||
+      (miscStageHasTime(line.stage) &&
+        Number.isInteger(line.timeMin) &&
+        (line.timeMin as number) >= 0 &&
+        (line.timeMin as number) <= MISC_TIME_MAX_MIN)) &&
+    typeof line.notes === "string" &&
+    line.notes.length <= MISC_NOTES_MAX
+  );
+}
+
+function validMisc(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.length <= MISC_MAX_LINES &&
+    value.every(validMiscLine) &&
+    new Set(value.map((line) => line.id)).size === value.length
+  );
+}
+
 function validMashStep(step: unknown): step is MashStepLine {
   return (
     isRecord(step) &&
@@ -196,6 +258,7 @@ export function validateRecipeBody(input: unknown): input is RecipeBody {
   if (!isRecord(input)) return false;
   if (input.water !== undefined && !validWater(input.water)) return false;
   if (input.mashSteps !== undefined && !validMashSteps(input.mashSteps)) return false;
+  if (input.misc !== undefined && !validMisc(input.misc)) return false;
   const { name, fermentables, hops, yeasts } = input;
   if (typeof name !== "string" || name.length > MAX_NAME_LENGTH) return false;
   if (!nullableString(input.styleId) || !nullableString(input.equipmentProfileId)) return false;

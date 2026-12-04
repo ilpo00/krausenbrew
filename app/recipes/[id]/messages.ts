@@ -1,4 +1,4 @@
-import { MASH_STEPS_MAX } from "../../../lib/recipe/body";
+import { MASH_STEPS_MAX, MISC_MAX_LINES, MISC_NAME_MAX, MISC_NOTES_MAX } from "../../../lib/recipe/body";
 import { NBSP } from "../../../lib/recipe/fields";
 import type { DocStatus } from "../../../lib/outbox/types";
 
@@ -24,6 +24,13 @@ export const TEXT = {
   mashFirst: "This is the first step",
   mashFinal: "This is the last step",
   mashTimeHint: "Leave minutes empty for no set time.",
+  miscTitle: "Misc",
+  miscAdd: "Add misc",
+  miscEmpty: "No additions yet.",
+  miscMax: `A recipe can have at most ${MISC_MAX_LINES} misc additions`,
+  miscHint: "Misc additions are notes for the brew day. They don't change the numbers.",
+  miscNameError: `Give the addition a name, up to ${MISC_NAME_MAX} characters.`,
+  miscNotesError: `Notes can be up to ${MISC_NOTES_MAX} characters.`,
   needMore: "Add a fermentable and a yeast to see the numbers.",
   unverifiedHelp: "Lines marked unverified use typical catalogue values. Check them against your pack.",
   noStyles: "No styles yet. Add one in your library.",
