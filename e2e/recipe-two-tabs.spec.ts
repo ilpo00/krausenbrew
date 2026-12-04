@@ -150,7 +150,10 @@ test.describe("signed in", () => {
     await expect(other.locator("#recipe-name")).toHaveValue("Typed then left");
     await other.locator("#recipe-name").fill("Typed after");
     await expect(status(other)).toHaveText("Saved", { timeout: 15_000 });
+    await page.waitForTimeout(4000);
     await expect.poll(() => conflicts(api, id)).toBe(0);
+    const { data } = await api.from("recipe").select("name").eq("id", id).maybeSingle();
+    expect(data?.name).toBe("Typed after");
   });
 
   test("a waiting tab takes over when the editing tab closes", async ({ page, context }) => {
