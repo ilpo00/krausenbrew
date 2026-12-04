@@ -49,7 +49,11 @@ export function createEditGate(): EditGate {
     hasPending: () => queue.hasPending(),
     async yieldEdits() {
       writable = false;
-      await Promise.resolve();
+      try {
+        await queue.flush();
+      } finally {
+        await deps?.release();
+      }
     },
   };
 }
