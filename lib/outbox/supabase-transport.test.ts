@@ -46,3 +46,28 @@ describe("insertRow", () => {
     }
   });
 });
+
+describe("keepRevision", () => {
+  function rpc(result: { data?: unknown; error: { message: string; code?: string } | null; status: number }) {
+    const call = vi.fn(() => ({ abortSignal: async () => result }));
+    return { supabase: { rpc: call } as unknown as SupabaseClient, call };
+  }
+
+  it("calls keep_revision with the version and maps ok and rejected", async () => {
+    const ok = rpc({ data: { status: "ok", version: 4 }, error: null, status: 200 });
+    expect(await supabaseTransport(ok.supabase).keepRevision({ table: "recipe", id: "r1", version: 4 }, signal)).toEqual({ status: "ok" });
+    expect(ok.call).toHaveBeenCalledWith("keep_revision", { p_table: "recipe", p_id: "r1", p_version: 4 });
+    const stale = rpc({ data: { status: "rejected", reason: "stale" }, error: null, status: 200 });
+    expect(await supabaseTransport(stale.supabase).keepRevision({ table: "recipe", id: "r1", version: 3 }, signal)).toEqual({
+      status: "rejected",
+      reason: "stale",
+    });
+  });
+
+  it("throws for network failures", async () => {
+    const down = rpc({ error: { message: "x" }, status: 0 });
+    await expect(supabaseTransport(down.supabase).keepRevision({ table: "recipe", id: "r1", version: 1 }, signal)).rejects.toMatchObject({
+      failure: "network",
+    });
+  });
+});

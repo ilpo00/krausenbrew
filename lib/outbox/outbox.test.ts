@@ -15,6 +15,8 @@ import {
   type Draft,
   type DraftStore,
   type InsertRequest,
+  type KeepRequest,
+  type KeepResponse,
   type InsertResponse,
   type OutboxEvent,
   type SaveRequest,
@@ -49,6 +51,7 @@ function setup(
     user?: string | null;
     handler?: Handler;
     rowHandler?: RowHandler;
+    keepHandler?: (request: KeepRequest) => Promise<KeepResponse> | KeepResponse;
     store?: DraftStore;
     random?: () => number;
     refresh?: () => Promise<boolean>;
@@ -58,11 +61,14 @@ function setup(
   const requests: SaveRequest[] = [];
   const events: OutboxEvent[] = [];
   const inserts: InsertRequest[] = [];
+  const keeps: KeepRequest[] = [];
+  const calls: string[] = [];
   const stored = new Map<string, Record<string, unknown>>();
   const handler: Handler = options.handler ?? ((request) => ({ status: "ok", version: request.expectedVersion + 1 }));
   const transport: Transport = {
     save: vi.fn(async (request: SaveRequest) => {
       requests.push(request);
+      calls.push("save");
       return handler(request, requests.length);
     }),
     sendEvents: vi.fn(async (batch: OutboxEvent[]) => {
@@ -73,6 +79,11 @@ function setup(
       const response = await (options.rowHandler ?? (() => ({ status: "ok" as const })))(request, inserts.length);
       if (response.status === "ok" && !stored.has(request.id)) stored.set(request.id, request.row);
       return response;
+    }),
+    keepRevision: vi.fn(async (request: KeepRequest) => {
+      keeps.push(request);
+      calls.push("keep");
+      return (options.keepHandler ?? (() => ({ status: "ok" as const })))(request);
     }),
     refreshSession: vi.fn(options.refresh ?? (async () => true)),
     currentUserId: vi.fn(async () => (options.user === undefined ? USER : options.user)),
@@ -85,7 +96,7 @@ function setup(
     uuid: () => `uuid-${++counter}`,
     random: options.random ?? (() => 0),
   });
-  return { outbox, store, transport, requests, events, inserts, stored };
+  return { outbox, store, transport, requests, events, inserts, stored, keeps, calls };
 }
 
 const kinds = (events: OutboxEvent[]) => events.map((event) => event.kind);
@@ -530,6 +541,83 @@ describe("rejection and conflict", () => {
     expect(requests[1]).toMatchObject({ expectedVersion: 7, overwriteReason: "conflict", body: { name: "mine" } });
     await until(() => kinds(events).includes("save_conflict"));
     expect(events.find((event) => event.kind === "save_conflict")?.payload).toMatchObject({ server_version: 7, local_version: 2 });
+  });
+});
+
+describe("conflict state", () => {
+  const serverBody = { name: "other device" };
+  const conflictOnce: Handler = (request, call) =>
+    call === 1 ? { status: "conflict", version: 7, serverBody } : { status: "ok", version: request.expectedVersion + 1 };
+
+  it("keeps the overwritten server version after the overwrite save, signals subscribers and clears on dismiss", async () => {
+    const { outbox } = setup({ handler: conflictOnce });
+    await outbox.open(TABLE, ID, 1, { version: 2, body: { name: "a" } });
+    const seen: unknown[] = [];
+    outbox.subscribe(TABLE, ID, () => seen.push(outbox.conflict(TABLE, ID)));
+    await outbox.commit(TABLE, ID, { name: "mine" });
+    expect(outbox.conflict(TABLE, ID)).toBeNull();
+    await advance(SYNC_DELAY_MS);
+    await until(() => outbox.status(TABLE, ID).status === "synced");
+    expect(outbox.conflict(TABLE, ID)).toEqual({ body: serverBody, version: 7 });
+    expect(seen.at(-1)).toEqual({ body: serverBody, version: 7 });
+    outbox.dismissConflict(TABLE, ID);
+    expect(outbox.conflict(TABLE, ID)).toBeNull();
+    expect(seen.at(-1)).toBeNull();
+  });
+
+  it("is null after a plain ok save", async () => {
+    const { outbox } = setup({ handler: (request) => ({ status: "ok", version: request.expectedVersion + 1 }) });
+    await outbox.open(TABLE, ID, 1, { version: 2, body: { name: "a" } });
+    await outbox.commit(TABLE, ID, { name: "mine" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => outbox.status(TABLE, ID).status === "synced");
+    expect(outbox.conflict(TABLE, ID)).toBeNull();
+  });
+
+  it("is null when the overwrite save fails", async () => {
+    const { outbox } = setup({
+      handler: (_request, call) => (call === 1 ? { status: "conflict", version: 7, serverBody } : { status: "rejected", reason: "invalid_body" }),
+    });
+    await outbox.open(TABLE, ID, 1, { version: 2, body: { name: "a" } });
+    await outbox.commit(TABLE, ID, { name: "mine" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => outbox.status(TABLE, ID).status === "rejected");
+    expect(outbox.conflict(TABLE, ID)).toBeNull();
+  });
+});
+
+describe("keep", () => {
+  it("syncs a pending edit first, then keeps the synced version", async () => {
+    const { outbox, keeps, calls } = setup();
+    await outbox.open(TABLE, ID, 1, { version: 2, body: { name: "a" } });
+    await outbox.commit(TABLE, ID, { name: "mine" });
+    await expect(outbox.keep(TABLE, ID)).resolves.toBe(true);
+    expect(calls).toEqual(["save", "keep"]);
+    expect(keeps).toEqual([{ table: TABLE, id: ID, version: 3 }]);
+  });
+
+  it("keeps the opened version when nothing is pending", async () => {
+    const { outbox, keeps } = setup();
+    await outbox.open(TABLE, ID, 1, { version: 5, body: { name: "a" } });
+    await expect(outbox.keep(TABLE, ID)).resolves.toBe(true);
+    expect(keeps).toEqual([{ table: TABLE, id: ID, version: 5 }]);
+  });
+
+  it("is false when the server rejects or the edit cannot be sent, and sends no keep when unsynced", async () => {
+    const rejected = setup({ keepHandler: () => ({ status: "rejected", reason: "stale" }) });
+    await rejected.outbox.open(TABLE, ID, 1, { version: 5, body: { name: "a" } });
+    await expect(rejected.outbox.keep(TABLE, ID)).resolves.toBe(false);
+
+    const down = setup({ handler: offline });
+    await down.outbox.open(TABLE, ID, 1, { version: 5, body: { name: "a" } });
+    await down.outbox.commit(TABLE, ID, { name: "mine" });
+    await expect(down.outbox.keep(TABLE, ID)).resolves.toBe(false);
+    expect(down.keeps).toEqual([]);
+    expect(await down.store.get(TABLE, ID)).toBeDefined();
+  });
+
+  it("is false for a document that is not open", async () => {
+    await expect(setup().outbox.keep(TABLE, ID)).resolves.toBe(false);
   });
 });
 

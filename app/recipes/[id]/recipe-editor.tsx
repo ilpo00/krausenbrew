@@ -13,6 +13,7 @@ import { requestPersistentStorage } from "../../../lib/outbox/persist";
 import type { Outbox } from "../../../lib/outbox/outbox";
 import type { DocStatus } from "../../../lib/outbox/types";
 import { TABLE, validateRecipeBody, withMashSteps, withMisc, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
+import { validConflict, type ConflictVersion, type Names } from "../../../lib/recipe/compare";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { substitute } from "../../../lib/recipe/substitute";
 import { addLine, lineKindOf, moveLine, newLine, removeLine, type Source } from "../../../lib/recipe/edit";
@@ -20,6 +21,7 @@ import type { StyleOption } from "../../../lib/recipe/style-fit";
 import { loadRecipe, type EquipmentOption } from "../../../lib/recipe/repository";
 import type { WaterProfileOption } from "../../../lib/recipe/water";
 import type { OwnIngredient } from "../../../lib/library/repository";
+import { ConflictNotice, RestoredNotice, type ConflictDeps, type RestoreState } from "./conflict-notice";
 import { createEditGate } from "./edit-gate";
 import { openRecipe } from "./open-recipe";
 import { LOCK_NOTICE_ID, LockNotice, ReadOnlyFrame } from "./lock-notice";
@@ -42,13 +44,14 @@ type Props = {
   waterProfiles: WaterProfileOption[];
   ingredients: OwnIngredient[];
   batches: BatchSummary[] | null;
+  conflict: ConflictVersion | null;
 };
 
 const ASKING_SLOW_MS = 4000;
 
 type Phase = "opening" | "ready" | "missing" | "invalid";
 
-export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment, waterProfiles, ingredients, batches }: Props) {
+export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment, waterProfiles, ingredients, batches, conflict: revisionConflict }: Props) {
   const [phase, setPhase] = useState<Phase>("opening");
   const [body, setBody] = useState<RecipeBody | null>(null);
   const [view, setView] = useState<StatusView>({ text: TEXT.saved, signIn: false });
@@ -59,6 +62,12 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const [asked, setAsked] = useState(0);
   const [slow, setSlow] = useState(false);
   const [refused, setRefused] = useState(false);
+  const [rawConflict, setRawConflict] = useState<{ body: unknown; version: number } | null>(null);
+  const [revisionDismissed, setRevisionDismissed] = useState(false);
+  const [conflictOpen, setConflictOpen] = useState(false);
+  const [previous, setPrevious] = useState<RecipeBody | null>(null);
+  const [fieldsKey, setFieldsKey] = useState(0);
+  const [restoreState, setRestoreState] = useState<RestoreState>("idle");
   const outboxRef = useRef<Outbox | null>(null);
   const lockRef = useRef<DocLock | null>(null);
   const focusRef = useRef<string | null>(null);
@@ -72,10 +81,11 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const onStatus = useCallback(
     (next: DocStatus) => {
       setLocalStoreFailed(next.localStoreFailed);
+      setRawConflict(outboxRef.current?.conflict(TABLE, recipeId) ?? null);
       const unsent = committing.current > 0 || gate.hasPending();
       setView(unsent && next.status === "synced" ? statusView({ ...next, status: "pending" }) : statusView(next));
     },
-    [gate],
+    [gate, recipeId],
   );
 
   useEffect(() => {
@@ -105,6 +115,8 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         needsFresh.current = true;
         setAdding(null);
         setSubstituting(null);
+        setConflictOpen(false);
+        setPrevious(null);
         if (previous === "held") focusRef.current = LOCK_NOTICE_ID;
       } else if (next === "held") {
         setAsked(0);
@@ -195,11 +207,61 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       const next = gate.edit(update, mode);
       if (!next) return false;
       setBody(next);
+      setPrevious(null);
       setView({ text: TEXT.saving, signIn: false });
       return true;
     },
     [gate],
   );
+
+  const conflict = useMemo(
+    () => (rawConflict ? validConflict(rawConflict) : revisionDismissed ? null : revisionConflict),
+    [rawConflict, revisionDismissed, revisionConflict],
+  );
+
+  const conflictDeps: ConflictDeps = useMemo(
+    () => ({
+        edit: (update, mode) => {
+          let before: RecipeBody | null = null;
+          const applied = edit((current) => {
+            before = current;
+            return update(current);
+          }, mode);
+          if (applied) {
+            setPrevious(before);
+            setFieldsKey((key) => key + 1);
+          }
+          return applied;
+        },
+        other: conflict?.body ?? null,
+        open: conflictOpen,
+        restoreState,
+        setRestoreState,
+        keep: async () => {
+          await gate.flush();
+          return (await getOutbox(userId)?.keep(TABLE, recipeId)) ?? false;
+        },
+        setOpen: setConflictOpen,
+        focus: (id) => {
+          focusRef.current = id;
+        },
+        settle: () => {
+          getOutbox(userId)?.dismissConflict(TABLE, recipeId);
+          setRawConflict(null);
+          setRevisionDismissed(true);
+          setConflictOpen(false);
+          setRestoreState("idle");
+          focusRef.current = "recipe-heading";
+        },
+      }),
+    [conflict, conflictOpen, restoreState, gate, edit, userId, recipeId],
+  );
+
+  const putBack = () => {
+    if (!previous || !edit(() => previous, "now")) return;
+    setFieldsKey((key) => key + 1);
+    focusRef.current = "recipe-heading";
+  };
 
   const moveFocus = useCallback((id: string) => {
     focusRef.current = id;
@@ -301,6 +363,10 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   }
   if (writable && phase === "opening") return <p className={styles.notice}>{TEXT.opening}</p>;
 
+  const names: Names = {
+    style: (id) => (id === null ? "None" : (styleOptions.find((style) => style.id === id)?.name ?? id)),
+    equipment: (id) => (id === null ? "None" : (equipment.find((profile) => profile.id === id)?.name ?? id)),
+  };
   const equipmentBody = equipment.find((profile) => profile.id === shown.equipmentProfileId)?.body ?? null;
   const numbers = computeNumbers(shown, equipmentBody);
 
@@ -315,8 +381,16 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       {!writable && (
         <LockNotice progress={progress} hasRecipe onTakeOver={takeOver} />
       )}
+      {writable && conflict && (
+        <ConflictNotice yours={shown} other={conflict.body} names={names} deps={conflictDeps} />
+      )}
+      {writable && previous && <RestoredNotice onPutBack={putBack} onDismiss={() => {
+          setPrevious(null);
+          focusRef.current = "recipe-heading";
+        }} />}
       <ReadOnlyFrame writable={writable}>
         <RecipeView
+          key={fieldsKey}
           body={shown}
           styleOptions={styleOptions}
           equipment={equipment}
