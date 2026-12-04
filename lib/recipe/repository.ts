@@ -1,0 +1,49 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { validateBody, validName, type EquipmentBody } from "../equipment/body";
+import type { OwnLibrary } from "../library/repository";
+import { validateRecipeBody, type RecipeBody } from "./body";
+
+export type RecipeSummary = { id: string; name: string; updatedAt: string; styleName: string | null };
+export type EquipmentOption = { id: string; name: string; body: EquipmentBody };
+export type LoadedRecipe = { status: "found"; version: number; body: RecipeBody } | { status: "missing" | "failed" };
+
+export async function loadRecipe(supabase: SupabaseClient, id: string): Promise<LoadedRecipe> {
+  const { data, error } = await supabase
+    .from("recipe")
+    .select("version, body")
+    .eq("id", id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (error) return { status: "failed" };
+  if (!data) return { status: "missing" };
+  return validateRecipeBody(data.body) ? { status: "found", version: Number(data.version), body: data.body } : { status: "failed" };
+}
+
+export async function listRecipes(supabase: SupabaseClient, library: OwnLibrary | null): Promise<RecipeSummary[] | null> {
+  const { data, error } = await supabase
+    .from("recipe")
+    .select("id, name, updated_at, style_id")
+    .is("deleted_at", null)
+    .order("updated_at", { ascending: false });
+  if (error) return null;
+  const styleNames = new Map((library?.styles ?? []).map((style) => [style.id, style.name]));
+  return data.map((row) => ({
+    id: row.id,
+    name: row.name,
+    updatedAt: row.updated_at,
+    styleName: row.style_id ? (styleNames.get(row.style_id) ?? null) : null,
+  }));
+}
+
+export async function listEquipment(supabase: SupabaseClient): Promise<EquipmentOption[] | null> {
+  const { data, error } = await supabase
+    .from("equipment_profile")
+    .select("id, name, body")
+    .is("deleted_at", null)
+    .order("created_at", { ascending: true });
+  if (error) return null;
+  return data.flatMap((row) => {
+    const checked = validateBody(row.body);
+    return checked.ok && validName(row.name) ? [{ id: row.id, name: row.name, body: checked.body }] : [];
+  });
+}

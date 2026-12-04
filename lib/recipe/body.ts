@@ -1,0 +1,152 @@
+import type {
+  Equipment,
+  Fermentable,
+  FermentableUse,
+  Hop,
+  HopForm,
+  HopUse,
+  Recipe,
+  Yeast,
+} from "@krausenbrew/brew-calc";
+import { toEngineEquipment, type EquipmentBody } from "../equipment/body";
+
+export const SCHEMA_VERSION = 1;
+export const TABLE = "recipe";
+export const MAX_NAME_LENGTH = 100;
+export const DEFAULT_MASH_TEMPERATURE_C = 66;
+
+export const FERMENTABLE_USES: readonly FermentableUse[] = ["mash", "extract", "steep", "late"];
+export const HOP_USES: readonly HopUse[] = ["mash", "firstWort", "boil", "hopStand", "dryHop"];
+export const HOP_FORMS: readonly HopForm[] = ["leaf", "pellet", "plug"];
+
+export type Ref = { kind: "catalog" | "custom"; id: string };
+
+type Provenance = { id: string; name: string; ref?: Ref; verified?: boolean };
+
+export type FermentableLine = Provenance & Fermentable;
+export type HopLine = Provenance & Hop;
+export type YeastLine = Provenance & Yeast;
+
+export type LineKind = "fermentables" | "hops" | "yeasts";
+
+export type RecipeBody = {
+  name: string;
+  styleId: string | null;
+  equipmentProfileId: string | null;
+  batchSizeL: number;
+  boilTimeMin: number;
+  fermentables: FermentableLine[];
+  hops: HopLine[];
+  yeasts: YeastLine[];
+};
+
+export function newRecipeBody(name: string): RecipeBody {
+  return {
+    name,
+    styleId: null,
+    equipmentProfileId: null,
+    batchSizeL: 23,
+    boilTimeMin: 60,
+    fermentables: [],
+    hops: [],
+    yeasts: [],
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function finite(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function oneOf<T extends string>(list: readonly T[], value: unknown): value is T {
+  return typeof value === "string" && (list as readonly string[]).includes(value);
+}
+
+function nullableString(value: unknown): value is string | null {
+  return value === null || typeof value === "string";
+}
+
+function validProvenance(line: Record<string, unknown>): boolean {
+  if (typeof line.id !== "string" || line.id === "" || typeof line.name !== "string") return false;
+  if (line.verified !== undefined && typeof line.verified !== "boolean") return false;
+  if (line.ref === undefined) return true;
+  return isRecord(line.ref) && oneOf(["catalog", "custom"], line.ref.kind) && typeof line.ref.id === "string";
+}
+
+function validFermentable(line: unknown): line is FermentableLine {
+  return (
+    isRecord(line) &&
+    validProvenance(line) &&
+    finite(line.massKg) &&
+    finite(line.potentialPpg) &&
+    finite(line.colourLovibond) &&
+    oneOf(FERMENTABLE_USES, line.use) &&
+    typeof line.fermentable === "boolean"
+  );
+}
+
+function validHop(line: unknown): line is HopLine {
+  return (
+    isRecord(line) &&
+    validProvenance(line) &&
+    oneOf(HOP_FORMS, line.form) &&
+    finite(line.massG) &&
+    finite(line.alphaAcidPercent) &&
+    oneOf(HOP_USES, line.use) &&
+    finite(line.timeMin) &&
+    (line.temperatureC === null || finite(line.temperatureC))
+  );
+}
+
+function validYeast(line: unknown): line is YeastLine {
+  return isRecord(line) && validProvenance(line) && finite(line.attenuation);
+}
+
+function uniqueIds(...lists: { id: string }[][]): boolean {
+  const ids = lists.flat().map((line) => line.id);
+  return new Set(ids).size === ids.length;
+}
+
+export function validateRecipeBody(input: unknown): input is RecipeBody {
+  if (!isRecord(input)) return false;
+  const { name, fermentables, hops, yeasts } = input;
+  if (typeof name !== "string" || name.length > MAX_NAME_LENGTH) return false;
+  if (!nullableString(input.styleId) || !nullableString(input.equipmentProfileId)) return false;
+  if (!finite(input.batchSizeL) || !finite(input.boilTimeMin)) return false;
+  if (!Array.isArray(fermentables) || !fermentables.every(validFermentable)) return false;
+  if (!Array.isArray(hops) || !hops.every(validHop)) return false;
+  if (!Array.isArray(yeasts) || !yeasts.every(validYeast)) return false;
+  return uniqueIds(fermentables, hops, yeasts);
+}
+
+export function toEngineRecipe(body: RecipeBody, equipment: EquipmentBody): Recipe {
+  return {
+    batchSizeL: body.batchSizeL,
+    boilTimeMin: body.boilTimeMin,
+    efficiency: equipment.efficiency,
+    fermentables: body.fermentables.map((line) => ({
+      massKg: line.massKg,
+      potentialPpg: line.potentialPpg,
+      colourLovibond: line.colourLovibond,
+      use: line.use,
+      fermentable: line.fermentable,
+    })),
+    hops: body.hops.map((line) => ({
+      form: line.form,
+      massG: line.massG,
+      alphaAcidPercent: line.alphaAcidPercent,
+      use: line.use,
+      timeMin: line.timeMin,
+      temperatureC: line.temperatureC,
+    })),
+    yeasts: body.yeasts.map((line) => ({ attenuation: line.attenuation })),
+    mashSteps: [{ temperatureC: DEFAULT_MASH_TEMPERATURE_C }],
+  };
+}
+
+export function toEngineInputs(body: RecipeBody, equipment: EquipmentBody): { recipe: Recipe; equipment: Equipment } {
+  return { recipe: toEngineRecipe(body, equipment), equipment: toEngineEquipment(equipment) };
+}

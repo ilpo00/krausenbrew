@@ -1,0 +1,504 @@
+import {
+  TransportError,
+  type DocStatus,
+  type Draft,
+  type DraftStore,
+  type EventKind,
+  type FailureClass,
+  type OutboxEvent,
+  type SaveResponse,
+  type Spell,
+  type SyncStatus,
+  type Transport,
+} from "./types";
+
+export const SYNC_DELAY_MS = 1000;
+export const SYNC_MAX_WAIT_MS = 5000;
+export const REQUEST_TIMEOUT_MS = 10_000;
+export const BACKOFF_START_MS = 1000;
+export const BACKOFF_CAP_MS = 60_000;
+export const JITTER = 0.2;
+
+export function backoffDelay(attempts: number, random: () => number): number {
+  const base = Math.min(BACKOFF_CAP_MS, BACKOFF_START_MS * 2 ** Math.max(0, attempts - 1));
+  return Math.min(BACKOFF_CAP_MS, base * (1 + JITTER * random()));
+}
+
+export type Options = {
+  ownerId: string;
+  store: DraftStore;
+  transport: Transport;
+  uuid?: () => string;
+  random?: () => number;
+  now?: () => number;
+};
+
+type Doc = {
+  table: string;
+  id: string;
+  schemaVersion: number;
+  baseVersion: number;
+  baseBody: unknown;
+  body: unknown;
+  localSeq: number;
+  dirtySince: number | null;
+  firstCommitAt: number | null;
+  attempts: number;
+  lastError: string | null;
+  spell: Spell | null;
+  status: SyncStatus;
+  reason: string | null;
+  localStoreFailed: boolean;
+  timer: ReturnType<typeof setTimeout> | null;
+  timerKind: "commit" | "retry" | null;
+  inflight: boolean;
+  again: boolean;
+};
+
+type Listener = (status: DocStatus) => void;
+
+const keyOf = (table: string, id: string) => `${table}:${id}`;
+
+export class Outbox {
+  private readonly docs = new Map<string, Doc>();
+  private readonly listeners = new Map<string, Set<Listener>>();
+  private readonly memoryEvents: OutboxEvent[] = [];
+  private flushing = false;
+  private flushAgain = false;
+  private readonly uuid: () => string;
+  private readonly random: () => number;
+  private readonly now: () => number;
+
+  constructor(private readonly options: Options) {
+    this.uuid = options.uuid ?? (() => crypto.randomUUID());
+    this.random = options.random ?? Math.random;
+    this.now = options.now ?? Date.now;
+  }
+
+  get ownerId(): string {
+    return this.options.ownerId;
+  }
+
+  status(table: string, id: string): DocStatus {
+    const doc = this.docs.get(keyOf(table, id));
+    return doc
+      ? { status: doc.status, reason: doc.reason, localStoreFailed: doc.localStoreFailed }
+      : { status: "synced", reason: null, localStoreFailed: false };
+  }
+
+  subscribe(table: string, id: string, listener: Listener): () => void {
+    const key = keyOf(table, id);
+    const set = this.listeners.get(key) ?? new Set<Listener>();
+    set.add(listener);
+    this.listeners.set(key, set);
+    return () => set.delete(listener);
+  }
+
+  async open(
+    table: string,
+    id: string,
+    schemaVersion: number,
+    server: { version: number; body: unknown } | null,
+  ): Promise<{ body: unknown; fromDraft: boolean } | null> {
+    const existing = this.docs.get(keyOf(table, id));
+    if (existing) return { body: existing.body, fromDraft: existing.dirtySince !== null };
+
+    let draft: Draft | undefined;
+    let storeFailed: unknown = null;
+    try {
+      draft = await this.options.store.get(table, id);
+    } catch (error) {
+      storeFailed = error;
+    }
+    if (draft && draft.owner_id !== this.options.ownerId) draft = undefined;
+
+    if (draft) {
+      const doc = this.docFrom(draft);
+      this.docs.set(keyOf(table, id), doc);
+      this.setStatus(doc, "pending");
+      this.schedule(doc, 0);
+      void this.flushEvents();
+      return { body: draft.body, fromDraft: true };
+    }
+    if (!server) return null;
+    const doc = this.blankDoc(table, id, schemaVersion, server.version, server.body);
+    doc.body = server.body;
+    this.docs.set(keyOf(table, id), doc);
+    if (storeFailed) await this.localStoreFailed(doc, storeFailed);
+    void this.flushEvents();
+    return { body: server.body, fromDraft: false };
+  }
+
+  async create(table: string, id: string, schemaVersion: number, body: unknown): Promise<void> {
+    const key = keyOf(table, id);
+    if (!this.docs.has(key)) this.docs.set(key, this.blankDoc(table, id, schemaVersion, 0, null));
+    await this.commit(table, id, body);
+  }
+
+  async commit(table: string, id: string, body: unknown): Promise<void> {
+    const doc = this.docs.get(keyOf(table, id));
+    if (!doc) throw new Error(`Document ${table}:${id} is not open`);
+    doc.localSeq += 1;
+    doc.body = body;
+    const now = this.now();
+    doc.dirtySince ??= now;
+    doc.firstCommitAt ??= now;
+    try {
+      await this.options.store.put(this.draftOf(doc));
+      if (doc.localStoreFailed) {
+        doc.localStoreFailed = false;
+        this.notify(doc);
+      }
+    } catch (error) {
+      await this.localStoreFailed(doc, error);
+      await this.sync(doc);
+      return;
+    }
+    if (doc.status === "synced" || doc.status === "rejected" || doc.status === "no-local-store") this.setStatus(doc, "pending");
+    this.schedule(doc);
+  }
+
+  trigger(): void {
+    for (const doc of this.docs.values()) {
+      if (doc.dirtySince === null || doc.status === "auth-required" || doc.status === "rejected") continue;
+      void this.sync(doc);
+    }
+    void this.flushEvents();
+  }
+
+  handleAuth(event: string, userId: string | null): void {
+    if ((event !== "SIGNED_IN" && event !== "TOKEN_REFRESHED") || userId !== this.options.ownerId) return;
+    for (const doc of this.docs.values()) {
+      if (doc.dirtySince === null) continue;
+      if (doc.status === "auth-required") this.setStatus(doc, "pending");
+      void this.sync(doc);
+    }
+    void this.flushEvents();
+  }
+
+  private blankDoc(table: string, id: string, schemaVersion: number, baseVersion: number, baseBody: unknown): Doc {
+    return {
+      table,
+      id,
+      schemaVersion,
+      baseVersion,
+      baseBody,
+      body: baseBody,
+      localSeq: 0,
+      dirtySince: null,
+      firstCommitAt: null,
+      attempts: 0,
+      lastError: null,
+      spell: null,
+      status: "synced",
+      reason: null,
+      localStoreFailed: false,
+      timer: null,
+      timerKind: null,
+      inflight: false,
+      again: false,
+    };
+  }
+
+  private docFrom(draft: Draft): Doc {
+    return {
+      ...this.blankDoc(draft.table, draft.id, draft.schema_version, draft.base_version, draft.base_body),
+      body: draft.body,
+      localSeq: draft.local_seq,
+      dirtySince: draft.dirty_since,
+      firstCommitAt: this.now(),
+      attempts: draft.attempts,
+      lastError: draft.last_error,
+      spell: draft.spell,
+    };
+  }
+
+  private draftOf(doc: Doc): Draft {
+    return {
+      table: doc.table,
+      id: doc.id,
+      owner_id: this.options.ownerId,
+      base_version: doc.baseVersion,
+      base_body: doc.baseBody,
+      body: doc.body,
+      schema_version: doc.schemaVersion,
+      local_seq: doc.localSeq,
+      dirty_since: doc.dirtySince ?? this.now(),
+      attempts: doc.attempts,
+      last_error: doc.lastError,
+      spell: doc.spell,
+    };
+  }
+
+  private notify(doc: Doc): void {
+    const status = this.status(doc.table, doc.id);
+    for (const listener of this.listeners.get(keyOf(doc.table, doc.id)) ?? []) listener(status);
+  }
+
+  private setStatus(doc: Doc, status: SyncStatus, reason: string | null = null): void {
+    doc.status = doc.localStoreFailed && status !== "synced" && status !== "rejected" ? "no-local-store" : status;
+    doc.reason = reason;
+    this.notify(doc);
+  }
+
+  private async localStoreFailed(doc: Doc, error: unknown): Promise<void> {
+    if (!doc.localStoreFailed) {
+      doc.localStoreFailed = true;
+      await this.emit("local_store_failed", doc, { error: error instanceof Error ? error.name : "Error" });
+    }
+    this.setStatus(doc, "no-local-store");
+  }
+
+  private clearTimer(doc: Doc): void {
+    if (doc.timer !== null) clearTimeout(doc.timer);
+    doc.timer = null;
+    doc.timerKind = null;
+  }
+
+  private schedule(doc: Doc, delay?: number): void {
+    if (doc.timerKind === "retry" || doc.status === "auth-required") return;
+    const now = this.now();
+    const first = doc.firstCommitAt ?? now;
+    const wait = delay ?? Math.max(0, Math.min(now + SYNC_DELAY_MS, first + SYNC_MAX_WAIT_MS) - now);
+    this.clearTimer(doc);
+    doc.timerKind = "commit";
+    doc.timer = setTimeout(() => {
+      doc.timer = null;
+      doc.timerKind = null;
+      void this.sync(doc);
+    }, wait);
+  }
+
+  private async sync(doc: Doc): Promise<void> {
+    if (doc.inflight) {
+      doc.again = true;
+      return;
+    }
+    this.clearTimer(doc);
+    doc.inflight = true;
+    doc.firstCommitAt = null;
+    try {
+      await this.attempt(doc);
+    } finally {
+      doc.inflight = false;
+      if (doc.again) {
+        doc.again = false;
+        if (doc.dirtySince !== null && doc.status !== "auth-required" && doc.status !== "rejected") void this.sync(doc);
+      }
+    }
+  }
+
+  private async request(doc: Doc, expectedVersion: number, body: unknown, overwrite: boolean): Promise<SaveResponse> {
+    const send = () =>
+      this.withTimeout((signal) =>
+        this.options.transport.save(
+          {
+            table: doc.table,
+            id: doc.id,
+            expectedVersion,
+            schemaVersion: doc.schemaVersion,
+            body,
+            overwriteReason: overwrite ? "conflict" : null,
+          },
+          signal,
+        ),
+      );
+    await this.assertOwner();
+    try {
+      return await send();
+    } catch (error) {
+      if (!(error instanceof TransportError) || error.failure !== "auth") throw error;
+      if (!(await this.options.transport.refreshSession().catch(() => false))) throw error;
+      await this.assertOwner();
+      return send();
+    }
+  }
+
+  private async assertOwner(): Promise<void> {
+    const current = await this.options.transport.currentUserId().catch(() => null);
+    if (current !== this.options.ownerId) throw new TransportError("auth");
+  }
+
+  private async withTimeout<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new TransportError("timeout"));
+      }, REQUEST_TIMEOUT_MS);
+    });
+    try {
+      return await Promise.race([work(controller.signal), timeout]);
+    } catch (error) {
+      throw error instanceof TransportError ? error : new TransportError("network");
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private async attempt(doc: Doc): Promise<void> {
+    const seq = doc.localSeq;
+    const body = doc.body;
+    let expected = doc.baseVersion;
+    let overwrite = false;
+    for (;;) {
+      let response: SaveResponse;
+      try {
+        response = await this.request(doc, expected, body, overwrite);
+      } catch (error) {
+        await this.failed(doc, error instanceof TransportError ? error : new TransportError("network"));
+        return;
+      }
+      if (response.status === "ok") {
+        await this.succeeded(doc, response.version, body, seq);
+        return;
+      }
+      if (response.status === "rejected") {
+        await this.rejected(doc, response.reason);
+        return;
+      }
+      if (overwrite) {
+        await this.failed(doc, new TransportError("server"));
+        return;
+      }
+      await this.emit("save_conflict", doc, { server_version: response.version, local_version: doc.baseVersion });
+      expected = response.version;
+      overwrite = true;
+    }
+  }
+
+  private async succeeded(doc: Doc, version: number, body: unknown, seq: number): Promise<void> {
+    doc.baseVersion = version;
+    doc.baseBody = body;
+    const attempts = doc.attempts;
+    doc.attempts = 0;
+    doc.lastError = null;
+    const spell = doc.spell;
+    doc.spell = null;
+    if (spell?.failed_logged) {
+      await this.emit("save_recovered", doc, {
+        failure_id: spell.failure_id,
+        duration_ms: this.now() - spell.started_at,
+        attempts,
+      });
+    }
+    if (doc.localSeq === seq) {
+      doc.dirtySince = null;
+      try {
+        await this.options.store.remove(doc.table, doc.id);
+      } catch {
+        // the next successful save of this document removes it
+      }
+      this.setStatus(doc, "synced");
+    } else {
+      await this.persist(doc);
+      this.setStatus(doc, "pending");
+      this.schedule(doc);
+    }
+    void this.flushEvents();
+  }
+
+  private async persist(doc: Doc): Promise<void> {
+    if (doc.dirtySince === null) return;
+    try {
+      await this.options.store.put(this.draftOf(doc));
+    } catch {
+      // the draft written at commit time stays in place
+    }
+  }
+
+  private startSpell(doc: Doc): Spell {
+    doc.spell ??= { failure_id: this.uuid(), started_at: this.now(), failed_logged: false, rejected_logged: false };
+    return doc.spell;
+  }
+
+  private async failed(doc: Doc, error: TransportError): Promise<void> {
+    doc.attempts += 1;
+    doc.lastError = error.failure;
+    const fresh = !doc.spell?.failed_logged;
+    const spell = this.startSpell(doc);
+    spell.failed_logged = true;
+    this.clearTimer(doc);
+    if (error.failure === "auth") {
+      this.setStatus(doc, "auth-required");
+    } else {
+      this.setStatus(doc, "local-only");
+      doc.timerKind = "retry";
+      doc.timer = setTimeout(() => {
+        doc.timer = null;
+        doc.timerKind = null;
+        void this.sync(doc);
+      }, backoffDelay(doc.attempts, this.random));
+    }
+    if (fresh) {
+      await this.emit("save_failed", doc, {
+        failure_id: spell.failure_id,
+        reason_class: error.failure as FailureClass,
+        http_status: error.httpStatus,
+      });
+    }
+    await this.persist(doc);
+  }
+
+  private async rejected(doc: Doc, reason: string): Promise<void> {
+    doc.attempts += 1;
+    doc.lastError = reason;
+    const spell = this.startSpell(doc);
+    const fresh = !spell.rejected_logged;
+    spell.rejected_logged = true;
+    this.clearTimer(doc);
+    this.setStatus(doc, "rejected", reason);
+    if (fresh) await this.emit("save_rejected", doc, { failure_id: spell.failure_id, reason });
+    await this.persist(doc);
+  }
+
+  private async emit(kind: EventKind, doc: Doc, payload: Record<string, unknown>): Promise<void> {
+    const event: OutboxEvent = {
+      id: this.uuid(),
+      kind,
+      subject_table: doc.table,
+      subject_id: doc.id,
+      payload,
+      occurred_at: new Date(this.now()).toISOString(),
+    };
+    try {
+      await this.options.store.putEvent(event);
+    } catch {
+      this.memoryEvents.push(event);
+    }
+    void this.flushEvents();
+  }
+
+  private async flushEvents(): Promise<void> {
+    if (this.flushing) {
+      this.flushAgain = true;
+      return;
+    }
+    this.flushing = true;
+    try {
+      do {
+        this.flushAgain = false;
+        let stored: OutboxEvent[] = [];
+        try {
+          stored = await this.options.store.listEvents();
+        } catch {
+          stored = [];
+        }
+        const events = [...new Map([...stored, ...this.memoryEvents].map((event) => [event.id, event])).values()];
+        if (events.length === 0) continue;
+        try {
+          await this.assertOwner();
+          await this.withTimeout((signal) => this.options.transport.sendEvents(events, signal));
+        } catch {
+          return;
+        }
+        const sent = new Set(events.map((event) => event.id));
+        for (let i = this.memoryEvents.length - 1; i >= 0; i--) if (sent.has(this.memoryEvents[i].id)) this.memoryEvents.splice(i, 1);
+        await this.options.store.removeEvents([...sent]).catch(() => undefined);
+      } while (this.flushAgain);
+    } finally {
+      this.flushing = false;
+    }
+  }
+}

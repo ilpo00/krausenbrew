@@ -1,0 +1,233 @@
+import { calculateRecipe } from "@krausenbrew/brew-calc";
+import { fermentables, hops, yeasts } from "@krausenbrew/catalog";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { toEngineEquipment } from "../../../lib/equipment/body";
+import { PRESET } from "../../../lib/equipment/preset";
+import type { DocStatus } from "../../../lib/outbox/types";
+import { newRecipeBody, toEngineRecipe, validateRecipeBody, type RecipeBody } from "../../../lib/recipe/body";
+import { computeNumbers } from "../../../lib/recipe/calc";
+import { addLine, moveLine, newLine, removeLine, searchSources, updateLine, type Line } from "../../../lib/recipe/edit";
+import type { OwnIngredient } from "../../../lib/library/repository";
+import { TEXT, statusView } from "./messages";
+import { RecipeView, type Actions } from "./recipe-view";
+import { SaveStatus } from "./save-status";
+
+const OWN: OwnIngredient[] = [
+  { id: "c-malt", name: "House malt", kind: "fermentable", body: { potentialPpg: 36, colourLovibond: 10, fermentable: true } },
+  { id: "c-hop", name: "Garden hop", kind: "hop", body: { alphaAcidPercent: 6 } },
+  { id: "c-yeast", name: "House yeast", kind: "yeast", body: { attenuation: 0.78 } },
+];
+
+const NOOP: Actions = { edit: () => undefined, openAdd: () => undefined, closeAdd: () => undefined, pick: () => undefined, remove: () => undefined, move: () => undefined };
+const EQUIPMENT = [{ id: "e1", name: "Brew Monk 30 L", body: PRESET }];
+
+function catalogue() {
+  const malt = fermentables.find((item) => !item.verified)!;
+  const hop = hops.find((item) => !item.verified)!;
+  const yeast = yeasts.find((item) => !item.verified)!;
+  return {
+    malt: newLine({ type: "fermentable", ...malt }, "f1", 60),
+    hop: newLine({ type: "hop", ...hop }, "h1", 60),
+    yeast: newLine({ type: "yeast", ...yeast }, "y1", 60),
+    items: { malt, hop, yeast },
+  };
+}
+
+function body(): RecipeBody {
+  const { malt, hop, yeast } = catalogue();
+  let next = newRecipeBody("Pale ale");
+  next = { ...next, equipmentProfileId: "e1" };
+  next = addLine(next, "fermentables", { ...malt, massKg: 5 } as Line);
+  next = addLine(next, "hops", { ...hop, massG: 30 } as Line);
+  return addLine(next, "yeasts", yeast);
+}
+
+function render(current: RecipeBody, adding: "hops" | null = null) {
+  return renderToStaticMarkup(
+    <RecipeView
+      body={current}
+      styleOptions={[{ id: "s1", name: "House pale" }]}
+      equipment={EQUIPMENT}
+      ingredients={OWN}
+      numbers={computeNumbers(current, PRESET)}
+      adding={adding}
+      actions={NOOP}
+    />,
+  );
+}
+
+const status = (value: DocStatus["status"], reason: string | null = null): DocStatus => ({ status: value, reason, localStoreFailed: false });
+
+describe("save status text", () => {
+  it("uses the exact words for each state", () => {
+    expect(statusView(status("synced")).text).toBe("Saved");
+    expect(statusView(status("local-only")).text).toBe("Saved on this computer. Will sync when online");
+    expect(statusView(status("rejected", "invalid_body")).text).toBe(
+      "Couldn't save to the server: the recipe has a value the server can't accept. Your changes are kept here",
+    );
+    expect(TEXT.saving).toBe("Saving…");
+  });
+
+  it("links to sign-in when the session needs renewing", () => {
+    const html = renderToStaticMarkup(<SaveStatus view={statusView(status("auth-required"))} localStoreFailed={false} />);
+    expect(html.replace(/<[^>]+>/g, "")).toBe("Saved on this computer. Sign in to sync");
+    expect(html).toContain('href="/sign-in"');
+  });
+
+  it("shows the blocking warning when the browser can't keep drafts", () => {
+    const html = renderToStaticMarkup(<SaveStatus view={statusView(status("synced"))} localStoreFailed />);
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("This browser can&#x27;t save drafts. Changes are only safe once they show Saved");
+  });
+});
+
+describe("adding lines", () => {
+  it("copies the catalogue facts into the line with the verified flag and a ref", () => {
+    const { malt, hop, yeast, items } = catalogue();
+    expect(malt).toMatchObject({
+      name: items.malt.name,
+      potentialPpg: items.malt.potentialPpg,
+      colourLovibond: items.malt.colourLovibond,
+      fermentable: items.malt.fermentable,
+      verified: false,
+      ref: { kind: "catalog", id: items.malt.id },
+    });
+    expect(hop).toMatchObject({ alphaAcidPercent: items.hop.alphaAcidPercent, verified: false, ref: { kind: "catalog", id: items.hop.id } });
+    expect(yeast).toMatchObject({ attenuation: items.yeast.attenuation, verified: false, ref: { kind: "catalog", id: items.yeast.id } });
+  });
+
+  it("copies a custom ingredient's facts without a verified flag", () => {
+    expect(newLine(OWN[0], "a", 60)).toMatchObject({ name: "House malt", potentialPpg: 36, colourLovibond: 10, ref: { kind: "custom", id: "c-malt" } });
+    expect(newLine(OWN[1], "b", 60)).toMatchObject({ name: "Garden hop", alphaAcidPercent: 6 });
+    expect(newLine(OWN[2], "c", 60)).toMatchObject({ name: "House yeast", attenuation: 0.78 });
+    for (const [index, source] of OWN.entries()) expect(newLine(source, String(index), 60)).not.toHaveProperty("verified");
+  });
+
+  it("finds catalogue items and own ingredients by kind in one search", () => {
+    const found = searchSources("hop", OWN.filter((item) => item.kind === "hop"), "");
+    expect(found[0]).toEqual(OWN[1]);
+    expect(found.length).toBe(hops.length + 1);
+    expect(searchSources("yeast", [], "zzzz")).toEqual([]);
+  });
+
+  it("stores the copied values in a body the validator accepts", () => {
+    const stored = JSON.parse(JSON.stringify(body())) as RecipeBody;
+    expect(validateRecipeBody(stored)).toBe(true);
+    expect(stored.fermentables[0].verified).toBe(false);
+  });
+
+  it("marks unverified catalogue lines and not custom or verified ones", () => {
+    const html = render(body());
+    expect(html.match(/>unverified</g)).toHaveLength(3);
+    expect(html).toContain(TEXT.unverifiedHelp);
+    const custom: RecipeBody = { ...newRecipeBody("Mine"), equipmentProfileId: "e1" };
+    const withCustom = addLine(custom, "fermentables", newLine(OWN[0], "x", 60));
+    expect(render(withCustom)).not.toContain(">unverified<");
+    const verified = addLine(custom, "yeasts", { ...catalogue().yeast, verified: true } as Line);
+    expect(render(verified)).not.toContain(">unverified<");
+  });
+
+  it("lists unverified results in the search panel", () => {
+    const html = render(body(), "hops");
+    expect(html).toContain('id="hops-search"');
+    expect(html).toContain("Garden hop");
+    expect(html).toContain(">Catalogue<");
+    expect(html).toContain(">Yours<");
+  });
+});
+
+describe("reorder, add and remove", () => {
+  it("moves a line and keeps the order in the body", () => {
+    const { malt } = catalogue();
+    let current = newRecipeBody("x");
+    current = addLine(current, "fermentables", { ...malt, id: "a" } as Line);
+    current = addLine(current, "fermentables", { ...malt, id: "b" } as Line);
+    current = addLine(current, "fermentables", { ...malt, id: "c" } as Line);
+    expect(moveLine(current, "fermentables", "c", -1).fermentables.map((line) => line.id)).toEqual(["a", "c", "b"]);
+    expect(moveLine(current, "fermentables", "a", 1).fermentables.map((line) => line.id)).toEqual(["b", "a", "c"]);
+    expect(moveLine(current, "fermentables", "a", -1)).toBe(current);
+    expect(moveLine(current, "fermentables", "c", 1)).toBe(current);
+  });
+
+  it("gives every added line its own uuid and removes by id", () => {
+    let current = newRecipeBody("x");
+    for (let i = 0; i < 4; i++) current = addLine(current, "hops", newLine(OWN[1], crypto.randomUUID(), 60));
+    const ids = current.hops.map((line) => line.id);
+    expect(new Set(ids).size).toBe(4);
+    const removed = removeLine(current, "hops", ids[1]);
+    expect(removed.hops.map((line) => line.id)).toEqual([ids[0], ids[2], ids[3]]);
+    expect(validateRecipeBody(removed)).toBe(true);
+  });
+
+  it("updates one line without touching the others", () => {
+    const current = body();
+    const next = updateLine(current, "fermentables", "f1", { massKg: 7 });
+    expect(next.fermentables[0]).toMatchObject({ massKg: 7 });
+    expect(next.hops).toBe(current.hops);
+  });
+
+  it("renders move buttons that are aria-disabled at the ends and always focusable", () => {
+    const { malt } = catalogue();
+    let current: RecipeBody = { ...newRecipeBody("x"), equipmentProfileId: "e1" };
+    current = addLine(current, "fermentables", { ...malt, id: "a" } as Line);
+    current = addLine(current, "fermentables", { ...malt, id: "b" } as Line);
+    const html = render(current);
+    expect(html.match(/aria-disabled="true"/g)).toHaveLength(2);
+    expect(html).not.toMatch(/<button[^>]* disabled/);
+  });
+});
+
+describe("numbers", () => {
+  it("shows the engine's OG, IBU and EBC for the mapped inputs", () => {
+    const current = body();
+    const result = calculateRecipe(toEngineRecipe(current, PRESET), toEngineEquipment(PRESET));
+    const html = render(current);
+    expect(html).toContain(`data-testid="number-og">${result.og.toFixed(3)}<`);
+    expect(html).toContain(`data-testid="number-ibu">${result.ibu.toFixed(1)} IBU<`);
+    expect(html).toContain(`data-testid="number-ebc">${result.ebc.toFixed(1)} EBC<`);
+    expect(html).not.toContain("NaN");
+  });
+
+  it("shows a placeholder instead of numbers for an incomplete recipe", () => {
+    const html = render({ ...newRecipeBody("x"), equipmentProfileId: "e1" });
+    expect(html).toContain('data-testid="number-og">–<');
+    expect(html).toContain(TEXT.needMore);
+    expect(html).not.toContain("NaN");
+  });
+});
+
+describe("form", () => {
+  it("labels every control and links to equipment setup when there is none", () => {
+    const html = render(body());
+    for (const id of ["recipe-name", "recipe-style", "recipe-equipment", "recipe-batch", "recipe-boil", "f1-use", "f1-mass", "h1-form", "h1-use", "h1-mass", "h1-time", "y1-attenuation"]) {
+      expect(html).toContain(`id="${id}"`);
+      expect(html).toContain(`for="${id}"`);
+    }
+    for (const slug of ["basics", "numbers", "fermentables", "hops", "yeasts"]) expect(html).toContain(`aria-labelledby="${slug}-title"`);
+    const none = renderToStaticMarkup(
+      <RecipeView body={newRecipeBody("x")} styleOptions={[]} equipment={[]} ingredients={[]} numbers={null} adding={null} actions={NOOP} />,
+    );
+    expect(none).toContain(TEXT.noEquipment);
+    expect(none).toContain('href="/equipment"');
+    expect(none).not.toContain('id="recipe-equipment"');
+  });
+
+  it("points to the library when there are no styles", () => {
+    const html = render(body());
+    expect(html).not.toContain(TEXT.noStyles);
+    const none = renderToStaticMarkup(
+      <RecipeView body={body()} styleOptions={[]} equipment={EQUIPMENT} ingredients={[]} numbers={null} adding={null} actions={NOOP} />,
+    );
+    expect(none).toContain(TEXT.noStyles);
+    expect(none).toContain('href="/library"');
+  });
+
+  it("says Enter needs a typed name in the empty search", () => {
+    expect(render(body(), "hops")).toContain("Type a name, then press Enter to pick the first match.");
+  });
+
+  it("has no exclamation marks in its copy", () => {
+    expect(Object.values(TEXT).join("")).not.toContain("!");
+  });
+});
