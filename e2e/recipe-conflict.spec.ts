@@ -56,7 +56,7 @@ async function newRecipe(page: Page): Promise<string> {
 
 const status = (page: Page) => page.getByTestId("save-status");
 const name = (page: Page) => page.locator("#recipe-name");
-const NOTICE = "This recipe was also changed on another device. Your version is kept; the other version is in history.";
+const NOTICE = "This recipe was also changed on another device. Your version is kept and the other version is saved on the server. Restore other version replaces the version on this page; the replaced version is saved on the server first.";
 const notice = (page: Page) => page.getByRole("status").filter({ hasText: NOTICE });
 
 async function secondDevice(browser: Browser, context: BrowserContext, url: string): Promise<{ other: BrowserContext; page: Page }> {
@@ -115,12 +115,45 @@ test.describe("signed in", () => {
     expect(revisions.data).toHaveLength(1);
     expect((revisions.data![0].body as { name: string }).name).toBe("Name from A");
 
+    await b.getByRole("button", { name: "Compare" }).click();
+    await expect(b.getByRole("heading", { name: "Your version and the other version" })).toBeFocused();
+    await b.getByRole("button", { name: "Close comparison" }).click();
+    await expect(compare).toBeFocused();
+
     await b.getByRole("button", { name: "Restore other version" }).click();
     await expect(name(b)).toHaveValue("Name from A");
     await expect(status(b)).toHaveText("Saved", { timeout: 15_000 });
     await expect(notice(b)).toHaveCount(0);
     await expect(b.getByRole("heading", { level: 1 })).toBeFocused();
     await expect.poll(async () => (await api.from("recipe").select("name").eq("id", id).maybeSingle()).data?.name).toBe("Name from A");
+
+    const kept = () =>
+      api.from("document_revision").select("version, body").eq("subject_id", id).eq("reason", "restore_replaced");
+    const replaced = await kept();
+    expect(replaced.data).toHaveLength(1);
+    expect((replaced.data![0].body as { name: string }).name).toBe("Name from B");
+    await b.getByRole("button", { name: "Dismiss" }).click();
+    await expect(b.getByRole("heading", { level: 1 })).toBeFocused();
+    await b.reload();
+    await expect(name(b)).toHaveValue("Name from A");
+    const afterReload = await kept();
+    expect(afterReload.data).toHaveLength(1);
+    expect((afterReload.data![0].body as { name: string }).name).toBe("Name from B");
+    await other.close();
+  });
+
+  test("Put back returns the replaced version after a restore", async ({ page, context, browser }) => {
+    await signIn(page, "conflictputback");
+    const api = await serverClient(context);
+    const id = await newRecipe(page);
+    await expect.poll(async () => (await api.from("recipe").select("id").eq("id", id)).data?.length).toBe(1);
+    await name(page).fill("Shared ale");
+    await expect(status(page)).toHaveText("Saved", { timeout: 15_000 });
+    const { other, page: b } = await secondDevice(browser, context, page.url());
+    await overwrite(page, b, other, "Name from A", "Name from B");
+    await b.getByRole("button", { name: "Restore other version" }).click();
+    await expect(name(b)).toHaveValue("Name from A");
+    await expect(status(b)).toHaveText("Saved", { timeout: 15_000 });
 
     await b.getByRole("button", { name: "Put back my version" }).click();
     await expect(name(b)).toHaveValue("Name from B");

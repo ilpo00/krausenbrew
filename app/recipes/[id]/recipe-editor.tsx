@@ -21,7 +21,7 @@ import type { StyleOption } from "../../../lib/recipe/style-fit";
 import { loadRecipe, type EquipmentOption } from "../../../lib/recipe/repository";
 import type { WaterProfileOption } from "../../../lib/recipe/water";
 import type { OwnIngredient } from "../../../lib/library/repository";
-import { ConflictNotice, RestoredNotice, type ConflictDeps } from "./conflict-notice";
+import { ConflictNotice, RestoredNotice, type ConflictDeps, type RestoreState } from "./conflict-notice";
 import { createEditGate } from "./edit-gate";
 import { openRecipe } from "./open-recipe";
 import { LOCK_NOTICE_ID, LockNotice, ReadOnlyFrame } from "./lock-notice";
@@ -67,6 +67,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const [conflictOpen, setConflictOpen] = useState(false);
   const [previous, setPrevious] = useState<RecipeBody | null>(null);
   const [fieldsKey, setFieldsKey] = useState(0);
+  const [restoreState, setRestoreState] = useState<RestoreState>("idle");
   const outboxRef = useRef<Outbox | null>(null);
   const lockRef = useRef<DocLock | null>(null);
   const focusRef = useRef<string | null>(null);
@@ -234,6 +235,12 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         },
         other: conflict?.body ?? null,
         open: conflictOpen,
+        restoreState,
+        setRestoreState,
+        keep: async () => {
+          await gate.flush();
+          return (await getOutbox(userId)?.keep(TABLE, recipeId)) ?? false;
+        },
         setOpen: setConflictOpen,
         focus: (id) => {
           focusRef.current = id;
@@ -243,10 +250,11 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
           setRawConflict(null);
           setRevisionDismissed(true);
           setConflictOpen(false);
+          setRestoreState("idle");
           focusRef.current = "recipe-heading";
         },
       }),
-    [conflict, conflictOpen, edit, userId, recipeId],
+    [conflict, conflictOpen, restoreState, gate, edit, userId, recipeId],
   );
 
   const putBack = () => {
@@ -376,7 +384,10 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       {writable && conflict && (
         <ConflictNotice yours={shown} other={conflict.body} names={names} deps={conflictDeps} />
       )}
-      {writable && previous && <RestoredNotice onPutBack={putBack} onDismiss={() => setPrevious(null)} />}
+      {writable && previous && <RestoredNotice onPutBack={putBack} onDismiss={() => {
+          setPrevious(null);
+          focusRef.current = "recipe-heading";
+        }} />}
       <ReadOnlyFrame writable={writable}>
         <RecipeView
           key={fieldsKey}

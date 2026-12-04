@@ -478,6 +478,10 @@
     border-bottom: 1px solid var(--line);
   }
 
+  .previewTable tbody th:first-child {
+    width: auto;
+  }
+
   .previewTable th,
   .previewTable td {
     border-bottom: 0;

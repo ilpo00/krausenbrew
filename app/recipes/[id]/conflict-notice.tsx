@@ -6,6 +6,10 @@ import styles from "./recipe-editor.module.css";
 
 export const CONFLICT_COMPARE_ID = "conflict-compare";
 export const CONFLICT_REGION_ID = "conflict-comparison";
+export const CONFLICT_TITLE_ID = `${CONFLICT_REGION_ID}-title`;
+export const CONFLICT_ERROR_ID = "conflict-error";
+
+export type RestoreState = "idle" | "busy" | "failed";
 
 type Edit = (update: (body: RecipeBody) => RecipeBody, mode: EditMode) => boolean;
 
@@ -13,7 +17,7 @@ export type ConflictActions = {
   toggle: () => void;
   close: () => void;
   keyDown: (key: string) => boolean;
-  restore: () => void;
+  restore: () => Promise<void>;
   dismiss: () => void;
 };
 
@@ -21,12 +25,15 @@ export type ConflictDeps = {
   edit: Edit;
   other: RecipeBody | null;
   open: boolean;
+  restoreState: RestoreState;
+  setRestoreState: (state: RestoreState) => void;
+  keep: () => Promise<boolean>;
   setOpen: (open: boolean) => void;
   focus: (id: string) => void;
   settle: () => void;
 };
 
-export function createConflictActions({ edit, other, open, setOpen, focus, settle }: ConflictDeps): ConflictActions {
+export function createConflictActions({ edit, other, open, restoreState, setRestoreState, keep, setOpen, focus, settle }: ConflictDeps): ConflictActions {
   const close = () => {
     setOpen(false);
     focus(CONFLICT_COMPARE_ID);
@@ -35,7 +42,7 @@ export function createConflictActions({ edit, other, open, setOpen, focus, settl
     toggle: () => {
       if (open) return close();
       setOpen(true);
-      focus(CONFLICT_REGION_ID);
+      focus(CONFLICT_TITLE_ID);
     },
     close,
     keyDown: (key) => {
@@ -43,8 +50,16 @@ export function createConflictActions({ edit, other, open, setOpen, focus, settl
       close();
       return true;
     },
-    restore: () => {
-      if (other && edit(() => normalise(other), "now")) settle();
+    restore: async () => {
+      if (!other || restoreState === "busy") return;
+      setRestoreState("busy");
+      if ((await keep()) && edit(() => normalise(other), "now")) {
+        setRestoreState("idle");
+        settle();
+        return;
+      }
+      setRestoreState("failed");
+      focus(CONFLICT_ERROR_ID);
     },
     dismiss: settle,
   };
@@ -117,17 +132,27 @@ export function ConflictNotice({ yours, other, names, deps }: Props) {
           >
             {TEXT.conflictCompare}
           </button>
-          <button type="button" className={styles.secondary} onClick={() => actions().restore()}>
+          <button
+            type="button"
+            className={styles.secondary}
+            aria-disabled={deps.restoreState === "busy" ? true : undefined}
+            onClick={() => void actions().restore()}
+          >
             {TEXT.conflictRestore}
           </button>
           <button type="button" className={styles.secondary} onClick={() => actions().dismiss()}>
             {TEXT.conflictDismiss}
           </button>
         </div>
+        {deps.restoreState === "failed" && (
+          <p id={CONFLICT_ERROR_ID} role="alert" tabIndex={-1} className={styles.fieldError}>
+            {TEXT.conflictKeepFailed}
+          </p>
+        )}
       </div>
       {comparison && (
-        <section id={CONFLICT_REGION_ID} aria-labelledby={`${CONFLICT_REGION_ID}-title`} className={styles.panel}>
-          <h3 id={`${CONFLICT_REGION_ID}-title`} tabIndex={-1} className={styles.previewTitle}>
+        <section id={CONFLICT_REGION_ID} aria-labelledby={CONFLICT_TITLE_ID} className={styles.panel}>
+          <h3 id={CONFLICT_TITLE_ID} tabIndex={-1} className={styles.previewTitle}>
             {TEXT.conflictTitle}
           </h3>
           {hasDifferences(comparison) ? (

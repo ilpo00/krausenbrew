@@ -64,7 +64,7 @@ export const TEXT = {
   substituteAcceptBlocked: "Accept is unavailable until the numbers can be computed.",
   keepIbuDry: "Dry hops add no bitterness, so there is no IBU to keep.",
   keepIbuImpossible: "Keep IBU isn't possible here: the replacement would add no bitterness or need an amount over the limit.",
-  conflictNotice: "This recipe was also changed on another device. Your version is kept; the other version is in history.",
+  conflictNotice: "This recipe was also changed on another device. Your version is kept and the other version is saved on the server. Restore other version replaces the version on this page; the replaced version is saved on the server first.",
   conflictCompare: "Compare",
   conflictRestore: "Restore other version",
   conflictDismiss: "Dismiss",
@@ -78,7 +78,8 @@ export const TEXT = {
   conflictOnlyOther: "Only in the other version",
   conflictAbsent: "Not in this version",
   conflictNotCompared: "Water salts and mash steps aren't compared here. Restore other version replaces them too.",
-  conflictRestored: "Restored the other version. Your previous version can be put back until you edit again or leave this page.",
+  conflictRestored: "Restored the other version. Your previous version is saved on the server. You can put it back here until you edit again or leave this page.",
+  conflictKeepFailed: "Couldn't save your version on the server, so nothing was restored. Check your connection and try again.",
   conflictPutBack: "Put back my version",
   nameError: "Give the recipe a name, up to 100 characters.",
 } as const;
