@@ -120,17 +120,19 @@ function LineItem({ line, edit, actions }: { line: MiscLine; edit: Edit; actions
             onCommit={(timeMin) => patch({ timeMin }, "now")}
           />
         )}
-        <Field
-          id={`${line.id}-notes`}
-          label="Notes"
-          labelledBy={labelledBy}
-          text
-          maxLength={MISC_NOTES_MAX}
-          initial={line.notes}
-          parse={(text) => (text.length <= MISC_NOTES_MAX ? { ok: true, value: text } : { ok: false, error: TEXT.miscNotesError })}
-          onStage={(notes) => patch({ notes }, "stage")}
-          onCommit={(notes) => patch({ notes }, "now")}
-        />
+        <div className={styles.fullRow}>
+          <Field
+            id={`${line.id}-notes`}
+            label="Notes"
+            labelledBy={labelledBy}
+            text
+            maxLength={MISC_NOTES_MAX}
+            initial={line.notes}
+            parse={(text) => (text.length <= MISC_NOTES_MAX ? { ok: true, value: text } : { ok: false, error: TEXT.miscNotesError })}
+            onStage={(notes) => patch({ notes }, "stage")}
+            onCommit={(notes) => patch({ notes }, "now")}
+          />
+        </div>
       </div>
       <div className={styles.lineActions}>
         <button

@@ -40,5 +40,7 @@ export function parseLimited(text: string, key: LimitKey): Parsed {
 
 export function parseWhole(text: string, key: LimitKey): Parsed {
   const parsed = parseLimited(text, key);
-  return parsed.ok && !Number.isInteger(parsed.value) ? { ok: false, error: limitMessage(LIMITS[key]) } : parsed;
+  if (!parsed.ok || Number.isInteger(parsed.value)) return parsed;
+  const { min, max } = LIMITS[key];
+  return { ok: false, error: `Enter a whole number of minutes from ${min} to ${max}.` };
 }

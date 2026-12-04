@@ -65,9 +65,9 @@ describe("misc section", () => {
       expect(parseWhole(text, "miscAmount").ok).toBe(false);
     }
     expect(parseWhole("1000", "miscAmount")).toEqual({ ok: true, value: 1000 });
-    const bad = parseWhole("301", "miscTimeMin");
-    expect(bad).toEqual({ ok: false, error: expect.stringContaining("from 0 to 300\u00a0min") });
-    expect(parseWhole("1.5", "miscTimeMin").ok).toBe(false);
+    expect(parseWhole("301", "miscTimeMin")).toEqual({ ok: false, error: expect.stringContaining("from 0 to 300\u00a0min") });
+    expect(parseWhole("1.5", "miscTimeMin")).toEqual({ ok: false, error: "Enter a whole number of minutes from 0 to 300." });
+    expect(parseWhole("400", "miscTimeMin")).toEqual({ ok: false, error: expect.stringContaining("Enter a number from 0 to 300") });
   });
 });
 
