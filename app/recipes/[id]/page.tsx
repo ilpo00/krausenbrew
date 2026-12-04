@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { listBatchesForRecipe } from "../../../lib/batch/repository";
 import { listOwn } from "../../../lib/library/repository";
-import { listEquipment, loadRecipe } from "../../../lib/recipe/repository";
+import { conflictFromRevision } from "../../../lib/recipe/compare";
+import { listEquipment, loadConflictRevision, loadRecipe } from "../../../lib/recipe/repository";
 import { listWaterProfiles } from "../../../lib/water/repository";
 import { createClient } from "../../../lib/supabase/server";
 import { TEXT } from "./messages";
@@ -14,12 +15,13 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
   if (!supabase || !user) redirect("/sign-in");
 
-  const [recipe, equipment, library, waterProfiles, batches] = await Promise.all([
+  const [recipe, equipment, library, waterProfiles, batches, revision] = await Promise.all([
     loadRecipe(supabase, id),
     listEquipment(supabase),
     listOwn(supabase),
     listWaterProfiles(supabase),
     listBatchesForRecipe(supabase, id),
+    loadConflictRevision(supabase, id),
   ]);
 
   return (
@@ -38,6 +40,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
           waterProfiles={waterProfiles}
           ingredients={library.ingredients}
           batches={batches}
+          conflict={recipe.status === "found" ? conflictFromRevision(recipe.version, revision) : null}
         />
       )}
     </main>

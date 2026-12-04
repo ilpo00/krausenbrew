@@ -19,6 +19,19 @@ export async function loadRecipe(supabase: SupabaseClient, id: string): Promise<
   return validateRecipeBody(data.body) ? { status: "found", version: Number(data.version), body: withWater(data.body) } : { status: "failed" };
 }
 
+export async function loadConflictRevision(supabase: SupabaseClient, id: string): Promise<{ version: number; body: unknown } | null> {
+  const { data, error } = await supabase
+    .from("document_revision")
+    .select("version, body")
+    .eq("subject_table", "recipe")
+    .eq("subject_id", id)
+    .eq("reason", "conflict_overwritten")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return error || !data ? null : { version: Number(data.version), body: data.body };
+}
+
 export async function listRecipes(supabase: SupabaseClient, library: OwnLibrary | null): Promise<RecipeSummary[] | null> {
   const { data, error } = await supabase
     .from("recipe")
