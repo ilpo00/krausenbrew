@@ -178,6 +178,8 @@ test.describe("signed in", () => {
     }
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Manage water profiles" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "water page" })).toBeFocused();
     for (const expected of salts.flatMap((salt) => [`water-mash-${salt}`, `water-sparge-${salt}`])) {
       await page.keyboard.press("Tab");
       expect(await active()).toBe(expected);
