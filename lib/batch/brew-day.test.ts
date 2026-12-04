@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+import type { HopLine, RecipeBody } from "../recipe/body";
+import { generateSteps, type Step } from "./brew-day";
+import { EQUIPMENT, WATER, recipe } from "./fixture";
+import { buildBatchBody } from "./snapshot";
+
+const NB = " ";
+
+const hop = (id: string, name: string, use: HopLine["use"], massG: number, timeMin: number, temperatureC: number | null = null): HopLine => ({
+  ...recipe().hops[0],
+  id,
+  name,
+  use,
+  massG,
+  timeMin,
+  temperatureC,
+});
+
+function batch(next: RecipeBody) {
+  return buildBatchBody({ recipeId: "r1", recipe: next, equipment: EQUIPMENT, waterProfiles: WATER })!;
+}
+
+const flat = (steps: Step[]) => steps.map((step) => [step.id, step.title, ...step.details]);
+
+const base = recipe();
+const salted: RecipeBody = {
+  ...base,
+  water: {
+    ...base.water,
+    mashSalts: { ...base.water.mashSalts, gypsum: 3, calciumChloride: 0.25 },
+    spargeSalts: { ...base.water.spargeSalts, gypsum: 1 },
+  },
+};
+const rich: RecipeBody = {
+  ...salted,
+  hops: [
+    hop("h-dry", "Dry hop", "dryHop", 40, 0),
+    hop("h-b30", "Late boil", "boil", 20, 15),
+    hop("h-fw", "First wort", "firstWort", 10, 0),
+    hop("h-b60", "Bittering", "boil", 25.5, 60),
+    hop("h-stand", "Whirlpool", "hopStand", 50, 20, 80),
+    hop("h-mash", "Mash hop", "mash", 5, 0),
+  ],
+};
+
+describe("generateSteps", () => {
+  it("lists every step of a salted recipe with boil hops", () => {
+    const b = batch(salted);
+    expect(flat(generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot))).toEqual([
+      ["mash-water", `Fill the mash water: ${b.calc_snapshot.numbers.mashL.toFixed(1)}${NB}L`, `Mash salts: Gypsum 3${NB}g, Calcium chloride 0.25${NB}g`],
+      ["mash", `Mash at 66${NB}°C`],
+      ["sparge", `Sparge with ${b.calc_snapshot.numbers.spargeL.toFixed(1)}${NB}L`, `Sparge salts: Gypsum 1${NB}g`],
+      ["pre-boil", `Check the pre-boil volume: ${b.calc_snapshot.numbers.preBoilL.toFixed(1)}${NB}L`, "Take a gravity reading and record it on the batch page."],
+      ["boil", `Boil for 60${NB}min`],
+      ["hop-h1", `Add ${base.hops[0].name} 30${NB}g at 60${NB}min`],
+      ["chill", `Chill and transfer ${b.calc_snapshot.numbers.postBoilL.toFixed(1)}${NB}L`],
+      ["pitch", "Pitch the yeast", base.yeasts[0].name],
+      ["record-og", `Record the original gravity: expected ${b.calc_snapshot.numbers.og.toFixed(3)}${NB}SG`],
+    ]);
+  });
+
+  it("orders first wort, boil by descending time, hop stand and dry hops, and lists mash hops with the mash", () => {
+    const b = batch(rich);
+    const steps = generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot);
+    expect(steps.map((step) => step.id)).toEqual([
+      "mash-water",
+      "mash",
+      "sparge",
+      "pre-boil",
+      "hop-h-fw",
+      "boil",
+      "hop-h-b60",
+      "hop-h-b30",
+      "hop-h-stand",
+      "chill",
+      "pitch",
+      "record-og",
+      "hop-h-dry",
+    ]);
+    expect(steps[1].details).toEqual([`Mash hop: Mash hop 5${NB}g`]);
+    expect(steps[4].title).toBe(`First wort hops: First wort 10${NB}g`);
+    expect(steps[6].title).toBe(`Add Bittering 25.5${NB}g at 60${NB}min`);
+    expect(steps[8].title).toBe(`Hop stand: Whirlpool 50${NB}g for 20${NB}min at 80${NB}°C`);
+    expect(steps[12].title).toBe(`Dry hop: Dry hop 40${NB}g`);
+  });
+
+  it("omits salts, hop stand, dry hops and yeast when the recipe has none", () => {
+    const b = batch(base);
+    const steps = generateSteps({ ...b.recipe_snapshot.recipe, hops: [], yeasts: [] }, b.calc_snapshot);
+    expect(steps.map((step) => step.id)).toEqual(["mash-water", "mash", "sparge", "pre-boil", "boil", "chill", "record-og"]);
+    expect(steps[0].details).toEqual([]);
+    expect(steps[2].details).toEqual([]);
+  });
+
+  it("takes every amount from the snapshot", () => {
+    const b = batch(rich);
+    const { numbers } = b.calc_snapshot;
+    const text = generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot)
+      .flatMap((step) => [step.title, ...step.details])
+      .join("\n");
+    for (const value of [numbers.mashL, numbers.spargeL, numbers.preBoilL, numbers.postBoilL]) expect(text).toContain(`${value.toFixed(1)}${NB}L`);
+    expect(text).toContain(`${numbers.og.toFixed(3)}${NB}SG`);
+    expect(text).toContain(`Gypsum ${rich.water.mashSalts.gypsum}${NB}g`);
+    expect(text).toContain(`Calcium chloride ${rich.water.mashSalts.calciumChloride}${NB}g`);
+    expect(text).toContain(`Gypsum ${rich.water.spargeSalts.gypsum}${NB}g`);
+    expect(text).toContain(`${rich.boilTimeMin}${NB}min`);
+  });
+
+  it("has stable unique ids and mentions no gravity but the expected OG", () => {
+    for (const next of [salted, rich]) {
+      const b = batch(next);
+      const first = generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot);
+      const second = generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot);
+      expect(first.map((step) => step.id)).toEqual(second.map((step) => step.id));
+      expect(new Set(first.map((step) => step.id)).size).toBe(first.length);
+      const text = first.flatMap((step) => [step.title, ...step.details]).join("\n");
+      const gravities = text.match(/\b1\.\d{3}\b/g) ?? [];
+      expect(gravities).toEqual([b.calc_snapshot.numbers.og.toFixed(3)]);
+    }
+  });
+});

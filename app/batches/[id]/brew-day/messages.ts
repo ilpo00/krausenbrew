@@ -1,0 +1,48 @@
+import type { DocStatus } from "../../../../lib/outbox/types";
+
+export const TEXT = {
+  title: "Brew day checklist",
+  opening: "Opening your batch…",
+  notFound: "We couldn't find this batch.",
+  loadFailed: "Couldn't load this batch. Reload the page to try again.",
+  notConnected: "This app isn't connected to its database, so batches can't open here.",
+  backToBatch: "Back to the batch",
+  backToBatches: "Go to your recipes",
+  stepsLabel: "Steps",
+  progress: (done: number, total: number) => `${done} of ${total} steps done`,
+  frozenNote: "Amounts come from the numbers frozen when you started this batch.",
+  readings: "Go to readings",
+  saved: "Saved",
+  saving: "Saving…",
+  localOnly: "Saved on this computer. Will sync when online",
+  authRequired: "Saved on this computer.",
+  signIn: "Sign in to sync",
+  noLocalStore: "This browser can't save your ticks. They are only safe once they show Saved",
+} as const;
+
+export type StatusView = { text: string; signIn: boolean };
+
+const REASONS: Record<string, string> = {
+  invalid_body: "the batch has a value the server can't accept",
+  unknown_reference: "its recipe isn't on the server",
+  unknown_table: "the server doesn't know this kind of document",
+  not_found: "the server doesn't have this batch",
+  id_taken: "this batch id belongs to another account",
+};
+
+export function statusView(status: DocStatus): StatusView {
+  switch (status.status) {
+    case "synced":
+    case "pending":
+    case "no-local-store":
+      return { text: TEXT.saved, signIn: false };
+    case "local-only":
+      return { text: TEXT.localOnly, signIn: false };
+    case "auth-required":
+      return { text: TEXT.authRequired, signIn: true };
+    case "rejected": {
+      const reason = status.reason ? (REASONS[status.reason] ?? status.reason) : "something went wrong";
+      return { text: `Couldn't save to the server: ${reason}. Your ticks are kept here`, signIn: false };
+    }
+  }
+}

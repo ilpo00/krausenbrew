@@ -9,6 +9,7 @@ export const TEXT = {
   notFound: "We couldn't find this batch.",
   loadFailed: "Couldn't load this batch. Reload the page to try again.",
   notConnected: "This app isn't connected to its database, so batches can't open here.",
+  brewDayLink: "Brew day checklist",
   recipeLink: "Open the recipe",
   recipeDeleted: "This recipe was deleted. The batch keeps its own copy of it.",
   brewDate: "Brew date",

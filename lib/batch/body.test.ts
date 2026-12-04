@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_NOTES_LENGTH, validDate, validateBatchBody } from "./body";
+import { MAX_NOTES_LENGTH, MAX_TICKED, validDate, validateBatchBody } from "./body";
 import { EQUIPMENT, WATER, recipe } from "./fixture";
 import { buildBatchBody } from "./snapshot";
 
@@ -28,6 +28,22 @@ describe("validateBatchBody", () => {
     ["non-finite number", { ...valid(), calc_snapshot: { ...valid().calc_snapshot, numbers: { ...valid().calc_snapshot.numbers, og: Infinity } } }],
   ])("rejects %s", (_name, input) => {
     expect(validateBatchBody(input)).toBe(false);
+  });
+
+  it("accepts ticked step ids, an empty list and a missing field", () => {
+    expect(validateBatchBody({ ...valid(), ticked: ["mash-water", "hop-h1"] })).toBe(true);
+    expect(validateBatchBody({ ...valid(), ticked: [] })).toBe(true);
+    expect(validateBatchBody({ ...valid(), ticked: Array.from({ length: MAX_TICKED }, (_, i) => `s${i}`) })).toBe(true);
+    expect("ticked" in valid()).toBe(false);
+  });
+
+  it.each([
+    ["ticked not an array", "mash"],
+    ["ticked with a non-string member", ["mash", 4]],
+    ["ticked over the cap", Array.from({ length: MAX_TICKED + 1 }, (_, i) => `s${i}`)],
+    ["ticked null", null],
+  ])("rejects %s", (_name, ticked) => {
+    expect(validateBatchBody({ ...valid(), ticked })).toBe(false);
   });
 
   it("accepts notes of exactly the maximum length", () => {
