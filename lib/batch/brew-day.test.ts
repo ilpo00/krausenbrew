@@ -189,6 +189,12 @@ describe("generateSteps misc", () => {
     expect(steps.find((step) => step.id === "misc-b")).toEqual({ id: "misc-b", title: `Add Item b 2${NB}each`, details: [] });
   });
 
+  it("never shows a positive amount as 0", () => {
+    const steps = ids(withHops([line("a", "whirlpool", null, { amount: 0.004 }), line("b", "whirlpool", null, { amount: 0.005, unit: "kg" })]));
+    expect(steps.find((step) => step.id === "misc-a")?.title).toBe(`Add Item a 0.004${NB}g`);
+    expect(steps.find((step) => step.id === "misc-b")?.title).toBe(`Add Item b 0.005${NB}kg`);
+  });
+
   it("puts mash lines after the last mash step before sparge, with the duration", () => {
     const steps = ids(withHops([line("a", "mash", 20), line("b", "mash", null)]));
     expect(steps.map((step) => step.id).slice(0, 5)).toEqual(["mash-water", "mash", "misc-a", "misc-b", "sparge"]);

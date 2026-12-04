@@ -129,6 +129,16 @@ describe("buildShoppingList misc", () => {
     expect(rows(make({ misc: [misc("a", "Moss", 0.1), misc("b", "Moss", 0.2)] }), "Misc")).toEqual([{ name: "Moss", amount: `0.3${NBSP}g` }]);
   });
 
+  it("never shows a positive amount as 0", () => {
+    const list = make({ misc: [misc("a", "Yeast nutrient", 0.004), misc("b", "Salt", 0.005, "kg"), misc("c", "Moss", 0.0049, "g")] });
+    expect(rows(list, "Misc")).toEqual([
+      { name: "Yeast nutrient", amount: `0.004${NBSP}g` },
+      { name: "Salt", amount: `0.005${NBSP}kg` },
+      { name: "Moss", amount: `0.0049${NBSP}g` },
+    ]);
+    expect(shoppingListText(buildShoppingList(list))).toContain(`Yeast nutrient: 0.004${NBSP}g`);
+  });
+
   it("is the last group and absent without misc", () => {
     const list = make({ fermentables: [malt("a", "Pale", 5)], misc: [misc("a", "Moss", 1)] });
     expect(buildShoppingList(list).map((group) => group.title)).toEqual(["Fermentables", "Misc"]);

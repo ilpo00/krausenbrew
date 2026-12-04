@@ -1,7 +1,7 @@
 import type { SaltGrams } from "@krausenbrew/brew-calc";
 import { SALTS, type HopLine, type MiscLine, type RecipeBody, withMashSteps, withMisc, withWater } from "../recipe/body";
 import type { CalcSnapshot } from "./body";
-import { SALT_NAME, amount } from "./format";
+import { SALT_NAME, amount, miscAmount } from "./format";
 
 export type Step = { id: string; title: string; details: string[] };
 
@@ -22,7 +22,7 @@ function miscStep(line: MiscLine, suffix: string): Step {
   const notes = line.notes.trim();
   return {
     id: `misc-${line.id}`,
-    title: `Add ${line.name.trim()} ${amount(line.amount, line.unit, 2)}${suffix}`,
+    title: `Add ${line.name.trim()} ${miscAmount(line.amount, line.unit)}${suffix}`,
     details: notes === "" ? [] : [notes],
   };
 }
@@ -69,10 +69,14 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
   const timed = [
     ...recipe.hops
       .filter((hop) => hop.use === "boil")
-      .map((line) => ({ minutes: line.timeMin, step: hopStep(line, `Add ${hopText(line)} at ${amount(line.timeMin, "min", 0)}`, []) })),
-    ...boilMisc.flatMap((line) =>
-      line.timeMin === null ? [] : [{ minutes: line.timeMin, step: miscStep(line, ` at ${amount(line.timeMin, "min", 0)}`) }],
-    ),
+      .map((line) => {
+        const title = `Add ${hopText(line)} at ${amount(line.timeMin, "min", 0)}`;
+        return { minutes: line.timeMin, step: hopStep(line, title, []) };
+      }),
+    ...boilMisc.flatMap((line) => {
+      if (line.timeMin === null) return [];
+      return [{ minutes: line.timeMin, step: miscStep(line, ` at ${amount(line.timeMin, "min", 0)}`) }];
+    }),
   ].sort((a, b) => b.minutes - a.minutes);
   for (const item of timed) steps.push(item.step);
   for (const line of recipe.hops.filter((hop) => hop.use === "hopStand")) {
