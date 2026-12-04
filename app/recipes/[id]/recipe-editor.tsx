@@ -5,19 +5,24 @@ import { SCHEMA_VERSION as BATCH_SCHEMA_VERSION, TABLE as BATCH_TABLE } from "..
 import type { BatchSummary } from "../../../lib/batch/repository";
 import { buildBatchBody } from "../../../lib/batch/snapshot";
 import { getOutbox } from "../../../lib/outbox/browser";
+import { createClient } from "../../../lib/supabase/browser";
 import { getSupabaseEnv } from "../../../lib/supabase/env";
-import { bindPageLifecycle, createCommitQueue } from "../../../lib/outbox/commit";
+import { bindPageLifecycle } from "../../../lib/outbox/commit";
+import { createDocLock, isWritable, type DocLock, type LockState } from "../../../lib/outbox/doc-lock";
 import { requestPersistentStorage } from "../../../lib/outbox/persist";
 import type { Outbox } from "../../../lib/outbox/outbox";
 import type { DocStatus } from "../../../lib/outbox/types";
-import { SCHEMA_VERSION, TABLE, validateRecipeBody, withMashSteps, withMisc, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
+import { TABLE, validateRecipeBody, withMashSteps, withMisc, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { substitute } from "../../../lib/recipe/substitute";
 import { addLine, lineKindOf, moveLine, newLine, removeLine, type Source } from "../../../lib/recipe/edit";
 import type { StyleOption } from "../../../lib/recipe/style-fit";
-import type { EquipmentOption } from "../../../lib/recipe/repository";
+import { loadRecipe, type EquipmentOption } from "../../../lib/recipe/repository";
 import type { WaterProfileOption } from "../../../lib/recipe/water";
 import type { OwnIngredient } from "../../../lib/library/repository";
+import { createEditGate } from "./edit-gate";
+import { openRecipe } from "./open-recipe";
+import { LOCK_NOTICE_ID, LockNotice, ReadOnlyFrame } from "./lock-notice";
 import { TEXT, statusView, type StatusView } from "./messages";
 import { createMashActions } from "./mash-section";
 import { createMiscActions } from "./misc-section";
@@ -39,6 +44,8 @@ type Props = {
   batches: BatchSummary[] | null;
 };
 
+const ASKING_SLOW_MS = 4000;
+
 type Phase = "opening" | "ready" | "missing" | "invalid";
 
 export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment, waterProfiles, ingredients, batches }: Props) {
@@ -48,46 +55,111 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const [localStoreFailed, setLocalStoreFailed] = useState(false);
   const [adding, setAdding] = useState<LineKind | null>(null);
   const [substituting, setSubstituting] = useState<Substituting | null>(null);
-  const bodyRef = useRef<RecipeBody | null>(null);
+  const [lockState, setLockState] = useState<LockState>("acquiring");
+  const [asked, setAsked] = useState(0);
+  const [slow, setSlow] = useState(false);
+  const [refused, setRefused] = useState(false);
   const outboxRef = useRef<Outbox | null>(null);
-  const queueRef = useRef<ReturnType<typeof createCommitQueue<RecipeBody>> | null>(null);
+  const lockRef = useRef<DocLock | null>(null);
   const focusRef = useRef<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const committing = useRef(0);
+  const needsFresh = useRef(false);
   const initial = useRef({ server, equipment });
+  const [gate] = useState(createEditGate);
+  const writable = isWritable(lockState);
 
-  const onStatus = useCallback((next: DocStatus) => {
-    setLocalStoreFailed(next.localStoreFailed);
-    const unsent = committing.current > 0 || queueRef.current?.hasPending() === true;
-    setView(unsent && next.status === "synced" ? statusView({ ...next, status: "pending" }) : statusView(next));
-  }, []);
+  const onStatus = useCallback(
+    (next: DocStatus) => {
+      setLocalStoreFailed(next.localStoreFailed);
+      const unsent = committing.current > 0 || gate.hasPending();
+      setView(unsent && next.status === "synced" ? statusView({ ...next, status: "pending" }) : statusView(next));
+    },
+    [gate],
+  );
 
   useEffect(() => {
+    gate.bind({
+      commit: async (next) => {
+        const outbox = outboxRef.current;
+        if (!outbox) return;
+        committing.current += 1;
+        try {
+          await outbox.commit(TABLE, recipeId, next);
+        } finally {
+          committing.current -= 1;
+          onStatus(outbox.status(TABLE, recipeId));
+        }
+      },
+      release: async () => (await outboxRef.current?.release(TABLE, recipeId)) ?? true,
+    });
+  }, [gate, onStatus, recipeId]);
+
+  useEffect(() => {
+    const lock = createDocLock(TABLE, recipeId, { onYield: () => gate.yieldEdits() });
+    lockRef.current = lock;
+    let previous: LockState = "acquiring";
+    const unsubscribe = lock.subscribe((next) => {
+      if (next === "blocked") {
+        gate.lock();
+        needsFresh.current = true;
+        setAdding(null);
+        setSubstituting(null);
+        if (previous === "held") focusRef.current = LOCK_NOTICE_ID;
+      } else if (next === "held") {
+        setAsked(0);
+        setSlow(false);
+        setRefused(false);
+        if (gate.kept()) needsFresh.current = false;
+        else setPhase("opening");
+      }
+      previous = next;
+      setLockState(next);
+    });
+    const stopWaiting = lock.onOtherHeld(() => {
+      setAsked(0);
+      setSlow(false);
+      setRefused(false);
+    });
+    const stopRefused = lock.onRefused(() => setRefused(true));
+    return () => {
+      unsubscribe();
+      stopWaiting();
+      stopRefused();
+      lock.release();
+      lockRef.current = null;
+    };
+  }, [recipeId, gate]);
+
+  useEffect(() => {
+    if (asked === 0) return;
+    const timer = setTimeout(() => setSlow(true), ASKING_SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [asked]);
+
+  useEffect(() => {
+    if (!writable) return;
     const outbox = getOutbox(userId);
     if (!outbox) return;
     outboxRef.current = outbox;
-    const queue = createCommitQueue<RecipeBody>(async (next) => {
-      committing.current += 1;
-      try {
-        await outbox.commit(TABLE, recipeId, next);
-      } finally {
-        committing.current -= 1;
-        onStatus(outbox.status(TABLE, recipeId));
-      }
-    });
-    queueRef.current = queue;
     const unsubscribe = outbox.subscribe(TABLE, recipeId, onStatus);
-    const unbind = bindPageLifecycle(() => void queue.flush());
+    const unbind = bindPageLifecycle(() => void gate.flush());
     let cancelled = false;
-    void outbox.open(TABLE, recipeId, SCHEMA_VERSION, initial.current.server).then((opened) => {
-      if (cancelled) return;
-      if (!opened) {
+    void (async () => {
+      const supabase = needsFresh.current ? createClient() : null;
+      const fresh = needsFresh.current
+        ? () => (supabase ? loadRecipe(supabase, recipeId) : Promise.resolve({ status: "failed" as const }))
+        : null;
+      const result = await openRecipe(outbox, recipeId, initial.current.server, fresh, () => cancelled);
+      if (result.status === "cancelled") return;
+      if (result.status === "missing") {
         setPhase("missing");
-      } else if (!validateRecipeBody(opened.body)) {
+      } else if (result.status !== "ready" || !validateRecipeBody(result.body)) {
         setPhase("invalid");
       } else {
-        const loaded = withMisc(withMashSteps(withWater(opened.body)));
-        bodyRef.current = loaded;
+        needsFresh.current = false;
+        const loaded = withMisc(withMashSteps(withWater(result.body)));
+        gate.open(loaded);
         setBody(loaded);
         onStatus(outbox.status(TABLE, recipeId));
         setPhase("ready");
@@ -96,19 +168,19 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         const profiles = initial.current.equipment;
         if (loaded.equipmentProfileId === null && profiles.length > 0) {
           const next = { ...loaded, equipmentProfileId: profiles[0].id };
-          bodyRef.current = next;
+          gate.open(next);
           setBody(next);
           void outbox.commit(TABLE, recipeId, next);
         }
       }
-    });
+    })();
     return () => {
       cancelled = true;
       unsubscribe();
       unbind();
-      void queue.flush();
+      void gate.flush();
     };
-  }, [userId, recipeId, onStatus]);
+  }, [writable, userId, recipeId, onStatus, gate]);
 
   useEffect(() => {
     const id = focusRef.current;
@@ -118,17 +190,16 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     target?.focus();
   });
 
-  const edit = useCallback((update: (current: RecipeBody) => RecipeBody, mode: EditMode): boolean => {
-    if (!bodyRef.current || !queueRef.current) return false;
-    const next = update(bodyRef.current);
-    if (next === bodyRef.current) return false;
-    bodyRef.current = next;
-    setBody(next);
-    setView({ text: TEXT.saving, signIn: false });
-    if (mode === "stage") queueRef.current.stage(next);
-    else void queueRef.current.commit(next);
-    return true;
-  }, []);
+  const edit = useCallback(
+    (update: (current: RecipeBody) => RecipeBody, mode: EditMode): boolean => {
+      const next = gate.edit(update, mode);
+      if (!next) return false;
+      setBody(next);
+      setView({ text: TEXT.saving, signIn: false });
+      return true;
+    },
+    [gate],
+  );
 
   const moveFocus = useCallback((id: string) => {
     focusRef.current = id;
@@ -155,7 +226,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         focusRef.current = addButtonId(kind);
       },
       pick: (kind: LineKind, source: Source) => {
-        const current = bodyRef.current;
+        const current = gate.body();
         if (!current || lineKindOf(source) !== kind) return;
         const line = newLine(source, crypto.randomUUID(), current.boilTimeMin);
         if (!edit((latest) => addLine(latest, kind, line), "now")) return;
@@ -172,7 +243,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       },
       substitute: (kind, id, source, amount) => {
         const newId = crypto.randomUUID();
-        const profile = initial.current.equipment.find((item) => item.id === bodyRef.current?.equipmentProfileId);
+        const profile = initial.current.equipment.find((item) => item.id === gate.body()?.equipmentProfileId);
         const applied = edit(
           (latest) => substitute(latest, profile?.body ?? null, kind, id, source, amount, newId) ?? latest,
           "now",
@@ -188,49 +259,76 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         if (edit((latest) => moveLine(latest, kind, id, offset), "now")) focusRef.current = `${id}-${button}`;
       },
     }),
-    [edit, moveFocus],
+    [edit, moveFocus, gate],
   );
 
   const brew = async (): Promise<BrewResult> => {
     const outbox = outboxRef.current;
-    if (!outbox || !bodyRef.current) return { ok: false, reason: "failed" };
-    await queueRef.current?.flush();
-    if (outbox.status(TABLE, recipeId).status !== "synced" || queueRef.current?.hasPending()) return { ok: false, reason: "unsaved" };
-    const batch = buildBatchBody({ recipeId, recipe: bodyRef.current, equipment, waterProfiles });
+    if (!outbox || !gate.body() || !gate.writable()) return { ok: false, reason: "failed" };
+    await gate.flush();
+    const recipe = gate.body();
+    if (!recipe || outbox.status(TABLE, recipeId).status !== "synced" || gate.hasPending()) return { ok: false, reason: "unsaved" };
+    const batch = buildBatchBody({ recipeId, recipe, equipment, waterProfiles });
     if (!batch) return { ok: false, reason: "failed" };
     const id = crypto.randomUUID();
     await outbox.create(BATCH_TABLE, id, BATCH_SCHEMA_VERSION, batch);
     return { ok: true, id };
   };
 
-  if (!getSupabaseEnv()) return <p className={styles.notice}>{TEXT.notConnected}</p>;
-  if (phase === "missing") return <p className={styles.notice}>{TEXT.notFound}</p>;
-  if (phase === "invalid") return <p role="alert" className={styles.notice}>{TEXT.loadFailed}</p>;
-  if (phase === "opening" || !body) return <p className={styles.notice}>{TEXT.opening}</p>;
+  const takeOver = () => {
+    setAsked((count) => count + 1);
+    setSlow(false);
+    setRefused(false);
+    lockRef.current?.requestHandover();
+  };
 
-  const equipmentBody = equipment.find((profile) => profile.id === body.equipmentProfileId)?.body ?? null;
-  const numbers = computeNumbers(body, equipmentBody);
+  const progress = asked === 0 ? "idle" : refused ? "refused" : slow ? "slow" : "asking";
+
+  const readOnlyBody = useMemo(
+    () => (server && validateRecipeBody(server.body) ? withMisc(withMashSteps(withWater(server.body))) : null),
+    [server],
+  );
+
+  if (!getSupabaseEnv()) return <p className={styles.notice}>{TEXT.notConnected}</p>;
+  if (lockState === "acquiring") return <p className={styles.notice}>{TEXT.opening}</p>;
+  if (writable && phase === "missing") return <p className={styles.notice}>{TEXT.notFound}</p>;
+  if (writable && phase === "invalid") return <p role="alert" className={styles.notice}>{TEXT.loadFailed}</p>;
+  const shown = writable ? body : (body ?? readOnlyBody);
+  if (!shown) {
+    if (writable) return <p className={styles.notice}>{TEXT.opening}</p>;
+    if (server === null) return <LockNotice progress={progress} hasRecipe={false} onTakeOver={takeOver} />;
+    return <p role="alert" className={styles.notice}>{TEXT.loadFailed}</p>;
+  }
+  if (writable && phase === "opening") return <p className={styles.notice}>{TEXT.opening}</p>;
+
+  const equipmentBody = equipment.find((profile) => profile.id === shown.equipmentProfileId)?.body ?? null;
+  const numbers = computeNumbers(shown, equipmentBody);
 
   return (
     <>
       <header className={styles.header}>
         <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
-          {body.name}
+          {shown.name}
         </h1>
-        <SaveStatus view={view} localStoreFailed={localStoreFailed} />
+        {writable && <SaveStatus view={view} localStoreFailed={localStoreFailed} />}
       </header>
-      <RecipeView
-        body={body}
-        styleOptions={styleOptions}
-        equipment={equipment}
-        waterProfiles={waterProfiles}
-        ingredients={ingredients}
-        numbers={numbers}
-        adding={adding}
-        substituting={substituting}
-        actions={actions}
-      />
-      <BatchSection canBrew={numbers !== null} batches={batches} brew={brew} />
+      {!writable && (
+        <LockNotice progress={progress} hasRecipe onTakeOver={takeOver} />
+      )}
+      <ReadOnlyFrame writable={writable}>
+        <RecipeView
+          body={shown}
+          styleOptions={styleOptions}
+          equipment={equipment}
+          waterProfiles={waterProfiles}
+          ingredients={ingredients}
+          numbers={numbers}
+          adding={adding}
+          substituting={substituting}
+          actions={actions}
+        />
+      </ReadOnlyFrame>
+      <BatchSection canBrew={numbers !== null} readOnly={!writable} batches={batches} brew={brew} />
     </>
   );
 }

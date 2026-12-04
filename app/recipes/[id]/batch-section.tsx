@@ -10,7 +10,7 @@ import styles from "./recipe-editor.module.css";
 
 export type BrewResult = { ok: true; id: string } | { ok: false; reason: "unsaved" | "failed" };
 
-type Props = { canBrew: boolean; batches: BatchSummary[] | null; brew: () => Promise<BrewResult> };
+type Props = { canBrew: boolean; readOnly?: boolean; batches: BatchSummary[] | null; brew: () => Promise<BrewResult> };
 
 const formatDay = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 const formatCreated = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
@@ -20,7 +20,7 @@ function batchLabel(batch: BatchSummary): string {
   return `Started ${formatCreated.format(new Date(batch.createdAt))}`;
 }
 
-export function BatchSection({ canBrew, batches, brew }: Props) {
+export function BatchSection({ canBrew, readOnly = false, batches, brew }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<"unsaved" | "failed" | null>(null);
@@ -31,7 +31,7 @@ export function BatchSection({ canBrew, batches, brew }: Props) {
   }, [problem]);
 
   async function start() {
-    if (busy || !canBrew) return;
+    if (busy || !canBrew || readOnly) return;
     setBusy(true);
     setProblem(null);
     let result: BrewResult;
@@ -57,16 +57,16 @@ export function BatchSection({ canBrew, batches, brew }: Props) {
         <button
           type="button"
           className={styles.secondary}
-          aria-disabled={busy || !canBrew ? true : undefined}
-          aria-describedby={!canBrew ? "brew-reason" : undefined}
+          aria-disabled={busy || !canBrew || readOnly ? true : undefined}
+          aria-describedby={readOnly || !canBrew ? "brew-reason" : undefined}
           onClick={start}
         >
           {busy ? TEXT.brewStarting : TEXT.brewThis}
         </button>
       </div>
-      {!canBrew && (
+      {(readOnly || !canBrew) && (
         <p id="brew-reason" className={styles.help}>
-          {TEXT.brewNeedsNumbers}
+          {readOnly ? TEXT.brewReadOnly : TEXT.brewNeedsNumbers}
         </p>
       )}
       {problem && (
