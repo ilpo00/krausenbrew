@@ -8,6 +8,7 @@ const ENGINE_FORBIDDEN_GLOBALS = [
   "process", "require", "Buffer", "__dirname", "__filename",
 ].map((name) => ({ name, message: "brew-calc is pure: no DOM, Node or network APIs (ADR 0004)." }));
 
+
 const config = [
   ...nextVitals,
   ...nextTs,
@@ -25,6 +26,23 @@ const config = [
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    files: ["**/*.{ts,tsx,mjs,js}"],
+    ignores: ["packages/brew-calc/**", "**/*.test.{ts,tsx}", "e2e/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Literal[raw=/^(131\\.25|1\\.4922|0\\.000125|1\\.65|4\\.15)$/]",
+          message: "Brewing constants live in @krausenbrew/brew-calc; import the function that uses them.",
+        },
+      ],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ regex: "(^|/)math$", message: "Calculations live in @krausenbrew/brew-calc; app code only formats." }] },
       ],
     },
   },
