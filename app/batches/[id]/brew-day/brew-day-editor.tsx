@@ -34,7 +34,7 @@ export function BrewDayEditor({ userId, batchId, server }: Props) {
   const savingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initial = useRef(server);
 
-  useWakeLock();
+  useWakeLock(phase === "ready");
 
   const onStatus = useCallback((next: DocStatus) => {
     if (savingTimer.current) clearTimeout(savingTimer.current);

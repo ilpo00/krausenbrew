@@ -27,7 +27,7 @@ const salted: RecipeBody = {
   ...base,
   water: {
     ...base.water,
-    mashSalts: { ...base.water.mashSalts, gypsum: 3, calciumChloride: 2.5 },
+    mashSalts: { ...base.water.mashSalts, gypsum: 3, calciumChloride: 0.25 },
     spargeSalts: { ...base.water.spargeSalts, gypsum: 1 },
   },
 };
@@ -47,10 +47,10 @@ describe("generateSteps", () => {
   it("lists every step of a salted recipe with boil hops", () => {
     const b = batch(salted);
     expect(flat(generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot))).toEqual([
-      ["mash-water", `Fill the mash water: ${b.calc_snapshot.numbers.mashL.toFixed(1)}${NB}L`, `Mash salts: Gypsum 3${NB}g, Calcium chloride 2.5${NB}g`],
+      ["mash-water", `Fill the mash water: ${b.calc_snapshot.numbers.mashL.toFixed(1)}${NB}L`, `Mash salts: Gypsum 3${NB}g, Calcium chloride 0.25${NB}g`],
       ["mash", `Mash at 66${NB}°C`],
       ["sparge", `Sparge with ${b.calc_snapshot.numbers.spargeL.toFixed(1)}${NB}L`, `Sparge salts: Gypsum 1${NB}g`],
-      ["pre-boil", `Check the pre-boil volume: ${b.calc_snapshot.numbers.preBoilL.toFixed(1)}${NB}L`, "Take a gravity reading and note it in your own notes."],
+      ["pre-boil", `Check the pre-boil volume: ${b.calc_snapshot.numbers.preBoilL.toFixed(1)}${NB}L`, "Take a gravity reading and record it on the batch page."],
       ["boil", `Boil for 60${NB}min`],
       ["hop-h1", `Add ${base.hops[0].name} 30${NB}g at 60${NB}min`],
       ["chill", `Chill and transfer ${b.calc_snapshot.numbers.postBoilL.toFixed(1)}${NB}L`],
@@ -67,8 +67,8 @@ describe("generateSteps", () => {
       "mash",
       "sparge",
       "pre-boil",
-      "boil",
       "hop-h-fw",
+      "boil",
       "hop-h-b60",
       "hop-h-b30",
       "hop-h-stand",
@@ -78,7 +78,7 @@ describe("generateSteps", () => {
       "hop-h-dry",
     ]);
     expect(steps[1].details).toEqual([`Mash hop: Mash hop 5${NB}g`]);
-    expect(steps[5].title).toBe(`First wort hops: First wort 10${NB}g`);
+    expect(steps[4].title).toBe(`First wort hops: First wort 10${NB}g`);
     expect(steps[6].title).toBe(`Add Bittering 25.5${NB}g at 60${NB}min`);
     expect(steps[8].title).toBe(`Hop stand: Whirlpool 50${NB}g for 20${NB}min at 80${NB}°C`);
     expect(steps[12].title).toBe(`Dry hop: Dry hop 40${NB}g`);

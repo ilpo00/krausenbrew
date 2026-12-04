@@ -35,14 +35,14 @@ export function Checklist({ body, batchId, onToggle }: Props) {
               />
               <span className={styles.stepText}>
                 <span className={styles.stepTitle}>{step.title}</span>
-                {step.details.map((detail) => (
-                  <span key={detail} className={styles.stepDetail}>
+                {step.details.map((detail, index) => (
+                  <span key={index} className={styles.stepDetail}>
                     {detail}
                   </span>
                 ))}
               </span>
             </label>
-            {step.id === "record-og" && (
+            {(step.id === "record-og" || step.id === "pre-boil") && (
               <Link className={styles.link} href={`/batches/${batchId}#readings-title`}>
                 {TEXT.recordOg}
               </Link>

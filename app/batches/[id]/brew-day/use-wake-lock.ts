@@ -45,6 +45,6 @@ export function startWakeLock(nav: WakeLockNavigator, doc: VisibilityDocument): 
   };
 }
 
-export function useWakeLock() {
-  useEffect(() => startWakeLock(navigator as WakeLockNavigator, document), []);
+export function useWakeLock(enabled: boolean) {
+  useEffect(() => (enabled ? startWakeLock(navigator as WakeLockNavigator, document) : undefined), [enabled]);
 }

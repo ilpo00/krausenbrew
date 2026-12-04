@@ -17,7 +17,7 @@ const SALT_NAME: Record<keyof SaltGrams, string> = {
 const amount = (value: number, unit: string, digits = 1) => `${Number(value.toFixed(digits))}${NBSP}${unit}`;
 
 function saltDetails(label: string, salts: SaltGrams): string[] {
-  const parts = SALTS.filter((salt) => salts[salt] > 0).map((salt) => `${SALT_NAME[salt]} ${amount(salts[salt], "g")}`);
+  const parts = SALTS.filter((salt) => salts[salt] > 0).map((salt) => `${SALT_NAME[salt]} ${amount(salts[salt], "g", 2)}`);
   return parts.length > 0 ? [`${label}: ${parts.join(", ")}`] : [];
 }
 
@@ -50,13 +50,13 @@ export function generateSteps(recipe: RecipeBody, calc: CalcSnapshot): Step[] {
   steps.push({
     id: "pre-boil",
     title: `Check the pre-boil volume: ${amount(numbers.preBoilL, "L")}`,
-    details: ["Take a gravity reading and note it in your own notes."],
+    details: ["Take a gravity reading and record it on the batch page."],
   });
-  steps.push({ id: "boil", title: `Boil for ${amount(recipe.boilTimeMin, "min", 0)}`, details: [] });
-
   for (const line of recipe.hops.filter((hop) => hop.use === "firstWort")) {
     steps.push(hopStep(line, `First wort hops: ${hopText(line)}`, []));
   }
+  steps.push({ id: "boil", title: `Boil for ${amount(recipe.boilTimeMin, "min", 0)}`, details: [] });
+
   const boilHops = recipe.hops.filter((hop) => hop.use === "boil").sort((a, b) => b.timeMin - a.timeMin);
   for (const line of boilHops) {
     steps.push(hopStep(line, `Add ${hopText(line)} at ${amount(line.timeMin, "min", 0)}`, []));
