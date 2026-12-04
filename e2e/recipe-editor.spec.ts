@@ -164,10 +164,14 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
     await page.keyboard.press("Tab");
     expect(await active()).toBe("recipe-name");
-    for (const expected of ["recipe-style", "recipe-equipment", "recipe-batch", "recipe-boil", "fermentables-add"]) {
+    for (const expected of ["recipe-style", "recipe-equipment", "recipe-batch", "recipe-boil"]) {
       await page.keyboard.press("Tab");
       expect(await active()).toBe(expected);
     }
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Go to library" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    expect(await active()).toBe("fermentables-add");
 
     await page.keyboard.press("Enter");
     expect(await active()).toBe("fermentables-search");
