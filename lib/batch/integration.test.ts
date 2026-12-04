@@ -95,5 +95,8 @@ describe.skipIf(!url || !anonKey || !mailpit)("batch and readings through the ou
       p_overwrite_reason: null,
     });
     expect(frozen.data).toEqual({ status: "rejected", reason: "invalid_body" });
+
+    await outbox.commit(TABLE, batchId, { ...body, ticked: ["mash-water", "mash"] });
+    await until(async () => ((await supabase.from(TABLE).select("body").eq("id", batchId).single()).data?.body.ticked ?? []).length === 2, "the ticks");
   });
 });
