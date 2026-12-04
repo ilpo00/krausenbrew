@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { FIELDS } from "../../lib/water/body";
 import type { WaterProfile } from "../../lib/water/repository";
-import { FIELD_LABEL, MESSAGES, fieldError } from "./messages";
+import { FIELD_LABEL, MESSAGES, fieldError, invalidNotice } from "./messages";
 import { WaterView } from "./water-view";
 
 const TAP: WaterProfile = {
@@ -31,8 +31,19 @@ describe("water profiles page", () => {
   });
 
   it("names the allowed range with a non-breaking space before the unit", () => {
-    expect(fieldError("calciumPpm", true)).toBe("Calcium must be between 0 and 1000 ppm.");
-    expect(fieldError("sodiumPpm", false)).toBe("Enter a number. Sodium must be between 0 and 1000 ppm.");
+    expect(fieldError("calciumPpm", "5000", true)).toBe("Calcium must be between 0 and 1000 ppm.");
+    expect(fieldError("sodiumPpm", "abc", false)).toBe("Enter a number. Sodium must be between 0 and 1000 ppm.");
+  });
+
+  it("asks for a number, not a range, when an ion is blank", () => {
+    expect(fieldError("magnesiumPpm", "  ", false)).toBe(
+      "Enter a number for magnesium. Use 0 if your water report doesn't list it.",
+    );
+    expect(invalidNotice(["", "abc"])).toBe("fillFields");
+    expect(invalidNotice(["", "1001"])).toBe("fixFields");
+    expect(invalidNotice(["-1"])).toBe("fixFields");
+    expect(MESSAGES.fillFields).not.toMatch(/range/);
+    expect(MESSAGES.fixFields).toMatch(/out of range/);
   });
 
   it("has no exclamation marks", () => {

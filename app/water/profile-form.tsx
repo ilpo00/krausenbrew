@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FIELDS, inRange, parseInput, validName, type WaterField, type WaterProfileBody } from "../../lib/water/body";
 import type { WaterProfile } from "../../lib/water/repository";
 import { deleteWaterProfile, saveWaterProfile } from "./actions";
-import { FIELD_LABEL, MESSAGES, fieldError, type CardNotice } from "./messages";
+import { FIELD_LABEL, MESSAGES, fieldError, invalidNotice, type CardNotice } from "./messages";
 import styles from "./water.module.css";
 
 type Props = {
@@ -54,14 +54,14 @@ export function ProfileForm({ id, initial, onSaved, onDeleted, onCancel }: Props
     if (!validName(name)) found.name = MESSAGES.nameError;
     for (const field of FIELDS) {
       const parsed = parseInput(values[field]);
-      if (!inRange(parsed)) found.fields[field] = fieldError(field, parsed !== null);
+      if (!inRange(parsed)) found.fields[field] = fieldError(field, values[field], parsed !== null);
     }
     return found;
   }
 
   function showErrors(found: Errors) {
     setErrors(found);
-    setNotice("fixFields");
+    setNotice(invalidNotice(FIELDS.filter((f) => found.fields[f]).map((f) => values[f])));
     const first = FIELDS.find((f) => found.fields[f]);
     setFocus({ to: found.name ? "name" : first ? { field: first } : "notice" });
   }
@@ -88,7 +88,7 @@ export function ProfileForm({ id, initial, onSaved, onDeleted, onCancel }: Props
     if (result.status === "invalid") {
       const next: Errors = { name: result.nameInvalid ? MESSAGES.nameError : undefined, fields: {} };
       for (const field of FIELDS) {
-        if (result.errors[field]) next.fields[field] = fieldError(field, parseInput(values[field]) !== null);
+        if (result.errors[field]) next.fields[field] = fieldError(field, values[field], parseInput(values[field]) !== null);
       }
       showErrors(next);
       return;
@@ -207,7 +207,12 @@ export function ProfileForm({ id, initial, onSaved, onDeleted, onCancel }: Props
           })}
         </div>
         <div className={styles.actions}>
-          <button type="submit" className={styles.primary} aria-disabled={busy}>
+          <button
+            type="submit"
+            className={styles.primary}
+            aria-disabled={busy}
+            aria-label={!busy && saved ? `Save ${saved.name}` : undefined}
+          >
             {busy ? "Saving…" : saved ? "Save" : "Create"}
           </button>
           {saved ? (

@@ -210,7 +210,7 @@ test.describe("water chemistry", () => {
       ];
       for (const [key, text] of rows) await expect(cell(page, `${stage}-${key}`)).toHaveText(text);
     }
-    await expect(page.getByLabel("Unverified: residual alkalinity, ppm as CaCO\u2083")).toHaveCount(1);
+    await expect(page.getByLabel("Unverified, ppm as CaCO\u2083")).toHaveCount(1);
   });
 
   test("recomputes while typing with the network cut", async ({ page, context }) => {
@@ -292,6 +292,16 @@ test.describe("water chemistry", () => {
     await expect(page.getByText("Calcium must be between 0 and 1000 ppm.")).toBeVisible();
     await expect(page.getByText("Sulfate must be between 0 and 1000 ppm.")).toBeVisible();
     await expect(card.getByLabel("Calcium (ppm)")).toBeFocused();
+    await expect(page.getByRole("status")).toHaveText(/out of range/);
+    expect((await api.from("water_profile").select("id")).data).toHaveLength(0);
+
+    await card.getByLabel("Calcium (ppm)").fill("50");
+    await card.getByLabel("Sulfate (ppm)").fill("");
+    await card.getByLabel("Bicarbonate (ppm)").fill(" ");
+    await card.getByRole("button", { name: "Create" }).click();
+    await expect(page.getByText("Enter a number for sulfate. Use 0 if your water report doesn't list it.")).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("Some fields need a number. Fill in the marked fields, then save.");
+    await expect(card.getByLabel("Sulfate (ppm)")).toBeFocused();
     expect((await api.from("water_profile").select("id")).data).toHaveLength(0);
   });
 });

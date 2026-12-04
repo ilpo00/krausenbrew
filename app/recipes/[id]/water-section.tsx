@@ -92,7 +92,7 @@ function ResultTable({
                   {row.key === "ra" && result.raUnverified && (
                     <span
                       role="img"
-                      aria-label="Unverified: residual alkalinity, ppm as CaCO₃"
+                      aria-label="Unverified, ppm as CaCO₃"
                       className={`${styles.marker} ${styles.rowMarker}`}
                     >
                       unverified
@@ -170,7 +170,13 @@ export function WaterSection({
           {TEXT.waterManage}
         </Link>
       </div>
-      {profiles.length === 0 && <p className={styles.help}>{TEXT.waterNoProfiles}</p>}
+      {profiles.length === 0 && (
+        <p className={styles.help}>
+          {TEXT.waterNoProfiles} <Link href="/water" className={styles.waterLink}>
+            {TEXT.waterNoProfilesLink}
+          </Link>.
+        </p>
+      )}
 
       <div className={styles.tableWrap}>
         <table className={styles.table}>

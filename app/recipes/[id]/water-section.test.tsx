@@ -66,6 +66,12 @@ describe("water section", () => {
     expect(html).not.toContain("<caption>Mash");
   });
 
+  it("links to /water from the empty state", () => {
+    const html = render(filled(), []);
+    expect(html).toMatch(/No water profiles yet\. [^<]*<a[^>]*href="\/water"[^>]*>\s*water page\s*<\/a>/);
+    expect(render(filled())).not.toContain("No water profiles yet");
+  });
+
   it("shows a message instead of numbers when there are no volumes", () => {
     const body = { ...newRecipeBody("x"), water: { ...newRecipeBody("x").water, sourceProfileId: "src" } };
     const html = render(body);
@@ -89,7 +95,7 @@ describe("water section", () => {
     expect(gypsumOnly).not.toContain("unverified");
     const soda = render(withWater({ sourceProfileId: "src", spargeSalts: { ...noSalts(), bakingSoda: 1 } }));
     expect(soda.match(/>unverified</g)).toHaveLength(1);
-    expect(soda).toContain('aria-label="Unverified: residual alkalinity, ppm as CaCO₃"');
+    expect(soda).toContain('aria-label="Unverified, ppm as CaCO₃"');
     expect(soda).toContain(TEXT.waterUnverified.replace("'", "&#x27;"));
   });
 
