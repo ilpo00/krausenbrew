@@ -26,6 +26,8 @@ export type OutboxEvent = {
   occurred_at: string;
 };
 
+export type DocRef = { table: string; id: string };
+
 export type PendingRow = {
   table: string;
   id: string;
@@ -35,6 +37,7 @@ export type PendingRow = {
   attempts: number;
   last_error: string | null;
   rejected: boolean;
+  after: DocRef | null;
 };
 
 export interface DraftStore {

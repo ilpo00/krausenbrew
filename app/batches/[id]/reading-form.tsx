@@ -53,8 +53,8 @@ export function ReadingForm({ add }: { add: AddReading }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className={styles.group} aria-labelledby="add-reading-title">
-      <h3 id="add-reading-title" className={styles.subtitle}>
+    <form onSubmit={submit} noValidate className={styles.panel} aria-labelledby="add-reading-title">
+      <h3 id="add-reading-title" className={styles.panelTitle}>
         {TEXT.addTitle}
       </h3>
       <div className={styles.grid}>

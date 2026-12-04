@@ -9,7 +9,7 @@ import type { Outbox } from "../../../lib/outbox/outbox";
 import type { DocStatus } from "../../../lib/outbox/types";
 import { getSupabaseEnv } from "../../../lib/supabase/env";
 import { SaveStatus } from "../../recipes/[id]/save-status";
-import type { StatusView } from "../../recipes/[id]/messages";
+import { TEXT as RECIPE_TEXT, type StatusView } from "../../recipes/[id]/messages";
 import { BatchView, type Actions, type ReadingEntry } from "./batch-view";
 import { TEXT, statusView } from "./messages";
 import styles from "./batch.module.css";
@@ -128,7 +128,7 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
         if (!reading) return false;
         setReadings((current) => [...current, { reading, status: { ...SYNCED, status: "pending" } }]);
         try {
-          await outbox.insertRow(READING_TABLE, id, row);
+          await outbox.insertRow(READING_TABLE, id, row, { table: TABLE, id: batchId });
         } catch {
           setReadings((current) => current.filter((entry) => entry.reading.id !== id));
           return false;
@@ -151,6 +151,15 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
   if (phase === "opening" || !body) return <p className={styles.notice}>{TEXT.opening}</p>;
 
   const recipeId = server ? server.recipeId : body.recipeId;
+  const rowStates = readings.map((entry) => entry.status.status);
+  const rejectedReading = rowStates.includes("rejected");
+  const shown: StatusView = rejectedReading
+    ? { text: TEXT.readingRejected, signIn: false }
+    : view.text === RECIPE_TEXT.saved && rowStates.includes("auth-required")
+      ? { text: RECIPE_TEXT.authRequired, signIn: true }
+      : view.text === RECIPE_TEXT.saved && rowStates.includes("local-only")
+        ? { text: RECIPE_TEXT.localOnly, signIn: false }
+        : view;
 
   return (
     <>
@@ -158,7 +167,7 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
         <h1 ref={headingRef} tabIndex={-1} className={styles.title} id="batch-heading">
           {body.recipe_snapshot.recipe.name}
         </h1>
-        <SaveStatus view={view} localStoreFailed={localStoreFailed} />
+        <SaveStatus view={shown} localStoreFailed={localStoreFailed} />
       </header>
       <BatchView body={body} recipeId={recipeId} readings={readings} actions={actions} />
     </>

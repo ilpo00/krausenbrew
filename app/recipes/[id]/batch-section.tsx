@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { BatchSummary } from "../../../lib/batch/repository";
 import { STATUS_LABEL } from "../../batches/[id]/messages";
-import { NBSP } from "../../../lib/recipe/fields";
 import { TEXT } from "./messages";
 import styles from "./recipe-editor.module.css";
 
@@ -14,11 +13,11 @@ export type BrewResult = { ok: true; id: string } | { ok: false; reason: "unsave
 type Props = { canBrew: boolean; batches: BatchSummary[] | null; brew: () => Promise<BrewResult> };
 
 const formatDay = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
-const formatCreated = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+const formatCreated = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
 function batchLabel(batch: BatchSummary): string {
   if (batch.brewDate) return `Brew date ${formatDay.format(new Date(`${batch.brewDate}T00:00:00Z`))}`;
-  return `Started ${formatCreated.format(new Date(batch.createdAt))}${NBSP}UTC`;
+  return `Started ${formatCreated.format(new Date(batch.createdAt))}`;
 }
 
 export function BatchSection({ canBrew, batches, brew }: Props) {

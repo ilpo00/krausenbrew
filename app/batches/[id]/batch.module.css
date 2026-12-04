@@ -78,10 +78,31 @@
   gap: var(--space-4) var(--space-5);
 }
 
+.panel .grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 @media (max-width: 640px) {
-  .grid {
+  .grid,
+  .panel .grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
 }
 
 .field {
@@ -241,6 +262,10 @@
 .rowNote {
   font-size: var(--text-sm);
   color: var(--mute);
+}
+
+.when {
+  font-feature-settings: var(--num-features);
 }
 
 .srOnly {

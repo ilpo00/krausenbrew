@@ -49,6 +49,17 @@ describe("BatchView", () => {
     expect(html).not.toMatch(/differen|parity|score|variance|accura|deviat/i);
   });
 
+  it("keeps a rejected reading out of Measured, says why in plain words and labels FG as an estimate", () => {
+    const html = render("r1", [
+      entry({ id: "a", role: "og", gravitySg: 1.052, measuredAt: "2026-12-02T10:00:00Z" }, { status: "rejected", reason: "invalid_row", localStoreFailed: false }),
+    ]);
+    expect(html).toContain("Not measured yet");
+    expect(html).not.toMatch(/<td>1\.052/);
+    expect(html).toContain("The server didn&#x27;t accept this reading. Dismiss it and add it again.");
+    expect(html).not.toContain("invalid_row");
+    expect(html).toContain("Final gravity (estimate)");
+  });
+
   it("marks a reading that is only on this computer and offers to dismiss a rejected one", () => {
     const reading: Reading = { id: "a", role: "fg", gravitySg: 1.01, measuredAt: "2026-12-05T10:00:00Z" };
     expect(render("r1", [entry(reading, { status: "local-only", reason: null, localStoreFailed: false })])).toContain("Saved on this computer");

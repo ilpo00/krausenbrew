@@ -1,5 +1,6 @@
 import {
   TransportError,
+  type DocRef,
   type DocStatus,
   type Draft,
   type DraftStore,
@@ -19,7 +20,6 @@ export const REQUEST_TIMEOUT_MS = 10_000;
 export const BACKOFF_START_MS = 1000;
 export const BACKOFF_CAP_MS = 60_000;
 export const JITTER = 0.2;
-export const ROW_MAX_CONFLICTS = 8;
 
 export function backoffDelay(attempts: number, random: () => number): number {
   const base = Math.min(BACKOFF_CAP_MS, BACKOFF_START_MS * 2 ** Math.max(0, attempts - 1));
@@ -64,7 +64,6 @@ type RowEntry = PendingRow & {
   status: SyncStatus;
   reason: string | null;
   localStoreFailed: boolean;
-  conflicts: number;
   timer: ReturnType<typeof setTimeout> | null;
   inflight: boolean;
 };
@@ -197,7 +196,7 @@ export class Outbox {
     void this.flushEvents();
   }
 
-  async insertRow(table: string, id: string, row: Record<string, unknown>): Promise<void> {
+  async insertRow(table: string, id: string, row: Record<string, unknown>, after: DocRef | null = null): Promise<void> {
     const key = keyOf(table, id);
     if (this.rows.has(key)) return;
     const entry: RowEntry = {
@@ -205,6 +204,7 @@ export class Outbox {
       id,
       owner_id: this.options.ownerId,
       row,
+      after,
       queued_at: this.now(),
       attempts: 0,
       last_error: null,
@@ -212,7 +212,6 @@ export class Outbox {
       status: "pending",
       reason: null,
       localStoreFailed: false,
-      conflicts: 0,
       timer: null,
       inflight: false,
     };
@@ -240,8 +239,7 @@ export class Outbox {
         status: record.rejected ? "rejected" : "pending",
         reason: record.rejected ? record.last_error : null,
         localStoreFailed: false,
-        conflicts: 0,
-        timer: null,
+          timer: null,
         inflight: false,
       };
       this.rows.set(keyOf(table, record.id), entry);
@@ -270,6 +268,7 @@ export class Outbox {
       id: entry.id,
       owner_id: entry.owner_id,
       row: entry.row,
+      after: entry.after,
       queued_at: entry.queued_at,
       attempts: entry.attempts,
       last_error: entry.last_error,
@@ -296,6 +295,23 @@ export class Outbox {
     await this.options.store.putRow(this.recordOf(entry)).catch(() => undefined);
   }
 
+  private async waitingOnParent(entry: RowEntry): Promise<boolean> {
+    if (!entry.after) return false;
+    const parent = this.docs.get(keyOf(entry.after.table, entry.after.id));
+    if (parent) return parent.dirtySince !== null;
+    try {
+      return (await this.options.store.get(entry.after.table, entry.after.id)) !== undefined;
+    } catch {
+      return false;
+    }
+  }
+
+  private releaseRows(parent: Doc): void {
+    for (const entry of this.rows.values()) {
+      if (entry.after?.table === parent.table && entry.after.id === parent.id && !entry.rejected) void this.sendRow(entry);
+    }
+  }
+
   private async sendRow(entry: RowEntry): Promise<void> {
     if (entry.inflight || entry.rejected) return;
     if (entry.timer !== null) clearTimeout(entry.timer);
@@ -303,6 +319,10 @@ export class Outbox {
     entry.inflight = true;
     let persist = false;
     try {
+      if (await this.waitingOnParent(entry)) {
+        this.setRowStatus(entry, "pending");
+        return;
+      }
       const response = await this.authed((signal) =>
         this.options.transport.insertRow({ table: entry.table, id: entry.id, row: entry.row }, signal),
       );
@@ -321,12 +341,7 @@ export class Outbox {
       const failure = error instanceof TransportError ? error : new TransportError("network");
       entry.attempts += 1;
       entry.last_error = failure.failure;
-      if (failure.httpStatus === 409) entry.conflicts += 1;
-      if (entry.conflicts >= ROW_MAX_CONFLICTS) {
-        entry.rejected = true;
-        entry.last_error = "conflict";
-        this.setRowStatus(entry, "rejected", "conflict");
-      } else if (failure.failure === "auth") {
+      if (failure.failure === "auth") {
         this.setRowStatus(entry, "auth-required");
       } else {
         this.setRowStatus(entry, "local-only");
@@ -560,6 +575,7 @@ export class Outbox {
         // the next successful save of this document removes it
       }
       this.setStatus(doc, "synced");
+      this.releaseRows(doc);
     } else {
       await this.persist(doc);
       this.setStatus(doc, "pending");

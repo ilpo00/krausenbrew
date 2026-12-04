@@ -45,6 +45,7 @@ function NumbersTable({ body, readings }: { body: BatchBody; readings: Reading[]
         {TEXT.numbersTitle}
       </h2>
       <p className={styles.help}>{TEXT.numbersNote}</p>
+      <p className={styles.help}>{TEXT.fgNote}</p>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
@@ -61,7 +62,7 @@ function NumbersTable({ body, readings }: { body: BatchBody; readings: Reading[]
               <td>{measured("og")}</td>
             </tr>
             <tr>
-              <th scope="row">Final gravity</th>
+              <th scope="row">{TEXT.fgLabel}</th>
               <td>{sg(numbers.fg)}</td>
               <td>{measured("fg")}</td>
             </tr>
@@ -150,7 +151,7 @@ export function BatchView({ body, recipeId, readings, actions }: Props) {
           />
         </div>
       </section>
-      <NumbersTable body={body} readings={readings.map((entry) => entry.reading)} />
+      <NumbersTable body={body} readings={readings.filter((entry) => entry.status.status !== "rejected").map((entry) => entry.reading)} />
       <section aria-labelledby="readings-title" className={styles.group}>
         <h2 id="readings-title" tabIndex={-1} className={styles.subtitle}>
           {TEXT.readingsTitle}

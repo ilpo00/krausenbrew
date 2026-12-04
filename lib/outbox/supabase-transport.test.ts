@@ -38,7 +38,7 @@ describe("insertRow", () => {
   it("returns a rejection for a 4xx and throws for network, server and auth failures", async () => {
     const request = { table: "reading", id: "r1", row: {} };
     const rejected = client({ error: { message: "violates check", code: "23514" }, status: 400 });
-    expect(await supabaseTransport(rejected.supabase).insertRow(request, signal)).toEqual({ status: "rejected", reason: "violates check" });
+    expect(await supabaseTransport(rejected.supabase).insertRow(request, signal)).toEqual({ status: "rejected", reason: "invalid_row" });
     for (const [status, failure] of [[0, "network"], [503, "server"], [401, "auth"]] as const) {
       const failing = client({ error: { message: "x" }, status });
       await expect(supabaseTransport(failing.supabase).insertRow(request, signal)).rejects.toMatchObject({ failure });

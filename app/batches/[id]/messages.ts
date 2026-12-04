@@ -32,6 +32,10 @@ export const TEXT = {
   dismiss: "Dismiss",
   localOnly: "Saved on this computer. Will sync when online",
   saving: "Saving…",
+  readingRejected: "A reading wasn't saved to the server. See Readings below.",
+  rowRejected: "The server didn't accept this reading. Dismiss it and add it again.",
+  fgLabel: RECIPE_TEXT.fgLabel,
+  fgNote: RECIPE_TEXT.fgNote,
 } as const;
 
 export const STATUS_LABEL: Record<BatchStatus, string> = {
@@ -47,7 +51,6 @@ const REASONS: Record<string, string> = {
   unknown_table: "the server doesn't know this kind of document",
   not_found: "the server doesn't have this batch",
   id_taken: "this batch id belongs to another account",
-  conflict: "its batch isn't on the server",
 };
 
 export function reasonText(reason: string | null): string {
@@ -81,6 +84,6 @@ export function rowNote(status: DocStatus): string | null {
     case "auth-required":
       return RECIPE_TEXT.authRequired;
     case "rejected":
-      return `Couldn't save to the server: ${reasonText(status.reason)}`;
+      return TEXT.rowRejected;
   }
 }

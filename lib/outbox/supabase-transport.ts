@@ -63,7 +63,7 @@ export function supabaseTransport(supabase: SupabaseClient): Transport {
       if (error.code === "23503") throw new TransportError("server", 409);
       const failure = classify({ status, message: error.message, code: error.code });
       if (failure instanceof TransportError) throw failure;
-      return { status: "rejected", reason: error.message };
+      return { status: "rejected", reason: error.code === "23514" ? "invalid_row" : "rejected" };
     },
     async currentUserId() {
       const { data } = await supabase.auth.getSession();

@@ -191,7 +191,8 @@ test.describe("signed in", () => {
 
     await context.setOffline(true);
     await addReading(page, "og", "1.049");
-    await expect(page.getByText("Saved on this computer. Will sync when online")).toBeVisible();
+    await expect(page.getByTestId("save-status")).toHaveText("Saved on this computer. Will sync when online");
+    await expect(page.getByRole("listitem").filter({ hasText: "Saved on this computer" })).toHaveCount(1);
     expect(await serverReadings(api, batchId)).toEqual([]);
 
     await context.setOffline(false);
@@ -211,7 +212,8 @@ test.describe("signed in", () => {
     await addReading(page, "fg", "1.010");
     await page.reload();
     await expect(page.getByRole("listitem").filter({ hasText: sg("1.010") })).toBeVisible();
-    await expect(page.getByText("Saved on this computer. Will sync when online")).toBeVisible();
+    await expect(page.getByTestId("save-status")).toHaveText("Saved on this computer. Will sync when online");
+    await expect(page.getByRole("listitem").filter({ hasText: "Saved on this computer" })).toHaveCount(1);
     expect(await serverReadings(api, batchId)).toEqual([]);
 
     await page.unroute("**/rest/v1/reading*");

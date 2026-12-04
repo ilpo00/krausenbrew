@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BACKOFF_CAP_MS,
   JITTER,
-  ROW_MAX_CONFLICTS,
   Outbox,
   REQUEST_TIMEOUT_MS,
   SYNC_DELAY_MS,
@@ -635,7 +634,7 @@ describe("insert_row", () => {
 
   it("ignores stored rows that belong to another owner", async () => {
     const store = openDraftStore(USER, new IDBFactory());
-    await store.putRow({ table: TABLE_ROWS, id: "r9", owner_id: "other", row, queued_at: 0, attempts: 0, last_error: null, rejected: false });
+    await store.putRow({ table: TABLE_ROWS, id: "r9", owner_id: "other", row, queued_at: 0, attempts: 0, last_error: null, rejected: false, after: null });
     const { outbox, transport } = setup({ store });
     expect(await outbox.openRows(TABLE_ROWS)).toEqual([]);
     await advance(SYNC_MAX_WAIT_MS);
@@ -696,21 +695,80 @@ describe("insert_row", () => {
     expect(await store.listRows(TABLE_ROWS)).toEqual([]);
   });
 
-  it("retries a row the server answers with a conflict, then gives up after the limit", async () => {
+  it("never rejects a row for a missing parent: it keeps retrying at the capped backoff", async () => {
     const { outbox, inserts } = setup({
       rowHandler: () => {
         throw new TransportError("server", 409);
       },
     });
     const seen: string[] = [];
-    outbox.subscribeRows(TABLE_ROWS, (id, status) => seen.push(`${status.status}:${status.reason}`));
+    outbox.subscribeRows(TABLE_ROWS, (_id, status) => seen.push(status.status));
     await outbox.insertRow(TABLE_ROWS, "r1", row);
     await until(() => seen.length === 1);
-    for (let i = 0; i < ROW_MAX_CONFLICTS * 2 && seen.at(-1) !== "rejected:conflict"; i++) await advance(BACKOFF_CAP_MS);
-    expect(seen.at(-1)).toBe("rejected:conflict");
-    expect(inserts).toHaveLength(ROW_MAX_CONFLICTS);
-    await advance(BACKOFF_CAP_MS * 2);
-    expect(inserts).toHaveLength(ROW_MAX_CONFLICTS);
+    for (let i = 0; i < 30; i++) await advance(BACKOFF_CAP_MS);
+    expect(inserts.length).toBeGreaterThan(12);
+    expect(seen.every((status) => status === "local-only")).toBe(true);
+  });
+
+  describe("after a parent document", () => {
+    const PARENT = { table: TABLE, id: ID };
+
+    it("holds the row while the parent save keeps failing, then sends both in order, across a reload", async () => {
+      const store = openDraftStore(USER, new IDBFactory());
+      const order: string[] = [];
+      const first = setup({
+        store,
+        handler: () => {
+          throw new TransportError("server", 503);
+        },
+      });
+      await first.outbox.create(TABLE, ID, 1, { name: "a" });
+      await first.outbox.insertRow(TABLE_ROWS, "r1", row, PARENT);
+      for (let i = 0; i < 12; i++) await advance(BACKOFF_CAP_MS);
+      expect(first.requests.length).toBeGreaterThan(8);
+      expect(first.inserts).toHaveLength(0);
+      expect((await store.listRows(TABLE_ROWS))[0]).toMatchObject({ id: "r1", rejected: false, after: PARENT });
+
+      const second = setup({
+        store,
+        handler: (request) => {
+          order.push("parent");
+          return { status: "ok", version: request.expectedVersion + 1 };
+        },
+        rowHandler: () => {
+          order.push("row");
+          return { status: "ok" };
+        },
+      });
+      await second.outbox.open(TABLE, ID, 1, null);
+      await advance(0);
+      const views = await second.outbox.openRows(TABLE_ROWS);
+      expect(views.map((view) => view.status.status)).toEqual(["pending"]);
+      await until(() => second.stored.has("r1"));
+      expect(order).toEqual(["parent", "row"]);
+    });
+
+    it("sends the row when the parent syncs, not before", async () => {
+      let release: (value: SaveResponse) => void = () => undefined;
+      const { outbox, inserts } = setup({
+        handler: () => new Promise<SaveResponse>((resolve) => (release = resolve)),
+      });
+      await outbox.create(TABLE, ID, 1, { name: "a" });
+      await outbox.insertRow(TABLE_ROWS, "r1", row, PARENT);
+      await advance(SYNC_DELAY_MS * 2);
+      expect(inserts).toHaveLength(0);
+      release({ status: "ok", version: 1 });
+      await until(() => inserts.length === 1);
+    });
+
+    it("keeps the row when the parent save is rejected", async () => {
+      const { outbox, inserts } = setup({ handler: () => ({ status: "rejected", reason: "invalid_body" }) });
+      await outbox.create(TABLE, ID, 1, { name: "a" });
+      await outbox.insertRow(TABLE_ROWS, "r1", row, PARENT);
+      await advance(SYNC_DELAY_MS * 3);
+      expect(inserts).toHaveLength(0);
+      expect((await outbox.openRows(TABLE_ROWS))[0].status.status).toBe("pending");
+    });
   });
 
   it("sends a row again after a conflict once the server accepts it", async () => {
