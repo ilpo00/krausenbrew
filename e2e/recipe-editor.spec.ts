@@ -215,7 +215,7 @@ test.describe("signed in", () => {
       await page.keyboard.press("Tab");
       expect(await active()).toBe(expected);
     }
-    for (const expected of ["mash-step-1-temperature", "mash-step-1-time", "mash-step-1-up", "mash-step-1-down", "mash-step-1-remove", "mash-add"]) {
+    for (const expected of ["mash-step-1-temperature", "mash-step-1-time", "mash-step-1-up", "mash-step-1-down", "mash-step-1-remove", "mash-add", "misc-add"]) {
       await page.keyboard.press("Tab");
       expect(await active()).toBe(expected);
     }
