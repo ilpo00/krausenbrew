@@ -2,7 +2,7 @@ import { createCommitQueue } from "../../../lib/outbox/commit";
 import type { RecipeBody } from "../../../lib/recipe/body";
 import type { EditMode } from "./recipe-view";
 
-export type GateDeps = { commit: (body: RecipeBody) => Promise<void>; release: () => Promise<void> };
+export type GateDeps = { commit: (body: RecipeBody) => Promise<void>; release: () => Promise<boolean> };
 
 export type EditGate = {
   bind(deps: GateDeps): void;
@@ -13,7 +13,8 @@ export type EditGate = {
   edit(update: (current: RecipeBody) => RecipeBody, mode: EditMode): RecipeBody | null;
   flush(): Promise<void>;
   hasPending(): boolean;
-  yieldEdits(): Promise<void>;
+  yieldEdits(): Promise<boolean>;
+  kept(): boolean;
 };
 
 export function createEditGate(): EditGate {
@@ -23,6 +24,7 @@ export function createEditGate(): EditGate {
   });
   let current: RecipeBody | null = null;
   let writable = false;
+  let keptLast = false;
   return {
     bind(next) {
       deps = next;
@@ -49,11 +51,20 @@ export function createEditGate(): EditGate {
     hasPending: () => queue.hasPending(),
     async yieldEdits() {
       writable = false;
+      let released = true;
       try {
         await queue.flush();
       } finally {
-        await deps?.release();
+        released = (await deps?.release()) ?? true;
       }
+      keptLast = !released;
+      if (!released) writable = true;
+      return released;
+    },
+    kept() {
+      const was = keptLast;
+      keptLast = false;
+      return was;
     },
   };
 }

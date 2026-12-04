@@ -12,7 +12,7 @@ import { createDocLock, isWritable, type DocLock, type LockState } from "../../.
 import { requestPersistentStorage } from "../../../lib/outbox/persist";
 import type { Outbox } from "../../../lib/outbox/outbox";
 import type { DocStatus } from "../../../lib/outbox/types";
-import { SCHEMA_VERSION, TABLE, validateRecipeBody, withMashSteps, withMisc, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
+import { TABLE, validateRecipeBody, withMashSteps, withMisc, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { substitute } from "../../../lib/recipe/substitute";
 import { addLine, lineKindOf, moveLine, newLine, removeLine, type Source } from "../../../lib/recipe/edit";
@@ -21,6 +21,7 @@ import { loadRecipe, type EquipmentOption } from "../../../lib/recipe/repository
 import type { WaterProfileOption } from "../../../lib/recipe/water";
 import type { OwnIngredient } from "../../../lib/library/repository";
 import { createEditGate } from "./edit-gate";
+import { openRecipe } from "./open-recipe";
 import { LOCK_NOTICE_ID, LockNotice, ReadOnlyFrame } from "./lock-notice";
 import { TEXT, statusView, type StatusView } from "./messages";
 import { createMashActions } from "./mash-section";
@@ -43,6 +44,8 @@ type Props = {
   batches: BatchSummary[] | null;
 };
 
+const ASKING_SLOW_MS = 4000;
+
 type Phase = "opening" | "ready" | "missing" | "invalid";
 
 export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment, waterProfiles, ingredients, batches }: Props) {
@@ -53,7 +56,8 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const [adding, setAdding] = useState<LineKind | null>(null);
   const [substituting, setSubstituting] = useState<Substituting | null>(null);
   const [lockState, setLockState] = useState<LockState>("acquiring");
-  const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState(0);
+  const [slow, setSlow] = useState(false);
   const outboxRef = useRef<Outbox | null>(null);
   const lockRef = useRef<DocLock | null>(null);
   const focusRef = useRef<string | null>(null);
@@ -86,9 +90,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
           onStatus(outbox.status(TABLE, recipeId));
         }
       },
-      release: async () => {
-        await outboxRef.current?.release(TABLE, recipeId);
-      },
+      release: async () => (await outboxRef.current?.release(TABLE, recipeId)) ?? true,
     });
   }, [gate, onStatus, recipeId]);
 
@@ -104,18 +106,31 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         setSubstituting(null);
         if (previous === "held") focusRef.current = LOCK_NOTICE_ID;
       } else if (next === "held") {
-        setAsking(false);
-        setPhase("opening");
+        setAsked(0);
+        setSlow(false);
+        if (gate.kept()) needsFresh.current = false;
+        else setPhase("opening");
       }
       previous = next;
       setLockState(next);
     });
+    const stopWaiting = lock.onOtherHeld(() => {
+      setAsked(0);
+      setSlow(false);
+    });
     return () => {
       unsubscribe();
+      stopWaiting();
       lock.release();
       lockRef.current = null;
     };
   }, [recipeId, gate]);
+
+  useEffect(() => {
+    if (asked === 0) return;
+    const timer = setTimeout(() => setSlow(true), ASKING_SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [asked]);
 
   useEffect(() => {
     if (!writable) return;
@@ -126,24 +141,19 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     const unbind = bindPageLifecycle(() => void gate.flush());
     let cancelled = false;
     void (async () => {
-      let source = initial.current.server;
-      let loadFailed = false;
-      if (needsFresh.current) {
-        const supabase = createClient();
-        const loaded = supabase ? await loadRecipe(supabase, recipeId) : { status: "failed" as const };
-        if (cancelled) return;
-        source = loaded.status === "found" ? { version: loaded.version, body: loaded.body } : null;
-        loadFailed = loaded.status === "failed";
-      }
-      const opened = await outbox.open(TABLE, recipeId, SCHEMA_VERSION, source);
-      if (cancelled) return;
-      if (!opened) {
-        setPhase(loadFailed ? "invalid" : "missing");
-      } else if (!validateRecipeBody(opened.body)) {
+      const supabase = needsFresh.current ? createClient() : null;
+      const fresh = needsFresh.current
+        ? () => (supabase ? loadRecipe(supabase, recipeId) : Promise.resolve({ status: "failed" as const }))
+        : null;
+      const result = await openRecipe(outbox, recipeId, initial.current.server, fresh, () => cancelled);
+      if (result.status === "cancelled") return;
+      if (result.status === "missing") {
+        setPhase("missing");
+      } else if (result.status !== "ready" || !validateRecipeBody(result.body)) {
         setPhase("invalid");
       } else {
         needsFresh.current = false;
-        const loaded = withMisc(withMashSteps(withWater(opened.body)));
+        const loaded = withMisc(withMashSteps(withWater(result.body)));
         gate.open(loaded);
         setBody(loaded);
         onStatus(outbox.status(TABLE, recipeId));
@@ -261,7 +271,8 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   };
 
   const takeOver = () => {
-    setAsking(true);
+    setAsked((count) => count + 1);
+    setSlow(false);
     lockRef.current?.requestHandover();
   };
 
@@ -277,7 +288,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const shown = writable ? body : (body ?? readOnlyBody);
   if (!shown) {
     if (writable) return <p className={styles.notice}>{TEXT.opening}</p>;
-    if (server === null) return <LockNotice asking={asking} onTakeOver={takeOver} />;
+    if (server === null) return <LockNotice progress={asked === 0 ? "idle" : slow ? "slow" : "asking"} hasRecipe={false} onTakeOver={takeOver} />;
     return <p role="alert" className={styles.notice}>{TEXT.loadFailed}</p>;
   }
   if (writable && phase === "opening") return <p className={styles.notice}>{TEXT.opening}</p>;
@@ -294,7 +305,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         {writable && <SaveStatus view={view} localStoreFailed={localStoreFailed} />}
       </header>
       {!writable && (
-        <LockNotice asking={asking} onTakeOver={takeOver} />
+        <LockNotice progress={asked === 0 ? "idle" : slow ? "slow" : "asking"} hasRecipe onTakeOver={takeOver} />
       )}
       <ReadOnlyFrame writable={writable}>
         <RecipeView

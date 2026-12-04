@@ -270,8 +270,18 @@
   cursor: pointer;
 }
 
-.secondary[aria-disabled="true"] {
-  opacity: 0.55;
+.secondary[aria-disabled="true"],
+.secondary:disabled {
+  color: var(--mute);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+
+.input:disabled,
+.select:disabled {
+  background: var(--surface-sunk);
+  color: var(--mute);
+  border-color: var(--line);
   cursor: not-allowed;
 }
 

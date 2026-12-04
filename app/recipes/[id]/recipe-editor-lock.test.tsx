@@ -6,7 +6,7 @@ import { fakeChannels, fakeLocks, settle } from "../../../lib/outbox/doc-lock.fa
 import { newRecipeBody, type RecipeBody } from "../../../lib/recipe/body";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { createEditGate } from "./edit-gate";
-import { LockNotice, ReadOnlyFrame } from "./lock-notice";
+import { LockNotice, ReadOnlyFrame, lockMessage } from "./lock-notice";
 import { TEXT } from "./messages";
 import { BatchSection } from "./batch-section";
 import { RecipeView, type Actions } from "./recipe-view";
@@ -34,7 +34,7 @@ function frame(writable: boolean) {
   const body = newRecipeBody("Pale ale");
   return renderToStaticMarkup(
     <>
-      {!writable && <LockNotice asking={false} onTakeOver={() => undefined} />}
+      {!writable && <LockNotice progress="idle" hasRecipe onTakeOver={() => undefined} />}
       <ReadOnlyFrame writable={writable}>
         <RecipeView
           body={body}
@@ -94,7 +94,7 @@ describe("read-only editor", () => {
     const holder = createDocLock("recipe", "r1", { locks, createChannel, onYield: yielded });
     const requester = createDocLock("recipe", "r1", { locks, createChannel });
     await settle();
-    const notice = LockNotice({ asking: false, onTakeOver: () => requester.requestHandover() });
+    const notice = LockNotice({ progress: "idle", hasRecipe: true, onTakeOver: () => requester.requestHandover() });
     const button = (notice.props.children as { type: string; props: { onClick: () => void } }[]).find((child) => child.type === "button")!;
     button.props.onClick();
     await settle();
@@ -115,6 +115,7 @@ describe("hand-over never loses an edit", () => {
       },
       release: async () => {
         calls.push("release");
+        return true;
       },
     });
     gate.open(newRecipeBody("Pale ale"));
@@ -140,7 +141,7 @@ describe("hand-over never loses an edit", () => {
   it("ignores edits after the tab became read-only and never calls commit", async () => {
     const commit = vi.fn(async () => undefined);
     const gate = createEditGate();
-    gate.bind({ commit, release: async () => undefined });
+    gate.bind({ commit, release: async () => true });
     gate.open(newRecipeBody("Pale ale"));
     gate.lock();
     expect(gate.edit(renamed("Nope"), "now")).toBeNull();
@@ -153,9 +154,75 @@ describe("hand-over never loses an edit", () => {
   it("never commits for a tab that was blocked from the start", async () => {
     const commit = vi.fn(async () => undefined);
     const gate = createEditGate();
-    gate.bind({ commit, release: async () => undefined });
+    gate.bind({ commit, release: async () => true });
     expect(gate.edit(renamed("Nope"), "now")).toBeNull();
     await gate.flush();
     expect(commit).not.toHaveBeenCalled();
+  });
+});
+
+describe("read-only copy", () => {
+  it("warns that the other tab's changes may not show here", () => {
+    expect(lockMessage("idle", true)).toContain("may not show here until you take over");
+  });
+
+  it("does not promise a recipe when there is no server row", () => {
+    expect(lockMessage("idle", false)).toBe("This recipe is open in another tab. Take over to see it here.");
+    expect(lockMessage("idle", false)).not.toContain("read it");
+  });
+
+  it("says the other tab isn't answering and that closing it switches this tab, keeping the control", () => {
+    expect(lockMessage("asking", true)).toBe("Asking the other tab to hand over…");
+    const html = renderToStaticMarkup(<LockNotice progress="slow" hasRecipe onTakeOver={() => undefined} />);
+    expect(html).toContain("The other tab isn&#x27;t answering. Close it and this tab will switch to editing.");
+    expect(html).toContain("Open in another tab: edit here instead");
+    expect(html).not.toContain("disabled");
+  });
+});
+
+describe("closing the editor never loses a staged edit", () => {
+  it("commits and releases the outbox document before the lock goes to a waiting tab", async () => {
+    const calls: string[] = [];
+    const gate = createEditGate();
+    gate.bind({
+      commit: async (next) => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        calls.push(`commit:${next.name}`);
+      },
+      release: async () => {
+        calls.push("release");
+        return true;
+      },
+    });
+    gate.open(newRecipeBody("Pale ale"));
+    const locks = fakeLocks();
+    const createChannel = fakeChannels();
+    const holder = createDocLock("recipe", "r1", { locks, createChannel, onYield: () => gate.yieldEdits() });
+    const waiting = createDocLock("recipe", "r1", { locks, createChannel });
+    waiting.subscribe((state) => calls.push(`waiting:${state}`));
+    await settle();
+    gate.edit(renamed("Typed then navigated away"), "stage");
+    holder.release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settle();
+    expect(calls.filter((call) => call !== "waiting:blocked")).toEqual(["commit:Typed then navigated away", "release", "waiting:held"]);
+  });
+
+  it("keeps the lock and stays editable when the document can't be released safely", async () => {
+    const gate = createEditGate();
+    gate.bind({ commit: async () => undefined, release: async () => false });
+    gate.open(newRecipeBody("Pale ale"));
+    const locks = fakeLocks();
+    const createChannel = fakeChannels();
+    const holder = createDocLock("recipe", "r1", { locks, createChannel, onYield: () => gate.yieldEdits() });
+    holder.subscribe((state) => state === "blocked" && gate.lock());
+    const requester = createDocLock("recipe", "r1", { locks, createChannel });
+    await settle();
+    requester.requestHandover();
+    await settle();
+    expect(holder.state()).toBe("held");
+    expect(requester.state()).toBe("blocked");
+    expect(gate.writable()).toBe(true);
+    expect(gate.edit(renamed("Still mine"), "now")).not.toBeNull();
   });
 });

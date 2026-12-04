@@ -132,6 +132,27 @@ test.describe("signed in", () => {
     await expect.poll(() => conflicts(api, id)).toBe(0);
   });
 
+  test("an edit typed just before leaving the page reaches a waiting tab", async ({ page, context }) => {
+    await signIn(page, "leaving");
+    const api = await serverClient(context);
+    const id = await newRecipe(page);
+    await expect.poll(async () => (await api.from("recipe").select("id").eq("id", id)).data?.length).toBe(1);
+    await expect(status(page)).toHaveText("Saved", { timeout: 15_000 });
+
+    const other = await context.newPage();
+    await other.goto(page.url());
+    await expect(takeOver(other)).toBeVisible();
+
+    await page.locator("#recipe-name").fill("Typed then left");
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Recipes" }).click();
+    await expect(page).toHaveURL(/\/recipes$/);
+
+    await expect(other.locator("#recipe-name")).toHaveValue("Typed then left");
+    await other.locator("#recipe-name").fill("Typed after");
+    await expect(status(other)).toHaveText("Saved", { timeout: 15_000 });
+    await expect.poll(() => conflicts(api, id)).toBe(0);
+  });
+
   test("a waiting tab takes over when the editing tab closes", async ({ page, context }) => {
     await signIn(page, "closing");
     const api = await serverClient(context);
