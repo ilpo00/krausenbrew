@@ -522,10 +522,6 @@
   align-items: stretch;
 }
 
-.conflictGroup .panel {
-  align-items: stretch;
-}
-
 .lockText {
   margin: 0;
   flex: 1 1 16rem;

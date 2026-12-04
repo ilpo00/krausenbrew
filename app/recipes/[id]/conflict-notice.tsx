@@ -138,7 +138,7 @@ export function ConflictNotice({ yours, other, names, deps }: Props) {
             aria-disabled={deps.restoreState === "busy" ? true : undefined}
             onClick={() => void actions().restore()}
           >
-            {TEXT.conflictRestore}
+            {deps.restoreState === "busy" ? TEXT.conflictRestoring : TEXT.conflictRestore}
           </button>
           <button type="button" className={styles.secondary} onClick={() => actions().dismiss()}>
             {TEXT.conflictDismiss}

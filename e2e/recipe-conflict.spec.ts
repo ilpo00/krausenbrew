@@ -56,7 +56,7 @@ async function newRecipe(page: Page): Promise<string> {
 
 const status = (page: Page) => page.getByTestId("save-status");
 const name = (page: Page) => page.locator("#recipe-name");
-const NOTICE = "This recipe was also changed on another device. Your version is kept and the other version is saved on the server. Restore other version replaces the version on this page; the replaced version is saved on the server first.";
+const NOTICE = "This recipe was also changed on another device. Your version is kept and the other version is saved on the server. Restore other version replaces the version on this page; the replaced version is saved on the server first, though the app can't show it yet.";
 const notice = (page: Page) => page.getByRole("status").filter({ hasText: NOTICE });
 
 async function secondDevice(browser: Browser, context: BrowserContext, url: string): Promise<{ other: BrowserContext; page: Page }> {

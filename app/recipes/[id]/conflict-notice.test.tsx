@@ -146,7 +146,8 @@ describe("conflict notice", () => {
     expect(unescape(failed)).toContain(TEXT.conflictKeepFailed);
     expect(failed).toContain(`id="${CONFLICT_ERROR_ID}"`);
     const busy = renderToStaticMarkup(<ConflictNotice yours={yours} other={other} names={names} deps={harness(false, true, true, "busy").deps} />);
-    expect(busy).toMatch(/aria-disabled="true"[^>]*>Restore other version</);
+    expect(busy).toMatch(/aria-disabled="true"[^>]*>Restoring…</);
+    expect(busy).not.toContain(">Restore other version<");
     expect(busy).not.toContain(CONFLICT_ERROR_ID);
   });
 
