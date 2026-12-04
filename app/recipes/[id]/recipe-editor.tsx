@@ -12,7 +12,7 @@ import { createDocLock, isWritable, type DocLock, type LockState } from "../../.
 import { requestPersistentStorage } from "../../../lib/outbox/persist";
 import type { Outbox } from "../../../lib/outbox/outbox";
 import type { DocStatus } from "../../../lib/outbox/types";
-import { TABLE, validateRecipeBody, withMashSteps, withMisc, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
+import { TABLE, validateRecipeBody, withFermentationSteps, withMashSteps, withMisc, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
 import { validConflict, type ConflictVersion, type Names } from "../../../lib/recipe/compare";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { substitute } from "../../../lib/recipe/substitute";
@@ -26,6 +26,7 @@ import { createEditGate } from "./edit-gate";
 import { openRecipe } from "./open-recipe";
 import { LOCK_NOTICE_ID, LockNotice, ReadOnlyFrame } from "./lock-notice";
 import { TEXT, statusView, type StatusView } from "./messages";
+import { createFermentationActions } from "./fermentation-section";
 import { createMashActions } from "./mash-section";
 import { createMiscActions } from "./misc-section";
 import { RecipeView, addButtonId, firstFieldId, type Actions, type EditMode } from "./recipe-view";
@@ -173,7 +174,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         setPhase("invalid");
       } else {
         needsFresh.current = false;
-        const loaded = withMisc(withMashSteps(withWater(result.body)));
+        const loaded = withFermentationSteps(withMisc(withMashSteps(withWater(result.body))));
         gate.open(loaded);
         setBody(loaded);
         onStatus(outbox.status(TABLE, recipeId));
@@ -278,6 +279,12 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         remove: (id) => createMashActions(edit, moveFocus, () => crypto.randomUUID()).remove(id),
         move: (id, offset, button) => createMashActions(edit, moveFocus, () => crypto.randomUUID()).move(id, offset, button),
       },
+      fermentation: {
+        add: () => createFermentationActions(edit, moveFocus, () => crypto.randomUUID()).add(),
+        remove: (id) => createFermentationActions(edit, moveFocus, () => crypto.randomUUID()).remove(id),
+        move: (id, offset, button) =>
+          createFermentationActions(edit, moveFocus, () => crypto.randomUUID()).move(id, offset, button),
+      },
       misc: {
         add: () => createMiscActions(edit, moveFocus, () => crypto.randomUUID()).add(),
         remove: (id) => createMiscActions(edit, moveFocus, () => crypto.randomUUID()).remove(id),
@@ -350,7 +357,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const progress = asked === 0 ? "idle" : refused ? "refused" : slow ? "slow" : "asking";
 
   const readOnlyBody = useMemo(
-    () => (server && validateRecipeBody(server.body) ? withMisc(withMashSteps(withWater(server.body))) : null),
+    () => (server && validateRecipeBody(server.body) ? withFermentationSteps(withMisc(withMashSteps(withWater(server.body)))) : null),
     [server],
   );
 

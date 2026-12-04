@@ -1,4 +1,4 @@
-import { MASH_STEPS_MAX, MISC_MAX_LINES, MISC_NAME_MAX, MISC_NOTES_MAX } from "../../../lib/recipe/body";
+import { FERMENTATION_NAME_MAX, FERMENTATION_STEPS_MAX, MASH_STEPS_MAX, MISC_MAX_LINES, MISC_NAME_MAX, MISC_NOTES_MAX } from "../../../lib/recipe/body";
 import { NBSP } from "../../../lib/recipe/fields";
 import type { DocStatus } from "../../../lib/outbox/types";
 
@@ -31,6 +31,14 @@ export const TEXT = {
   mashFirst: "This is the first step",
   mashFinal: "This is the last step",
   mashTimeHint: "Leave minutes empty for no set time.",
+  fermentationTitle: "Fermentation",
+  fermentationAdd: "Add step",
+  fermentationEmpty: "No fermentation steps yet.",
+  fermentationMax: `A recipe can have at most ${FERMENTATION_STEPS_MAX} fermentation steps`,
+  fermentationHint: "Fermentation steps are saved with the recipe. They don't change the numbers.",
+  fermentationNameError: `Give the step a name, 1 to ${FERMENTATION_NAME_MAX} characters.`,
+  fermentationFirst: "This is the first step",
+  fermentationFinal: "This is the last step",
   miscTitle: "Misc",
   miscAdd: "Add misc",
   miscEmpty: "No additions yet.",
@@ -78,7 +86,7 @@ export const TEXT = {
   conflictOnlyYours: "Only in your version",
   conflictOnlyOther: "Only in the other version",
   conflictAbsent: "Not in this version",
-  conflictNotCompared: "Water salts and mash steps aren't compared here. Restore other version replaces them too.",
+  conflictNotCompared: "Water salts, mash steps and fermentation steps aren't compared here. Restore other version replaces them too.",
   conflictRestored: "Restored the other version. Your previous version is saved on the server, though the app can't show it yet. You can put it back here until you edit again or leave this page.",
   conflictKeepFailed: "Couldn't save your version on the server, so nothing was restored. Check your connection and try again.",
   conflictPutBack: "Put back my version",

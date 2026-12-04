@@ -1,5 +1,15 @@
 import { fromDisplay, parseNumber } from "../library/body";
-import { MASH_TEMPERATURE_MAX_C, MASH_TEMPERATURE_MIN_C, MASH_TIME_MAX_MIN, MISC_AMOUNT_MAX, MISC_TIME_MAX_MIN } from "./body";
+import {
+  FERMENTATION_DAYS_MAX,
+  FERMENTATION_DAYS_MIN,
+  FERMENTATION_TEMPERATURE_MAX_C,
+  FERMENTATION_TEMPERATURE_MIN_C,
+  MASH_TEMPERATURE_MAX_C,
+  MASH_TEMPERATURE_MIN_C,
+  MASH_TIME_MAX_MIN,
+  MISC_AMOUNT_MAX,
+  MISC_TIME_MAX_MIN,
+} from "./body";
 
 export const NBSP = " ";
 
@@ -15,6 +25,8 @@ export const LIMITS = {
   mashTimeMin: { min: 0, minInclusive: true, max: MASH_TIME_MAX_MIN, unit: "min" },
   miscAmount: { min: 0, minInclusive: false, max: MISC_AMOUNT_MAX, unit: "" },
   miscTimeMin: { min: 0, minInclusive: true, max: MISC_TIME_MAX_MIN, unit: "min" },
+  fermentationTemperatureC: { min: FERMENTATION_TEMPERATURE_MIN_C, minInclusive: true, max: FERMENTATION_TEMPERATURE_MAX_C, unit: "°C" },
+  fermentationDays: { min: FERMENTATION_DAYS_MIN, minInclusive: true, max: FERMENTATION_DAYS_MAX, unit: "days" },
   saltG: { min: 0, minInclusive: true, max: 1000, unit: "g" },
   attenuation: { min: 0, minInclusive: false, max: 100, unit: "%" },
 } as const satisfies Record<string, Limit>;
@@ -41,6 +53,6 @@ export function parseLimited(text: string, key: LimitKey): Parsed {
 export function parseWhole(text: string, key: LimitKey): Parsed {
   const parsed = parseLimited(text, key);
   if (!parsed.ok || Number.isInteger(parsed.value)) return parsed;
-  const { min, max } = LIMITS[key];
-  return { ok: false, error: `Enter a whole number of minutes from ${min} to ${max}.` };
+  const { min, max, unit } = LIMITS[key];
+  return { ok: false, error: `Enter a whole number of ${unit === "min" ? "minutes" : unit} from ${min} to ${max}.` };
 }

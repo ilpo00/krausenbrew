@@ -88,6 +88,31 @@ function NumbersTable({ body, readings }: { body: BatchBody; readings: Reading[]
   );
 }
 
+function FermentationList({ body }: { body: BatchBody }) {
+  const steps = body.recipe_snapshot.recipe.fermentationSteps ?? [];
+  return (
+    <section aria-labelledby="fermentation-title" className={styles.group}>
+      <h2 id="fermentation-title" className={styles.subtitle}>
+        {TEXT.fermentationTitle}
+      </h2>
+      <p className={styles.help}>{TEXT.fermentationNote}</p>
+      {steps.length === 0 ? (
+        <p className={styles.help}>{TEXT.noFermentation}</p>
+      ) : (
+        <ol className={styles.readings}>
+          {steps.map((step) => (
+            <li key={step.id} className={styles.reading}>
+              <span className={styles.kind}>{step.name}</span>
+              <span className={styles.value}>{`${step.temperatureC}${NBSP}°C`}</span>
+              <span className={styles.value}>{`${step.days}${NBSP}${step.days === 1 ? "day" : "days"}`}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 function ReadingItem({ entry, dismiss }: { entry: ReadingEntry; dismiss: (id: string) => void }) {
   const { reading, status } = entry;
   const note = rowNote(status);
@@ -154,6 +179,7 @@ export function BatchView({ body, batchId, recipeId, readings, actions }: Props)
         </div>
       </section>
       <NumbersTable body={body} readings={readings.filter((entry) => entry.status.status !== "rejected").map((entry) => entry.reading)} />
+      <FermentationList body={body} />
       <section aria-labelledby="readings-title" className={styles.group}>
         <h2 id="readings-title" tabIndex={-1} className={styles.subtitle}>
           {TEXT.readingsTitle}

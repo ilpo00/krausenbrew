@@ -1,6 +1,7 @@
 import { lovibondToEbc, oneDecimal } from "../library/colour";
 import {
   validateRecipeBody,
+  withFermentationSteps,
   withMashSteps,
   withMisc,
   withWater,
@@ -74,7 +75,7 @@ const MISC: Described<MiscLine> = {
 };
 
 export function normalise(body: RecipeBody): RecipeBody {
-  return withMisc(withMashSteps(withWater(body)));
+  return withFermentationSteps(withMisc(withMashSteps(withWater(body))));
 }
 
 function compareLines<T extends { id: string }>(yours: T[], other: T[], described: Described<T>): LineDifference[] {
