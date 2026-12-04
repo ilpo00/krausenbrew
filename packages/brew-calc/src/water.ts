@@ -175,3 +175,21 @@ export function calculateWater(input: WaterInput): WaterTargets {
     sparge: target(input.source, input.spargeSalts, round2(input.spargeVolumeL), caCl2),
   };
 }
+
+/**
+ * @formula alkalinity_as_CaCO3 = HCO3 / 1.22
+ * @catalogue 6.2
+ * @source ADR 0002 stores HCO3; the engine takes alkalinity as CaCO3
+ */
+export function bicarbonateToAlkalinity(hco3Ppm: number): number {
+  return hco3Ppm / HCO3_PER_ALKALINITY;
+}
+
+/**
+ * @formula HCO3 = alkalinity_as_CaCO3 x 1.22
+ * @catalogue 6.2
+ * @source ADR 0002 stores HCO3; the engine takes alkalinity as CaCO3
+ */
+export function alkalinityToBicarbonate(alkalinityPpmAsCaCO3: number): number {
+  return alkalinityPpmAsCaCO3 * HCO3_PER_ALKALINITY;
+}
