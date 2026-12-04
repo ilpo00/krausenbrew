@@ -16,6 +16,8 @@ export const TEXT = {
   noEquipmentLink: "Go to equipment",
   needMore: "Add a fermentable and a yeast to see the numbers.",
   unverifiedHelp: "Lines marked unverified use typical catalogue values. Check them against your pack.",
+  noStyles: "No styles yet. Add one in your library.",
+  noStylesLink: "Go to library",
   nameError: "Give the recipe a name, up to 100 characters.",
 } as const;
 

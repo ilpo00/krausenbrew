@@ -51,6 +51,10 @@ export function supabaseTransport(supabase: SupabaseClient): Transport {
         .abortSignal(signal);
       if (error) throw asError(classify({ status, message: error.message, code: error.code }));
     },
+    async currentUserId() {
+      const { data } = await supabase.auth.getSession();
+      return data.session?.user.id ?? null;
+    },
     async refreshSession() {
       const { data, error } = await supabase.auth.refreshSession();
       return !error && data.session !== null;

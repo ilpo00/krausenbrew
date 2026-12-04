@@ -103,7 +103,7 @@ where e.kind in ('save_rejected', 'local_store_failed')
     )
   );
 
-revoke all on public.pilot_s3 from anon;
+revoke all on public.pilot_s3 from anon, authenticated;
 grant select on public.pilot_s3 to authenticated;
 
 create function public.save_document(
@@ -128,7 +128,7 @@ begin
     return jsonb_build_object('status', 'rejected', 'reason', 'unknown_table');
   end if;
 
-  select * into v_row from public.recipe where id = p_id;
+  select * into v_row from public.recipe where id = p_id for update;
 
   begin
     if not found then

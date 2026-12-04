@@ -48,14 +48,16 @@ export function AddPanel({ kind, title, type, ingredients, onPick, onCancel }: P
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && shown.length > 0) {
+          if (event.key === "Enter" && query.trim() !== "" && shown.length > 0) {
             event.preventDefault();
             onPick(shown[0]);
           }
         }}
       />
       <p className={styles.help} aria-live="polite">
-        {matches.length === 0
+        {query.trim() === ""
+          ? `Type a name, then press Enter to pick the first match. ${matches.length} to choose from.`
+          : matches.length === 0
           ? "Nothing matches. Try another word."
           : matches.length > shown.length
             ? `${matches.length} matches, showing the first ${shown.length}. Enter picks the first.`

@@ -40,7 +40,7 @@ async function advance(ms: number): Promise<void> {
   await vi.advanceTimersByTimeAsync(0);
 }
 
-function setup(options: { handler?: Handler; store?: DraftStore; random?: () => number; refresh?: () => Promise<boolean> } = {}) {
+function setup(options: { user?: string | null; handler?: Handler; store?: DraftStore; random?: () => number; refresh?: () => Promise<boolean> } = {}) {
   const store = options.store ?? openDraftStore(USER, new IDBFactory());
   const requests: SaveRequest[] = [];
   const events: OutboxEvent[] = [];
@@ -54,6 +54,7 @@ function setup(options: { handler?: Handler; store?: DraftStore; random?: () => 
       events.push(...batch.filter((event) => !events.some((seen) => seen.id === event.id)));
     }),
     refreshSession: vi.fn(options.refresh ?? (async () => true)),
+    currentUserId: vi.fn(async () => (options.user === undefined ? USER : options.user)),
   };
   let counter = 0;
   const outbox = new Outbox({
@@ -410,6 +411,31 @@ describe("auth", () => {
     await advance(SYNC_DELAY_MS * 3);
     expect(requests).toHaveLength(1);
     expect(outbox.status(TABLE, ID).status).toBe("auth-required");
+  });
+});
+
+describe("owner check", () => {
+  it("never sends user A's draft under user B's session", async () => {
+    const { outbox, requests, transport, events } = setup({ user: "user-2", refresh: async () => true });
+    await outbox.create(TABLE, "new-id", 1, { name: "A's recipe" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => outbox.status(TABLE, "new-id").status === "auth-required");
+    outbox.trigger();
+    outbox.handleAuth("SIGNED_IN", USER);
+    await advance(SYNC_DELAY_MS * 3);
+    expect(requests).toHaveLength(0);
+    expect(transport.save).not.toHaveBeenCalled();
+    expect(transport.sendEvents).not.toHaveBeenCalled();
+    expect(events).toHaveLength(0);
+  });
+
+  it("does not send without a session", async () => {
+    const { outbox, requests } = setup({ user: null, refresh: async () => false });
+    await outbox.open(TABLE, ID, 1, { version: 1, body: { name: "a" } });
+    await outbox.commit(TABLE, ID, { name: "b" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => outbox.status(TABLE, ID).status === "auth-required");
+    expect(requests).toHaveLength(0);
   });
 });
 

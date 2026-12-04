@@ -361,6 +361,11 @@ export function RecipeView(props: ViewProps) {
             onCommit={(boilTimeMin) => setBasic({ boilTimeMin }, "now")}
           />
         </div>
+        {styleOptions.length === 0 && (
+          <p className={styles.notice}>
+            {TEXT.noStyles} <Link href="/library">{TEXT.noStylesLink}</Link>
+          </p>
+        )}
         {equipment.length === 0 && (
           <p className={styles.notice}>
             {TEXT.noEquipment} <Link href="/equipment">{TEXT.noEquipmentLink}</Link>

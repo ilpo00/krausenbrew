@@ -213,6 +213,20 @@ describe("form", () => {
     expect(none).not.toContain('id="recipe-equipment"');
   });
 
+  it("points to the library when there are no styles", () => {
+    const html = render(body());
+    expect(html).not.toContain(TEXT.noStyles);
+    const none = renderToStaticMarkup(
+      <RecipeView body={body()} styleOptions={[]} equipment={EQUIPMENT} ingredients={[]} numbers={null} adding={null} actions={NOOP} />,
+    );
+    expect(none).toContain(TEXT.noStyles);
+    expect(none).toContain('href="/library"');
+  });
+
+  it("says Enter needs a typed name in the empty search", () => {
+    expect(render(body(), "hops")).toContain("Type a name, then press Enter to pick the first match.");
+  });
+
   it("has no exclamation marks in its copy", () => {
     expect(Object.values(TEXT).join("")).not.toContain("!");
   });

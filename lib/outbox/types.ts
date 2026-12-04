@@ -64,6 +64,7 @@ export interface Transport {
   save(request: SaveRequest, signal: AbortSignal): Promise<SaveResponse>;
   sendEvents(events: OutboxEvent[], signal: AbortSignal): Promise<void>;
   refreshSession(): Promise<boolean>;
+  currentUserId(): Promise<string | null>;
 }
 
 export type SyncStatus = "synced" | "pending" | "local-only" | "auth-required" | "rejected" | "no-local-store";

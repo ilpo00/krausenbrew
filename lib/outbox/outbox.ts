@@ -303,13 +303,20 @@ export class Outbox {
           signal,
         ),
       );
+    await this.assertOwner();
     try {
       return await send();
     } catch (error) {
       if (!(error instanceof TransportError) || error.failure !== "auth") throw error;
       if (!(await this.options.transport.refreshSession().catch(() => false))) throw error;
+      await this.assertOwner();
       return send();
     }
+  }
+
+  private async assertOwner(): Promise<void> {
+    const current = await this.options.transport.currentUserId().catch(() => null);
+    if (current !== this.options.ownerId) throw new TransportError("auth");
   }
 
   private async withTimeout<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
@@ -481,6 +488,7 @@ export class Outbox {
         const events = [...new Map([...stored, ...this.memoryEvents].map((event) => [event.id, event])).values()];
         if (events.length === 0) continue;
         try {
+          await this.assertOwner();
           await this.withTimeout((signal) => this.options.transport.sendEvents(events, signal));
         } catch {
           return;
