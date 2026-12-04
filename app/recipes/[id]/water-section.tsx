@@ -48,7 +48,8 @@ function scaled(value: number, dp: number): number | null {
 
 function show(units: number | null, dp: number): string {
   if (units === null) return "–";
-  return (units / 10 ** dp).toFixed(dp);
+  const text = (Math.abs(units) / 10 ** dp).toFixed(dp);
+  return units < 0 ? `${MINUS}${text}` : text;
 }
 
 function signed(units: number, dp: number): string {
