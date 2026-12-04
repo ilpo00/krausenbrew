@@ -170,6 +170,18 @@ test.describe("signed in", () => {
     }
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Go to library" })).toBeFocused();
+    const salts = ["gypsum", "calciumChloride", "epsomSalt", "canningSalt", "bakingSoda", "slakedLime"];
+    const waterStops = ["recipe-water-source", "recipe-water-target"];
+    for (const expected of waterStops) {
+      await page.keyboard.press("Tab");
+      expect(await active()).toBe(expected);
+    }
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Manage water profiles" })).toBeFocused();
+    for (const expected of salts.flatMap((salt) => [`water-mash-${salt}`, `water-sparge-${salt}`])) {
+      await page.keyboard.press("Tab");
+      expect(await active()).toBe(expected);
+    }
     await page.keyboard.press("Tab");
     expect(await active()).toBe("fermentables-add");
 
