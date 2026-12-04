@@ -109,7 +109,7 @@ For one user, a real conflict means the same recipe was edited on two devices wh
 | State | Text | Meaning |
 |---|---|---|
 | `synced` | Saved | Server has the latest edit |
-| `pending` | Saving… | Local draft written; sync in flight (shown only after 1 s, to avoid flicker) |
+| `pending` | Saving… | Local draft written; sync in flight (shown at once; the header never says Saved while an edit is unsent) |
 | `local-only` | Saved on this computer. Will sync when online | Network error, retrying |
 | `auth-required` | Saved on this computer. Sign in to sync | Refresh failed |
 | `conflict-resolved` | Notice with Compare / Restore | Section 5 |

@@ -6,13 +6,13 @@ import { SCHEMA_VERSION, TABLE, validateBatchBody, type BatchBody } from "../../
 import { getOutbox } from "../../../../lib/outbox/browser";
 import { bindPageLifecycle, createCommitQueue } from "../../../../lib/outbox/commit";
 import type { DocStatus } from "../../../../lib/outbox/types";
+import { statusViewWhileUnsent } from "../../../../lib/batch/save-status";
 import { getSupabaseEnv } from "../../../../lib/supabase/env";
 import { Checklist } from "./checklist";
 import { TEXT, statusView, type StatusView } from "./messages";
 import { useWakeLock } from "./use-wake-lock";
 import styles from "./brew-day.module.css";
 
-const SAVING_AFTER_MS = 1000;
 
 type Props = {
   userId: string;
@@ -31,26 +31,29 @@ export function BrewDayEditor({ userId, batchId, server }: Props) {
   const queueRef = useRef<ReturnType<typeof createCommitQueue<BatchBody>> | null>(null);
   const focusHeading = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const savingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const committing = useRef(0);
   const initial = useRef(server);
 
   useWakeLock(phase === "ready");
 
   const onStatus = useCallback((next: DocStatus) => {
-    if (savingTimer.current) clearTimeout(savingTimer.current);
-    savingTimer.current = null;
     setLocalStoreFailed(next.localStoreFailed);
-    if (next.status === "pending" || next.status === "no-local-store") {
-      savingTimer.current = setTimeout(() => setView({ text: TEXT.saving, signIn: false }), SAVING_AFTER_MS);
-    } else {
-      setView(statusView(next));
-    }
+    const unsent = committing.current > 0 || queueRef.current?.hasPending() === true;
+    setView(statusViewWhileUnsent(next, unsent, statusView));
   }, []);
 
   useEffect(() => {
     const outbox = getOutbox(userId);
     if (!outbox) return;
-    const queue = createCommitQueue<BatchBody>((next) => outbox.commit(TABLE, batchId, next));
+    const queue = createCommitQueue<BatchBody>(async (next) => {
+      committing.current += 1;
+      try {
+        await outbox.commit(TABLE, batchId, next);
+      } finally {
+        committing.current -= 1;
+        onStatus(outbox.status(TABLE, batchId));
+      }
+    });
     queueRef.current = queue;
     const unsubscribe = outbox.subscribe(TABLE, batchId, onStatus);
     const unbind = bindPageLifecycle(() => void queue.flush());
@@ -74,7 +77,6 @@ export function BrewDayEditor({ userId, batchId, server }: Props) {
       unsubscribe();
       unbind();
       void queue.flush();
-      if (savingTimer.current) clearTimeout(savingTimer.current);
     };
   }, [userId, batchId, onStatus]);
 
@@ -91,6 +93,7 @@ export function BrewDayEditor({ userId, batchId, server }: Props) {
     const next = { ...current, ticked: checked ? [...rest, stepId] : rest };
     bodyRef.current = next;
     setBody(next);
+    setView({ text: TEXT.saving, signIn: false });
     void queueRef.current.commit(next);
   }, []);
 

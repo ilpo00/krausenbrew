@@ -7,6 +7,7 @@ import { getOutbox } from "../../../lib/outbox/browser";
 import { bindPageLifecycle, createCommitQueue } from "../../../lib/outbox/commit";
 import type { Outbox } from "../../../lib/outbox/outbox";
 import type { DocStatus } from "../../../lib/outbox/types";
+import { statusViewWhileUnsent } from "../../../lib/batch/save-status";
 import { getSupabaseEnv } from "../../../lib/supabase/env";
 import { SaveStatus } from "../../recipes/[id]/save-status";
 import { TEXT as RECIPE_TEXT, type StatusView } from "../../recipes/[id]/messages";
@@ -14,7 +15,6 @@ import { BatchView, type Actions, type ReadingEntry } from "./batch-view";
 import { TEXT, statusView } from "./messages";
 import styles from "./batch.module.css";
 
-const SAVING_AFTER_MS = 1000;
 const SYNCED: DocStatus = { status: "synced", reason: null, localStoreFailed: false };
 
 type Props = {
@@ -37,25 +37,28 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
   const queueRef = useRef<ReturnType<typeof createCommitQueue<BatchBody>> | null>(null);
   const focusRef = useRef<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const savingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const committing = useRef(0);
   const initial = useRef(server);
 
   const onStatus = useCallback((next: DocStatus) => {
-    if (savingTimer.current) clearTimeout(savingTimer.current);
-    savingTimer.current = null;
     setLocalStoreFailed(next.localStoreFailed);
-    if (next.status === "pending" || next.status === "no-local-store") {
-      savingTimer.current = setTimeout(() => setView({ text: TEXT.saving, signIn: false }), SAVING_AFTER_MS);
-    } else {
-      setView(statusView(next));
-    }
+    const unsent = committing.current > 0 || queueRef.current?.hasPending() === true;
+    setView(statusViewWhileUnsent(next, unsent, statusView));
   }, []);
 
   useEffect(() => {
     const outbox = getOutbox(userId);
     if (!outbox) return;
     outboxRef.current = outbox;
-    const queue = createCommitQueue<BatchBody>((next) => outbox.commit(TABLE, batchId, next));
+    const queue = createCommitQueue<BatchBody>(async (next) => {
+      committing.current += 1;
+      try {
+        await outbox.commit(TABLE, batchId, next);
+      } finally {
+        committing.current -= 1;
+        onStatus(outbox.status(TABLE, batchId));
+      }
+    });
     queueRef.current = queue;
     const unsubscribe = outbox.subscribe(TABLE, batchId, onStatus);
     const unsubscribeRows = outbox.subscribeRows(READING_TABLE, (id, status) => {
@@ -93,7 +96,6 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
       unsubscribeRows();
       unbind();
       void queue.flush();
-      if (savingTimer.current) clearTimeout(savingTimer.current);
     };
   }, [userId, batchId, onStatus]);
 
@@ -116,6 +118,7 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
     const next = update(bodyRef.current);
     bodyRef.current = next;
     setBody(next);
+    setView({ text: TEXT.saving, signIn: false });
     if (mode === "stage") queueRef.current.stage(next);
     else void queueRef.current.commit(next);
   }, []);
