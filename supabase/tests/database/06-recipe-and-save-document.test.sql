@@ -324,6 +324,16 @@ select is(
   '{"name":"Mine"}'::jsonb, 'the other user changed nothing'
 );
 
+select is(
+  tests.save_as('00000000-0000-0000-0000-00000000000a', 'f0000000-0000-0000-0000-000000000001', 4, '{"name":"Mine 2"}', 'conflict'),
+  '{"status":"ok","version":5}'::jsonb,
+  'overwrite_reason conflict at the current server version still keeps the overwritten body'
+);
+select is(
+  (select count(*) from public.document_revision where subject_id = 'f0000000-0000-0000-0000-000000000001' and reason = 'conflict_overwritten'),
+  2::bigint, 'two conflict_overwritten revisions exist'
+);
+
 insert into public.client_event (id, owner_id, kind, subject_table, subject_id, payload, occurred_at)
 values
   ('c0000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-00000000000a', 'save_failed', 'recipe', 'f0000000-0000-0000-0000-000000000001', '{"failure_id":"one"}', now()),

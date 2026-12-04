@@ -151,6 +151,8 @@ begin
             'status', 'conflict', 'version', v_row.version, 'server_body', v_row.body
           );
         end if;
+      end if;
+      if p_overwrite_reason = 'conflict' then
         insert into public.document_revision (subject_table, subject_id, version, body, reason)
         values (p_table, p_id, v_row.version, v_row.body, 'conflict_overwritten');
       end if;
