@@ -574,6 +574,8 @@ export class Outbox {
       } catch {
         // the next successful save of this document removes it
       }
+    }
+    if (doc.localSeq === seq) {
       this.setStatus(doc, "synced");
       this.releaseRows(doc);
     } else {
