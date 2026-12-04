@@ -7,6 +7,7 @@ export const TEXT = {
   loadFailed: "Couldn't load this batch. Reload the page to try again.",
   notConnected: "This app isn't connected to its database, so batches can't open here.",
   backToBatch: "Back to the batch",
+  shoppingList: "Shopping list",
   backToBatches: "Go to your recipes",
   stepsLabel: "Steps",
   progress: (done: number, total: number) => `${done} of ${total} steps done`,

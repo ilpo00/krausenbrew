@@ -132,6 +132,9 @@ export function BrewDayEditor({ userId, batchId, server }: Props) {
         <Link className={styles.link} href={`/batches/${batchId}`}>
           {TEXT.backToBatch}
         </Link>
+        <Link className={styles.link} href={`/batches/${batchId}/shopping-list`}>
+          {TEXT.shoppingList}
+        </Link>
       </p>
       <Checklist body={body} batchId={batchId} onToggle={toggle} />
     </>

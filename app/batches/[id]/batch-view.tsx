@@ -121,6 +121,7 @@ export function BatchView({ body, batchId, recipeId, readings, actions }: Props)
         <span>{STATUS_LABEL[body.status]}</span>
         {recipeId ? <Link href={`/recipes/${recipeId}`}>{TEXT.recipeLink}</Link> : <span>{TEXT.recipeDeleted}</span>}
         <Link href={`/batches/${batchId}/brew-day`}>{TEXT.brewDayLink}</Link>
+        <Link href={`/batches/${batchId}/shopping-list`}>{TEXT.shoppingListLink}</Link>
       </p>
       <section aria-labelledby="details-title" className={styles.group}>
         <h2 id="details-title" className={styles.subtitle}>
