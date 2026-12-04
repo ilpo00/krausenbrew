@@ -42,6 +42,8 @@ describe("water profiles page", () => {
     expect(invalidNotice(["", "abc"])).toBe("fillFields");
     expect(invalidNotice(["", "1001"])).toBe("fixFields");
     expect(invalidNotice(["-1"])).toBe("fixFields");
+    expect(invalidNotice([])).toBe("checkFields");
+    expect(MESSAGES.checkFields).not.toMatch(/out of range/);
     expect(MESSAGES.fillFields).not.toMatch(/range/);
     expect(MESSAGES.fixFields).toMatch(/out of range/);
   });

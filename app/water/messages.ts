@@ -21,13 +21,14 @@ export const MESSAGES = {
   loadFailed: "Couldn't load your water profiles. Reload the page to try again.",
   fixFields: "Some values are out of range. Fix the marked fields, then save.",
   fillFields: "Some fields need a number. Fill in the marked fields, then save.",
+  checkFields: "Some fields need another look. Fix the marked fields, then save.",
   nameError: "Give the profile a name, up to 100 characters.",
   empty: "No water profiles yet. Add one from your water report, then pick it in a recipe.",
   intro: "Save a water report here once and pick it as the source or the target in any recipe. Changes apply to every recipe that uses the profile.",
   deleteWarning: "Recipes that use it will show None selected.",
 } as const;
 
-export type CardNotice = "saved" | "conflict" | "failed" | "fixFields" | "deleteFailed" | "deleteConflict" | "fillFields";
+export type CardNotice = "saved" | "conflict" | "failed" | "fixFields" | "deleteFailed" | "deleteConflict" | "fillFields" | "checkFields";
 
 export function withUnit(value: number | string, unit: string): string {
   return `${value}${NBSP}${unit}`;
@@ -46,6 +47,7 @@ export function fieldError(field: WaterField, text: string, isNumber: boolean): 
   return text.trim() === "" ? blankMessage(field) : `Enter a number. ${rangeMessage(field)}`;
 }
 
-export function invalidNotice(erroredTexts: string[]): "fixFields" | "fillFields" {
-  return erroredTexts.length > 0 && erroredTexts.every((text) => parseInput(text) === null) ? "fillFields" : "fixFields";
+export function invalidNotice(erroredTexts: string[]): "fixFields" | "fillFields" | "checkFields" {
+  if (erroredTexts.some((text) => parseInput(text) !== null)) return "fixFields";
+  return erroredTexts.length > 0 ? "fillFields" : "checkFields";
 }

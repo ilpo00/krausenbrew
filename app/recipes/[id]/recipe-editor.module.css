@@ -373,9 +373,7 @@
 }
 
 .waterLink {
-  display: inline-block;
-  min-height: 44px;
-  line-height: 44px;
+  padding-block: 12px;
   color: var(--accent);
 }
 
