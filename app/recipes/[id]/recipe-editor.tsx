@@ -58,7 +58,9 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const onStatus = useCallback((next: DocStatus) => {
     setLocalStoreFailed(next.localStoreFailed);
     const unsent = committing.current > 0 || queueRef.current?.hasPending() === true;
-    setView(unsent && next.status === "synced" ? statusView({ ...next, status: "pending" }) : statusView(next));
+    const view = unsent && next.status === "synced" ? statusView({ ...next, status: "pending" }) : statusView(next);
+    if (view.text === TEXT.saving) setTimeout(() => setView(view), 1000);
+    else setView(view);
   }, []);
 
   useEffect(() => {
