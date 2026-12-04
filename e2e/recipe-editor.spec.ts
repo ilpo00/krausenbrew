@@ -117,7 +117,7 @@ test.describe("signed in", () => {
       await route.continue();
     });
     await page.locator("#recipe-name").fill("Held ale");
-    await expect(status(page)).toHaveText("Saving…");
+    await expect(status(page)).toHaveText("Saving…", { timeout: 500 });
     await expect.poll(() => calls, { timeout: 10_000 }).toBeGreaterThan(0);
     await page.waitForTimeout(2_000);
     await expect(status(page)).toHaveText("Saving…");
