@@ -13,7 +13,7 @@ export function updateMiscLine(body: RecipeBody, id: string, patch: Partial<Omit
     ...body,
     misc: misc.map((line) => {
       if (line.id !== id) return line;
-      const next = { ...line, ...patch, unit: line.unit };
+      const next = { ...line, ...patch };
       return miscStageHasTime(next.stage) ? next : { ...next, timeMin: null };
     }),
   };
