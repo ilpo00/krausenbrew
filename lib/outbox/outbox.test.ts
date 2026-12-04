@@ -533,6 +533,48 @@ describe("rejection and conflict", () => {
   });
 });
 
+describe("conflict state", () => {
+  const serverBody = { name: "other device" };
+  const conflictOnce: Handler = (request, call) =>
+    call === 1 ? { status: "conflict", version: 7, serverBody } : { status: "ok", version: request.expectedVersion + 1 };
+
+  it("keeps the overwritten server version after the overwrite save, signals subscribers and clears on dismiss", async () => {
+    const { outbox } = setup({ handler: conflictOnce });
+    await outbox.open(TABLE, ID, 1, { version: 2, body: { name: "a" } });
+    const seen: unknown[] = [];
+    outbox.subscribe(TABLE, ID, () => seen.push(outbox.conflict(TABLE, ID)));
+    await outbox.commit(TABLE, ID, { name: "mine" });
+    expect(outbox.conflict(TABLE, ID)).toBeNull();
+    await advance(SYNC_DELAY_MS);
+    await until(() => outbox.status(TABLE, ID).status === "synced");
+    expect(outbox.conflict(TABLE, ID)).toEqual({ body: serverBody, version: 7 });
+    expect(seen.at(-1)).toEqual({ body: serverBody, version: 7 });
+    outbox.dismissConflict(TABLE, ID);
+    expect(outbox.conflict(TABLE, ID)).toBeNull();
+    expect(seen.at(-1)).toBeNull();
+  });
+
+  it("is null after a plain ok save", async () => {
+    const { outbox } = setup({ handler: (request) => ({ status: "ok", version: request.expectedVersion + 1 }) });
+    await outbox.open(TABLE, ID, 1, { version: 2, body: { name: "a" } });
+    await outbox.commit(TABLE, ID, { name: "mine" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => outbox.status(TABLE, ID).status === "synced");
+    expect(outbox.conflict(TABLE, ID)).toBeNull();
+  });
+
+  it("is null when the overwrite save fails", async () => {
+    const { outbox } = setup({
+      handler: (_request, call) => (call === 1 ? { status: "conflict", version: 7, serverBody } : { status: "rejected", reason: "invalid_body" }),
+    });
+    await outbox.open(TABLE, ID, 1, { version: 2, body: { name: "a" } });
+    await outbox.commit(TABLE, ID, { name: "mine" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => outbox.status(TABLE, ID).status === "rejected");
+    expect(outbox.conflict(TABLE, ID)).toBeNull();
+  });
+});
+
 describe("local store failure", () => {
   it("shows no-local-store, saves immediately against the server and emits local_store_failed once", async () => {
     const base = openDraftStore(USER, new IDBFactory());

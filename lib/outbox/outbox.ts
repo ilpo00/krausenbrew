@@ -56,6 +56,7 @@ type Doc = {
   inflight: boolean;
   again: boolean;
   running: Promise<void> | null;
+  conflict: { body: unknown; version: number } | null;
 };
 
 type Listener = (status: DocStatus) => void;
@@ -100,6 +101,17 @@ export class Outbox {
     return doc
       ? { status: doc.status, reason: doc.reason, localStoreFailed: doc.localStoreFailed }
       : { status: "synced", reason: null, localStoreFailed: false };
+  }
+
+  conflict(table: string, id: string): { body: unknown; version: number } | null {
+    return this.docs.get(keyOf(table, id))?.conflict ?? null;
+  }
+
+  dismissConflict(table: string, id: string): void {
+    const doc = this.docs.get(keyOf(table, id));
+    if (!doc?.conflict) return;
+    doc.conflict = null;
+    this.notify(doc);
   }
 
   subscribe(table: string, id: string, listener: Listener): () => void {
@@ -397,6 +409,7 @@ export class Outbox {
       inflight: false,
       again: false,
       running: null,
+      conflict: null,
     };
   }
 
@@ -554,6 +567,7 @@ export class Outbox {
     const body = doc.body;
     let expected = doc.baseVersion;
     let overwrite = false;
+    let overwritten: { body: unknown; version: number } | null = null;
     for (;;) {
       let response: SaveResponse;
       try {
@@ -563,6 +577,7 @@ export class Outbox {
         return;
       }
       if (response.status === "ok") {
+        if (overwritten) doc.conflict = overwritten;
         await this.succeeded(doc, response.version, body, seq);
         return;
       }
@@ -576,6 +591,7 @@ export class Outbox {
       }
       await this.emit("save_conflict", doc, { server_version: response.version, local_version: doc.baseVersion });
       expected = response.version;
+      overwritten = { body: response.serverBody, version: response.version };
       overwrite = true;
     }
   }
