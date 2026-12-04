@@ -86,7 +86,6 @@ function LineItem({ line, edit, actions }: { line: MiscLine; edit: Edit; actions
           id={`${line.id}-amount`}
           label="Amount"
           labelledBy={labelledBy}
-          unit={line.unit}
           initial={String(line.amount)}
           parse={(text) => parseLimited(text, "miscAmount")}
           onStage={(amount) => patch({ amount }, "stage")}
