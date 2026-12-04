@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { MAX_NOTES_LENGTH, validDate, validateBatchBody } from "./body";
+import { EQUIPMENT, WATER, recipe } from "./fixture";
+import { buildBatchBody } from "./snapshot";
+
+const valid = () => structuredClone(buildBatchBody({ recipeId: "r1", recipe: recipe(), equipment: EQUIPMENT, waterProfiles: WATER })!);
+
+describe("validateBatchBody", () => {
+  it("accepts a new batch, a dated one and one without a recipe", () => {
+    expect(validateBatchBody(valid())).toBe(true);
+    expect(validateBatchBody({ ...valid(), brewDate: "2026-12-04", notes: "Mashed in at 66" })).toBe(true);
+    expect(validateBatchBody({ ...valid(), recipeId: null })).toBe(true);
+  });
+
+  it.each([
+    ["not an object", []],
+    ["unknown status", { ...valid(), status: "boiling" }],
+    ["bad brew date", { ...valid(), brewDate: "2026-02-30" }],
+    ["brew date with a time", { ...valid(), brewDate: "2026-12-04T10:00:00Z" }],
+    ["missing engine version", { ...valid(), engineVersion: "" }],
+    ["notes not text", { ...valid(), notes: 5 }],
+    ["notes too long", { ...valid(), notes: "x".repeat(MAX_NOTES_LENGTH + 1) }],
+    ["recipe id not text", { ...valid(), recipeId: 4 }],
+    ["missing recipe snapshot", { ...valid(), recipe_snapshot: undefined }],
+    ["invalid recipe in snapshot", { ...valid(), recipe_snapshot: { ...valid().recipe_snapshot, recipe: { name: 1 } } }],
+    ["invalid equipment in snapshot", { ...valid(), recipe_snapshot: { ...valid().recipe_snapshot, equipment: { id: "e", name: "x", body: {} } } }],
+    ["missing numbers", { ...valid(), calc_snapshot: { numbers: { og: 1.05 }, water: null } }],
+    ["non-finite number", { ...valid(), calc_snapshot: { ...valid().calc_snapshot, numbers: { ...valid().calc_snapshot.numbers, og: Infinity } } }],
+  ])("rejects %s", (_name, input) => {
+    expect(validateBatchBody(input)).toBe(false);
+  });
+
+  it("accepts notes of exactly the maximum length", () => {
+    expect(validateBatchBody({ ...valid(), notes: "x".repeat(MAX_NOTES_LENGTH) })).toBe(true);
+  });
+});
+
+describe("validDate", () => {
+  it("accepts real calendar dates only", () => {
+    expect(validDate("2028-02-29")).toBe(true);
+    expect(validDate("2027-02-29")).toBe(false);
+    expect(validDate("12/04/2026")).toBe(false);
+    expect(validDate(null)).toBe(false);
+  });
+});
