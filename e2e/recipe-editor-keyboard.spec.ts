@@ -57,6 +57,7 @@ async function tabTo(page: Page, selector: string, key: "Tab" | "Shift+Tab" = "T
   throw new Error(`${selector} was not reached with ${key} in ${MAX_TABS} presses`);
 }
 
+// Assumes Linux/Windows select behaviour: ArrowDown on a closed select changes the value (macOS Chrome opens the list).
 async function chooseOption(page: Page, selector: string, value: string, key: "Tab" | "Shift+Tab" = "Tab") {
   await tabTo(page, selector, key);
   for (let step = 0; step < 10; step++) {
@@ -85,7 +86,7 @@ test.describe("recipe editor keyboard only", () => {
   test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
   test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
 
-  test("builds golden recipe 1126336 and shows the engine numbers", async ({ page, context }) => {
+  test("keyboard entry builds a recipe whose Numbers match calculateRecipe on the saved body", async ({ page, context }) => {
     await signIn(page, "keyboard");
     const api = await serverClient(context);
 
@@ -98,8 +99,8 @@ test.describe("recipe editor keyboard only", () => {
     const id = page.url().split("/").pop()!;
     await expect(page.locator("#recipe-name")).toHaveValue("Untitled recipe");
 
-    await page.locator("#recipe-name").focus();
-    await page.keyboard.type("Keyboard golden");
+    await tabTo(page, "#recipe-name");
+    await page.keyboard.type("Keyboard entry");
     await page.keyboard.press("Enter");
     await typeInto(page, "#recipe-batch", "23");
     await typeInto(page, "#recipe-boil", "30");
@@ -135,7 +136,10 @@ test.describe("recipe editor keyboard only", () => {
     expect(body.fermentables.map((line) => line.massKg)).toEqual([1.5, 1, 1]);
     expect(body.hops).toHaveLength(1);
     expect(body.hops[0]).toMatchObject({ massG: 50, use: "hopStand", timeMin: 20, form: "pellet" });
+    expect(body.fermentables.map((line) => line.name)).toEqual(["Wheat malt", "English pale ale malt", "Pilsner malt"]);
+    expect(body.hops[0].name).toBe("Citra");
     expect(body.yeasts).toHaveLength(1);
+    expect(body.yeasts[0].name).toBe("Clean American ale, dry");
 
     const inputs = toEngineInputs(body, PRESET);
     const r = calculateRecipe(inputs.recipe, inputs.equipment);
