@@ -145,6 +145,7 @@ describe("buildShoppingList misc", () => {
       { name: "Dust", amount: `0.0000001${NBSP}g` },
       { name: "Speck", amount: `0.0000012${NBSP}kg` },
     ]);
+    expect(rows(make({ misc: [misc("c", "Atom", 1e-100)] }), "Misc")).toEqual([{ name: "Atom", amount: `0.${"0".repeat(99)}1${NBSP}g` }]);
   });
 
   it("is the last group and absent without misc", () => {

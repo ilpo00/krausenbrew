@@ -199,6 +199,8 @@ describe("generateSteps misc", () => {
     const steps = ids(withHops([line("a", "whirlpool", null, { amount: 0.0000001 }), line("b", "whirlpool", null, { amount: 0.00000123, unit: "kg" })]));
     expect(steps.find((step) => step.id === "misc-a")?.title).toBe(`Add Item a 0.0000001${NB}g`);
     expect(steps.find((step) => step.id === "misc-b")?.title).toBe(`Add Item b 0.0000012${NB}kg`);
+    const far = ids(withHops([line("c", "whirlpool", null, { amount: 1e-100 })])).find((step) => step.id === "misc-c")?.title ?? "";
+    expect(far).toBe(`Add Item c 0.${"0".repeat(99)}1${NB}g`);
   });
 
   it("puts mash lines after the last mash step before sparge, with the duration", () => {
