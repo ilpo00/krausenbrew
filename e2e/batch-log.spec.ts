@@ -183,6 +183,37 @@ test.describe("signed in", () => {
     await expect(calculated(page, "Original gravity")).toHaveText(frozenOg);
   });
 
+  test("shows Saving… at once and until the server acknowledges the edit, then Saved", async ({ page, context }) => {
+    await signIn(page, "batch-held");
+    const { api } = await seedRecipe(page, context);
+    const batchId = await brewThis(page);
+    await expect.poll(async () => (await api.from("batch").select("id").eq("id", batchId)).data?.length).toBe(1);
+    await expect(page.getByTestId("save-status")).toHaveText("Saved");
+
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    await page.route("**/rest/v1/rpc/save_document", async (route) => {
+      calls += 1;
+      await held;
+      await route.continue();
+    });
+    await page.locator("#batch-notes").fill("Held notes");
+    await expect(page.getByTestId("save-status")).toHaveText("Saving…", { timeout: 500 });
+    await expect.poll(() => calls, { timeout: 10_000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(2_000);
+    await expect(page.getByTestId("save-status")).toHaveText("Saving…");
+
+    release();
+    await expect(page.getByTestId("save-status")).toHaveText("Saved", { timeout: 10_000 });
+    await expect
+      .poll(async () => (await api.from("batch").select("body").eq("id", batchId).single()).data?.body.notes)
+      .toBe("Held notes");
+    await page.unroute("**/rest/v1/rpc/save_document");
+  });
+
   test("keeps a reading added offline and sends it once when the connection is back", async ({ page, context }) => {
     await signIn(page, "batch-offline");
     const { api } = await seedRecipe(page, context);
