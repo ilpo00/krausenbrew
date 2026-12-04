@@ -40,14 +40,18 @@ export function createCommitQueue<T>(commit: (value: T) => Promise<void> | void,
   };
 }
 
-export function bindPageLifecycle(flush: () => void): () => void {
+export function bindPageLifecycle(flush: () => void, onPageHide?: () => void): () => void {
   const onVisibility = () => {
     if (document.visibilityState === "hidden") flush();
   };
   document.addEventListener("visibilitychange", onVisibility);
-  window.addEventListener("pagehide", flush);
+  const onHide = () => {
+    flush();
+    onPageHide?.();
+  };
+  window.addEventListener("pagehide", onHide);
   return () => {
     document.removeEventListener("visibilitychange", onVisibility);
-    window.removeEventListener("pagehide", flush);
+    window.removeEventListener("pagehide", onHide);
   };
 }

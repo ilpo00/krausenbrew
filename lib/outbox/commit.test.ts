@@ -84,4 +84,27 @@ describe("pending staged value", () => {
     await queue.commit("d");
     expect(queue.hasPending()).toBe(false);
   });
+
+  it("calls the page-hide hook on pagehide only", () => {
+    const handlers = new Map<string, () => void>();
+    vi.stubGlobal("document", {
+      visibilityState: "hidden",
+      addEventListener: (type: string, listener: () => void) => handlers.set(type, listener),
+      removeEventListener: (type: string) => handlers.delete(type),
+    });
+    vi.stubGlobal("window", {
+      addEventListener: (type: string, listener: () => void) => handlers.set(type, listener),
+      removeEventListener: (type: string) => handlers.delete(type),
+    });
+    const flush = vi.fn();
+    const hide = vi.fn();
+    const unbind = bindPageLifecycle(flush, hide);
+    handlers.get("visibilitychange")?.();
+    expect(hide).not.toHaveBeenCalled();
+    handlers.get("pagehide")?.();
+    expect(flush).toHaveBeenCalledTimes(2);
+    expect(hide).toHaveBeenCalledTimes(1);
+    unbind();
+    expect(handlers.size).toBe(0);
+  });
 });

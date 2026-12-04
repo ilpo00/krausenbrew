@@ -4,6 +4,7 @@ import {
   type DocStatus,
   type Draft,
   type DraftStore,
+  type EditSession,
   type EventKind,
   type FailureClass,
   type OutboxEvent,
@@ -20,10 +21,18 @@ export const REQUEST_TIMEOUT_MS = 10_000;
 export const BACKOFF_START_MS = 1000;
 export const BACKOFF_CAP_MS = 60_000;
 export const JITTER = 0.2;
+export const SESSION_GAP_MS = 30 * 60_000;
+export const STALE_DRAFT_MS = 24 * 60 * 60_000;
 
 export function backoffDelay(attempts: number, random: () => number): number {
   const base = Math.min(BACKOFF_CAP_MS, BACKOFF_START_MS * 2 ** Math.max(0, attempts - 1));
   return Math.min(BACKOFF_CAP_MS, base * (1 + JITTER * random()));
+}
+
+export function staleReason(lastError: string | null): string | null {
+  if (lastError === null) return null;
+  if (lastError === "network" || lastError === "auth" || lastError === "server" || lastError === "timeout" || lastError === "conflict") return lastError;
+  return "rejected";
 }
 
 export type Options = {
@@ -48,6 +57,7 @@ type Doc = {
   attempts: number;
   lastError: string | null;
   spell: Spell | null;
+  staleLogged: boolean;
   status: SyncStatus;
   reason: string | null;
   localStoreFailed: boolean;
@@ -80,6 +90,9 @@ export class Outbox {
   private readonly rows = new Map<string, RowEntry>();
   private readonly rowListeners = new Map<string, Set<RowListener>>();
   private readonly memoryEvents: OutboxEvent[] = [];
+  private readonly sessions = new Map<string, EditSession>();
+  private telemetry: Promise<void> = Promise.resolve();
+  private staleChecked = false;
   private flushing = false;
   private flushAgain = false;
   private readonly uuid: () => string;
@@ -160,6 +173,7 @@ export class Outbox {
       storeFailed = error;
     }
     if (draft && draft.owner_id !== this.options.ownerId) draft = undefined;
+    await this.loadSession(table, id);
 
     if (draft) {
       const doc = this.docFrom(draft);
@@ -167,6 +181,7 @@ export class Outbox {
       this.setStatus(doc, "pending");
       this.schedule(doc, 0);
       void this.flushEvents();
+      void this.checkStale();
       return { body: draft.body, fromDraft: true };
     }
     if (!server) return null;
@@ -175,6 +190,7 @@ export class Outbox {
     this.docs.set(keyOf(table, id), doc);
     if (storeFailed) await this.localStoreFailed(doc, storeFailed);
     void this.flushEvents();
+    void this.checkStale();
     return { body: server.body, fromDraft: false };
   }
 
@@ -192,6 +208,7 @@ export class Outbox {
     const now = this.now();
     doc.dirtySince ??= now;
     doc.firstCommitAt ??= now;
+    this.trackEdit(doc, now);
     try {
       await this.options.store.put(this.draftOf(doc));
       if (doc.localStoreFailed) {
@@ -216,6 +233,7 @@ export class Outbox {
     if (doc.dirtySince !== null && doc.status !== "auth-required" && doc.status !== "rejected") await this.sync(doc);
     while (doc.running) await doc.running;
     this.clearTimer(doc);
+    this.endSession(table, id);
     if (doc.dirtySince !== null && doc.localStoreFailed) {
       this.schedule(doc);
       return false;
@@ -231,6 +249,7 @@ export class Outbox {
     }
     for (const entry of this.rows.values()) if (entry.status !== "auth-required" && !entry.rejected) void this.sendRow(entry);
     void this.flushEvents();
+    void this.checkStale();
   }
 
   handleAuth(event: string, userId: string | null): void {
@@ -422,6 +441,7 @@ export class Outbox {
       attempts: 0,
       lastError: null,
       spell: null,
+      staleLogged: false,
       status: "synced",
       reason: null,
       localStoreFailed: false,
@@ -444,6 +464,7 @@ export class Outbox {
       attempts: draft.attempts,
       lastError: draft.last_error,
       spell: draft.spell,
+      staleLogged: draft.stale_logged === true,
     };
   }
 
@@ -461,6 +482,7 @@ export class Outbox {
       attempts: doc.attempts,
       last_error: doc.lastError,
       spell: doc.spell,
+      ...(doc.staleLogged ? { stale_logged: true } : {}),
     };
   }
 
@@ -634,6 +656,7 @@ export class Outbox {
     }
     if (doc.localSeq === seq) {
       doc.dirtySince = null;
+      doc.staleLogged = false;
       try {
         await this.options.store.remove(doc.table, doc.id);
       } catch {
@@ -705,7 +728,88 @@ export class Outbox {
     await this.persist(doc);
   }
 
-  private async emit(kind: EventKind, doc: Doc, payload: Record<string, unknown>): Promise<void> {
+  endSession(table: string, id: string): void {
+    const key = keyOf(table, id);
+    const session = this.sessions.get(key);
+    if (!session) return;
+    this.sessions.delete(key);
+    this.enqueue(async () => {
+      await this.options.store.removeSession(table, id);
+      await this.emitSession(session);
+    });
+  }
+
+  private enqueue(work: () => Promise<void>): void {
+    this.telemetry = this.telemetry.then(work).catch(() => undefined);
+  }
+
+  private async loadSession(table: string, id: string): Promise<void> {
+    if (table !== "recipe" || this.sessions.has(keyOf(table, id))) return;
+    try {
+      const stored = await this.options.store.getSession(table, id);
+      if (stored && !this.sessions.has(keyOf(table, id))) this.sessions.set(keyOf(table, id), stored);
+    } catch {
+      // tracking continues in memory
+    }
+  }
+
+  private trackEdit(doc: Doc, now: number): void {
+    if (doc.table !== "recipe") return;
+    const key = keyOf(doc.table, doc.id);
+    const previous = this.sessions.get(key);
+    const continued = previous !== undefined && now - previous.last_edit_at <= SESSION_GAP_MS;
+    const session: EditSession =
+      previous && continued
+        ? { ...previous, last_edit_at: now, edits: previous.edits + 1 }
+        : { table: doc.table, id: doc.id, started_at: now, last_edit_at: now, edits: 1 };
+    this.sessions.set(key, session);
+    this.enqueue(async () => {
+      if (previous && !continued) await this.emitSession(previous);
+      await this.options.store.putSession(session).catch(() => undefined);
+    });
+  }
+
+  private emitSession(session: EditSession): Promise<void> {
+    return this.emit("entry_session", session, {
+      started_at: new Date(session.started_at).toISOString(),
+      ended_at: new Date(session.last_edit_at).toISOString(),
+      edits: session.edits,
+    });
+  }
+
+  private async checkStale(): Promise<void> {
+    if (this.staleChecked) return;
+    this.staleChecked = true;
+    try {
+      const drafts = await this.options.store.listDrafts();
+      for (const draft of drafts) {
+        if (draft.owner_id !== this.options.ownerId || draft.stale_logged === true) continue;
+        const open = this.docs.get(keyOf(draft.table, draft.id));
+        if (open && (open.dirtySince === null || open.staleLogged)) continue;
+        const dirtySince = open?.dirtySince ?? draft.dirty_since;
+        const age = this.now() - dirtySince;
+        if (age <= STALE_DRAFT_MS) continue;
+        try {
+          if (open) {
+            open.staleLogged = true;
+            await this.options.store.put(this.draftOf(open));
+          } else {
+            await this.options.store.put({ ...draft, stale_logged: true });
+          }
+        } catch {
+          continue;
+        }
+        await this.emit("draft_stale", draft, {
+          age_ms: age,
+          reason_class: staleReason(open ? open.lastError : draft.last_error),
+        });
+      }
+    } catch {
+      // a warning only
+    }
+  }
+
+  private async emit(kind: EventKind, doc: Pick<Doc, "table" | "id">, payload: Record<string, unknown>): Promise<void> {
     const event: OutboxEvent = {
       id: this.uuid(),
       kind,
