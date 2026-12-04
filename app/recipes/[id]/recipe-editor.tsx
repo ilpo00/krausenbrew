@@ -66,6 +66,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const [revisionDismissed, setRevisionDismissed] = useState(false);
   const [conflictOpen, setConflictOpen] = useState(false);
   const [previous, setPrevious] = useState<RecipeBody | null>(null);
+  const [fieldsKey, setFieldsKey] = useState(0);
   const outboxRef = useRef<Outbox | null>(null);
   const lockRef = useRef<DocLock | null>(null);
   const focusRef = useRef<string | null>(null);
@@ -225,7 +226,10 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
             before = current;
             return update(current);
           }, mode);
-          if (applied) setPrevious(before);
+          if (applied) {
+            setPrevious(before);
+            setFieldsKey((key) => key + 1);
+          }
           return applied;
         },
         other: conflict?.body ?? null,
@@ -246,7 +250,9 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   );
 
   const putBack = () => {
-    if (previous && edit(() => previous, "now")) focusRef.current = "recipe-heading";
+    if (!previous || !edit(() => previous, "now")) return;
+    setFieldsKey((key) => key + 1);
+    focusRef.current = "recipe-heading";
   };
 
   const moveFocus = useCallback((id: string) => {
@@ -373,6 +379,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       {writable && previous && <RestoredNotice onPutBack={putBack} onDismiss={() => setPrevious(null)} />}
       <ReadOnlyFrame writable={writable}>
         <RecipeView
+          key={fieldsKey}
           body={shown}
           styleOptions={styleOptions}
           equipment={equipment}
