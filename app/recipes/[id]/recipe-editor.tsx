@@ -123,7 +123,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     if (next === bodyRef.current) return false;
     bodyRef.current = next;
     setBody(next);
-    setTimeout(() => setView({ text: TEXT.saving, signIn: false }), 1000);
+    setView({ text: TEXT.saving, signIn: false });
     if (mode === "stage") queueRef.current.stage(next);
     else void queueRef.current.commit(next);
     return true;
