@@ -55,6 +55,7 @@ type Doc = {
   timerKind: "commit" | "retry" | null;
   inflight: boolean;
   again: boolean;
+  running: Promise<void> | null;
 };
 
 type Listener = (status: DocStatus) => void;
@@ -171,6 +172,18 @@ export class Outbox {
     }
     if (doc.status === "synced" || doc.status === "rejected" || doc.status === "no-local-store") this.setStatus(doc, "pending");
     this.schedule(doc);
+  }
+
+  async release(table: string, id: string): Promise<void> {
+    const key = keyOf(table, id);
+    const doc = this.docs.get(key);
+    if (!doc) return;
+    this.clearTimer(doc);
+    while (doc.running) await doc.running;
+    if (doc.dirtySince !== null && doc.status !== "auth-required" && doc.status !== "rejected") await this.sync(doc);
+    while (doc.running) await doc.running;
+    this.clearTimer(doc);
+    this.docs.delete(key);
   }
 
   trigger(): void {
@@ -378,6 +391,7 @@ export class Outbox {
       timerKind: null,
       inflight: false,
       again: false,
+      running: null,
     };
   }
 
@@ -450,11 +464,20 @@ export class Outbox {
     }, wait);
   }
 
-  private async sync(doc: Doc): Promise<void> {
+  private sync(doc: Doc): Promise<void> {
     if (doc.inflight) {
       doc.again = true;
-      return;
+      return doc.running ?? Promise.resolve();
     }
+    const run = this.runSync(doc);
+    doc.running = run;
+    void run.finally(() => {
+      if (doc.running === run) doc.running = null;
+    });
+    return run;
+  }
+
+  private async runSync(doc: Doc): Promise<void> {
     this.clearTimer(doc);
     doc.inflight = true;
     doc.firstCommitAt = null;
