@@ -130,6 +130,39 @@ test.describe("signed in", () => {
     await expect(page.getByText(/countdown/i)).toHaveCount(0);
   });
 
+  test("shows Saving… at once and until the server acknowledges the tick, then Saved", async ({ page, context }) => {
+    await signIn(page, "brewday-held");
+    const { api } = await seedRecipe(page, context);
+    const batchId = await brewThis(page);
+    await expect.poll(async () => (await api.from("batch").select("id").eq("id", batchId)).data?.length).toBe(1);
+    await page.goto(`/batches/${batchId}/brew-day`);
+    await expect(step(page, /^Mash at/)).toBeVisible();
+    await expect(page.getByTestId("save-status")).toHaveText("Saved");
+
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    await page.route("**/rest/v1/rpc/save_document", async (route) => {
+      calls += 1;
+      await held;
+      await route.continue();
+    });
+    await step(page, /^Mash at/).check();
+    await expect(page.getByTestId("save-status")).toHaveText("Saving…", { timeout: 500 });
+    await expect.poll(() => calls, { timeout: 10_000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(2_000);
+    await expect(page.getByTestId("save-status")).toHaveText("Saving…");
+
+    release();
+    await expect(page.getByTestId("save-status")).toHaveText("Saved", { timeout: 10_000 });
+    await expect
+      .poll(async () => (await api.from("batch").select("body").eq("id", batchId).single()).data?.body.ticked?.length)
+      .toBe(1);
+    await page.unroute("**/rest/v1/rpc/save_document");
+  });
+
   test("links to the readings on the batch page and focuses them", async ({ page, context }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, "brewday-readings");

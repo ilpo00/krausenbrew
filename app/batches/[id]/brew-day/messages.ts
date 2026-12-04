@@ -34,9 +34,10 @@ const REASONS: Record<string, string> = {
 export function statusView(status: DocStatus): StatusView {
   switch (status.status) {
     case "synced":
+      return { text: TEXT.saved, signIn: false };
     case "pending":
     case "no-local-store":
-      return { text: TEXT.saved, signIn: false };
+      return { text: TEXT.saving, signIn: false };
     case "local-only":
       return { text: TEXT.localOnly, signIn: false };
     case "auth-required":
