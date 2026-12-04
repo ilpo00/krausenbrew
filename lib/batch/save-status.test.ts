@@ -10,7 +10,7 @@ describe.each([
   ["batch editor", batchStatusView],
   ["brew-day editor", brewDayStatusView],
 ])("%s status text", (_name, toView) => {
-  it("says Saving… at once for pending and no-local-store, with no delay", () => {
+  it("maps pending and no-local-store to Saving…", () => {
     expect(toView(status("pending")).text).toBe("Saving…");
     expect(toView(status("no-local-store")).text).toBe("Saving…");
   });

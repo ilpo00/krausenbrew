@@ -13,7 +13,6 @@ import { TEXT, statusView, type StatusView } from "./messages";
 import { useWakeLock } from "./use-wake-lock";
 import styles from "./brew-day.module.css";
 
-
 type Props = {
   userId: string;
   batchId: string;
