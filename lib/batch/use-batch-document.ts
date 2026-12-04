@@ -10,6 +10,7 @@ import { useDocLock } from "../outbox/use-doc-lock";
 import { createClient } from "../supabase/browser";
 import { SCHEMA_VERSION, TABLE, validateBatchBody, type BatchBody } from "./body";
 import { LOCK_NOTICE_ID } from "./lock-notice";
+import { openBatch } from "./open-batch";
 import { loadBatch } from "./repository";
 import { statusViewWhileUnsent } from "./save-status";
 
@@ -91,16 +92,18 @@ export function useBatchDocument<View>({ userId, batchId, server, statusView, sa
     const unbind = bindPageLifecycle(() => void gate.flush());
     let cancelled = false;
     void (async () => {
-      let source = initial;
       let loadFailed = false;
-      if (needsFresh.current) {
-        const supabase = createClient();
-        const loaded = supabase ? await loadBatch(supabase, batchId) : { status: "failed" as const };
-        if (cancelled) return;
-        source = loaded.status === "found" ? { version: loaded.version, body: loaded.body, recipeId: loaded.recipeId } : null;
-        loadFailed = loaded.status === "failed";
-      }
-      const opened = await outbox.open(TABLE, batchId, SCHEMA_VERSION, source);
+      const startFresh = needsFresh.current;
+      const opened = await openBatch<NonNullable<ServerBatch>, { body: unknown }>((source) => outbox.open(TABLE, batchId, SCHEMA_VERSION, source), {
+        initial,
+        startFresh,
+        fresh: async () => {
+          const supabase = createClient();
+          const loaded = supabase ? await loadBatch(supabase, batchId) : { status: "failed" as const };
+          loadFailed = loaded.status === "failed";
+          return loaded.status === "found" ? { version: loaded.version, body: loaded.body, recipeId: loaded.recipeId } : null;
+        },
+      });
       if (cancelled) return;
       if (!opened) {
         setPhase(loadFailed ? "invalid" : "missing");
