@@ -23,7 +23,8 @@ export function styleFit(key: FitKey, value: number, style: StyleBody): Fit {
   const span = `${format(key, min)} to ${format(key, max)}`;
   const unit = UNIT[key];
   const spoken = `${format(key, value)}${NBSP}${unit} vs ${span}${NBSP}${unit}`;
-  const verdict = value < min ? "below" : value > max ? "above" : null;
+  const shown = (n: number) => Number(format(key, n));
+  const verdict = shown(value) < shown(min) ? "below" : shown(value) > shown(max) ? "above" : null;
   return {
     range: key === "og" || key === "fg" ? span : `${span}${NBSP}${unit}`,
     verdict,
