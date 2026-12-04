@@ -9,6 +9,8 @@ const ENGINE_FORBIDDEN_GLOBALS = [
 ].map((name) => ({ name, message: "brew-calc is pure: no DOM, Node or network APIs (ADR 0004)." }));
 
 
+const MATH_PATTERN = { regex: "(^|/)math$", message: "Calculations live in @krausenbrew/brew-calc; app code only formats." };
+
 const config = [
   ...nextVitals,
   ...nextTs,
@@ -42,7 +44,42 @@ const config = [
       ],
       "no-restricted-imports": [
         "error",
-        { patterns: [{ regex: "(^|/)math$", message: "Calculations live in @krausenbrew/brew-calc; app code only formats." }] },
+        { patterns: [MATH_PATTERN] },
+      ],
+    },
+  },
+  {
+    files: ["app/batches/[[]id]/brew-day/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            MATH_PATTERN,
+            {
+              regex: "(^|/)recipes(/|$)",
+              message: "The brew-day surface shares no components with the recipe page.",
+            },
+            {
+              regex: "(^|/)(batch-editor|batch-view)$",
+              message: "The brew-day surface shares no components with the batch page, which pulls in recipe components.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["app/recipes/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            MATH_PATTERN,
+            { regex: "(^|/)brew-day(/|$)", message: "The recipe page shares no components with the brew-day surface." },
+          ],
+        },
       ],
     },
   },
