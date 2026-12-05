@@ -13,6 +13,7 @@ export const TEXT = {
   shoppingListLink: "Shopping list",
   recipeLink: "Open the recipe",
   recipeDeleted: "This recipe was deleted. The batch keeps its own copy of it.",
+  status: "Status",
   brewDate: "Brew date",
   notes: "Notes",
   numbersTitle: "Calculated and measured",

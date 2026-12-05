@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { BatchBody } from "../../../lib/batch/body";
+import { abv } from "@krausenbrew/brew-calc";
+import { STATUSES, type BatchBody, type BatchStatus } from "../../../lib/batch/body";
 import { latestByRole, type Reading, type ReadingRole } from "../../../lib/batch/reading";
 import type { DocStatus } from "../../../lib/outbox/types";
 import { format } from "../../../lib/recipe/style-fit";
@@ -11,6 +12,7 @@ import styles from "./batch.module.css";
 export type ReadingEntry = { reading: Reading; status: DocStatus };
 
 export type Actions = {
+  setStatus: (status: BatchStatus) => void;
   setBrewDate: (value: string | null) => void;
   stageNotes: (text: string) => void;
   flushNotes: () => void;
@@ -39,6 +41,8 @@ function NumbersTable({ body, readings }: { body: BatchBody; readings: Reading[]
   const { numbers } = body.calc_snapshot;
   const latest = latestByRole(readings);
   const measured = (role: ReadingRole) => (latest[role]?.gravitySg != null ? sg(latest[role].gravitySg) : TEXT.notMeasured);
+  const og = latest.og?.gravitySg ?? null;
+  const fg = latest.fg?.gravitySg ?? null;
   return (
     <section aria-labelledby="numbers-title" className={styles.group}>
       <h2 id="numbers-title" className={styles.subtitle}>
@@ -69,7 +73,7 @@ function NumbersTable({ body, readings }: { body: BatchBody; readings: Reading[]
             <tr>
               <th scope="row">Alcohol by volume</th>
               <td>{`${format("abv", numbers.abv)}${NBSP}%`}</td>
-              <td><Missing /></td>
+              <td>{og !== null && fg !== null && fg <= og ? `${format("abv", abv(og, fg))}${NBSP}%` : <Missing />}</td>
             </tr>
             <tr>
               <th scope="row">Bitterness</th>
@@ -143,7 +147,6 @@ export function BatchView({ body, batchId, recipeId, readings, actions }: Props)
   return (
     <>
       <p className={styles.meta}>
-        <span>{STATUS_LABEL[body.status]}</span>
         {recipeId ? <Link href={`/recipes/${recipeId}`}>{TEXT.recipeLink}</Link> : <span>{TEXT.recipeDeleted}</span>}
         <Link href={`/batches/${batchId}/brew-day`}>{TEXT.brewDayLink}</Link>
         <Link href={`/batches/${batchId}/shopping-list`}>{TEXT.shoppingListLink}</Link>
@@ -152,6 +155,23 @@ export function BatchView({ body, batchId, recipeId, readings, actions }: Props)
         <h2 id="details-title" className={styles.subtitle}>
           Details
         </h2>
+        <div className={styles.field}>
+          <label htmlFor="batch-status" className={styles.label}>
+            {TEXT.status}
+          </label>
+          <select
+            id="batch-status"
+            className={styles.select}
+            value={body.status}
+            onChange={(event) => actions.setStatus(event.target.value as BatchStatus)}
+          >
+            {STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {STATUS_LABEL[status]}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className={styles.field}>
           <label htmlFor="brew-date" className={styles.label}>
             {TEXT.brewDate}
