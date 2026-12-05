@@ -627,7 +627,7 @@ def cmd_decide(job):
     if reasons:
         escalate(job, "\n".join(f"- {r}" for r in reasons))
     else:
-        path.write_text("APPROVE\n\n## Why\nGate and every review passed, risk is not high, no listed path "
+        path.write_text("APPROVE\n\n## Why\nGate passed, every routed review passed (none while reviews are paused), risk is not high, no listed path "
                         "changed and the builder left no judgment calls. CI is checked at merge.\n")
     print(f"{job['id']}: {first_line(path)}")
 
