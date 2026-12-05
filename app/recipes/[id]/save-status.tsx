@@ -2,7 +2,9 @@ import Link from "next/link";
 import { TEXT, type StatusView } from "./messages";
 import styles from "./recipe-editor.module.css";
 
-export function SaveStatus({ view, localStoreFailed }: { view: StatusView; localStoreFailed: boolean }) {
+type Props = { view: StatusView; localStoreFailed: boolean; onSignIn?: (opener: HTMLElement) => void };
+
+export function SaveStatus({ view, localStoreFailed, onSignIn }: Props) {
   return (
     <>
       <div role="status" className={styles.status} data-testid="save-status">
@@ -10,7 +12,13 @@ export function SaveStatus({ view, localStoreFailed }: { view: StatusView; local
         {view.signIn && (
           <>
             {" "}
-            <Link href="/sign-in">{TEXT.signIn}</Link>
+            {onSignIn ? (
+              <button type="button" className={styles.signIn} onClick={(event) => onSignIn(event.currentTarget)}>
+                {TEXT.signIn}
+              </button>
+            ) : (
+              <Link href="/sign-in">{TEXT.signIn}</Link>
+            )}
           </>
         )}
       </div>
