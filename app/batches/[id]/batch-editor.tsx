@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TABLE, withStatus, type BatchBody } from "../../../lib/batch/body";
 import { TABLE as READING_TABLE, manualReadingRow, toReading, type Reading } from "../../../lib/batch/reading";
 import { getOutbox } from "../../../lib/outbox/browser";
+import { DeletedNotice } from "../../../lib/outbox/deleted-notice";
 import type { Outbox } from "../../../lib/outbox/outbox";
 import type { DocStatus } from "../../../lib/outbox/types";
 import { LockNotice, ReadOnlyFrame } from "../../../lib/batch/lock-notice";
@@ -50,7 +51,7 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
   );
 
   const doc = useBatchDocument<StatusView>({ userId, batchId, server, statusView, savingView: SAVING, initialView: SAVED, onOpened });
-  const { lockState, phase, body, view, localStoreFailed, writable, edit, flush, isWritable, takeOver, progress } = doc;
+  const { lockState, phase, deleted, body, view, localStoreFailed, writable, edit, flush, isWritable, takeOver, progress } = doc;
 
   useEffect(() => {
     if (!writable) return;
@@ -108,6 +109,7 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
     [edit, flush, isWritable, batchId, userId],
   );
 
+  if (deleted) return <DeletedNotice text={TEXT.notFound} className={styles.notice} />;
   if (!getSupabaseEnv()) return <p className={styles.notice}>{TEXT.notConnected}</p>;
   if (lockState === "acquiring") return <p className={styles.notice}>{TEXT.opening}</p>;
   if (writable && phase === "missing") return <p className={styles.notice}>{TEXT.notFound}</p>;
