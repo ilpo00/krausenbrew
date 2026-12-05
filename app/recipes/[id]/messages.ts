@@ -8,6 +8,12 @@ export const TEXT = {
   localOnly: "Saved on this computer. Will sync when online",
   authRequired: "Saved on this computer.",
   signIn: "Sign in to sync",
+  reauthTitle: "Sign in to sync your changes",
+  reauthSaved: "Your changes are saved on this computer. Sign in to send them.",
+  reauthGoogle: "Google leaves this page and returns to your recipes list. Open this recipe again to send your changes.",
+  reauthOtherAccount:
+    "You're signed in to a different account. This recipe's unsent changes belong to another account and can't be sent from this one. Sign in with the account you were using.",
+  reauthClose: "Close",
   noLocalStore: "This browser can't save drafts. Changes are only safe once they show Saved",
   notFound: "We couldn't find this recipe.",
   loadFailed: "Couldn't load this recipe. Reload the page to try again.",

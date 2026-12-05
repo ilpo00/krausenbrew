@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { SCHEMA_VERSION as BATCH_SCHEMA_VERSION, TABLE as BATCH_TABLE } from "../../../lib/batch/body";
 import type { BatchSummary } from "../../../lib/batch/repository";
 import { buildBatchBody } from "../../../lib/batch/snapshot";
@@ -29,6 +29,8 @@ import { TEXT, statusView, type StatusView } from "./messages";
 import { createFermentationActions } from "./fermentation-section";
 import { createMashActions } from "./mash-section";
 import { createMiscActions } from "./misc-section";
+import { ReauthDialog } from "./reauth-dialog";
+import { REAUTH_CLOSED, reauthReducer } from "./reauth-state";
 import { RecipeView, addButtonId, firstFieldId, type Actions, type EditMode } from "./recipe-view";
 import type { Substituting } from "./substitute-panel";
 import { substituteButtonId } from "./substitute-panel";
@@ -69,6 +71,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const [previous, setPrevious] = useState<RecipeBody | null>(null);
   const [fieldsKey, setFieldsKey] = useState(0);
   const [restoreState, setRestoreState] = useState<RestoreState>("idle");
+  const [reauth, dispatchReauth] = useReducer(reauthReducer, REAUTH_CLOSED);
   const outboxRef = useRef<Outbox | null>(null);
   const lockRef = useRef<DocLock | null>(null);
   const focusRef = useRef<string | null>(null);
@@ -84,6 +87,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       setLocalStoreFailed(next.localStoreFailed);
       setRawConflict(outboxRef.current?.conflict(TABLE, recipeId) ?? null);
       const unsent = committing.current > 0 || gate.hasPending();
+      dispatchReauth({ type: "status", status: next.status, writable: gate.writable() });
       setView(unsent && next.status === "synced" ? statusView({ ...next, status: "pending" }) : statusView(next));
     },
     [gate, recipeId],
@@ -113,6 +117,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     const unsubscribe = lock.subscribe((next) => {
       if (next === "blocked") {
         gate.lock();
+        dispatchReauth({ type: "lost" });
         needsFresh.current = true;
         setAdding(null);
         setSubstituting(null);
@@ -206,13 +211,19 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     target?.focus();
   });
 
+  const flushEdits = useCallback(() => gate.flush(), [gate]);
+  const dismissReauth = useCallback(() => dispatchReauth({ type: "dismiss" }), []);
+  const reauthFallback = useCallback(() => document.getElementById(LOCK_NOTICE_ID) ?? headingRef.current, []);
+
   const edit = useCallback(
     (update: (current: RecipeBody) => RecipeBody, mode: EditMode): boolean => {
+      const before = gate.body();
       const next = gate.edit(update, mode);
       if (!next) return false;
       setBody(next);
       setPrevious(null);
-      setView({ text: TEXT.saving, signIn: false });
+      const unchanged = JSON.stringify(next) === JSON.stringify(before);
+      setView((current) => (current.signIn && unchanged ? current : { text: TEXT.saving, signIn: false }));
       return true;
     },
     [gate],
@@ -386,7 +397,13 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
           {shown.name}
         </h1>
-        {writable && <SaveStatus view={view} localStoreFailed={localStoreFailed} />}
+        {writable && (
+          <SaveStatus
+            view={view}
+            localStoreFailed={localStoreFailed}
+            onSignIn={(opener) => dispatchReauth({ type: "request", opener })}
+          />
+        )}
       </header>
       {!writable && (
         <LockNotice progress={progress} hasRecipe onTakeOver={takeOver} />
@@ -413,6 +430,15 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         />
       </ReadOnlyFrame>
       <BatchSection canBrew={numbers !== null} readOnly={!writable} batches={batches} brew={brew} />
+      {writable && reauth.open && (
+        <ReauthDialog
+          ownerId={userId}
+          opener={reauth.opener}
+          fallback={reauthFallback}
+          flush={flushEdits}
+          onDismiss={dismissReauth}
+        />
+      )}
     </>
   );
 }

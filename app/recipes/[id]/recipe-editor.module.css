@@ -30,11 +30,21 @@
   color: var(--mute);
 }
 
-.status a {
+.status a,
+.signIn {
   display: inline-block;
   min-height: 44px;
   line-height: 44px;
   color: var(--accent);
+}
+
+.signIn {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .subtitle {
@@ -136,7 +146,8 @@
 .secondary:focus-visible,
 .result:focus-visible,
 .notice a:focus-visible,
-.status a:focus-visible {
+.status a:focus-visible,
+.signIn:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -536,4 +547,29 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.dialog {
+  box-sizing: border-box;
+  width: min(24rem, calc(100% - 2 * var(--space-4)));
+  max-height: calc(100% - 2 * var(--space-4));
+  overflow-y: auto;
+  padding: var(--space-5);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-overlay);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.dialogBody {
+  margin: var(--space-3) 0;
+}
+
+.dialog .secondary {
+  width: 100%;
 }
