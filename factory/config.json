@@ -1,6 +1,6 @@
 {
   "concurrency": 1,
-  "max_rounds": 3,
+  "max_rounds": 2,
   "base_branch": "main",
   "merge_method": "squash",
   "labels": {
@@ -21,13 +21,32 @@
   },
   "surface_reviewers": {
     "ui": {
-      "ux": "haiku",
-      "ui": "haiku"
+      "ux": "haiku"
     },
     "security": {
       "security": "sonnet"
     }
   },
+  "required_checks": [
+    "checks",
+    "supabase"
+  ],
+  "ci_timeout_minutes": 25,
+  "escalate_paths": [
+    ".claude/*",
+    ".github/*",
+    "factory/*",
+    "wiki/decisions/*",
+    "supabase/*",
+    "lib/supabase/*",
+    "app/auth/*",
+    "app/sign-in/*",
+    "packages/brew-calc/*",
+    "package.json",
+    "*/package.json",
+    "next.config.*",
+    "vercel.json"
+  ],
   "protected_paths": [
     "factory/checks.sh",
     "factory/config.json"

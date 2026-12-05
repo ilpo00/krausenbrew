@@ -21,14 +21,14 @@ tell the user; never work around it.
 ## The pipeline
 
 ```
-intake (fable)     → ACCEPT (scope possibly changed) | NEEDS-INFO | REJECT, posted as an issue comment
+intake (haiku)     → ACCEPT (scope possibly changed) | NEEDS-INFO | REJECT, posted as an issue comment
 route (script)     → reviewers + models from risk/surfaces via config.json
 worktree           → factory/<job-id> from origin/<base>
-spec-writer (opus) → spec.md
-builder (opus)     → commits; the first push opens a draft PR "Closes #<n>"
+spec-writer (sonnet) → spec.md
+builder (sonnet)   → commits; the first push opens a draft PR "Closes #<n>"
 gate (script)      → checks.sh; FAIL → builder gets the log, no reviewers spawned
 reviewers (routed) → parallel, WAIT FOR ALL; CHANGES → builder → gate → reviewers
-approver (opus)    → APPROVE: sync origin/<base>, gate, gh pr merge
+decide (script)    → APPROVE: sync origin/<base>, gate, wait for CI, gh pr merge
                      ESCALATE: PR ready, decision as PR comment, label factory:needs-human
 ```
 
@@ -56,6 +56,7 @@ through the scripts. `factory/jobs/` is gitignored runtime state.
 <repo>/factory/jobs/<job-id>/round-<N>/checks.md        the gate's verdict for round N
 <repo>/factory/jobs/<job-id>/round-<N>/review-<r>.md    one per routed reviewer
 <repo>/factory/jobs/<job-id>/decision.md                APPROVE or ESCALATE
+<repo>/factory/lessons.md                               what reviewers keep sending back
 <repo>/factory/jobs/<job-id>/feedback-<k>.md            the user's feedback on an escalated job
 <repo>/.worktrees/<job-id>/                    the job's worktree, on factory/<job-id>
 ```
@@ -68,8 +69,9 @@ agent and for the human, not for you. Your context has to last the whole run.
 
 Spawn every agent with the Agent tool, in the background, with
 `subagent_type` set to the agent's name. Pass `model` from `job.json`
-`agents` for the reviewers, and never for intake, spec-writer, builder or
-approver: their frontmatter sets it. Each agent replies with one line;
+`agents` for the reviewers, and never for intake, spec-writer or builder: their frontmatter
+sets model and effort. The one exception: when intake rated `RISK: high`, spawn
+the builder with `effort: "high"`. Each agent replies with one line;
 you are notified when it finishes, and you advance that job then. While agents
 run, don't poll and don't wait: end your turn with a one-line status.
 
@@ -83,8 +85,7 @@ Job: <id>. Job folder: <repo>/factory/jobs/<id>/. Main checkout: <repo>. Worktre
 the job's cost is found by that string.
 
 Agents that open pages get ports. With `n` the job number (`004` → 4), the
-builder gets `5100 + 10n`, `reviewer-ux` `5101 + 10n` and `reviewer-ui`
-`5102 + 10n` (`ports` in `config.json`).
+builder gets `5100 + 10n` and `reviewer-ux` `5101 + 10n` (`ports` in `config.json`).
 
 Name the builder `builder-<id>`. Resume it with `SendMessage` to that name
 when this session spawned it; otherwise spawn a new `builder` with that name.
@@ -93,7 +94,7 @@ Start every message to it with `<header>` too.
 ## Advancing a job
 
 Each step below runs when the previous agent or script finishes. Report one
-short line per transition, e.g. `004-dark-mode #12: gate PASS → reviewing (code, ux, ui)`.
+short line per transition, e.g. `004-dark-mode #12: gate PASS → reviewing (code, ux)`.
 
 **intake.** Spawn `intake` with `<header>`. When it returns, read its
 decision:
@@ -128,24 +129,31 @@ gate's `round-<N-1>/checks.md`, the reviews in `round-<N-1>/`, or
 
 **review.** Spawn every reviewer in `job.json` `agents.reviewers` **in one
 message**, so they run in parallel: `subagent_type` `reviewer-<r>`, model from
-the same map, prompt `<header> Review round <N>.` plus the port for `ux` and
-`ui`. **WAIT FOR ALL.** Each time one finishes, run
+the same map, prompt `<header> Review round <N>.` plus the port for `ux`. **WAIT FOR ALL.** Each time one finishes, run
 `factory/bin/job sync <id>` so the dashboard fills in. When every reviewer has
 finished:
 
-- all PASS: `factory/bin/job advance <id> approve`, then spawn `approver` with
-  `<header> PR: #<pr>. Final round: <N>.`
+- all PASS: `factory/bin/job advance <id> approve` and go to **approve**.
 - any CHANGES: `factory/bin/job advance <id> build` (or `needs-human` when it
   refuses because this was the last round), then resume the builder:
   `Round <N-1> reviews are in round-<N-1>/. Address every VERDICT: CHANGES, push, and update build.md for round <N>.`
 
-**approve.** When the approver returns, read `decision.md`'s first line:
+**approve.** No agent. Run `factory/bin/job decide <id>`; it writes
+`decision.md` by rule.
 
-- `APPROVE`: `factory/bin/job merge <id>`. It syncs the branch with the base,
-  runs the gate again, pushes, and merges the PR, ending in `merged`. If any
-  of that fails it moves the job to `needs-human` and says why.
+- `APPROVE`: if the job left judgment calls or follow-ups worth keeping, add the
+  rows to `docs/review-later.md` in the job's worktree, commit and push (never a
+  separate docs PR). Then run `factory/bin/job merge <id>` **in the
+  background**: it syncs with the base, gates again, waits for the required CI
+  checks and merges, ending in `merged` or `needs-human`.
 - `ESCALATE`: `factory/bin/job advance <id> needs-human`. It marks the PR ready,
   posts the decision on it and labels the issue `factory:needs-human`.
+
+A bug found after approval: `factory/bin/job escalate <id>` with the reason on
+stdin. A hand fix after the rounds gets one `reviewer-code` pass before merge.
+When a reviewer finding repeats across jobs, add one line to `factory/lessons.md`.
+Don't open a separate PR for a small docs or test follow-up; fold it into the
+next related job.
 
 A job is finished for this run when it reaches `merged`, `rejected`,
 `needs-info` or `needs-human`.
@@ -178,7 +186,7 @@ stopped. For a `resume` job, run its stage's step again: `intake` and `spec`
 respawn their agent; `build` spawns a new builder told it is resuming (it reads
 `build.md` and `git log` to see how far the last one got); `gate` runs the
 gate; `review` spawns only the reviewers whose `review-<r>.md` is missing in
-the current round; `approve` respawns the approver; `merging` runs
+the current round; `approve` runs `job decide`; `merging` runs
 `factory/bin/job merge <id>`. A `needs-info` job the author has answered shows
 as `resume`: run `factory/bin/job advance <id> intake` and go to **intake**.
 

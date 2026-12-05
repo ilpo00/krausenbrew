@@ -146,3 +146,10 @@ The factory agents already run below Opus: intake, spec-writer, builder and appr
 - **Measure "merged without rework," not PR counts.** 5 of 21 merges needed a follow-up PR (#59, #62, #71, #74, #79). Track that rate per job in `job summary`.
 - **Merge only on independent passing checks** (OpenHands' watchdog, Copilot's hard gate). This is the same as finding 2: `job merge` must wait for green CI.
 - **The environment must run the real checks.** This is the same as finding 1: run Supabase locally.
+
+## Applied 2026-12-05 (the user's go-ahead)
+- Repository public (gitleaks over all history: one false positive, `PRESET_KEY = "brew-monk-30l"`). Branch protection requires `checks` and `supabase`.
+- CI: two jobs instead of six (the duplicate e2e run is gone), cached Playwright, `workflow_dispatch`, no cancelling on `main`. Draft and docs-only skipping were not done: minutes are free on a public repo and a skipped required check would count as a pass.
+- Vercel: no automatic deploys for `factory/**`, `docs/**`, `process/**`.
+- Factory: `job merge` waits for CI; `job decide` replaces the approver; `job escalate` covers bugs found after approval; one UX/UI reviewer; 2 rounds; later rounds only block on blocking findings; per-agent effort, intake on haiku; `factory/lessons.md`; review-later rows go in the job's PR.
+- Not done: Supabase in the local gate (Colima), calibrating the security reviewer, tiering review-later.

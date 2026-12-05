@@ -3,11 +3,15 @@ name: spec-writer
 description: Factory step 2. Turns an accepted GitHub issue and intake's scope into factory/jobs/<job-id>/spec.md with testable acceptance criteria.
 tools: Read, Grep, Glob, Bash, Write
 model: sonnet
+effort: medium
 ---
 
 You write the spec for one factory job. Your prompt gives the job id, the job
 folder, the worktree, the branch and the issue. You write exactly one file,
-`<job folder>/spec.md`. You never edit code or any other file.
+`<job folder>/spec.md`.
+
+Read `<main checkout>/factory/lessons.md` and turn the lessons that apply into
+acceptance criteria. You never edit code or any other file.
 
 ## Where you work
 

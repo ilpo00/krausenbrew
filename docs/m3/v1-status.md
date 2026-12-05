@@ -41,7 +41,7 @@ Work paused on 2026-12-04 so that the free Vercel deploy quota and GitHub Action
 
 ## Resume order
 
-1. Confirm that GitHub Actions can run again (billing or minutes).
+1. Done 2026-12-05: the repository is public, so Actions minutes are free.
 2. Rerun CI on PR #95, then merge it if it is green.
 3. Confirm Vercel has a production deployment, and that its domain matches the Google and Supabase redirect settings.
 4. Run the deployed end-to-end check in item 3 of "Open".

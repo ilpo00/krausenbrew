@@ -29,14 +29,16 @@ route (script)        risk + surfaces → which reviewers, which models
 spec-writer (Opus)    spec.md with checkable acceptance criteria
 builder (Opus)        commits on factory/<job-id>, pushes, opens a draft PR "Closes #n"
 gate (script)         factory/checks.sh; a failing build goes straight back to the builder
-reviewers (parallel)  code always; ux + ui if it touches UI; security if it touches auth/input
-approver (Opus)       APPROVE → sync with main, gate again, gh pr merge
+reviewers (parallel)  code always; ux (also visual) if it touches UI; security if it touches auth/RLS/input
+decide (script)       APPROVE → sync with main, gate again, wait for CI, gh pr merge
                       ESCALATE → PR marked ready, label factory:needs-human
 ```
 
 Models above are upstream's. Krausenbrew's are in A18.
 
-At most `max_rounds` (3) build → gate → review rounds per job, then a human gets it.
+> Changed 2026-12-05: see `docs/m3/factory-qc-2026-12-04.md`. The tables and proposals below record the earlier setup.
+
+At most `max_rounds` (2) build → gate → review rounds per job, then a human gets it.
 
 ### What was installed
 
