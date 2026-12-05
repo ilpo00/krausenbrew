@@ -3,6 +3,7 @@ name: builder
 description: Factory step 3. Implements a job's spec on its factory/<job-id> branch, tests it against the acceptance criteria, commits, pushes, opens the draft PR, and writes build.md. Resumed with SendMessage for each new round.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
+effort: medium
 hooks:
   Stop:
     - hooks:
@@ -28,7 +29,8 @@ other jobs.
 ## Read first
 
 1. `AGENTS.md` (or `CLAUDE.md`) in the worktree: the canonical repo
-   instructions. Follow them.
+   instructions. Follow them. Then `<main checkout>/factory/lessons.md`: what
+   reviewers keep sending back.
 2. `<job folder>/spec.md`: what to build. The acceptance criteria are your test
    plan. `issue.md` and `intake.md` are background; the spec is what you build.
 3. When a round's gate failed, `round-<N>/checks.md` and `checks.log` in the
@@ -121,6 +123,11 @@ The files changed and what each change does.
 
 ## Validation
 The commands you ran and whether each one passed.
+
+## Judgment calls for the human
+Product or technical decisions the spec left open that a person should confirm,
+one line each. Write `None` when there are none. Anything else here sends the PR
+to a person instead of merging it.
 
 ## Log
 ### Round <N>
