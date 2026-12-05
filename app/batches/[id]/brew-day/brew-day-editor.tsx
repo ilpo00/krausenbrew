@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from "react";
 import type { BatchBody } from "../../../../lib/batch/body";
 import { LOCK_TEXT, LockNotice, ReadOnlyFrame } from "../../../../lib/batch/lock-notice";
 import { useBatchDocument } from "../../../../lib/batch/use-batch-document";
+import { DeletedNotice } from "../../../../lib/outbox/deleted-notice";
 import { getSupabaseEnv } from "../../../../lib/supabase/env";
 import { Checklist } from "./checklist";
 import { TEXT, statusView, type StatusView } from "./messages";
@@ -28,7 +29,7 @@ export function BrewDayEditor({ userId, batchId, server }: Props) {
     focusHeading.current = true;
   }, []);
 
-  const { lockState, phase, body, view, localStoreFailed, writable, edit, takeOver, progress } = useBatchDocument<StatusView>({
+  const { lockState, phase, deleted, body, view, localStoreFailed, writable, edit, takeOver, progress } = useBatchDocument<StatusView>({
     userId,
     batchId,
     server,
@@ -38,7 +39,7 @@ export function BrewDayEditor({ userId, batchId, server }: Props) {
     onOpened,
   });
 
-  useWakeLock(phase === "ready" && writable);
+  useWakeLock(phase === "ready" && writable && !deleted);
 
   useEffect(() => {
     if (!focusHeading.current) return;
@@ -56,6 +57,16 @@ export function BrewDayEditor({ userId, batchId, server }: Props) {
     [edit],
   );
 
+  if (deleted) {
+    return (
+      <>
+        <DeletedNotice text={TEXT.notFound} className={styles.notice} />
+        <Link className={styles.link} href="/recipes">
+          {TEXT.backToBatches}
+        </Link>
+      </>
+    );
+  }
   if (!getSupabaseEnv()) return <p className={styles.notice}>{TEXT.notConnected}</p>;
   if (lockState === "acquiring") return <p className={styles.notice}>{TEXT.opening}</p>;
   if (writable && (phase === "missing" || phase === "invalid")) {

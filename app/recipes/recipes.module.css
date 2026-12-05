@@ -17,6 +17,10 @@
   font-size: var(--text-2xl);
 }
 
+.title:focus-visible {
+  outline: none;
+}
+
 .empty {
   margin-top: var(--space-6);
   padding: var(--space-6);

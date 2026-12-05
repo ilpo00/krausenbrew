@@ -111,3 +111,7 @@ export interface Transport {
 export type SyncStatus = "synced" | "pending" | "local-only" | "auth-required" | "rejected" | "no-local-store";
 
 export type DocStatus = { status: SyncStatus; reason: string | null; localStoreFailed: boolean };
+
+export const DELETED_REASON = "deleted";
+
+export const isDeleted = (status: DocStatus) => status.status === "rejected" && status.reason === DELETED_REASON;

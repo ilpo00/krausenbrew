@@ -4,6 +4,7 @@ import { listOwn } from "../../lib/library/repository";
 import { listRecipes } from "../../lib/recipe/repository";
 import { createClient } from "../../lib/supabase/server";
 import { NewRecipeButton } from "./new-recipe-button";
+import { RecipesHeading } from "./recipes-heading";
 import { SignOutButton } from "./sign-out-button";
 import styles from "./recipes.module.css";
 
@@ -19,7 +20,7 @@ export default async function RecipesPage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.title}>Your recipes</h1>
+        <RecipesHeading />
         <div className={styles.actions}>
           <NewRecipeButton userId={user.id} />
           <SignOutButton />

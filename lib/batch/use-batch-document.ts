@@ -5,7 +5,7 @@ import { getOutbox } from "../outbox/browser";
 import { bindPageLifecycle } from "../outbox/commit";
 import { createEditGate } from "../outbox/edit-gate";
 import type { Outbox } from "../outbox/outbox";
-import type { DocStatus } from "../outbox/types";
+import { isDeleted, type DocStatus } from "../outbox/types";
 import { useDocLock } from "../outbox/use-doc-lock";
 import { createClient } from "../supabase/browser";
 import { SCHEMA_VERSION, TABLE, validateBatchBody, type BatchBody } from "./body";
@@ -32,6 +32,7 @@ export function useBatchDocument<View>({ userId, batchId, server, statusView, sa
   const [body, setBody] = useState<BatchBody | null>(null);
   const [view, setView] = useState<View>(initialView);
   const [localStoreFailed, setLocalStoreFailed] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const outboxRef = useRef<Outbox | null>(null);
   const committing = useRef(0);
   const needsFresh = useRef(false);
@@ -45,6 +46,11 @@ export function useBatchDocument<View>({ userId, batchId, server, statusView, sa
 
   const onStatus = useCallback(
     (next: DocStatus) => {
+      if (isDeleted(next)) {
+        gate.lock();
+        setDeleted(true);
+        return;
+      }
       setLocalStoreFailed(next.localStoreFailed);
       const unsent = committing.current > 0 || gate.hasPending();
       setView(statusViewWhileUnsent(next, unsent, latest.current.statusView));
@@ -153,6 +159,7 @@ export function useBatchDocument<View>({ userId, batchId, server, statusView, sa
   return {
     ...lock,
     phase,
+    deleted,
     body: writable ? body : (body ?? readOnlyBody),
     view,
     localStoreFailed,

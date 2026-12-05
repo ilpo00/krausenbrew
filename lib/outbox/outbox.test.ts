@@ -1118,3 +1118,301 @@ describe("release", () => {
     expect(requests.map((request) => request.body)).toEqual([{ name: "typed" }]);
   });
 });
+
+describe("deleted document", () => {
+  const deleted: SaveResponse = { status: "rejected", reason: "deleted" };
+  const SERVER = { version: 1, body: { name: "a" } };
+  const ROW = { batch_id: ID, gravity_sg: 1.05 };
+
+  const held = () => {
+    const releases: Array<{ resolve: (response: SaveResponse) => void; reject: (error: Error) => void }> = [];
+    const handler: Handler = () => new Promise<SaveResponse>((resolve, reject) => releases.push({ resolve, reject }));
+    return { handler, releases };
+  };
+
+  async function settleFor(outbox: Outbox) {
+    await advance(BACKOFF_CAP_MS * 2);
+    outbox.trigger();
+    outbox.handleAuth("SIGNED_IN", USER);
+    await advance(BACKOFF_CAP_MS * 2);
+  }
+
+  async function refused() {
+    const context = setup({ handler: () => deleted });
+    const { outbox } = context;
+    await outbox.open(TABLE, ID, 1, SERVER);
+    const seen: Array<[string, string | null]> = [];
+    outbox.subscribe(TABLE, ID, (status) => seen.push([status.status, status.reason]));
+    await outbox.commit(TABLE, ID, { name: "b" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => seen.at(-1)?.[0] === "rejected");
+    return { ...context, seen };
+  }
+
+  it("removes the draft of a save answered with deleted and never sends it again", async () => {
+    const { outbox, store, requests } = await refused();
+    expect(await store.get(TABLE, ID)).toBeUndefined();
+    await settleFor(outbox);
+    expect(requests).toHaveLength(1);
+    expect(await store.get(TABLE, ID)).toBeUndefined();
+  });
+
+  it("tells subscribers rejected/deleted and logs no save_rejected", async () => {
+    const { outbox, events, store, seen } = await refused();
+    expect(seen.at(-1)).toEqual(["rejected", "deleted"]);
+    expect(outbox.status(TABLE, ID)).toEqual({ status: "rejected", reason: "deleted", localStoreFailed: false });
+    await settleFor(outbox);
+    expect(kinds(events)).not.toContain("save_rejected");
+    expect(kinds((await store.listEvents()) as OutboxEvent[])).not.toContain("save_rejected");
+  });
+
+  it("then ignores commit and create, and opens nothing with or without a server row", async () => {
+    const { outbox, store, requests, seen } = await refused();
+    const count = seen.length;
+    await expect(outbox.commit(TABLE, ID, { name: "c" })).resolves.toBeUndefined();
+    await expect(outbox.create(TABLE, ID, 1, { name: "c" })).resolves.toBeUndefined();
+    expect(await outbox.open(TABLE, ID, 1, SERVER)).toBeNull();
+    expect(await outbox.open(TABLE, ID, 1, null)).toBeNull();
+    await settleFor(outbox);
+    expect(requests).toHaveLength(1);
+    expect(seen).toHaveLength(count);
+    expect(await store.get(TABLE, ID)).toBeUndefined();
+  });
+
+  it("drops a stored draft from an earlier visit once the server says deleted", async () => {
+    const store = openDraftStore(USER, new IDBFactory());
+    const first = setup({ store, handler: offline });
+    await first.outbox.open(TABLE, ID, 1, SERVER);
+    await first.outbox.commit(TABLE, ID, { name: "old edit" });
+    await first.outbox.release(TABLE, ID);
+    const second = setup({ store, handler: () => deleted });
+    expect(await second.outbox.open(TABLE, ID, 1, null)).toEqual({ body: { name: "old edit" }, fromDraft: true });
+    await advance(0);
+    await until(() => second.outbox.status(TABLE, ID).reason === "deleted");
+    expect(await store.get(TABLE, ID)).toBeUndefined();
+    expect(await second.outbox.open(TABLE, ID, 1, null)).toBeNull();
+  });
+
+  it("releases a reading row that waited on the deleted document", async () => {
+    const { outbox, inserts, store, stored } = setup({ handler: () => deleted });
+    await outbox.create("batch", ID, 1, { notes: "" });
+    await outbox.insertRow("reading", "r1", ROW, { table: "batch", id: ID });
+    expect(inserts).toHaveLength(0);
+    await advance(SYNC_DELAY_MS);
+    await until(() => stored.has("r1"));
+    await until(async () => (await store.listRows("reading")).length === 0);
+    expect(inserts).toHaveLength(1);
+    expect((await outbox.openRows("reading")).map((view) => view.status.status)).toEqual([]);
+  });
+
+  it("sends a row whose parent was discarded while the parent was being looked up", async () => {
+    const base = openDraftStore(USER, new IDBFactory());
+    const other = setup({ store: base, handler: offline });
+    await other.outbox.create("batch", ID, 1, { notes: "unsent" });
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let looked = false;
+    const store: DraftStore = {
+      ...base,
+      get: async (table, id) => {
+        const draft = await base.get(table, id);
+        looked = true;
+        await gate;
+        return draft;
+      },
+    };
+    const { outbox, stored } = setup({ store });
+    await outbox.insertRow("reading", "r1", ROW, { table: "batch", id: ID });
+    await until(() => looked);
+    await outbox.discard("batch", ID);
+    release();
+    await until(() => stored.has("r1"));
+  });
+
+  it.each([
+    ["an ok answer", (release: ReturnType<typeof held>["releases"][number]) => release.resolve({ status: "ok", version: 2 })],
+    ["a conflict", (release: ReturnType<typeof held>["releases"][number]) => release.resolve({ status: "conflict", version: 5, serverBody: {} })],
+    ["another rejection", (release: ReturnType<typeof held>["releases"][number]) => release.resolve({ status: "rejected", reason: "invalid_body" })],
+    ["a network failure", (release: ReturnType<typeof held>["releases"][number]) => release.reject(new TransportError("network"))],
+  ])("discard during an in-flight save that ends in %s leaves no draft and no retry", async (_label, finish) => {
+    const { handler, releases } = held();
+    const { outbox, store, requests, events } = setup({ handler });
+    await outbox.open(TABLE, ID, 1, SERVER);
+    const seen: string[] = [];
+    outbox.subscribe(TABLE, ID, (status) => seen.push(status.status));
+    await outbox.commit(TABLE, ID, { name: "b" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => releases.length === 1);
+    await outbox.commit(TABLE, ID, { name: "c" });
+    const count = seen.length;
+    await outbox.discard(TABLE, ID);
+    expect(await store.get(TABLE, ID)).toBeUndefined();
+    finish(releases[0]);
+    await settleFor(outbox);
+    expect(requests).toHaveLength(1);
+    expect(await store.get(TABLE, ID)).toBeUndefined();
+    expect(seen).toHaveLength(count);
+    expect(kinds(events).filter((kind) => kind.startsWith("save_"))).toEqual([]);
+  });
+
+  it("discard cancels a pending retry", async () => {
+    const { outbox, store, requests } = setup({ handler: offline });
+    await outbox.open(TABLE, ID, 1, SERVER);
+    await outbox.commit(TABLE, ID, { name: "b" });
+    await advance(SYNC_DELAY_MS);
+    await until(() => outbox.status(TABLE, ID).status === "local-only");
+    expect(vi.getTimerCount()).toBe(1);
+    await outbox.discard(TABLE, ID);
+    expect(vi.getTimerCount()).toBe(0);
+    await settleFor(outbox);
+    expect(requests).toHaveLength(1);
+    expect(await store.get(TABLE, ID)).toBeUndefined();
+  });
+
+  it("discard while a draft is being written leaves none behind and no save", async () => {
+    const base = openDraftStore(USER, new IDBFactory());
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const store: DraftStore = {
+      ...base,
+      put: async (draft) => {
+        await base.put(draft);
+        await gate;
+      },
+    };
+    const { outbox, requests } = setup({ store });
+    await outbox.open(TABLE, ID, 1, SERVER);
+    const seen: string[] = [];
+    outbox.subscribe(TABLE, ID, (status) => seen.push(status.status));
+    const committing = outbox.commit(TABLE, ID, { name: "b" });
+    await outbox.discard(TABLE, ID);
+    release();
+    await committing;
+    await settleFor(outbox);
+    expect(await base.get(TABLE, ID)).toBeUndefined();
+    expect(requests).toHaveLength(0);
+    expect(seen).toEqual([]);
+  });
+
+  it("discard during open does not bring the document back", async () => {
+    const { outbox, requests } = setup();
+    const opening = outbox.open(TABLE, ID, 1, SERVER);
+    await outbox.discard(TABLE, ID);
+    expect(await opening).toBeNull();
+    await expect(outbox.commit(TABLE, ID, { name: "b" })).resolves.toBeUndefined();
+    await settleFor(outbox);
+    expect(requests).toHaveLength(0);
+  });
+
+  it("discard removes the stored draft of a document this outbox never opened", async () => {
+    const store = openDraftStore(USER, new IDBFactory());
+    const other = setup({ store, handler: offline });
+    await other.outbox.create("batch", "batch-1", 1, { notes: "unsent" });
+    const { outbox } = setup({ store });
+    await outbox.discard("batch", "batch-1");
+    expect(await store.get("batch", "batch-1")).toBeUndefined();
+  });
+
+  it("does not write a draft back from the stale-draft check", async () => {
+    const base = openDraftStore(USER, new IDBFactory());
+    await base.put({
+      table: "batch",
+      id: "old",
+      owner_id: USER,
+      base_version: 1,
+      base_body: {},
+      body: {},
+      schema_version: 1,
+      local_seq: 1,
+      dirty_since: Date.now() - 2 * 24 * 60 * 60_000,
+      attempts: 0,
+      last_error: null,
+      spell: null,
+    });
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let listed = false;
+    const store: DraftStore = {
+      ...base,
+      listDrafts: async () => {
+        const drafts = await base.listDrafts();
+        listed = true;
+        await gate;
+        return drafts;
+      },
+    };
+    const { outbox, events } = setup({ store });
+    outbox.trigger();
+    await until(() => listed);
+    await outbox.discard("batch", "old");
+    release();
+    await advance(SYNC_DELAY_MS);
+    expect(await base.get("batch", "old")).toBeUndefined();
+    expect(kinds(events)).not.toContain("draft_stale");
+  });
+
+  it("lets a document with a failing local store go once it is discarded", async () => {
+    const base = openDraftStore(USER, new IDBFactory());
+    const store: DraftStore = {
+      ...base,
+      put: async () => {
+        throw new Error("quota");
+      },
+    };
+    const { handler, releases } = held();
+    const { outbox } = setup({ store, handler });
+    await outbox.open(TABLE, ID, 1, SERVER);
+    const committing = outbox.commit(TABLE, ID, { name: "typed" });
+    await until(() => releases.length === 1);
+    const releasing = outbox.release(TABLE, ID);
+    await outbox.discard(TABLE, ID);
+    releases[0].reject(new TransportError("network"));
+    await committing;
+    expect(await releasing).toBe(true);
+  });
+});
+
+describe("send before a delete", () => {
+  const SERVER = { version: 1, body: { name: "a" } };
+
+  it("sends a pending edit at once and keeps the document open", async () => {
+    const { outbox, requests } = setup();
+    await outbox.open(TABLE, ID, 1, SERVER);
+    await outbox.commit(TABLE, ID, { name: "b" });
+    await outbox.send(TABLE, ID);
+    expect(requests.map((request) => request.body)).toEqual([{ name: "b" }]);
+    expect(outbox.status(TABLE, ID).status).toBe("synced");
+    await expect(outbox.commit(TABLE, ID, { name: "c" })).resolves.toBeUndefined();
+  });
+
+  it("leaves the retry in place when the send fails, so the editor keeps working", async () => {
+    let failing = true;
+    const { outbox, requests, store } = setup({
+      handler: (request) => {
+        if (failing) throw new TransportError("network");
+        return { status: "ok", version: request.expectedVersion + 1 };
+      },
+    });
+    await outbox.open(TABLE, ID, 1, SERVER);
+    await outbox.commit(TABLE, ID, { name: "b" });
+    await outbox.send(TABLE, ID);
+    expect(outbox.status(TABLE, ID).status).toBe("local-only");
+    expect(await store.get(TABLE, ID)).toBeDefined();
+    failing = false;
+    await advance(BACKOFF_CAP_MS);
+    await until(() => outbox.status(TABLE, ID).status === "synced");
+    expect(requests).toHaveLength(2);
+  });
+
+  it("does not resend a rejected save and keeps its draft", async () => {
+    const { outbox, requests, store } = setup({ handler: () => ({ status: "rejected", reason: "invalid_body" }) });
+    await outbox.open(TABLE, ID, 1, SERVER);
+    await outbox.commit(TABLE, ID, { name: "b" });
+    await outbox.send(TABLE, ID);
+    await outbox.send(TABLE, ID);
+    await advance(BACKOFF_CAP_MS);
+    expect(requests).toHaveLength(1);
+    expect(await store.get(TABLE, ID)).toBeDefined();
+    expect(outbox.status(TABLE, ID).reason).toBe("invalid_body");
+  });
+});
