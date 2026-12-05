@@ -81,7 +81,8 @@ describe("delete dialog markup", () => {
     expect(html).toMatch(/<dialog[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="delete-title"/);
     expect(html).toContain("Delete “Midsummer saison”?</h2>");
     expect(html).toContain("batches (brewing records, including readings and notes) are removed too");
-    expect(html).not.toMatch(/undo|restore|recover/i);
+    expect(html).toContain("This cannot be undone.");
+    expect(html).not.toMatch(/can be undone|restore|recover/i);
     expect(button(html, "Cancel")).not.toBe("");
     expect(button(html, "Delete")).toMatch(/class="[^"]*danger/);
     expect(button(html, "Cancel")).not.toMatch(/danger/);
