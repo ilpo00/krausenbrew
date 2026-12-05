@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { SCHEMA_VERSION as BATCH_SCHEMA_VERSION, TABLE as BATCH_TABLE } from "../../../lib/batch/body";
 import type { BatchSummary } from "../../../lib/batch/repository";
@@ -11,17 +12,22 @@ import { bindPageLifecycle } from "../../../lib/outbox/commit";
 import { createDocLock, isWritable, type DocLock, type LockState } from "../../../lib/outbox/doc-lock";
 import { requestPersistentStorage } from "../../../lib/outbox/persist";
 import type { Outbox } from "../../../lib/outbox/outbox";
-import type { DocStatus } from "../../../lib/outbox/types";
+import { DeletedNotice } from "../../../lib/outbox/deleted-notice";
+import { isDeleted, type DocStatus } from "../../../lib/outbox/types";
 import { TABLE, validateRecipeBody, withFermentationSteps, withMashSteps, withMisc, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
 import { validConflict, type ConflictVersion, type Names } from "../../../lib/recipe/compare";
 import { computeNumbers } from "../../../lib/recipe/calc";
+import { deleteRecipe, listBatchIds } from "../../../lib/recipe/delete";
 import { substitute } from "../../../lib/recipe/substitute";
 import { addLine, lineKindOf, moveLine, newLine, removeLine, type Source } from "../../../lib/recipe/edit";
 import type { StyleOption } from "../../../lib/recipe/style-fit";
 import { loadRecipe, type EquipmentOption } from "../../../lib/recipe/repository";
 import type { WaterProfileOption } from "../../../lib/recipe/water";
 import type { OwnIngredient } from "../../../lib/library/repository";
+import { focusRecipesHeadingNext } from "../recipes-heading";
 import { ConflictNotice, RestoredNotice, type ConflictDeps, type RestoreState } from "./conflict-notice";
+import { DELETE_BUTTON_ID, DeleteDialog, DeleteRecipeButton } from "./delete-dialog";
+import { OPENING, createDeleteFlow, type DeleteFlow, type DeleteState } from "./delete-flow";
 import { createEditGate } from "./edit-gate";
 import { openRecipe } from "./open-recipe";
 import { LOCK_NOTICE_ID, LockNotice, ReadOnlyFrame } from "./lock-notice";
@@ -72,6 +78,10 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const [fieldsKey, setFieldsKey] = useState(0);
   const [restoreState, setRestoreState] = useState<RestoreState>("idle");
   const [reauth, dispatchReauth] = useReducer(reauthReducer, REAUTH_CLOSED);
+  const [deleted, setDeleted] = useState(false);
+  const [deletion, setDeletion] = useState<DeleteState | null>(null);
+  const router = useRouter();
+  const deleteFlow = useRef<DeleteFlow | null>(null);
   const outboxRef = useRef<Outbox | null>(null);
   const lockRef = useRef<DocLock | null>(null);
   const focusRef = useRef<string | null>(null);
@@ -84,6 +94,11 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
 
   const onStatus = useCallback(
     (next: DocStatus) => {
+      if (isDeleted(next)) {
+        gate.lock();
+        setDeleted(true);
+        return;
+      }
       setLocalStoreFailed(next.localStoreFailed);
       setRawConflict(outboxRef.current?.conflict(TABLE, recipeId) ?? null);
       const unsent = committing.current > 0 || gate.hasPending();
@@ -123,6 +138,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         setSubstituting(null);
         setConflictOpen(false);
         setPrevious(null);
+        deleteFlow.current?.lost();
         if (previous === "held") focusRef.current = LOCK_NOTICE_ID;
       } else if (next === "held") {
         setAsked(0);
@@ -358,6 +374,43 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     return { ok: true, id };
   };
 
+  const openDelete = () => {
+    const flow = createDeleteFlow(
+      {
+        listBatches: async () => {
+          const supabase = createClient();
+          return supabase ? listBatchIds(supabase, recipeId) : null;
+        },
+        prepare: async () => {
+          await gate.flush();
+          await outboxRef.current?.send(TABLE, recipeId);
+        },
+        remove: async () => {
+          const supabase = createClient();
+          return supabase ? deleteRecipe(supabase, recipeId) : false;
+        },
+        discard: async (batchIds) => {
+          const outbox = getOutbox(userId);
+          if (!outbox) return;
+          await outbox.discard(TABLE, recipeId);
+          await Promise.all(batchIds.map((id) => outbox.discard(BATCH_TABLE, id)));
+        },
+        leave: () => {
+          focusRecipesHeadingNext();
+          router.replace("/recipes");
+        },
+        close: () => {
+          setDeletion(null);
+          focusRef.current = DELETE_BUTTON_ID;
+        },
+      },
+      setDeletion,
+    );
+    deleteFlow.current = flow;
+    setDeletion(OPENING);
+    void flow.count();
+  };
+
   const takeOver = () => {
     setAsked((count) => count + 1);
     setSlow(false);
@@ -372,6 +425,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     [server],
   );
 
+  if (deleted) return <DeletedNotice text={TEXT.notFound} className={styles.notice} />;
   if (!getSupabaseEnv()) return <p className={styles.notice}>{TEXT.notConnected}</p>;
   if (lockState === "acquiring") return <p className={styles.notice}>{TEXT.opening}</p>;
   if (writable && phase === "missing") return <p className={styles.notice}>{TEXT.notFound}</p>;
@@ -430,6 +484,16 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         />
       </ReadOnlyFrame>
       <BatchSection canBrew={numbers !== null} readOnly={!writable} batches={batches} brew={brew} />
+      <DeleteRecipeButton readOnly={!writable} onOpen={openDelete} />
+      {deletion && (
+        <DeleteDialog
+          name={shown.name}
+          state={deletion}
+          onCancel={() => deleteFlow.current?.dismiss()}
+          onConfirm={() => void deleteFlow.current?.confirm()}
+          onRecount={() => void deleteFlow.current?.count()}
+        />
+      )}
       {writable && reauth.open && (
         <ReauthDialog
           ownerId={userId}
