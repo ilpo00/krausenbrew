@@ -3,6 +3,7 @@ import type { Numbers } from "../recipe/calc";
 import { validateRecipeBody, type RecipeBody } from "../recipe/body";
 import type { WaterOutcome, WaterProfileOption } from "../recipe/water";
 import { validateBody as validateWater } from "../water/body";
+import { localDate } from "./date-fields";
 
 export const SCHEMA_VERSION = 1;
 export const TABLE = "batch";
@@ -82,15 +83,11 @@ export function validateBatchBody(input: unknown): input is BatchBody {
   return validRecipeSnapshot(input.recipe_snapshot) && validCalcSnapshot(input.calc_snapshot);
 }
 
-export function withStatus(body: BatchBody, status: BatchStatus): BatchBody {
-  return { ...body, status };
-}
-
 export function newBatchBody(input: {
   recipeId: string;
   engineVersion: string;
   recipe_snapshot: RecipeSnapshot;
   calc_snapshot: CalcSnapshot;
 }): BatchBody {
-  return { status: "planned", brewDate: null, notes: "", ...input };
+  return { status: "planned", brewDate: localDate(new Date()), notes: "", ...input };
 }

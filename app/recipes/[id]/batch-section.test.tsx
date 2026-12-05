@@ -24,7 +24,8 @@ describe("BatchSection", () => {
     expect(html).toContain("Brew date 4 Dec 2026");
     expect(html).toContain('href="/batches/b2"');
     expect(html).toContain("Started 1 Nov 2026");
-    expect(html).toContain("Done");
+    expect(html).not.toContain("Planned");
+    expect(html).not.toContain("Done");
     expect(html).not.toContain("aria-disabled");
   });
 

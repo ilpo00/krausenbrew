@@ -1,5 +1,5 @@
 import { ENGINE_VERSION } from "@krausenbrew/brew-calc";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { newRecipeBody } from "../recipe/body";
 import { computeNumbers } from "../recipe/calc";
 import { computeWater } from "../recipe/water";
@@ -11,12 +11,26 @@ const build = (current = recipe(), equipment = EQUIPMENT, water = WATER) =>
   buildBatchBody({ recipeId: "r1", recipe: current, equipment, waterProfiles: water });
 
 describe("buildBatchBody", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
   it("freezes the recipe, its equipment and the water profiles it references", () => {
     const body = build()!;
     expect(body.recipe_snapshot.recipe).toEqual(recipe());
     expect(body.recipe_snapshot.equipment).toEqual(EQUIPMENT[0]);
     expect(body.recipe_snapshot.water).toEqual({ source: WATER[0], target: WATER[1] });
-    expect(body).toMatchObject({ recipeId: "r1", status: "planned", brewDate: null, notes: "", engineVersion: ENGINE_VERSION });
+    expect(body).toMatchObject({ recipeId: "r1", status: "planned", notes: "", engineVersion: ENGINE_VERSION });
+    expect(validateBatchBody(body)).toBe(true);
+  });
+
+  it("dates the batch with the local calendar day, not the UTC one", () => {
+    vi.stubEnv("TZ", "Pacific/Auckland");
+    vi.useFakeTimers({ now: new Date("2026-12-04T23:30:00Z") });
+    expect(new Date().getDate()).toBe(5);
+    const body = build()!;
+    expect(body.brewDate).toBe("2026-12-05");
     expect(validateBatchBody(body)).toBe(true);
   });
 

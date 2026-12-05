@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_NOTES_LENGTH, MAX_TICKED, STATUSES, validDate, validateBatchBody, withStatus } from "./body";
+import { MAX_NOTES_LENGTH, MAX_TICKED, STATUSES, validDate, validateBatchBody } from "./body";
 import { EQUIPMENT, WATER, recipe } from "./fixture";
 import { buildBatchBody } from "./snapshot";
 
@@ -60,11 +60,12 @@ describe("validDate", () => {
   });
 });
 
-describe("withStatus", () => {
-  it.each(STATUSES.flatMap((from) => STATUSES.map((to) => [from, to] as const)))("goes from %s to %s and changes only status", (from, to) => {
-    const before = { ...valid(), status: from, brewDate: "2026-12-04", notes: "n", ticked: ["mash-water"] };
-    const after = withStatus(before, to);
-    expect(after).toEqual({ ...before, status: to });
-    expect(validateBatchBody(after)).toBe(true);
+describe("stored status", () => {
+  it.each(STATUSES)("is still accepted as %s", (status) => {
+    expect(validateBatchBody({ ...valid(), status })).toBe(true);
+  });
+
+  it("is rejected when unknown", () => {
+    expect(validateBatchBody({ ...valid(), status: "boiling" })).toBe(false);
   });
 });

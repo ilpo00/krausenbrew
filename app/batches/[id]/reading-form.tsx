@@ -1,20 +1,17 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { currentTimeField, measuredAtIso, openPicker } from "../../../lib/batch/date-fields";
 import { parseGravity, type ReadingRole } from "../../../lib/batch/reading";
 import { TEXT } from "./messages";
 import styles from "./batch.module.css";
 
 export type AddReading = (role: ReadingRole, gravitySg: number, measuredAt: string) => Promise<boolean>;
 
-function localInputValue(date: Date): string {
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
-
 export function ReadingForm({ add }: { add: AddReading }) {
   const [role, setRole] = useState<ReadingRole>("og");
   const [gravity, setGravity] = useState("");
-  const [time, setTime] = useState(() => localInputValue(new Date()));
+  const [time, setTime] = useState(() => currentTimeField(new Date()));
   const [gravityError, setGravityError] = useState(false);
   const [timeError, setTimeError] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -27,25 +24,24 @@ export function ReadingForm({ add }: { add: AddReading }) {
     event.preventDefault();
     if (busy) return;
     const parsed = parseGravity(gravity);
-    const measured = new Date(time);
-    const invalidTime = time === "" || Number.isNaN(measured.getTime());
+    const measuredAt = measuredAtIso(time, new Date());
     setGravityError(!parsed.ok);
-    setTimeError(invalidTime);
+    setTimeError(measuredAt === null);
     setFailed(false);
     if (!parsed.ok) {
       gravityRef.current?.focus();
       return;
     }
-    if (invalidTime) {
+    if (measuredAt === null) {
       timeRef.current?.focus();
       return;
     }
     setBusy(true);
-    const added = await add(role, parsed.value, measured.toISOString());
+    const added = await add(role, parsed.value, measuredAt);
     setBusy(false);
     if (added) {
       setGravity("");
-      setTime(localInputValue(new Date()));
+      setTime(currentTimeField(new Date()));
     } else {
       setFailed(true);
       setTimeout(() => failedRef.current?.focus(), 0);
@@ -103,9 +99,10 @@ export function ReadingForm({ add }: { add: AddReading }) {
             className={timeError ? `${styles.input} ${styles.invalid}` : styles.input}
             aria-invalid={timeError ? true : undefined}
             aria-describedby={timeError ? "reading-time-error" : undefined}
-            value={time}
+            value={time.value}
+            onClick={openPicker}
             onChange={(event) => {
-              setTime(event.target.value);
+              setTime({ value: event.target.value, changed: true });
               if (timeError) setTimeError(false);
             }}
           />
