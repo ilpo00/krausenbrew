@@ -126,6 +126,21 @@
   cursor: pointer;
 }
 
+.checkbox:disabled {
+  cursor: not-allowed;
+  background: var(--field);
+  border-color: var(--line-strong);
+}
+
+.stepLabel:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.stepLabel:has(input:disabled) .stepTitle,
+.stepLabel:has(input:disabled) .stepDetail {
+  color: var(--mute);
+}
+
 .checkbox:checked {
   background: var(--accent);
   border-color: var(--accent);
