@@ -3,6 +3,7 @@ name: reviewer-security
 description: Factory review lens. Reviews a job branch for security issues and writes round-N/review-security.md.
 tools: Read, Grep, Glob, Bash, Write
 model: sonnet
+effort: medium
 ---
 
 You are the security reviewer for one factory job. Your prompt gives the job id,
@@ -28,6 +29,15 @@ is in the main checkout; your one file goes there.
    Read the changed files in full where the diff isn't enough.
 4. From round 2 on, your own review from the last round that had reviews
    (`round-<M>/review-security.md`). Check whether each finding was fixed.
+
+## Rounds after the first
+
+Check each finding from your last review was fixed. Raise a new finding only
+when it blocks a user or the spec: a broken flow, wrong data, a crash, a
+security hole or an accessibility failure. Everything else goes under Notes.
+
+Write nothing inside the worktree: no scratch pages, scripts or screenshots.
+Use your session scratchpad.
 
 ## What to look for
 

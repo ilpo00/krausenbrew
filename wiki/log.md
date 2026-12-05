@@ -46,3 +46,6 @@ The user delegated merging to the factory and coordinator until v1 works. [[proo
 
 ## [2026-12-04] update | batch snapshot and readings built (#18)
 Noted in [[v1-data-model]]: snapshot fully frozen by a trigger, no refresh window yet; readings insert-only.
+
+## [2026-12-05] decision | public repository, merge by rule, leaner factory
+The repository went public after a gitleaks scan of all history. [[proof-over-comments]]: the approver agent became `job decide`, and `job merge` waits for CI. One UX/UI reviewer, two rounds, per-agent effort, `factory/lessons.md`. Details: `docs/m3/factory-qc-2026-12-04.md`.

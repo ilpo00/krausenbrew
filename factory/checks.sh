@@ -8,6 +8,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run test:golden
+rm -rf .next
 npm run build
 npx playwright install chromium
 npm run test:e2e

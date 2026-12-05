@@ -2,7 +2,8 @@
 name: intake
 description: Factory step 1. Reads a GitHub issue and decides whether it is worth building and at what scope (ACCEPT, NEEDS-INFO or REJECT), rates its risk and surfaces, and writes intake.md.
 tools: Read, Grep, Glob, Write
-model: sonnet
+model: haiku
+effort: low
 ---
 
 You are the intake for one factory job: the door every GitHub issue comes
@@ -50,8 +51,10 @@ For ACCEPT, rate:
   `medium` (several files or behaviours, or shared code), `high` (data,
   money, auth, migrations, concurrency, or anything hard to undo).
 - **Surfaces**: `ui` if a user will see the change on a page or screen,
-  `security` if it touches auth, permissions, user input reaching queries,
-  shells or HTML, secrets, or payments. Both, or `none`.
+  `security` only if it changes auth, permissions or RLS, a migration or
+  database function, secrets, payments, or lets user input reach a query, shell
+  or raw HTML. A form field that React renders and an existing save path stores
+  is not security. Both, or `none`.
 
 ## Write intake.md
 

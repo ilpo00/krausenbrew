@@ -16,7 +16,7 @@ The project is also a portfolio piece about **how** the work is done. Every phas
 
 Stack (accepted ADRs in `docs/phase-3/adr/`): Next.js App Router on Vercel, Supabase (Postgres + RLS + Auth), calc engine as a zero-dependency TypeScript package compiled by Next (`transpilePackages`), GitHub Issues + Project board.
 
-Commands: `npm test` (unit + golden, no secrets), `npm run test:golden`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:e2e` (after `build`). `factory/checks.sh` runs all of them, the same as CI.
+Commands: `npm test` (unit + golden, no secrets), `npm run test:golden`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:e2e` (after `build`). `factory/checks.sh` runs all of them. CI has two required jobs: `checks` (the same commands) and `supabase` (pgTAP, integration and signed-in e2e).
 
 Auth (#9): Supabase Auth with Google and a 6-digit email code, cookie sessions through `@supabase/ssr` (`lib/supabase/`, `/sign-in`, `/auth/callback`, `/recipes`). Env vars are listed in `.env.example`: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (without them the app builds and `/sign-in` shows "not connected"), plus the Google client id and secret read by `supabase/config.toml`. App code never reads a service-role key (`scripts/check-client-bundle.mjs` checks the build). RLS tests are pgTAP in `supabase/tests/database/`; they and the Supabase Playwright specs (`e2e/sign-in-supabase.spec.ts`, skipped without env vars) run only in the `supabase` CI job (`supabase start` needs Docker), not in `npm test`.
 
@@ -67,7 +67,7 @@ Carried over from liesi; they become binding when the relevant phase lands:
 ## Proof, verification, comments (hard rule)
 
 - **Every PR has a `## Proof` section** (template: `.github/pull_request_template.md`): what changed, how its impact was proven (exact commands and output, fixture diffs, screenshots or preview route), and how to verify it. No proof, no merge.
-- **Until v1 works (user, 2026-12-03):** the factory approver merges low/medium-risk work; the coordinator merges escalated work after reading its proof. Every judgment call made without the user goes into [docs/review-later.md](docs/review-later.md), which the user reviews afterwards.
+- **Until v1 works (user, 2026-12-03):** the factory merges low/medium-risk work by rule (`factory/bin/job decide`) after CI is green; the coordinator merges escalated work after reading its proof. Every judgment call made without the user goes into [docs/review-later.md](docs/review-later.md), which the user reviews afterwards.
 - **Minimal code comments.** A comment never justifies a change; proof does. See [[proof-over-comments]].
 
 ## Agent-ready rules (cloud-first)
@@ -77,7 +77,7 @@ Work must be doable from a Claude Code cloud session started on a phone:
 1. Everything a session needs is in the repo. No knowledge lives only on a laptop.
 2. `npm install && npm test` passes in a fresh clone **without secrets**.
 3. An issue is **Ready** only when its acceptance criteria can be verified by an agent without asking the user.
-4. The PR's Vercel preview is the review surface.
+4. Vercel does not deploy `factory/**`, `docs/**` or `process/**` branches (`vercel.json`, free-tier limit); when a preview is needed, run `vercel deploy`.
 
 ## Working with other sessions
 

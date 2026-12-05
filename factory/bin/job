@@ -10,7 +10,9 @@ Usage:
   job queue                      what /factory run should do with each labeled issue
   job create <issue>             new job for an open `factory` issue; prints the job id
   job advance <job> <stage>      move a job to <stage>, or refuse
-  job merge <job>                APPROVE → sync with the base branch, gate, merge the PR
+  job decide <job>               at approve: write decision.md by rule (APPROVE or ESCALATE)
+  job merge <job>                APPROVE → sync with the base branch, gate, wait for CI, merge the PR
+  job escalate <job>             approve or merging → needs-human, with your reason (stdin)
   job feedback <job>             needs-human → build, with your feedback (stdin) as feedback-<k>.md
   job reject <job>               needs-info or needs-human → rejected, with your reason (stdin) as rejection.md
   job agents <job> <json>        record the routed agent set (called by factory/bin/route)
@@ -21,11 +23,13 @@ Usage:
 """
 
 import fcntl
+import fnmatch
 import json
 import os
 import re
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -337,7 +341,7 @@ def require(cond, msg):
 
 
 def escalate(job, why):
-    """Write decision.md for an escalation the approver didn't make."""
+    """Write an ESCALATE decision.md."""
     (job_dir(job["id"]) / "decision.md").write_text(f"ESCALATE\n\n## Why\n{why}\n")
 
 
@@ -592,6 +596,75 @@ def cmd_queue():
         print("\t".join(str(c) for c in row))
 
 
+def escalation_reasons(job):
+    d = job_dir(job["id"])
+    reasons = []
+    if job["intake"]["risk"] == "high":
+        reasons.append("Intake rated the risk high.")
+    if "security" in job["intake"]["surfaces"]:
+        reasons.append("Intake listed the security surface.")
+    git(job, "fetch", "origin", BASE)
+    changed = git(job, "diff", "--name-only", f"origin/{BASE}...HEAD").stdout.split()
+    hits = [f for f in changed if any(fnmatch.fnmatch(f, p) for p in CONFIG["escalate_paths"])]
+    if hits:
+        reasons.append("Changes paths a person must see: " + ", ".join(hits[:10]) + ".")
+    calls = section(d / "build.md", "Judgment calls for the human")
+    if calls is None:
+        reasons.append("build.md has no `## Judgment calls for the human` section.")
+    elif calls.rstrip(".").lower() != "none":
+        reasons.append("The builder left judgment calls:\n\n" + calls)
+    if "## Proof" not in gh_json("pr", "view", str(job["pr"]), "--json", "body")["body"]:
+        reasons.append("The PR has no `## Proof` section.")
+    return reasons
+
+
+def cmd_decide(job):
+    sync(job)
+    if job["stage"] != "approve":
+        die(f"{job['id']} is in {job['stage']}, not approve")
+    reasons = escalation_reasons(job)
+    path = job_dir(job["id"]) / "decision.md"
+    if reasons:
+        escalate(job, "\n".join(f"- {r}" for r in reasons))
+    else:
+        path.write_text("APPROVE\n\n## Why\nGate and every review passed, risk is not high, no listed path "
+                        "changed and the builder left no judgment calls. CI is checked at merge.\n")
+    print(f"{job['id']}: {first_line(path)}")
+
+
+def cmd_escalate(job, text):
+    sync(job)
+    if job["stage"] not in {"approve", "merging"}:
+        die(f"{job['id']} is in {job['stage']}, not approve or merging")
+    if not text.strip():
+        die("no reason on stdin")
+    escalate(job, text.strip())
+    save(advance(job, "needs-human"))
+    print(f"{job['id']}: needs-human")
+
+
+def wait_for_ci(job):
+    """Block until every required check passed on the branch head, or say why not."""
+    head = git(job, "rev-parse", "HEAD").stdout.strip()
+    deadline = time.monotonic() + CONFIG["ci_timeout_minutes"] * 60
+    state = {}
+    while True:
+        pr = gh_json("pr", "view", str(job["pr"]), "--json", "headRefOid,statusCheckRollup")
+        state = {}
+        if pr["headRefOid"] == head:
+            for c in sorted(pr["statusCheckRollup"], key=lambda c: c.get("startedAt") or ""):
+                if c.get("name") in CONFIG["required_checks"]:
+                    state[c["name"]] = c["conclusion"] if c["status"] == "COMPLETED" else c["status"]
+        bad = {n: s for n, s in state.items() if s in {"FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE"}}
+        if bad:
+            return "CI failed on " + head[:7] + ": " + ", ".join(f"{n} {s}" for n, s in bad.items())
+        if all(state.get(n) == "SUCCESS" for n in CONFIG["required_checks"]):
+            return None
+        if time.monotonic() > deadline:
+            return f"CI didn't finish on {head[:7]} within {CONFIG['ci_timeout_minutes']} minutes: {state or 'no checks'}"
+        time.sleep(30)
+
+
 def cmd_merge(job):
     sync(job)
     if job["stage"] == "approve":
@@ -621,7 +694,11 @@ def cmd_merge(job):
         git(job, "push", "origin", job["branch"])
         if gh_json("pr", "view", str(job["pr"]), "--json", "isDraft")["isDraft"]:
             gh("pr", "ready", str(job["pr"]))
-        gh("pr", "merge", str(job["pr"]), f"--{CONFIG['merge_method']}")
+        why = wait_for_ci(job)
+        if why:
+            return fail(why)
+        head = git(job, "rev-parse", "HEAD").stdout.strip()
+        gh("pr", "merge", str(job["pr"]), f"--{CONFIG['merge_method']}", "--match-head-commit", head)
     except Refused as e:
         return fail(f"The merge failed:\n\n```\n{e}\n```")
     # GitHub may already have deleted the branch on merge.
@@ -693,6 +770,10 @@ def main(argv):
             job = advance(sync(resolve(args[0])), args[1])
             save(sync(job))
             print(f"{job['id']}: {job['stage']} (round {job['round']})")
+        elif cmd == "decide" and len(args) == 1:
+            cmd_decide(resolve(args[0]))
+        elif cmd == "escalate" and len(args) == 1:
+            cmd_escalate(resolve(args[0]), sys.stdin.read())
         elif cmd == "merge" and len(args) == 1:
             cmd_merge(resolve(args[0]))
         elif cmd == "feedback" and len(args) == 1:
