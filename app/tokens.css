@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light;
+
   --font-ui: var(--font-nunito), "Nunito Sans", "Avenir Next", Avenir, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-num: var(--font-ui);
   --num-features: "tnum" 1, "lnum" 1;
@@ -53,6 +55,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #191a14;
     --surface: #22241b;
     --surface-sunk: #1d1f17;
@@ -77,6 +80,7 @@
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #191a14;
   --surface: #22241b;
   --surface-sunk: #1d1f17;
