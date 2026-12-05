@@ -77,3 +77,72 @@ This reviews 22 jobs (001–022, issues #7–#81) after the first build push. Fi
 8. **Tier review-later.** Add a `Revisit?` column (`likely`, `maybe`, `no`) and a short "Top 10 to read" list at the top of the file. This fixes 8.
 9. **Calibrate the security reviewer.** Run it once on a branch with a planted RLS hole (an update policy without `with check`, for example) and confirm it objects. This addresses 4.
 10. **Stop reviewers from writing to the worktree.** Their agent prompts should say they write only to `factory/jobs/<id>/` and the scratchpad, and the gate should fail if the worktree has untracked files after review.
+
+## Addendum (2026-12-05): quota, CI minutes and model budget
+
+The monthly GitHub Actions allowance (2,000 minutes) ran out on 2026-12-04, five days into the month.
+
+### Where the minutes went
+- **182 CI runs** between 2026-12-01 and 2026-12-04: 130 on pull requests, 52 on pushes to `main`. That is about 8 runs per factory job.
+- **About 13 billed minutes per run.** Each of the six jobs is rounded up to a whole minute: `supabase` 6–7 min, `e2e` 1–2, `lint`, `typecheck`, `unit` and `golden` 1 each. Every job runs its own `npm ci`.
+- **The `e2e` job is redundant.** The `supabase` job runs the full `npm run test:e2e` suite with Supabase available, so it runs everything the `e2e` job runs plus the signed-in specs, and it builds again too.
+
+### Proposals: CI and free tiers
+1. **One CI job instead of six:**
+   - One `npm ci`, then lint, typecheck, unit, golden, `supabase start`, pgTAP, integration, build, bundle check and e2e, in that order.
+   - Drop the separate `e2e` job and cache the Playwright browsers.
+   - Estimate: about 7–8 billed minutes per run instead of 13.
+2. **Run CI once per job, not on every push:**
+   - Trigger on `pull_request` (`ready_for_review`, plus `synchronize` only when the PR is not a draft) and `workflow_dispatch`.
+   - Factory PRs stay draft until the approve stage, and the local gate covers the builder rounds.
+   - Drop the `push: main` run: `job merge` already syncs the branch with `main` before merging and the queue runs one job at a time, so the main run repeats the PR run. Replace it with a nightly or manual run.
+   - Add `paths-ignore` for docs, wiki and Markdown.
+3. **Make the local gate equal CI.** Install Colima and the Docker CLI (free), and run the same single CI script locally. CI then confirms the result instead of finding bugs, and the factory can run with CI off for a whole month if needed.
+4. **Free minutes, two options (user's call):**
+   - **Make the repo public.** Standard runners are then free with no minute cap, and branch protection becomes available, so a required CI check can block a merge.
+     - The clean-room `grainfather-engine.md` and the PDFs have never been committed (both are gitignored, and `git log --all` is empty for them).
+     - Run a secret scan of the full history (e.g. gitleaks) first.
+     - It is a portfolio project anyway.
+   - **A self-hosted runner on the Mac.** It costs no minutes, but runs only while the Mac is on, and it needs Colima for the Supabase step.
+5. **Vercel Hobby (100 deploys a day):**
+   - Add `vercel.json` with `git.deploymentEnabled` set to false for `factory/*` and `docs/*`.
+   - Deploy `main` only, plus a preview on demand (`vercel deploy`) when the user wants to look.
+   - The factory reviewers use local ports and never open the previews.
+
+### Proposals: Claude usage
+The factory agents already run below Opus: intake, spec-writer, builder and approver on sonnet; reviewer-code, ux and ui on haiku; security on sonnet. Factory spend was $74.86 for 22 jobs. The bigger costs are elsewhere:
+
+1. **Rework rounds.**
+   - Haiku ux and ui reviewers sent 42 change requests. Each one triggered another sonnet builder round, a gate and a full set of reviewers.
+   - A cheap reviewer that is noisy costs more than an accurate one.
+   - Proposal: merge ux and ui into one `reviewer-ux-ui` on haiku that renders once. Make later rounds check fixes plus blocking issues only (finding 3). Set `max_rounds` to 2.
+2. **Replace the approver agent with a script.**
+   - The approver mostly restates the gate and reviewer verdicts.
+   - A rule can merge instead: gate PASS, all reviews PASS, CI green, risk low or medium, no open judgment calls in `build.md`. Anything else escalates.
+   - That saves one sonnet agent per job.
+3. **Lower effort per agent** (`effort:` in the agent frontmatter):
+   - intake: low (haiku is enough with the routing rubric)
+   - reviewer-code on low-risk jobs: low
+   - reviewer-ux-ui: low
+   - spec-writer: medium
+   - builder: medium, or high only for jobs intake rates high
+   - security: medium, routed only when a migration, RLS policy, RPC or auth file changes
+4. **Reuse what the agents learned.**
+   - Start `factory/lessons.md` with the reviewer findings that keep coming back: focus after an action, duplicate `role="status"`, the 390 px layout, scratch pages in the worktree, mutation-proof tests.
+   - Builders and spec-writers read it, so more jobs pass in round 1.
+   - This is the "learning factory" idea from the Daytona article (Devin's consolidated notes, Copilot Memory).
+5. **Run the coordinator session on Sonnet, with Opus only for escalations and hand fixes.**
+   - The coordinator is the most expensive part: one long Opus context, compacted several times, that also reads CI logs and diffs.
+   - Its usage is not measured in `cost_usd`.
+   - Also start a new coordinator session per batch of jobs, not one session for days.
+6. **Batch small issues.** A docs or test-only follow-up such as #59, #62 or #74 goes into the next related job instead of its own PR, CI run and preview.
+
+### From the Daytona article (2026-12-02, "The 7 best software factories")
+- **Keep the staged design.** The article calls staged factories the most controllable and auditable. The products it lists are paid or proprietary, or (OpenHands self-hosted) single-user with no isolation. None is cheaper than this repo's scripts plus a Claude plan.
+- **"Start with every gate closed" and loosen gates from measured pass rates.** We now have the data:
+  - Security passed 8/8, so route it narrowly.
+  - The policy escalations were all merged unchanged, so let the scripted rule merge them.
+  - The ux and ui reviewers are noisy, so tighten their rubric before loosening anything.
+- **Measure "merged without rework," not PR counts.** 5 of 21 merges needed a follow-up PR (#59, #62, #71, #74, #79). Track that rate per job in `job summary`.
+- **Merge only on independent passing checks** (OpenHands' watchdog, Copilot's hard gate). This is the same as finding 2: `job merge` must wait for green CI.
+- **The environment must run the real checks.** This is the same as finding 1: run Supabase locally.
