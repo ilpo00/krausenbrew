@@ -30,6 +30,16 @@ Reported by the author in issue #98: a check on production passed from sign-in t
 
 Not checked on production: offline, two tabs, water, custom ingredients and phone layout.
 
+## Focus until v1 ships (user, 2026-12-05)
+
+1. Finish the v1 features.
+2. Make it a proper runnable app.
+3. Security testing.
+4. Performance testing.
+5. UI polish.
+
+Agent reviews (code, UX, security) are paused until v1 is ready to ship. The factory gate and the two required CI jobs still run on every PR. To restore the reviews, revert the `routing` and `surface_reviewers` change in `factory/config.json`.
+
 ## Open
 
 1. **Known gaps:**
