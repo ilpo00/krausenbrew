@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { localDate, localDateTime } from "../lib/batch/date-fields";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -183,35 +184,90 @@ test.describe("signed in", () => {
     await expect(calculated(page, "Original gravity")).toHaveText(frozenOg);
   });
 
-  test("sets the status by hand only, keeps it over a reload and shows it in the recipe's batch list", async ({ page, context }) => {
+  test("keeps the stored status at planned while readings give measured ABV", async ({ page, context }) => {
     await signIn(page, "batch-status");
-    const { api, recipeId } = await seedRecipe(page, context);
+    const { api } = await seedRecipe(page, context);
     const batchId = await brewThis(page);
-    const control = page.getByLabel("Status", { exact: true });
-    const serverStatus = async () => {
-      const { data } = await api.from("batch").select("status, body").eq("id", batchId).single();
-      return [data?.status, data?.body.status];
-    };
 
     await addReading(page, "og", "1.051");
     await addReading(page, "fg", "1.012");
     await expect.poll(() => serverReadings(api, batchId)).toHaveLength(2);
     await expect(measured(page, "Alcohol by volume")).toHaveText(/^5\.1\s%$/);
-    expect(await serverStatus()).toEqual(["planned", "planned"]);
-    await expect(control).toHaveValue("planned");
+    await expect
+      .poll(async () => {
+        const { data } = await api.from("batch").select("status, body").eq("id", batchId).single();
+        return [data?.status, data?.body.status];
+      })
+      .toEqual(["planned", "planned"]);
+  });
 
-    for (const status of ["fermenting", "brewing"] as const) {
-      const label = status === "fermenting" ? "Fermenting" : "Brewing";
-      await control.selectOption(status);
-      await expect.poll(serverStatus).toEqual([status, status]);
-      await expect(page.getByTestId("save-status")).toHaveText("Saved");
-      await page.reload();
-      await expect(control).toHaveValue(status);
-      await page.goto(`/recipes/${recipeId}`);
-      await expect(page.getByRole("listitem").filter({ has: page.locator(`a[href="/batches/${batchId}"]`) })).toContainText(label);
-      await page.goto(`/batches/${batchId}`);
-      await expect(control).toHaveValue(status);
-    }
+  test("dates a new batch today and lets the date be changed and cleared", async ({ page, context }) => {
+    await signIn(page, "batch-date");
+    const { api } = await seedRecipe(page, context);
+    const before = localDate(new Date());
+    const batchId = await brewThis(page);
+    const after = localDate(new Date());
+    expect([before, after]).toContain(await page.locator("#brew-date").inputValue());
+
+    const stored = async () => {
+      const { data } = await api.from("batch").select("brew_date").eq("id", batchId).single();
+      return data ? data.brew_date : "no row";
+    };
+    await page.locator("#brew-date").fill("2026-11-30");
+    await expect.poll(stored).toBe("2026-11-30");
+    await page.locator("#brew-date").fill("");
+    await expect.poll(stored).toBeNull();
+    await expect(page.getByTestId("save-status")).toHaveText("Saved");
+    await page.reload();
+    await expect(page.locator("#brew-date")).toHaveValue("");
+  });
+
+  test("opens the calendar on click of a date field, not on focus", async ({ page, context }) => {
+    await signIn(page, "batch-picker");
+    await seedRecipe(page, context);
+    await brewThis(page);
+    await page.evaluate(() => {
+      const target = window as unknown as { pickers: string[] };
+      target.pickers = [];
+      HTMLInputElement.prototype.showPicker = function (this: HTMLInputElement) {
+        target.pickers.push(this.id);
+      };
+    });
+    const pickers = () => page.evaluate(() => (window as unknown as { pickers: string[] }).pickers);
+
+    await page.locator("#brew-date").focus();
+    await page.locator("#reading-time").focus();
+    expect(await pickers()).toEqual([]);
+
+    await page.locator("#brew-date").click();
+    expect(await pickers()).toEqual(["brew-date"]);
+    await page.locator("#reading-time").click();
+    expect(await pickers()).toEqual(["brew-date", "reading-time"]);
+  });
+
+  test("stores an untouched Measured at as the time of submitting and a changed one as entered", async ({ page, context }) => {
+    await signIn(page, "batch-time");
+    const { api } = await seedRecipe(page, context);
+    const batchId = await brewThis(page);
+    const time = page.locator("#reading-time");
+    const measuredAt = async (gravity: number) => {
+      const { data } = await api.from("reading").select("measured_at").eq("batch_id", batchId).eq("gravity_sg", gravity).maybeSingle();
+      return data ? Date.parse(data.measured_at) : null;
+    };
+
+    await expect(time).toHaveValue(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+    await page.waitForTimeout(1500);
+    const clicked = Date.now();
+    await addReading(page, "og", "1.050");
+    await expect.poll(() => measuredAt(1.05)).not.toBeNull();
+    expect(await measuredAt(1.05)).toBeGreaterThanOrEqual(clicked);
+    expect([localDateTime(new Date(clicked)), localDateTime(new Date())]).toContain(await time.inputValue());
+
+    await time.fill("2026-11-30T08:15");
+    await addReading(page, "fg", "1.012");
+    await expect.poll(() => measuredAt(1.012)).toBe(new Date("2026-11-30T08:15").getTime());
+    await expect(time).not.toHaveValue("2026-11-30T08:15");
+    await expect(time).toHaveValue(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
   });
 
   test("shows Saving… at once and until the server acknowledges the edit, then Saved", async ({ page, context }) => {

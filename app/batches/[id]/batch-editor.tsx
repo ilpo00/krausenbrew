@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { TABLE, withStatus, type BatchBody } from "../../../lib/batch/body";
+import { TABLE, type BatchBody } from "../../../lib/batch/body";
 import { TABLE as READING_TABLE, manualReadingRow, toReading, type Reading } from "../../../lib/batch/reading";
 import { getOutbox } from "../../../lib/outbox/browser";
 import { DeletedNotice } from "../../../lib/outbox/deleted-notice";
@@ -78,7 +78,6 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
 
   const actions: Actions = useMemo(
     () => ({
-      setStatus: (status) => edit((current) => withStatus(current, status), "now"),
       setBrewDate: (value) => edit((current) => ({ ...current, brewDate: value }), "now"),
       stageNotes: (text) => edit((current) => ({ ...current, notes: text }), "stage"),
       flushNotes: () => flush(),

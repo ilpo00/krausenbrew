@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { BatchSummary } from "../../../lib/batch/repository";
-import { STATUS_LABEL } from "../../batches/[id]/messages";
 import { TEXT } from "./messages";
 import styles from "./recipe-editor.module.css";
 
@@ -85,7 +84,6 @@ export function BatchSection({ canBrew, readOnly = false, batches, brew }: Props
               <Link href={`/batches/${batch.id}`} className={styles.waterLink}>
                 {batchLabel(batch)}
               </Link>
-              <span className={styles.marker}>{STATUS_LABEL[batch.status]}</span>
             </li>
           ))}
         </ul>

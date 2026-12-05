@@ -176,6 +176,16 @@
   color: var(--warn);
 }
 
+.alert {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--surface-sunk);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-input);
+  font-size: var(--text-sm);
+  color: var(--danger);
+}
+
 .help {
   margin: 0;
   font-size: var(--text-sm);
