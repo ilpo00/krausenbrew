@@ -1,6 +1,5 @@
 import { NBSP } from "../../../lib/recipe/fields";
 import type { DocStatus } from "../../../lib/outbox/types";
-import type { BatchStatus } from "../../../lib/batch/body";
 import type { StatusView } from "../../recipes/[id]/messages";
 import { TEXT as RECIPE_TEXT } from "../../recipes/[id]/messages";
 
@@ -13,7 +12,6 @@ export const TEXT = {
   shoppingListLink: "Shopping list",
   recipeLink: "Open the recipe",
   recipeDeleted: "This recipe was deleted. The batch keeps its own copy of it.",
-  status: "Status",
   brewDate: "Brew date",
   notes: "Notes",
   numbersTitle: "Calculated and measured",
@@ -32,6 +30,7 @@ export const TEXT = {
   gravityError: `Enter a gravity from 0.990 to 1.200${NBSP}SG.`,
   timeError: "Enter the date and time you measured it.",
   addFailed: "Couldn't add this reading. Give it another go.",
+  fgAboveOg: "Final gravity is higher than original gravity. Check the readings and add a corrected one.",
   latestNote: "The latest reading of each kind shows here. To correct a mistake, add a new reading.",
   notMeasured: "Not measured yet",
   notMeasuredHere: "Not measured",
@@ -43,13 +42,6 @@ export const TEXT = {
   fgLabel: RECIPE_TEXT.fgLabel,
   fgNote: RECIPE_TEXT.fgNote,
 } as const;
-
-export const STATUS_LABEL: Record<BatchStatus, string> = {
-  planned: "Planned",
-  brewing: "Brewing",
-  fermenting: "Fermenting",
-  done: "Done",
-};
 
 const REASONS: Record<string, string> = {
   invalid_body: "the batch has a value the server can't accept",

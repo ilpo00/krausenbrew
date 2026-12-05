@@ -1,18 +1,18 @@
 import Link from "next/link";
 import { abv } from "@krausenbrew/brew-calc";
-import { STATUSES, type BatchBody, type BatchStatus } from "../../../lib/batch/body";
+import type { BatchBody } from "../../../lib/batch/body";
+import { openPicker } from "../../../lib/batch/date-fields";
 import { latestByRole, type Reading, type ReadingRole } from "../../../lib/batch/reading";
 import type { DocStatus } from "../../../lib/outbox/types";
 import { format } from "../../../lib/recipe/style-fit";
 import { NBSP } from "../../../lib/recipe/fields";
 import { ReadingForm, type AddReading } from "./reading-form";
-import { STATUS_LABEL, TEXT, rowNote } from "./messages";
+import { TEXT, rowNote } from "./messages";
 import styles from "./batch.module.css";
 
 export type ReadingEntry = { reading: Reading; status: DocStatus };
 
 export type Actions = {
-  setStatus: (status: BatchStatus) => void;
   setBrewDate: (value: string | null) => void;
   stageNotes: (text: string) => void;
   flushNotes: () => void;
@@ -88,6 +88,11 @@ function NumbersTable({ body, readings }: { body: BatchBody; readings: Reading[]
           </tbody>
         </table>
       </div>
+      {og !== null && fg !== null && fg > og && (
+        <p role="alert" className={styles.alert}>
+          {TEXT.fgAboveOg}
+        </p>
+      )}
     </section>
   );
 }
@@ -156,23 +161,6 @@ export function BatchView({ body, batchId, recipeId, readings, actions }: Props)
           Details
         </h2>
         <div className={styles.field}>
-          <label htmlFor="batch-status" className={styles.label}>
-            {TEXT.status}
-          </label>
-          <select
-            id="batch-status"
-            className={styles.select}
-            value={body.status}
-            onChange={(event) => actions.setStatus(event.target.value as BatchStatus)}
-          >
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {STATUS_LABEL[status]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className={styles.field}>
           <label htmlFor="brew-date" className={styles.label}>
             {TEXT.brewDate}
           </label>
@@ -181,6 +169,7 @@ export function BatchView({ body, batchId, recipeId, readings, actions }: Props)
             type="date"
             className={styles.input}
             value={body.brewDate ?? ""}
+            onClick={openPicker}
             onChange={(event) => actions.setBrewDate(event.target.value === "" ? null : event.target.value)}
           />
         </div>

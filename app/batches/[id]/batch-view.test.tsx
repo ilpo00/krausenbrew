@@ -1,3 +1,4 @@
+import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { STATUSES } from "../../../lib/batch/body";
@@ -6,11 +7,11 @@ import { buildBatchBody } from "../../../lib/batch/snapshot";
 import type { Reading } from "../../../lib/batch/reading";
 import type { DocStatus } from "../../../lib/outbox/types";
 import { BatchView, type Actions, type ReadingEntry } from "./batch-view";
-import { STATUS_LABEL, rowNote } from "./messages";
+import { TEXT, rowNote } from "./messages";
 
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 
-const NOOP: Actions = { setStatus: () => undefined, setBrewDate: () => undefined, stageNotes: () => undefined, flushNotes: () => undefined, addReading: async () => true, dismiss: () => undefined };
+const NOOP: Actions = { setBrewDate: () => undefined, stageNotes: () => undefined, flushNotes: () => undefined, addReading: async () => true, dismiss: () => undefined };
 const SYNCED: DocStatus = { status: "synced", reason: null, localStoreFailed: false };
 const body = () => buildBatchBody({ recipeId: "r1", recipe: recipe(), equipment: EQUIPMENT, waterProfiles: WATER })!;
 const entry = (reading: Reading, status: DocStatus = SYNCED): ReadingEntry => ({ reading, status });
@@ -123,19 +124,39 @@ describe("BatchView", () => {
 });
 
 describe("BatchView status", () => {
-  it.each(STATUSES)("offers all four statuses with %s selected and none disabled", (status) => {
+  it.each(STATUSES)("has no status control or label for a %s batch", (status) => {
     const html = renderToStaticMarkup(
       <BatchView body={{ ...body(), status }} batchId="b1" recipeId="r1" readings={[]} actions={NOOP} />,
     );
-    expect(html).toMatch(/<label for="batch-status"[^>]*>Status<\/label><select id="batch-status"/);
-    const select = html.match(/<select id="batch-status".*?<\/select>/)![0];
-    const options = [...select.matchAll(/<option value="([a-z]+)"( selected="")?>([^<]+)<\/option>/g)];
-    expect(options.map((option) => option[3])).toEqual(["Planned", "Brewing", "Fermenting", "Done"]);
-    expect(options.map((option) => option[1])).toEqual([...STATUSES]);
-    expect(options.filter((option) => option[2]).map((option) => option[1])).toEqual([status]);
-    expect(select).not.toContain("disabled");
-    expect(html.indexOf('id="batch-status"')).toBeLessThan(html.indexOf('id="brew-date"'));
-    expect(html.replace(select, "")).not.toContain(STATUS_LABEL[status]);
+    expect(html).not.toContain("batch-status");
+    expect(html).not.toMatch(/>Status</);
+    expect(html).not.toMatch(/>(Planned|Brewing|Fermenting|Done)<\/option>/);
+    expect(html).toContain('id="brew-date"');
+  });
+});
+
+type FieldProps = {
+  id?: string;
+  children?: ReactNode;
+  onClick?: (event: { currentTarget: { showPicker: () => void } }) => void;
+  onFocus?: unknown;
+  onKeyDown?: unknown;
+};
+
+function findById(node: ReactNode, id: string): ReactElement<FieldProps> | null {
+  if (Array.isArray(node)) return node.reduce<ReactElement<FieldProps> | null>((found, child) => found ?? findById(child, id), null);
+  if (!isValidElement<FieldProps>(node)) return null;
+  return node.props.id === id ? node : findById(node.props.children, id);
+}
+
+describe("BatchView brew date picker", () => {
+  it("opens the calendar on click and has no focus or key handler", () => {
+    const input = findById(BatchView({ body: body(), batchId: "b1", recipeId: "r1", readings: [], actions: NOOP }), "brew-date")!;
+    const showPicker = vi.fn();
+    input.props.onClick!({ currentTarget: { showPicker } });
+    expect(showPicker).toHaveBeenCalledTimes(1);
+    expect(input.props.onFocus).toBeUndefined();
+    expect(input.props.onKeyDown).toBeUndefined();
   });
 });
 
@@ -180,5 +201,48 @@ describe("BatchView measured ABV", () => {
     ["FG above OG", [entry(reading("a", "og", 1.012)), entry(reading("b", "fg", 1.051))]],
   ])("keeps the placeholder with %s", (_name, readings) => {
     expect(measuredAbv(readings)).toBe("missing");
+  });
+});
+
+describe("BatchView FG above OG", () => {
+  const reading = (id: string, role: "og" | "fg", gravitySg: number, day = 1): Reading => ({
+    id,
+    role,
+    gravitySg,
+    measuredAt: `2026-12-0${day}T10:00:00Z`,
+  });
+  const rejected: DocStatus = { status: "rejected", reason: "invalid_row", localStoreFailed: false };
+  const wording = "Final gravity is higher than original gravity. Check the readings and add a corrected one.";
+
+  it("raises an alert beside the table and leaves measured ABV empty", () => {
+    const html = render("r1", [entry(reading("a", "og", 1.012)), entry(reading("b", "fg", 1.051))]);
+    expect(TEXT.fgAboveOg).toBe(wording);
+    expect(html.match(/role="alert"/g)).toHaveLength(1);
+    expect(html).not.toContain('role="status"');
+    expect(html).toMatch(new RegExp(`</table></div><p role="alert"[^>]*>${wording.replaceAll(".", "\\.")}</p>`));
+    expect(html).toMatch(/Alcohol by volume<\/th><td>[^<]*<\/td><td><span aria-hidden="true">—/);
+  });
+
+  it.each([
+    ["FG equal to OG", [entry(reading("a", "og", 1.012)), entry(reading("b", "fg", 1.012))]],
+    ["FG below OG", [entry(reading("a", "og", 1.051)), entry(reading("b", "fg", 1.012))]],
+    ["only an OG", [entry(reading("a", "og", 1.051))]],
+    ["only an FG", [entry(reading("b", "fg", 1.051))]],
+    ["no readings", []],
+    ["a rejected high FG", [entry(reading("a", "og", 1.012)), entry(reading("b", "fg", 1.051), rejected)]],
+  ])("shows no alert with %s", (_name, readings) => {
+    const html = render("r1", readings);
+    expect(html).not.toContain('role="alert"');
+    expect(html).not.toContain(wording);
+  });
+
+  it("clears once a later reading corrects the FG", () => {
+    const html = render("r1", [
+      entry(reading("a", "og", 1.05)),
+      entry(reading("b", "fg", 1.06, 2)),
+      entry(reading("c", "fg", 1.012, 3)),
+    ]);
+    expect(html).not.toContain('role="alert"');
+    expect(html).toContain("5.0\u00a0%");
   });
 });
