@@ -92,27 +92,27 @@ export function useBatchDocument<View>({ userId, batchId, server, statusView, sa
     const unbind = bindPageLifecycle(() => void gate.flush());
     let cancelled = false;
     void (async () => {
-      let loadFailed = false;
-      const startFresh = needsFresh.current;
-      const opened = await openBatch<NonNullable<ServerBatch>, { body: unknown }>((source) => outbox.open(TABLE, batchId, SCHEMA_VERSION, source), {
+      const outcome = await openBatch<NonNullable<ServerBatch>, { body: unknown }>((source) => outbox.open(TABLE, batchId, SCHEMA_VERSION, source), {
         initial,
-        startFresh,
-        fresh: async () => {
+        startFresh: needsFresh.current,
+        cancelled: () => cancelled,
+        load: async () => {
           const supabase = createClient();
           const loaded = supabase ? await loadBatch(supabase, batchId) : { status: "failed" as const };
-          loadFailed = loaded.status === "failed";
-          return loaded.status === "found" ? { version: loaded.version, body: loaded.body, recipeId: loaded.recipeId } : null;
+          return loaded.status === "found"
+            ? { status: "found", row: { version: loaded.version, body: loaded.body, recipeId: loaded.recipeId } }
+            : { status: loaded.status };
         },
       });
-      if (cancelled) return;
-      if (!opened) {
-        setPhase(loadFailed ? "invalid" : "missing");
-      } else if (!validateBatchBody(opened.body)) {
+      if (outcome.status === "cancelled") return;
+      if (outcome.status !== "opened") {
+        setPhase(outcome.status === "failed" ? "invalid" : "missing");
+      } else if (!validateBatchBody(outcome.doc.body)) {
         setPhase("invalid");
       } else {
         needsFresh.current = false;
-        gate.open(opened.body);
-        setBody(opened.body);
+        gate.open(outcome.doc.body);
+        setBody(outcome.doc.body);
         onStatus(outbox.status(TABLE, batchId));
         await latest.current.onOpened?.(outbox, () => cancelled);
         if (cancelled) return;
