@@ -1,15 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { STATUSES } from "../../../lib/batch/body";
 import { EQUIPMENT, WATER, recipe } from "../../../lib/batch/fixture";
 import { buildBatchBody } from "../../../lib/batch/snapshot";
 import type { Reading } from "../../../lib/batch/reading";
 import type { DocStatus } from "../../../lib/outbox/types";
 import { BatchView, type Actions, type ReadingEntry } from "./batch-view";
-import { rowNote } from "./messages";
+import { STATUS_LABEL, rowNote } from "./messages";
 
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 
-const NOOP: Actions = { setBrewDate: () => undefined, stageNotes: () => undefined, flushNotes: () => undefined, addReading: async () => true, dismiss: () => undefined };
+const NOOP: Actions = { setStatus: () => undefined, setBrewDate: () => undefined, stageNotes: () => undefined, flushNotes: () => undefined, addReading: async () => true, dismiss: () => undefined };
 const SYNCED: DocStatus = { status: "synced", reason: null, localStoreFailed: false };
 const body = () => buildBatchBody({ recipeId: "r1", recipe: recipe(), equipment: EQUIPMENT, waterProfiles: WATER })!;
 const entry = (reading: Reading, status: DocStatus = SYNCED): ReadingEntry => ({ reading, status });
@@ -118,5 +119,66 @@ describe("BatchView", () => {
     const rejected = render("r1", [entry(reading, { status: "rejected", reason: "new row violates check", localStoreFailed: false })]);
     expect(rejected).toContain("Dismiss rejected FG reading 1.010");
     expect(rowNote(SYNCED)).toBeNull();
+  });
+});
+
+describe("BatchView status", () => {
+  it.each(STATUSES)("offers all four statuses with %s selected and none disabled", (status) => {
+    const html = renderToStaticMarkup(
+      <BatchView body={{ ...body(), status }} batchId="b1" recipeId="r1" readings={[]} actions={NOOP} />,
+    );
+    expect(html).toMatch(/<label for="batch-status"[^>]*>Status<\/label><select id="batch-status"/);
+    const select = html.match(/<select id="batch-status".*?<\/select>/)![0];
+    const options = [...select.matchAll(/<option value="([a-z]+)"( selected="")?>([^<]+)<\/option>/g)];
+    expect(options.map((option) => option[3])).toEqual(["Planned", "Brewing", "Fermenting", "Done"]);
+    expect(options.map((option) => option[1])).toEqual([...STATUSES]);
+    expect(options.filter((option) => option[2]).map((option) => option[1])).toEqual([status]);
+    expect(select).not.toContain("disabled");
+    expect(html.indexOf('id="batch-status"')).toBeLessThan(html.indexOf('id="brew-date"'));
+    expect(html.replace(select, "")).not.toContain(STATUS_LABEL[status]);
+  });
+});
+
+describe("BatchView measured ABV", () => {
+  const reading = (id: string, role: "og" | "fg", gravitySg: number, day = 1): Reading => ({
+    id,
+    role,
+    gravitySg,
+    measuredAt: `2026-12-0${day}T10:00:00Z`,
+  });
+  const rejected: DocStatus = { status: "rejected", reason: "invalid_row", localStoreFailed: false };
+  const measuredAbv = (readings: ReadingEntry[]) => {
+    const row = render("r1", readings).match(/<th scope="row">Alcohol by volume<\/th><td>[^<]*<\/td><td>(.*?)<\/td><\/tr>/)![1];
+    return row.includes("Not measured") ? "missing" : row;
+  };
+
+  it("shows ABV from the latest OG and FG", () => {
+    expect(measuredAbv([entry(reading("a", "og", 1.051)), entry(reading("b", "fg", 1.012))])).toBe("5.1\u00a0%");
+  });
+
+  it("uses the latest accepted reading of each role", () => {
+    const readings = [
+      entry(reading("c", "fg", 1.012, 3)),
+      entry(reading("a", "og", 1.051)),
+      entry(reading("b", "fg", 1.03, 2)),
+      entry(reading("d", "fg", 1.001, 4), rejected),
+      entry(reading("e", "og", 1.09, 5), rejected),
+    ];
+    expect(measuredAbv(readings)).toBe("5.1\u00a0%");
+  });
+
+  it("shows zero when FG equals OG", () => {
+    expect(measuredAbv([entry(reading("a", "og", 1.012)), entry(reading("b", "fg", 1.012))])).toBe("0.0\u00a0%");
+  });
+
+  it.each([
+    ["only an OG", [entry(reading("a", "og", 1.051))]],
+    ["only an FG", [entry(reading("b", "fg", 1.012))]],
+    ["no readings", []],
+    ["a rejected FG only", [entry(reading("a", "og", 1.051)), entry(reading("b", "fg", 1.012), rejected)]],
+    ["a rejected OG only", [entry(reading("a", "og", 1.051), rejected), entry(reading("b", "fg", 1.012))]],
+    ["FG above OG", [entry(reading("a", "og", 1.012)), entry(reading("b", "fg", 1.051))]],
+  ])("keeps the placeholder with %s", (_name, readings) => {
+    expect(measuredAbv(readings)).toBe("missing");
   });
 });

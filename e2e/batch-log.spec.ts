@@ -183,6 +183,37 @@ test.describe("signed in", () => {
     await expect(calculated(page, "Original gravity")).toHaveText(frozenOg);
   });
 
+  test("sets the status by hand only, keeps it over a reload and shows it in the recipe's batch list", async ({ page, context }) => {
+    await signIn(page, "batch-status");
+    const { api, recipeId } = await seedRecipe(page, context);
+    const batchId = await brewThis(page);
+    const control = page.getByLabel("Status", { exact: true });
+    const serverStatus = async () => {
+      const { data } = await api.from("batch").select("status, body").eq("id", batchId).single();
+      return [data?.status, data?.body.status];
+    };
+
+    await addReading(page, "og", "1.051");
+    await addReading(page, "fg", "1.012");
+    await expect.poll(() => serverReadings(api, batchId)).toHaveLength(2);
+    await expect(measured(page, "Alcohol by volume")).toHaveText(/^5\.1\s%$/);
+    expect(await serverStatus()).toEqual(["planned", "planned"]);
+    await expect(control).toHaveValue("planned");
+
+    for (const status of ["fermenting", "brewing"] as const) {
+      const label = status === "fermenting" ? "Fermenting" : "Brewing";
+      await control.selectOption(status);
+      await expect.poll(serverStatus).toEqual([status, status]);
+      await expect(page.getByTestId("save-status")).toHaveText("Saved");
+      await page.reload();
+      await expect(control).toHaveValue(status);
+      await page.goto(`/recipes/${recipeId}`);
+      await expect(page.getByRole("listitem").filter({ has: page.locator(`a[href="/batches/${batchId}"]`) })).toContainText(label);
+      await page.goto(`/batches/${batchId}`);
+      await expect(control).toHaveValue(status);
+    }
+  });
+
   test("shows Saving… at once and until the server acknowledges the edit, then Saved", async ({ page, context }) => {
     await signIn(page, "batch-held");
     const { api } = await seedRecipe(page, context);

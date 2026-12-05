@@ -82,6 +82,10 @@ export function validateBatchBody(input: unknown): input is BatchBody {
   return validRecipeSnapshot(input.recipe_snapshot) && validCalcSnapshot(input.calc_snapshot);
 }
 
+export function withStatus(body: BatchBody, status: BatchStatus): BatchBody {
+  return { ...body, status };
+}
+
 export function newBatchBody(input: {
   recipeId: string;
   engineVersion: string;

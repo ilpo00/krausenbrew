@@ -11,7 +11,7 @@ import { BatchView, type Actions } from "./batch-view";
 
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 
-const NOOP: Actions = { setBrewDate: () => undefined, stageNotes: () => undefined, flushNotes: () => undefined, addReading: async () => true, dismiss: () => undefined };
+const NOOP: Actions = { setStatus: () => undefined, setBrewDate: () => undefined, stageNotes: () => undefined, flushNotes: () => undefined, addReading: async () => true, dismiss: () => undefined };
 const body = () => buildBatchBody({ recipeId: "r1", recipe: recipe(), equipment: EQUIPMENT, waterProfiles: WATER })!;
 
 function page(writable: boolean) {
@@ -33,6 +33,7 @@ describe("read-only batch page", () => {
     expect(html).toContain("Open in another tab: edit here instead");
     expect(html).toContain('role="status"');
     const frame = html.slice(html.indexOf('<fieldset disabled=""'));
+    expect(frame).toContain('id="batch-status"');
     expect(frame).toContain('id="brew-date"');
     expect(frame).toContain('id="batch-notes"');
     expect(frame).toContain('id="reading-kind"');
