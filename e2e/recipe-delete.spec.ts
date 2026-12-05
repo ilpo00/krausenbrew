@@ -147,7 +147,7 @@ test.describe("signed in", () => {
     await page.goto("/recipes");
     await page.getByRole("link", { name: "Doomed ale", exact: true }).click();
     await expect(page.locator("#recipe-name")).toHaveValue("Doomed ale");
-    await page.getByRole("link", { name: /^Started / }).click();
+    await page.locator(`a[href="/batches/${first}"]`).click();
     await expect(page).toHaveURL(new RegExp(`/batches/${first}$`));
     await page.getByRole("link", { name: "Open the recipe" }).click();
     await expect(page.locator("#recipe-name")).toHaveValue("Doomed ale");
