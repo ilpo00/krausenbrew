@@ -73,7 +73,7 @@ export const TEXT = {
   deleteRecipe: "Delete recipe",
   deleteReadOnly: "Edit this recipe in this tab to delete it.",
   deleteTitle: (name: string) => `Delete “${name}”?`,
-  deleteBatches: "Its batches (brewing records, including readings and notes) are removed too.",
+  deleteBatches: "Its batches (brewing records, including readings and notes) are removed too. This cannot be undone.",
   deleteCounting: "Counting its batches…",
   deleteCount: (count: number) => `This recipe has ${count === 0 ? "no batches" : count === 1 ? "1 batch" : `${count} batches`}.`,
   deleteCountFailed: "Couldn't count this recipe's batches. Check your connection and that you're signed in.",
