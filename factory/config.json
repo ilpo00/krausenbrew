@@ -9,23 +9,13 @@
     "needs_human": "factory:needs-human"
   },
   "routing": {
-    "low": {
-      "code": "haiku"
-    },
-    "medium": {
-      "code": "sonnet"
-    },
-    "high": {
-      "code": "sonnet"
-    }
+    "low": {},
+    "medium": {},
+    "high": {}
   },
   "surface_reviewers": {
-    "ui": {
-      "ux": "haiku"
-    },
-    "security": {
-      "security": "sonnet"
-    }
+    "ui": {},
+    "security": {}
   },
   "required_checks": [
     "checks",

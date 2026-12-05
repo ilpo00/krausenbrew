@@ -89,4 +89,4 @@ Work must be doable from a Claude Code cloud session started on a phone:
 
 ## Software factory
 
-Installed under `.claude/` and `factory/`. `factory/checks.sh` is real since S0 and gates every job, but the factory stays **idle** until the remaining conditions in [docs/factory-workflow.md](docs/factory-workflow.md) §3 are met. Adaptation plan and open proposals: [docs/software-factory.md](docs/software-factory.md). Don't run `/factory run` or create GitHub labels for it until the user approves.
+Installed under `.claude/` and `factory/`; in use since the user's v1 mandate (2026-12-03). `factory/checks.sh` gates every job. Agent reviews are **paused** until v1 is ready to ship (user, 2026-12-05): `factory/config.json` routes no reviewers. Current focus: [docs/m3/v1-status.md](docs/m3/v1-status.md). Adaptation plan and open proposals: [docs/software-factory.md](docs/software-factory.md).

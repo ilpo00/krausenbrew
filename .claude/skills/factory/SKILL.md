@@ -127,6 +127,10 @@ gate's `round-<N-1>/checks.md`, the reviews in `round-<N-1>/`, or
   `The gate failed: read round-<N-1>/checks.md and checks.log, fix it, push, and update build.md.`
   No reviewer runs on a failing build.
 
+**Reviews are paused (user, 2026-12-05) until v1 is ready to ship:** `config.json`
+routes no reviewers. After a gate PASS, `advance <id> review`, then at once
+`advance <id> approve`. Give no hand fix a review pass either.
+
 **review.** Spawn every reviewer in `job.json` `agents.reviewers` **in one
 message**, so they run in parallel: `subagent_type` `reviewer-<r>`, model from
 the same map, prompt `<header> Review round <N>.` plus the port for `ux`. **WAIT FOR ALL.** Each time one finishes, run
