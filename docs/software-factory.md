@@ -51,7 +51,7 @@ At most `max_rounds` (2) build → gate → review rounds per job, then a human 
 | `.claude/agents/reviewer-{code,security,ux,ui}.md` | Read the diff, write one verdict file. ux/ui start a dev server and drive `agent-browser` | read-only + dev server |
 | `.claude/agents/approver.md` | Sonnet (upstream: Opus). APPROVE or ESCALATE | read-only |
 | `factory/bin/job` | The only writer of job state. Owns every GitHub side effect: issue comments, labels, `git worktree add`, `gh pr ready/close/merge`, `git push --delete factory/*`. Reads `~/.claude/projects/*/subagents/*.jsonl` to compute cost | **yes** |
-| `factory/bin/gate` | Runs `checks.sh` in the job's worktree. Fails any branch that modifies `protected_paths` | yes |
+| `factory/bin/gate` | Runs `checks.sh` in the job's worktree. Fails any branch that modifies `protected_paths`. Passes `checks.sh` a free `PORT` per run (or the caller's `PORT`, failing fast if it is invalid or in use) and records it in the checks file and log | yes |
 | `factory/bin/route` | Pure lookup in `config.json` | no |
 | `factory/checks.sh` | The repo's lint/typecheck/test/build. **Idle stub**: exits 1 on purpose | yes |
 | `factory/config.json` | Concurrency, rounds, labels, routing, protected paths, prices | — |
