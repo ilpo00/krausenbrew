@@ -1,4 +1,5 @@
 import {
+  DELETED_REASON,
   TransportError,
   type DocRef,
   type DocStatus,
@@ -91,6 +92,7 @@ export class Outbox {
   private readonly rowListeners = new Map<string, Set<RowListener>>();
   private readonly memoryEvents: OutboxEvent[] = [];
   private readonly sessions = new Map<string, EditSession>();
+  private readonly discarded = new Set<string>();
   private telemetry: Promise<void> = Promise.resolve();
   private staleChecked = false;
   private flushing = false;
@@ -110,6 +112,7 @@ export class Outbox {
   }
 
   status(table: string, id: string): DocStatus {
+    if (this.discarded.has(keyOf(table, id))) return { status: "rejected", reason: DELETED_REASON, localStoreFailed: false };
     const doc = this.docs.get(keyOf(table, id));
     return doc
       ? { status: doc.status, reason: doc.reason, localStoreFailed: doc.localStoreFailed }
@@ -148,6 +151,29 @@ export class Outbox {
     }
   }
 
+  async send(table: string, id: string): Promise<void> {
+    const doc = this.docs.get(keyOf(table, id));
+    if (!doc) return;
+    this.clearTimer(doc);
+    while (doc.running) await doc.running;
+    if (doc.dirtySince !== null && doc.status !== "auth-required" && doc.status !== "rejected") await this.sync(doc);
+    while (doc.running) await doc.running;
+  }
+
+  async discard(table: string, id: string): Promise<void> {
+    const key = keyOf(table, id);
+    this.discarded.add(key);
+    const doc = this.docs.get(key);
+    if (doc) {
+      this.clearTimer(doc);
+      doc.dirtySince = null;
+    }
+    this.docs.delete(key);
+    this.endSession(table, id);
+    await this.options.store.remove(table, id).catch(() => undefined);
+    this.releaseRows({ table, id });
+  }
+
   subscribe(table: string, id: string, listener: Listener): () => void {
     const key = keyOf(table, id);
     const set = this.listeners.get(key) ?? new Set<Listener>();
@@ -174,6 +200,7 @@ export class Outbox {
     }
     if (draft && draft.owner_id !== this.options.ownerId) draft = undefined;
     await this.loadSession(table, id);
+    if (this.discarded.has(keyOf(table, id))) return null;
 
     if (draft) {
       const doc = this.docFrom(draft);
@@ -196,11 +223,13 @@ export class Outbox {
 
   async create(table: string, id: string, schemaVersion: number, body: unknown): Promise<void> {
     const key = keyOf(table, id);
+    if (this.discarded.has(key)) return;
     if (!this.docs.has(key)) this.docs.set(key, this.blankDoc(table, id, schemaVersion, 0, null));
     await this.commit(table, id, body);
   }
 
   async commit(table: string, id: string, body: unknown): Promise<void> {
+    if (this.discarded.has(keyOf(table, id))) return;
     const doc = this.docs.get(keyOf(table, id));
     if (!doc) throw new Error(`Document ${table}:${id} is not open`);
     doc.localSeq += 1;
@@ -367,16 +396,18 @@ export class Outbox {
 
   private async waitingOnParent(entry: RowEntry): Promise<boolean> {
     if (!entry.after) return false;
-    const parent = this.docs.get(keyOf(entry.after.table, entry.after.id));
+    const key = keyOf(entry.after.table, entry.after.id);
+    const parent = this.docs.get(key);
     if (parent) return parent.dirtySince !== null;
     try {
-      return (await this.options.store.get(entry.after.table, entry.after.id)) !== undefined;
+      const draft = await this.options.store.get(entry.after.table, entry.after.id);
+      return draft !== undefined && !this.discarded.has(key);
     } catch {
       return false;
     }
   }
 
-  private releaseRows(parent: Doc): void {
+  private releaseRows(parent: DocRef): void {
     for (const entry of this.rows.values()) {
       if (entry.after?.table === parent.table && entry.after.id === parent.id && !entry.rejected) void this.sendRow(entry);
     }
@@ -486,12 +517,17 @@ export class Outbox {
     };
   }
 
-  private notify(doc: Doc): void {
+  private gone(doc: DocRef): boolean {
+    return this.discarded.has(keyOf(doc.table, doc.id));
+  }
+
+  private notify(doc: DocRef): void {
     const status = this.status(doc.table, doc.id);
     for (const listener of this.listeners.get(keyOf(doc.table, doc.id)) ?? []) listener(status);
   }
 
   private setStatus(doc: Doc, status: SyncStatus, reason: string | null = null): void {
+    if (this.gone(doc)) return;
     doc.status = doc.localStoreFailed && status !== "synced" && status !== "rejected" ? "no-local-store" : status;
     doc.reason = reason;
     this.notify(doc);
@@ -512,7 +548,7 @@ export class Outbox {
   }
 
   private schedule(doc: Doc, delay?: number): void {
-    if (doc.timerKind === "retry" || doc.status === "auth-required") return;
+    if (this.gone(doc) || doc.timerKind === "retry" || doc.status === "auth-required") return;
     const now = this.now();
     const first = doc.firstCommitAt ?? now;
     const wait = delay ?? Math.max(0, Math.min(now + SYNC_DELAY_MS, first + SYNC_MAX_WAIT_MS) - now);
@@ -526,6 +562,7 @@ export class Outbox {
   }
 
   private sync(doc: Doc): Promise<void> {
+    if (this.gone(doc)) return Promise.resolve();
     if (doc.inflight) {
       doc.again = true;
       return doc.running ?? Promise.resolve();
@@ -616,16 +653,21 @@ export class Outbox {
       try {
         response = await this.request(doc, expected, body, overwrite);
       } catch (error) {
+        if (this.gone(doc)) return;
         await this.failed(doc, error instanceof TransportError ? error : new TransportError("network"));
         return;
       }
+      if (this.gone(doc)) return;
       if (response.status === "ok") {
         if (overwritten) doc.conflict = overwritten;
         await this.succeeded(doc, response.version, body, seq);
         return;
       }
       if (response.status === "rejected") {
-        await this.rejected(doc, response.reason);
+        if (response.reason === DELETED_REASON) {
+          await this.discard(doc.table, doc.id);
+          this.notify(doc);
+        } else await this.rejected(doc, response.reason);
         return;
       }
       if (overwrite) {
@@ -675,7 +717,7 @@ export class Outbox {
   }
 
   private async persist(doc: Doc): Promise<void> {
-    if (doc.dirtySince === null) return;
+    if (this.gone(doc) || doc.dirtySince === null) return;
     try {
       await this.options.store.put(this.draftOf(doc));
     } catch {
@@ -789,6 +831,7 @@ export class Outbox {
         const dirtySince = open?.dirtySince ?? draft.dirty_since;
         const age = this.now() - dirtySince;
         if (age <= STALE_DRAFT_MS) continue;
+        if (this.gone(draft)) continue;
         try {
           if (open) {
             open.staleLogged = true;
