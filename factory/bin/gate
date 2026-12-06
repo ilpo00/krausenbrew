@@ -10,10 +10,16 @@ The gate runs the main checkout's factory/checks.sh inside the job's worktree,
 so a branch can't change the checks it is judged by. It also fails when the
 branch modifies or deletes a file matching config.json `protected_paths`
 (fnmatch patterns, where `*` also matches `/`). Adding new files is fine.
+
+checks.sh gets a PORT: the gate's own PORT when set (it exits 2 at once if that
+port is invalid or in use), otherwise a free localhost port picked per run. The
+port is recorded in the checks file and as the first line of the log.
 """
 
 import fnmatch
 import json
+import os
+import socket
 import subprocess
 import sys
 import time
@@ -52,10 +58,43 @@ def protected_changes(worktree):
     return hits
 
 
-def run_checks(worktree):
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def port_in_use(port):
+    with socket.socket() as s:
+        s.settimeout(1)
+        if s.connect_ex(("127.0.0.1", port)) == 0:
+            return True
+    with socket.socket() as s:
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError:
+            return True
+    return False
+
+
+def choose_port():
+    raw = os.environ.get("PORT", "").strip()
+    if not raw:
+        return free_port()
+    if not raw.isascii() or not raw.isdigit() or not 1 <= int(raw) <= 65535:
+        die(f"PORT={raw!r} is not a port number (1-65535)")
+    port = int(raw)
+    if port_in_use(port):
+        die(f"port {port} is in use (PORT is set); free it or unset PORT")
+    return port
+
+
+def run_checks(worktree, port):
     start = time.monotonic()
-    res = subprocess.run(["bash", str(CHECKS)], cwd=worktree, capture_output=True, text=True)
-    return res.returncode, res.stdout + res.stderr, int(time.monotonic() - start)
+    res = subprocess.run(["bash", str(CHECKS)], cwd=worktree, capture_output=True, text=True,
+                         env={**os.environ, "PORT": str(port)})
+    log = f"Port {port} (PORT passed to checks.sh)\n" + res.stdout + res.stderr
+    return res.returncode, log, int(time.monotonic() - start)
 
 
 def gate(job_id, merge):
@@ -66,12 +105,14 @@ def gate(job_id, merge):
     round_dir = FACTORY / "jobs" / job_id / f"round-{job['round']}"
     commit = git(worktree, "rev-parse", "HEAD").strip()
     protected = protected_changes(worktree)
-    code, log, seconds = run_checks(worktree)
+    port = choose_port()
+    code, log, seconds = run_checks(worktree, port)
     verdict = "PASS" if code == 0 and not protected else "FAIL"
     name = "merge-checks" if merge else "checks"
     (round_dir / f"{name}.log").write_text(log)
     tail = "\n".join(log.rstrip().splitlines()[-TAIL:])
     summary = [
+        f"Port {port} (PORT passed to checks.sh)",
         f"checks.sh {'passed' if code == 0 else f'failed with exit {code}'} in {seconds}s",
         f"Protected paths: {'changed: ' + ', '.join(protected) if protected else 'none changed'}",
         f"Commit {commit[:7]}" + (", synced with the latest main before merging" if merge else ""),
@@ -83,7 +124,7 @@ def gate(job_id, merge):
         + ("\n".join(f"- {p}" for p in protected) if protected else "None changed.")
         + f"\n\n## checks.sh\nExit {code} in {seconds}s. Last {TAIL} lines of {name}.log:\n\n```\n{tail}\n```\n"
     )
-    print(f"GATE: {verdict} ({job_id} round {job['round']}, checks.sh exit {code} in {seconds}s"
+    print(f"GATE: {verdict} ({job_id} round {job['round']}, checks.sh exit {code} in {seconds}s, port {port}"
           + (f", protected paths changed: {', '.join(protected)}" if protected else "") + ")")
     sys.exit(0 if verdict == "PASS" else 1)
 
@@ -97,7 +138,7 @@ def hook():
     prompt = content if isinstance(content, str) else " ".join(b.get("text", "") for b in content)
     job_id = prompt.split("Job: ", 1)[1].split(".", 1)[0]
     job = json.loads((FACTORY / "jobs" / job_id / "job.json").read_text())
-    code, log, _ = run_checks(job["worktree"])
+    code, log, _ = run_checks(job["worktree"], choose_port())
     if code != 0:
         tail = "\n".join(log.rstrip().splitlines()[-40:])
         print(f"factory/checks.sh fails in your worktree (exit {code}). The gate will reject this "
