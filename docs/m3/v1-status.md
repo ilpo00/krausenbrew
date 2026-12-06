@@ -40,6 +40,14 @@ Not checked on production: offline, two tabs, water, custom ingredients and phon
 
 Agent reviews (code, UX, security) are paused until v1 is ready to ship. The factory gate and the two required CI jobs still run on every PR. To restore the reviews, revert the `routing` and `surface_reviewers` change in `factory/config.json`.
 
+## Wrap status (2026-12-06)
+
+- Merged since the 2026-12-04 pause: batch status and measured ABV (#99, status later removed in #103), date fields (#103), recipe delete (#104), security headers (#109), gate free port (#110), `rls_auto_enable` revoke (#111, migration not yet applied to the hosted database).
+- Checked in production: sign-in, recipe edit and save under the CSP, two-tab read-only, batch readings with the FG-above-OG note, calendar fields, water profiles and salts, custom ingredient, 500 px layouts (no overflow) on recipe, batch, brew-day and shopping list.
+- Not checked: offline mode, Safari, VoiceOver, true 390 px, the email-code sign-in (SMTP deferred).
+- Performance: recipe page first paint about 1.1 to 1.9 s, 318 KB gzipped JavaScript in total; no load or Lighthouse run.
+- Retrospective and v2 proposals: [v1-retrospective.md](v1-retrospective.md).
+
 ## Open
 
 1. **Known gaps:**
