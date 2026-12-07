@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option C · Two doors · Krausenbrew home mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../../../app/tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .doors { display: grid; grid-template-columns: 1fr 1fr; min-height: 70vh; }
+  .door { padding: var(--space-7) var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+  .door--tool { background: var(--surface); border-right: 1px solid var(--line); }
+  .door--ideas { background: var(--surface-sunk); }
+  .door h2 { font-size: clamp(1.6rem, 3vw, 2.25rem); }
+  .door .actions { display: flex; gap: var(--space-3); align-items: center; }
+  .mini { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .mini .starter__blurb, .mini .starter__hops { display: none; }
+  @media (max-width: 860px) { .doors { grid-template-columns: 1fr; } .door--tool { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<p class="mock-note"><b>Mockup, option C.</b> Two doors side by side: the tool and the ideas get equal weight. Numbers are live from the calc engine.</p>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="#">Krausenbrew</a>
+  <nav aria-label="Main">
+    <a href="#">Starters</a>
+    <a href="#" class="hide-sm">Ingredients</a>
+    <a class="btn btn--ghost" href="#">Sign in</a>
+  </nav>
+</div></header>
+
+<main>
+  <div class="doors">
+    <section class="door door--tool" aria-labelledby="tool-h">
+      <p class="eyebrow">I have a recipe</p>
+      <h2 id="tool-h">Turn it into a brew day on your system.</h2>
+      <p class="lede">Type it in once; it scales to your equipment, swaps what your shop lacks and builds your water. Every number as you type.</p>
+      <div id="wb"></div>
+      <div class="actions"><a class="btn btn--primary" href="#">Sign in</a><span class="eyebrow">43 / 43 recipes match an established calculator</span></div>
+    </section>
+    <section class="door door--ideas" aria-labelledby="ideas-h">
+      <p class="eyebrow">I need an idea</p>
+      <h2 id="ideas-h">Start from a recipe or an ingredient.</h2>
+      <div class="mini" id="cards"></div>
+      <p class="eyebrow">Or build around</p>
+      <div class="chips" id="chips"></div>
+    </section>
+  </div>
+
+  <section><div class="wrap">
+    <div class="section-head"><h2>How it works</h2></div>
+    <ol class="steps">
+      <li><h3>Type it in</h3><p>OG, IBU, colour and volumes update as you go.</p></li>
+      <li><h3>Make it yours</h3><p>Swap an ingredient and see before and after.</p></li>
+      <li><h3>Brew it</h3><p>Shopping list and a brew-day checklist from a frozen batch.</p></li>
+    </ol>
+  </div></section>
+</main>
+
+<footer class="site"><div class="wrap">
+  <span>Krausenbrew · free · built in the open</span>
+  <span><a href="#">How it's built</a> · <a href="#">Ingredient data and sources</a></span>
+</div></footer>
+
+<script src="brew-calc.js"></script>
+<script src="catalog-data.js"></script>
+<script src="starters.js"></script>
+<script src="mock.js"></script>
+<script>
+  Mock.workbench(document.getElementById("wb"), Starters[4]);
+  document.getElementById("cards").innerHTML = Starters.slice(0, 4).map(Mock.card).join("");
+  document.getElementById("chips").innerHTML = Catalog.hops.slice(0, 10).map(function (h) { return '<a class="chip" href="#">' + h.name + "</a>"; }).join("");
+</script>
+</body>
+</html>

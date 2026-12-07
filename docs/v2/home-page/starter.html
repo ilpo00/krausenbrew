@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter recipe · Krausenbrew mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../../../app/tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .layout { display: grid; grid-template-columns: 1fr 1.2fr; gap: var(--space-7); align-items: start; }
+  .cta { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-5); margin-top: var(--space-5); display: grid; gap: var(--space-3); }
+  .cta p { color: var(--mute); font-size: var(--text-sm); }
+  .facts { margin-top: var(--space-5); font-size: var(--text-sm); color: var(--mute); }
+  .facts li { margin-bottom: var(--space-1); }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<p class="mock-note"><b>Mockup: <code>/starters/&lt;slug&gt;</code>, signed out.</b> Change the #slug in the address to see another starter.</p>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="option-a-workbench.html">Krausenbrew</a>
+  <nav aria-label="Main"><a href="option-a-workbench.html#starters">Starters</a><a href="#" class="hide-sm">Ingredients</a><a class="btn btn--ghost" href="#">Sign in</a></nav>
+</div></header>
+<main><section><div class="wrap layout">
+  <div>
+    <p class="eyebrow"><a href="option-a-workbench.html#starters">Starters</a> · <span id="style"></span></p>
+    <h1 class="display" id="name" style="font-size:clamp(2rem,4vw,2.75rem)"></h1>
+    <p class="lede" id="blurb" style="margin-top:var(--space-3)"></p>
+    <div class="cta">
+      <a class="btn btn--primary" href="#" style="justify-self:start">Sign in to start from this</a>
+      <p>Signed in, this button copies the recipe into your recipes, scaled to your equipment. Your copy is private.</p>
+    </div>
+    <ul class="facts">
+      <li>Authored by Krausenbrew as a starting point, not a competition recipe.</li>
+      <li>Ingredient values are typical values, not yet checked against a cited source.</li>
+      <li>Numbers assume a 23 L batch on a 30 L all-in-one system.</li>
+    </ul>
+  </div>
+  <div id="wb"></div>
+</div></section></main>
+<script src="brew-calc.js"></script>
+<script src="catalog-data.js"></script>
+<script src="starters.js"></script>
+<script src="mock.js"></script>
+<script>
+  function show() {
+    var s = Starters.find(function (x) { return "#" + x.slug === location.hash; }) || Starters[0];
+    document.getElementById("name").textContent = s.name;
+    document.getElementById("style").textContent = s.style;
+    document.getElementById("blurb").textContent = s.blurb;
+    document.title = s.name + " · Krausenbrew mockup";
+    Mock.workbench(document.getElementById("wb"), s, { targets: true });
+  }
+  window.addEventListener("hashchange", show);
+  show();
+</script>
+</body>
+</html>

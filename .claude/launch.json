@@ -28,6 +28,20 @@
         "docs/m2"
       ],
       "port": 5181
+    },
+    {
+      "name": "v2-home-mockups",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5182",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "."
+      ],
+      "port": 5182
     }
   ]
 }

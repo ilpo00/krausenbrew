@@ -84,7 +84,7 @@ const config = [
     },
   },
   {
-    ignores: [".claude/**", "factory/**", ".next/**", "next-env.d.ts", "playwright-report/**", "test-results/**"],
+    ignores: [".claude/**", "factory/**", "docs/v2/home-page/**", ".next/**", "next-env.d.ts", "playwright-report/**", "test-results/**"],
   },
 ];
 
