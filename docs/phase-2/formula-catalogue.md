@@ -142,6 +142,8 @@ Grainfather offers "Daniel" ([IBU article](https://help.grainfather.com/hc/en-us
 
 Other colour models (Daniels `0.2 × MCU + 8.4`, Mosher `0.2 × MCU + 4.7`) are listed by Grainfather for context only [verified]. Not needed.
 
+**Inverse solvers (#132).** `packages/brew-calc/src/solvers.ts` inverts the existing formulas and adds no new one: `scaleHopsForIbu` scales hop masses through Tinseth (§2.1, linear in mass), `scaleFermentablesForOg` scales the grist through OG gravity points (§1.2, linear in mass), and `scaleFermentablesForColour` holds the OG points and solves the darkest line's mass with `moreyMcu`, Morey inverted with the same rounded constants: `MCU = (SRM / 1.49)^(1 / 0.69)`.
+
 ---
 
 ## 4. Water volumes and temperatures
