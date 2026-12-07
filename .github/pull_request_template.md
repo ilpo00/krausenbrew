@@ -5,12 +5,16 @@ Closes #
 **What changed**
 -
 
-**How it was proven**
-<!-- Exact commands and their relevant output, golden-fixture diffs, before/after numbers, screenshots or preview URL + route + steps. Map each piece of evidence to an acceptance criterion. -->
+<!-- factory:proof -->
+<!-- factory/bin/proof fills this block at `job advance <id> review`; outside the factory, fill in each heading by hand. -->
 
-| Acceptance criterion | Evidence |
-|---|---|
-| | |
+**Gate**
+
+**Changed paths**
+
+**Acceptance criteria trace**
+
+<!-- /factory:proof -->
 
 **How to verify**
 1.
