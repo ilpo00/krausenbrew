@@ -31,7 +31,13 @@ in the main checkout; your one file goes there.
 3. `AGENTS.md` (or `CLAUDE.md`) in the worktree: the project overview,
    important paths, commands and conventions, and any doc it says to read
    before touching the area this feature lives in.
-4. The code the feature touches. Find the real files and components; don't
+4. The `docs/features/<area>.md` files for the areas the job touches, found
+   through the Features index in `CLAUDE.md`. Name them in the spec's Context.
+5. The defect ledger for those areas: run
+   `cd <worktree> && factory/bin/learn list --area <a>` for each matching tag
+   (`area:` in `factory/learning/*.md`), read those entries, and turn the ones
+   that apply into acceptance criteria.
+6. The code the feature touches. Find the real files and components; don't
    guess at names.
 
 ## Write spec.md
@@ -46,7 +52,8 @@ in the main checkout; your one file goes there.
 
 ## Context
 Where this lives in the codebase: the files, components and data involved, and
-how they work today. Cite paths.
+how they work today. Cite paths, and name the `docs/features/*.md` files that
+cover the areas the job touches.
 
 ## Requirements
 Numbered list of what must be true when the work is done.

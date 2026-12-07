@@ -34,7 +34,11 @@ decide (script)    → APPROVE: sync origin/<base>, gate, wait for CI, gh pr mer
 
 A job has at most `max_rounds` build rounds (`config.json`); a round is one
 build → gate → review pass. `factory/bin/job advance` sends the job to
-`needs-human` instead of another round when the last one fails.
+`needs-human` instead of another round when the last one fails. Every
+`advance <id> build` from **spec**, **gate** or **review** can also end in
+`needs-human` when the job is over its cost cap (`MAX_COST_USD_PER_JOB` in
+`factory/bin/job`, $6, or `max_cost_usd_per_job` in `config.json`): it prints
+the cost per round and per agent. Then stop the job and report it.
 
 ## Files
 
@@ -108,7 +112,8 @@ decision:
 - `REJECT`: `factory/bin/job advance <id> rejected`.
 
 **spec.** Spawn `spec-writer` with `<header>`. When it returns,
-`factory/bin/job advance <id> build` and go to **build**.
+`factory/bin/job advance <id> build` and go to **build**, unless it parked the
+job in `needs-human` over its cost cap: then stop the job and report it.
 
 **build.** Spawn or resume `builder-<id>` with
 `<header> Build round <N>. Port: <port>.` plus what this round is for: the
@@ -132,7 +137,8 @@ cannot run there (`## Fail on base` in checks.md), unless build.md's
   last round, `factory/bin/job advance <id> needs-human` instead. Otherwise
   resume the builder for the next round with
   `The gate failed: read round-<N-1>/checks.md and checks.log, fix it, push, and update build.md.`
-  No reviewer runs on a failing build.
+  No reviewer runs on a failing build. If `advance` parked the job in
+  `needs-human` over its cost cap, stop the job and report it.
 
 **Reviews are paused (user, 2026-12-05) until v1 is ready to ship:** `config.json`
 routes no reviewers. After a gate PASS, `advance <id> review`, then at once
@@ -148,6 +154,8 @@ finished:
 - any CHANGES: `factory/bin/job advance <id> build` (or `needs-human` when it
   refuses because this was the last round), then resume the builder:
   `Round <N-1> reviews are in round-<N-1>/. Address every VERDICT: CHANGES, push, and update build.md for round <N>.`
+  If `advance` parked the job in `needs-human` over its cost cap, stop the
+  job and report it instead.
 
 **approve.** No agent. Run `factory/bin/job decide <id>`; it writes
 `decision.md` by rule.
@@ -191,7 +199,8 @@ then moves the job to `merged`; stop any agents still running for it.
 3. Each time a job finishes, run `factory/bin/job queue` again and start its
    `resume` lines you aren't already running and its `new` lines.
 4. When nothing is queued or running, print `factory/bin/job summary <ids>`
-   for the jobs this run touched, then list what waits on a human: PRs to
+   for the jobs this run touched (it marks a job over its cost cap and lists
+   the over-cap jobs under the total), then list what waits on a human: PRs to
    review (merge one to approve it, or give feedback with `/factory`) and
    questions waiting on authors.
 
@@ -232,7 +241,7 @@ new feature, ask.
   ```
 
   It saves `feedback-<k>.md` and starts the next round with a fresh round
-  budget. Go to **build** with
+  budget and a cost cap raised to the current cost plus the default. Go to **build** with
   `The user gave feedback: read feedback-<k>.md and address it, push, and update build.md for round <N>.`
   and continue like any job.
 - **Rejecting or benching a `needs-info` or `needs-human` job**: pass their

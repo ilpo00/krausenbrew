@@ -1,0 +1,3 @@
+# CI
+
+The first step of each (`scripts/ci-changes.mjs`) picks a mode and skips steps, so both still succeed. A code PR runs everything as before. A PR that changes only docs, wiki, factory, process or `.claude` files runs only the factory script checks (Python tests, `bash -n`, `py_compile`) and skips the Supabase steps; `supabase` steps run only when the PR touches `supabase/`, `lib/`, `app/`, `e2e/`, `packages/`, package files, root configs, `scripts/` or workflows. A push to `main` runs typecheck, unit tests and build only. `factory/bin/ci-minutes` prints the last 7 days of runs and a billed-minute estimate.

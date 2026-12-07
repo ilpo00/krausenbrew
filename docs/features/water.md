@@ -1,0 +1,3 @@
+# Water
+
+Water (#15): `/water` (signed in) manages the owner's `water_profile` document rows (ADR 0002 shape: Ca, Mg, Na, Cl, SO4, HCO3 in ppm, each 0..1000 as a check constraint; soft delete, version-checked saves) through `lib/water/` and `app/water/`. `/recipes/[id]` has a Water section: source and target pickers, grams of six salts for mash and sparge stored in the recipe body (`water`; older recipes without it load with the default), and result tables from `calculateWater` beside the target, recomputed live in the browser. HCO3 to alkalinity-as-CaCO3 goes through `bicarbonateToAlkalinity` in `packages/brew-calc`. `supabase/tests/database/07-water-profile.test.sql` and `e2e/water.spec.ts` (the signed-in tests) run only in the `supabase` CI job.
