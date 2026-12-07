@@ -65,3 +65,5 @@ Agent reviews (code, UX, security) are paused until v1 is ready to ship. The fac
 The steps listed at the 2026-12-04 pause are done. What is left is under "Open" and in the unchecked production areas above.
 
 Factory cost as of 2026-12-04: $74.86 API-equivalent for 22 jobs. The factory quality review is in [factory-qc-2026-12-04.md](factory-qc-2026-12-04.md).
+
+Proof run for #113 (docs-only CI mode).
