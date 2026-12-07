@@ -52,3 +52,6 @@ The repository went public after a gitleaks scan of all history. [[proof-over-co
 
 ## [2026-12-07] decision | home page design (v2)
 New [[home-page]] (draft): option A workbench hero for signed-out visitors, dashboard when signed in, starter recipes and public ingredient pages, measurement only after sign-in. Brief, IA, mockups and build issues in `docs/v2/home-page/`.
+
+## [2026-12-07] decision | recipe creator (v2)
+New [[recipe-creator]] (draft) from ADR 0007: prompts plus references (pasted text, own recipes, ingredients on hand), the model returns intent and the engine computes amounts and numbers, clone warning, `not_configured` until the user chooses a model from evaluation reports.

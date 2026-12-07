@@ -10,6 +10,7 @@ Issue #23, milestone M2 · Design sprint. Each ADR has context, options consider
 | [0004](0004-calc-engine-packaging.md) | Calc engine | `packages/brew-calc` workspace package, zero dependencies, TS source transpiled by Next, synchronous in the browser (< 5 ms), golden fixtures read in place | accepted |
 | [0005](0005-persistence-never-lose-an-edit.md) | Never lose an edit | IndexedDB write-ahead outbox, whole-document saves with a version check, saving device wins with the overwritten version kept, events for S3, #12 tested in two layers | accepted |
 | [0006](0006-ai-pipeline-deferred.md) | AI pipeline | Deferred to v2, with five commitments that keep it cheap | accepted |
+| [0007](0007-recipe-creator.md) | Recipe creator | Model proposes intent, engine computes; clone warning; model and cost ceiling open | accepted (model open) |
 
 Foundations phase 3 also listed **offline**. For v1 that is settled by [[v1-desktop-first]] (no offline-first app) and ADR 0005 (local durability of unsynced edits). The offline-first plan for a later iOS client is `../platform-pwa-vs-native.md`.
 
