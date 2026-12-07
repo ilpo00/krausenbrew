@@ -5,6 +5,10 @@
 - Port 51234 (PORT passed to checks.sh)
 - checks.sh passed in 31s
 - Criteria trace: 2 criteria, all traced
+- Fail on base: 3 test files, 1 failed on base, 1 waived, 1 not run (no runner), 0 problems
+  - lib/sample.test.ts: failed on base (2 failing)
+  - factory/bin/test_sample.py: waived: skips every test without Supabase env vars
+  - e2e/sample.spec.ts: not run: no runner in the gate for Playwright
 - Test summaries from checks.log:
   - `Tests  832 passed | 6 skipped (838)`
   - `Tests  22 passed | 1 skipped (23)`

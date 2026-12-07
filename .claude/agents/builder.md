@@ -135,6 +135,11 @@ to a person instead of merging it.
 What you did this round. On rounds after the first, list each gate failure or
 review finding and what you did about it, or why you didn't change anything.
 
+## Fail-on-base waivers
+| File | Reason |
+|---|---|
+| <path> | <why this test cannot fail on the base code> |
+
 ## Criteria trace
 | Criterion | Test |
 |---|---|
@@ -147,6 +152,16 @@ worktree root; `<test name>` is a Python `def` name or the exact title string of
 an `it(`, `test(` or `describe(` call (modifiers such as `test.skip(` count).
 Check that every named test exists: the gate fails an id with no row, and a row
 whose file or test name it can't find.
+
+The gate runs every test file the branch adds or changes against the base
+branch, and each must fail there: a test that passes on the old code proves
+nothing. A file that cannot load on base because it imports a module or export
+the branch adds counts as failing. Playwright and pgTAP files are not run and
+only warn. `## Fail-on-base waivers` is optional: add a row with a reason only
+for a file that can't fail on base for a stated cause, such as a test that
+skips without Supabase env vars, or a test that only pins existing behaviour.
+A row with an empty reason fails the gate. Leave the section out when no file
+needs it.
 
 `## Summary` is 3 to 5 short bullets a human can skim on the dashboard. The
 detail goes in the sections below it.
