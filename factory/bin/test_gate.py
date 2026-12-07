@@ -1,5 +1,7 @@
+import contextlib
 import importlib.machinery
 import importlib.util
+import io
 import os
 import json
 import socket
@@ -14,6 +16,9 @@ loader = importlib.machinery.SourceFileLoader("gate", str(HERE / "gate"))
 spec = importlib.util.spec_from_loader("gate", loader)
 gate = importlib.util.module_from_spec(spec)
 loader.exec_module(gate)
+proof_loader = importlib.machinery.SourceFileLoader("proof", str(HERE / "proof"))
+proof = importlib.util.module_from_spec(importlib.util.spec_from_loader("proof", proof_loader))
+proof_loader.exec_module(proof)
 
 
 class GateTest(unittest.TestCase):
@@ -146,6 +151,7 @@ class VerdictTest(unittest.TestCase):
                     mock.patch.object(gate, "branch_size", return_value=900), \
                     mock.patch.object(gate, "choose_port", return_value=4000), \
                     mock.patch.object(gate, "run_checks", return_value=(code, "log\n", 1)), \
+                    mock.patch.object(gate, "fail_on_base", return_value=([], [])), \
                     mock.patch.object(gate.subprocess, "run", return_value=failed) as run:
                 with self.assertRaises(SystemExit) as ctx:
                     gate.gate("001-x", merge=False)
@@ -189,6 +195,7 @@ class TraceGateTest(unittest.TestCase):
                     mock.patch.object(gate, "branch_size", return_value=10), \
                     mock.patch.object(gate, "choose_port", return_value=4000), \
                     mock.patch.object(gate, "run_checks", return_value=(code, "log\n", 1)), \
+                    mock.patch.object(gate, "fail_on_base", return_value=([], [])), \
                     mock.patch.object(gate.subprocess, "run") as run:
                 with self.assertRaises(SystemExit) as ctx:
                     gate.gate("001-x", merge=False)
@@ -389,6 +396,252 @@ class LedgerGateTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn("Warning", checks)
         self.assertIn("## Ledger\nNo problems or warnings.\n", checks)
+
+
+PASSING = "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_one(self):\n        self.assertTrue(True)\n"
+CALC_TEST = ("import unittest\n\nimport calc\n\n\nclass T(unittest.TestCase):\n"
+             "    def test_doubles(self):\n        self.assertEqual(calc.double(2), 4)\n\n"
+             "    def test_triples(self):\n        self.assertEqual(calc.triple(2), 6)\n\n"
+             "    def test_keeps_zero(self):\n        self.assertEqual(calc.double(0), 0)\n")
+
+
+def waivers(*rows):
+    return ("STATUS: READY\n\n## Fail-on-base waivers\n| File | Reason |\n|---|---|\n"
+            + "".join(f"| {f} | {r} |\n" for f, r in rows) + "\n## Log\n")
+
+
+class FailOnBaseGateTest(unittest.TestCase):
+    def run_gate(self, files, base=None, build=None):
+        with tempfile.TemporaryDirectory() as d:
+            factory = Path(d) / "factory"
+            worktree = Path(d) / "wt"
+            worktree.mkdir()
+            SizeTest().branch(worktree, {**(base or {}), "a.txt": "a\n"})
+            sh(worktree, "git", "update-ref", "refs/remotes/origin/main", "HEAD")
+            for name, text in {"b.txt": "b\n", **files}.items():
+                if text is None:
+                    (worktree / name).unlink()
+                    continue
+                (worktree / name).parent.mkdir(parents=True, exist_ok=True)
+                (worktree / name).write_text(text)
+            sh(worktree, "git", "add", "-A")
+            sh(worktree, "git", "commit", "-qm", "branch")
+            job_dir = factory / "jobs" / "001-x"
+            (job_dir / "round-1").mkdir(parents=True)
+            (job_dir / "job.json").write_text(json.dumps({"worktree": str(worktree), "round": 1, "pr": None}))
+            if build is not None:
+                (job_dir / "build.md").write_text(build)
+            status = lambda: subprocess.run(["git", "status", "--porcelain", "--ignored"], cwd=worktree,
+                                            capture_output=True, text=True, check=True).stdout
+            before = status()
+            folders = []
+            mkdtemp = tempfile.mkdtemp
+
+            def record(**kwargs):
+                folders.append(mkdtemp(**kwargs))
+                return folders[-1]
+
+            out = io.StringIO()
+            with mock.patch.object(gate, "FACTORY", factory), \
+                    mock.patch.object(gate, "choose_port", return_value=4000), \
+                    mock.patch.object(gate, "run_checks", return_value=(0, "log\n", 1)), \
+                    mock.patch.object(gate.tempfile, "mkdtemp", side_effect=record), \
+                    contextlib.redirect_stdout(out):
+                with self.assertRaises(SystemExit) as ctx:
+                    gate.gate("001-x", merge=False)
+            self.assertEqual(status(), before)
+            self.assertTrue(all(not Path(f).exists() for f in folders))
+            self.folders = folders
+            if ctx.exception.code == 2:
+                return 2, None, out.getvalue()
+            checks = (job_dir / "round-1" / "checks.md").read_text()
+        self.assertLess(checks.index("## Criteria trace"), checks.index("## Fail on base"))
+        self.assertLess(checks.index("## Fail on base"), checks.index("## Ledger"))
+        summary = gate.section(checks, "Summary").splitlines()
+        self.assertTrue(summary[summary.index(next(s for s in summary if s.startswith("- Criteria trace: "))) + 1]
+                        .startswith("- Fail on base: "))
+        return ctx.exception.code, checks, out.getvalue()
+
+    def test_python_test_passing_on_base_fails_the_gate(self):
+        code, checks, printed = self.run_gate({"factory/bin/test_new.py": PASSING})
+        self.assertEqual(code, 1)
+        self.assertTrue(checks.startswith("GATE: FAIL\n"))
+        self.assertIn("## Fail on base\n- factory/bin/test_new.py: passed on base\n", checks)
+        self.assertIn("- Fail on base: 1 test file, 0 failed on base, 0 waived, 0 not run (no runner), 1 problem\n",
+                      checks)
+        self.assertIn("fail on base: factory/bin/test_new.py: passed on base", printed)
+
+    def test_python_test_failing_on_base_passes(self):
+        code, checks, _ = self.run_gate(
+            {"calc.py": "def double(x):\n    return x * 2\n\n\ndef triple(x):\n    return x * 3\n",
+             "factory/bin/test_calc.py": CALC_TEST},
+            base={"calc.py": "def double(x):\n    return x\n"})
+        self.assertEqual(code, 0)
+        self.assertTrue(checks.startswith("GATE: PASS\n"))
+        self.assertIn("- factory/bin/test_calc.py: failed on base (2 failing)\n", checks)
+        self.assertIn("- Fail on base: 1 test file, 1 failed on base, 0 waived, 0 not run (no runner), 0 problems\n",
+                      checks)
+        self.assertEqual(len(self.folders), 1)
+
+    def test_import_of_a_branch_module_is_a_load_error_on_base(self):
+        test = PASSING.replace("import unittest\n", "import unittest\n\nimport newmod\n")
+        code, checks, _ = self.run_gate({"newmod.py": "X = 1\n", "factory/bin/test_newmod.py": test})
+        self.assertEqual(code, 0)
+        self.assertIn("- factory/bin/test_newmod.py: failed on base (load error on base: "
+                      "ModuleNotFoundError: No module named 'newmod')\n", checks)
+
+    def test_other_load_errors_could_not_run_and_fail(self):
+        missing = "import unittest\n\nimport not_a_package_anywhere\n"
+        code, checks, printed = self.run_gate({"factory/bin/test_pkg.py": missing,
+                                               "factory/bin/test_syntax.py": "def oops(:\n"})
+        self.assertEqual(code, 1)
+        self.assertTrue(checks.startswith("GATE: FAIL\n"))
+        self.assertIn("- factory/bin/test_pkg.py: could not run on base: "
+                      "ModuleNotFoundError: No module named 'not_a_package_anywhere'\n", checks)
+        self.assertIn("- factory/bin/test_syntax.py: could not run on base: SyntaxError: invalid syntax\n", checks)
+        self.assertNotIn("passed on base", checks)
+        self.assertIn("2 problems", checks)
+
+    def test_waived_file_is_not_run_and_shows_its_reason(self):
+        build = waivers(("`factory/bin/test_new.py`", "checks a helper the base lacks"),
+                        ("lib/not-checked.test.ts", ""))
+        code, checks, _ = self.run_gate({"factory/bin/test_new.py": PASSING}, build=build)
+        self.assertEqual(code, 0)
+        self.assertIn("- factory/bin/test_new.py: waived: checks a helper the base lacks\n", checks)
+        self.assertIn("- Fail on base: 1 test file, 0 failed on base, 1 waived, 0 not run (no runner), 0 problems\n",
+                      checks)
+        self.assertEqual(self.folders, [])
+        self.assertNotIn("lib/not-checked.test.ts", checks)
+        rendered = proof.render(checks, "", "", build, "")
+        self.assertIn("  - factory/bin/test_new.py: waived: checks a helper the base lacks\n", rendered)
+
+    def test_waiver_without_reason_fails(self):
+        code, checks, printed = self.run_gate(
+            {"calc.py": "def double(x):\n    return x * 2\n\n\ndef triple(x):\n    return x * 3\n",
+             "factory/bin/test_calc.py": CALC_TEST},
+            base={"calc.py": "def double(x):\n    return x\n"},
+            build=waivers(("factory/bin/test_calc.py", " ")))
+        self.assertEqual(code, 1)
+        self.assertTrue(checks.startswith("GATE: FAIL\n"))
+        self.assertIn("- factory/bin/test_calc.py: failed on base (2 failing)\n"
+                      "- factory/bin/test_calc.py: waiver has no reason\n", checks)
+        self.assertIn("fail on base: factory/bin/test_calc.py: waiver has no reason", printed)
+
+    def test_e2e_and_pgtap_warn_and_deleted_or_no_tests_skip(self):
+        code, checks, _ = self.run_gate({"e2e/new.spec.ts": "test('x', () => {});\n",
+                                         "supabase/tests/database/11-new.test.sql": "select 1;\n"})
+        self.assertEqual(code, 0)
+        self.assertTrue(checks.startswith("GATE: PASS\n"))
+        self.assertIn("- e2e/new.spec.ts: not run: no runner in the gate for Playwright\n"
+                      "- supabase/tests/database/11-new.test.sql: not run: no runner in the gate for pgTAP\n", checks)
+        self.assertIn("- Fail on base: 2 test files, 0 failed on base, 0 waived, 2 not run (no runner), 0 problems\n",
+                      checks)
+        self.assertEqual(self.folders, [])
+        for files, base in (({"factory/bin/test_old.py": None}, {"factory/bin/test_old.py": PASSING}),
+                            ({"lib/a.ts": "x\n", "factory/bin/helper.py": "x\n"}, None)):
+            code, checks, _ = self.run_gate(files, base=base)
+            self.assertEqual(code, 0)
+            self.assertIn("- Fail on base: skipped (no added or changed test files)\n", checks)
+            self.assertIn("## Fail on base\nSkipped: no added or changed test files.\n", checks)
+
+    def test_base_folder_is_removed_when_the_export_fails(self):
+        real = subprocess.run
+        fail_archive = lambda args, **kw: (subprocess.CompletedProcess(args, 128, b"", b"fatal: bad ref")
+                                           if args[:2] == ["git", "archive"] else real(args, **kw))
+        with mock.patch.object(gate.subprocess, "run", side_effect=fail_archive), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(self.run_gate({"factory/bin/test_new.py": PASSING})[0], 2)
+        self.assertIn("gate: `git archive origin/main` failed: fatal: bad ref", err.getvalue())
+        self.assertEqual(len(self.folders), 1)
+        self.assertFalse(Path(self.folders[0]).exists())
+        with tempfile.TemporaryDirectory() as d:
+            SizeTest().branch(d, {"factory/bin/test_new.py": PASSING})
+            with mock.patch.object(gate.tempfile, "mkdtemp", side_effect=OSError("disk full")), \
+                    contextlib.redirect_stderr(io.StringIO()) as err:
+                with self.assertRaises(SystemExit) as ctx:
+                    gate.fail_on_base(d, None)
+        self.assertEqual(ctx.exception.code, 2)
+        self.assertIn("gate: couldn't make a temporary base folder: disk full", err.getvalue())
+
+
+class FailOnBaseUnitTest(unittest.TestCase):
+    def test_vitest_report_maps_failures_passes_and_load_errors(self):
+        results = gate.vitest_report((HERE / "fixtures" / "gate" / "vitest.json").read_text(), "/tmp/gate-base-x")
+        others = ["lib/new-module.ts"]
+        outcome = lambda path: gate.vitest_outcome(path, results.get(path), others)
+        self.assertEqual(outcome("lib/a.test.ts"), ("failed on base (2 failing)", "ok"))
+        self.assertEqual(outcome("packages/brew-calc/test/unit/b.test.ts"), ("passed on base", "problem"))
+        self.assertEqual(outcome("lib/c.test.ts"), (
+            "failed on base (load error on base: Cannot find module './new-module' imported from lib/c.test.ts)",
+            "ok"))
+        self.assertEqual(outcome("lib/d.test.ts"), (
+            "could not run on base: Cannot find package 'left-pad-nowhere' imported from lib/d.test.ts", "problem"))
+        self.assertEqual(outcome("app/e.test.tsx"),
+                         ("could not run on base: Transform failed with 1 error:", "problem"))
+        self.assertEqual(outcome("lib/missing.test.ts"),
+                         ("could not run on base: no result in the Vitest report", "problem"))
+
+    def test_test_kinds_and_branch_paths(self):
+        kinds = {p: gate.test_kind(p) for p in (
+            "lib/a.test.ts", "app/x/[id]/b.test.tsx", "scripts/c.test.ts", "packages/brew-calc/test/unit/d.test.ts",
+            "factory/bin/test_gate.py", "e2e/a.spec.ts", "supabase/tests/database/01.test.sql",
+            "packages/brew-calc/src/d.test.ts", "factory/bin/gate", "lib/a.ts", "docs/test_x.py")}
+        self.assertEqual(kinds, {
+            "lib/a.test.ts": "vitest", "app/x/[id]/b.test.tsx": "vitest", "scripts/c.test.ts": "vitest",
+            "packages/brew-calc/test/unit/d.test.ts": "vitest", "factory/bin/test_gate.py": "python",
+            "e2e/a.spec.ts": "Playwright", "supabase/tests/database/01.test.sql": "pgTAP",
+            "packages/brew-calc/src/d.test.ts": None, "factory/bin/gate": None, "lib/a.ts": None,
+            "docs/test_x.py": None})
+        self.assertEqual(gate.branch_paths("A\tlib/a.test.ts\nM\tb.py\nD\tlib/gone.test.ts\n"
+                                           "R090\tlib/old.test.ts\tlib/new.test.ts\nC100\tx.ts\ty.ts\n"),
+                         ["lib/a.test.ts", "b.py", "lib/new.test.ts", "y.ts"])
+
+    def test_load_errors_blamed_on_branch_files(self):
+        others = ["factory/bin/newtool", "factory/bin/helper.py", "lib/batch/format.ts", "lib/new/index.ts"]
+        blamed = lambda error, test="lib/a.test.ts": gate.blames_branch(error, test, others)
+        self.assertTrue(blamed("FileNotFoundError: [Errno 2] No such file or directory: 'factory/bin/newtool'"))
+        self.assertTrue(blamed("ImportError: cannot import name 'x' from 'helper' (factory/bin/helper.py)"))
+        self.assertTrue(blamed("ModuleNotFoundError: No module named 'helper'"))
+        self.assertTrue(blamed("ModuleNotFoundError: No module named 'factory.bin.helper'"))
+        self.assertTrue(blamed("Cannot find module '../new' imported from lib/x/a.test.ts", "lib/x/a.test.ts"))
+        self.assertTrue(blamed('Failed to resolve import "@/lib/batch/format" from "app/a.test.ts"'))
+        self.assertFalse(blamed("ModuleNotFoundError: No module named 'requests'"))
+        self.assertFalse(blamed("Cannot find package 'left-pad' imported from lib/a.test.ts"))
+        self.assertFalse(blamed("SyntaxError: invalid syntax"))
+
+    def test_waiver_rows(self):
+        build = waivers(("`lib/a.test.ts`", "imports a module the base lacks"), ("e2e/b.spec.ts", ""),
+                        ("lib/other.test.ts", "not checked"))
+        self.assertEqual(gate.waiver_rows(build, ["lib/a.test.ts", "e2e/b.spec.ts"]),
+                         ({"lib/a.test.ts": "imports a module the base lacks"},
+                          ["e2e/b.spec.ts: waiver has no reason"]))
+        self.assertEqual(gate.waiver_rows("STATUS: READY\n", ["lib/a.test.ts"]), ({}, []))
+        self.assertEqual(gate.waiver_rows(None, ["lib/a.test.ts"]), ({}, []))
+
+    def test_node_modules_links_packages_and_repoints_workspaces(self):
+        with tempfile.TemporaryDirectory() as d:
+            worktree, base = Path(d) / "wt", Path(d) / "base"
+            modules = worktree / "node_modules"
+            for path in ("vitest", "@types/node", ".bin", ".vite/vitest", "packages/brew-calc/src"):
+                (modules / path if not path.startswith("packages") else worktree / path).mkdir(parents=True)
+            (modules / "@krausenbrew").mkdir()
+            (modules / "@krausenbrew" / "brew-calc").symlink_to("../../packages/brew-calc")
+            (modules / "linked").symlink_to(modules / "vitest")
+            (base / "packages" / "brew-calc").mkdir(parents=True)
+            gate.link_node_modules(worktree, base)
+            real = Path(os.path.realpath(worktree))
+            out = base / "node_modules"
+            self.assertFalse(out.is_symlink())
+            self.assertEqual(sorted(p.name for p in out.iterdir()),
+                             [".bin", "@krausenbrew", "@types", "linked", "vitest"])
+            self.assertEqual(os.readlink(out / "vitest"), str(real / "node_modules" / "vitest"))
+            self.assertEqual(os.readlink(out / ".bin"), str(real / "node_modules" / ".bin"))
+            self.assertFalse((out / "@types").is_symlink())
+            self.assertEqual(os.readlink(out / "@types" / "node"), str(real / "node_modules" / "@types" / "node"))
+            self.assertEqual(os.readlink(out / "@krausenbrew" / "brew-calc"), str(base / "packages" / "brew-calc"))
+            self.assertEqual(os.readlink(out / "linked"), str(real / "node_modules" / "linked"))
+            self.assertEqual(sorted(p.name for p in modules.iterdir()),
+                             [".bin", ".vite", "@krausenbrew", "@types", "linked", "vitest"])
 
 
 class ProtectedTest(unittest.TestCase):

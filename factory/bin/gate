@@ -24,6 +24,18 @@ spec.md has no row in build.md's `## Criteria trace` table (`| AC<n> |
 <path>::<test name> |`), or a row names a file or test that doesn't exist in the
 worktree. The check is textual; it runs no tests. A spec without AC ids skips it.
 
+The fail-on-base check runs each test file the branch adds or changes (Vitest
+under app/, lib/, scripts/, packages/*/test/; factory/bin/test_*.py) against the
+base: it exports origin/<base> with `git archive` to a temporary folder, copies
+the test files over it, gives it a node_modules of symlinks to the worktree's
+(workspace packages re-pointed to the folder's own packages/), runs one `vitest
+run` with the JSON reporter and `python3 -m unittest` per Python file, and
+removes the folder. A file must fail there. A load error that names a file the
+branch adds or changes counts as failing; a file that passes, or does not load
+for another reason, fails the gate. Playwright and pgTAP files are not run and
+only warn. build.md's `## Fail-on-base waivers` table (`| File | Reason |`)
+skips a file; a waiver with no reason fails the gate.
+
 Three ledger rules use factory/bin/learn from the gate's own directory:
 - Defect fix: when the job's PR body has a line starting `Fix`, `Fixes` or
   `Fixed #n`, or the PR is labelled `bug`, the branch must add, modify or rename
@@ -41,6 +53,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -270,6 +283,232 @@ def ledger_summary(entries, problems, warnings):
             f"{plural(len(problems), 'problem')}, {plural(len(warnings), 'warning')}")
 
 
+def test_kind(path):
+    """The runner kind of a test file path, or None when it is not a test file."""
+    if re.fullmatch(r"(app|lib|scripts|packages/[^/]+/test)/.+\.test\.tsx?", path):
+        return "vitest"
+    if re.fullmatch(r"factory/bin/test_[^/]+\.py", path):
+        return "python"
+    if re.fullmatch(r"e2e/.+\.spec\.ts", path):
+        return "Playwright"
+    if re.fullmatch(r"supabase/tests/.+\.sql", path):
+        return "pgTAP"
+    return None
+
+
+def branch_paths(diff):
+    """The paths `git diff --name-status` output adds, modifies, renames or copies to."""
+    paths = []
+    for line in diff.splitlines():
+        status, *names = line.split("\t")
+        if names and not status.startswith("D"):
+            paths.append(names[-1])
+    return paths
+
+
+def waiver_rows(build, tests):
+    """({path: reason} for waived tests, problems) from build.md's `## Fail-on-base waivers` table."""
+    waived, problems = {}, []
+    lines = [line.strip() for line in (section(build or "", "Fail-on-base waivers") or "").splitlines()
+             if line.strip().startswith("|")]
+    if not lines or [c.strip() for c in lines[0].strip("|").split("|")] != ["File", "Reason"]:
+        return waived, problems
+    for line in lines[2:]:
+        path, _, reason = line.strip("|").partition("|")
+        path, reason = path.strip().strip("`"), reason.strip()
+        if path not in tests:
+            continue
+        if reason:
+            waived[path] = reason
+        else:
+            problems.append(f"{path}: waiver has no reason")
+    return waived, problems
+
+
+def blames_branch(error, test, others):
+    """True when a load error line names a file the branch adds or changes (other than the tests)."""
+    stems = {re.sub(r"(/index)?\.[^./]+$", "", p) for p in others}
+    if any(p in error for p in others):
+        return True
+    for mod in re.findall(r"No module named '([\w.]+)'", error):
+        for p in others:
+            dotted = re.sub(r"(\.__init__)?\.py$", "", p).replace("/", ".") if p.endswith(".py") else None
+            if dotted and (dotted == mod or dotted.endswith("." + mod) or dotted.startswith(mod + ".")):
+                return True
+    for spec in re.findall(r"[\"']([^\"']+)[\"']", error):
+        if spec.startswith("."):
+            spec = os.path.normpath(os.path.join(os.path.dirname(test), spec))
+        elif spec.startswith("@/"):
+            spec = spec[2:]
+        if re.sub(r"(/index)?\.[^./]+$", "", spec) in stems or spec in stems:
+            return True
+    return False
+
+
+def load_error(path, error, others):
+    if blames_branch(error, path, others):
+        return f"failed on base (load error on base: {error})", "ok"
+    return f"could not run on base: {error}", "problem"
+
+
+def last_line(text):
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    return lines[-1] if lines else "no output"
+
+
+def unittest_outcome(path, code, stderr, others):
+    """(outcome, status) for one `python3 -m unittest <file>` run."""
+    if not re.search(r"^Ran \d+ tests? in ", stderr, re.M):
+        if not code:
+            return "could not run on base: unittest printed no result", "problem"
+        return load_error(path, last_line(stderr), others)
+    blocks = re.split(r"^={70}\n", stderr, flags=re.M)[1:]
+    failing = 0
+    for block in blocks:
+        header, _, body = block.partition("\n")
+        if "unittest.loader._FailedTest" in header:
+            parts = re.split(r"^-{70}$", body, flags=re.M)
+            return load_error(path, last_line(parts[1] if len(parts) > 1 else body), others)
+        failing += header.startswith(("FAIL: ", "ERROR: "))
+    if failing:
+        return f"failed on base ({failing} failing)", "ok"
+    return "passed on base", "problem"
+
+
+def vitest_outcome(path, result, others):
+    """(outcome, status) for one file's entry in a Vitest JSON report (None when it has none)."""
+    if result is None:
+        return "could not run on base: no result in the Vitest report", "problem"
+    assertions = result.get("assertionResults") or []
+    failing = sum(1 for a in assertions if a.get("status") == "failed")
+    if failing:
+        return f"failed on base ({failing} failing)", "ok"
+    if result.get("status") == "failed":
+        message = (result.get("message") or "").strip()
+        error = message.splitlines()[0] if message else "the file failed with no message"
+        return load_error(path, error, others) if not assertions else (f"could not run on base: {error}", "problem")
+    return "passed on base", "problem"
+
+
+def vitest_report(text, base):
+    """{path relative to base: file result} from a Vitest JSON report, base paths removed from messages."""
+    results = {}
+    for r in json.loads(text).get("testResults", []):
+        r["message"] = (r.get("message") or "").replace(f"{base}/", "")
+        results[os.path.relpath(os.path.realpath(r["name"]), os.path.realpath(base))] = r
+    return results
+
+
+def link_node_modules(worktree, base):
+    """Give the base folder a node_modules of symlinks to the worktree's, re-pointing workspace links to base."""
+    wt = Path(os.path.realpath(worktree))
+    source = wt / "node_modules"
+    target = Path(base) / "node_modules"
+    target.mkdir()
+
+    def link(entry, dest):
+        if entry.is_symlink():
+            real = Path(os.path.realpath(entry))
+            if real.is_relative_to(wt) and not real.is_relative_to(source):
+                dest.symlink_to(Path(base) / real.relative_to(wt))
+                return
+        dest.symlink_to(entry)
+
+    for entry in sorted(source.iterdir()):
+        if entry.name.startswith(".") and entry.name != ".bin":
+            continue
+        if entry.name.startswith("@") and entry.is_dir() and not entry.is_symlink():
+            (target / entry.name).mkdir()
+            for child in sorted(entry.iterdir()):
+                link(child, target / entry.name / child.name)
+        else:
+            link(entry, target / entry.name)
+
+
+def run_vitest(worktree, base, paths, others):
+    vitest = Path(worktree) / "node_modules" / ".bin" / "vitest"
+    if not vitest.exists():
+        return {p: ("could not run on base: no node_modules/.bin/vitest in the worktree", "problem") for p in paths}
+    link_node_modules(worktree, base)
+    report = Path(base).parent / f"{Path(base).name}-vitest.json"
+    try:
+        res = subprocess.run([str(vitest), "run", "--root", str(base), "--config", str(Path(base) / "vitest.config.ts"),
+                              "--reporter=json", f"--outputFile={report}", *paths],
+                             cwd=base, capture_output=True, text=True)
+        if not report.exists():
+            error = f"Vitest exited {res.returncode} without a report: {last_line(res.stderr + res.stdout)}"
+            return {p: (f"could not run on base: {error}", "problem") for p in paths}
+        results = vitest_report(report.read_text(), base)
+    finally:
+        report.unlink(missing_ok=True)
+    return {p: vitest_outcome(p, results.get(p), others) for p in paths}
+
+
+def run_unittest(base, path, others):
+    res = subprocess.run([sys.executable, "-m", "unittest", path], cwd=base, capture_output=True, text=True)
+    return unittest_outcome(path, res.returncode, res.stderr.replace(f"{base}/", ""), others)
+
+
+def fail_on_base(worktree, build):
+    """[(path, outcome, status)] for the branch's added or changed test files, plus waiver problems.
+
+    status is "ok", "problem" or "warning".
+    """
+    diff = git(worktree, "diff", "--name-status", f"origin/{CONFIG['base_branch']}...HEAD")
+    changed = branch_paths(diff)
+    tests = [p for p in changed if test_kind(p)]
+    others = [p for p in changed if not test_kind(p)]
+    waived, problems = waiver_rows(build, tests)
+    outcomes = {}
+    for path in tests:
+        if path in waived:
+            outcomes[path] = (f"waived: {waived[path]}", "ok")
+        elif test_kind(path) in ("Playwright", "pgTAP"):
+            outcomes[path] = (f"not run: no runner in the gate for {test_kind(path)}", "warning")
+    vitest = [p for p in tests if p not in outcomes and test_kind(p) == "vitest"]
+    python = [p for p in tests if p not in outcomes and test_kind(p) == "python"]
+    if vitest or python:
+        try:
+            base = os.path.realpath(tempfile.mkdtemp(prefix="gate-base-"))
+        except OSError as e:
+            die(f"couldn't make a temporary base folder: {e}")
+        try:
+            ref = f"origin/{CONFIG['base_branch']}"
+            archive = subprocess.run(["git", "archive", "--format=tar", ref], cwd=worktree, capture_output=True)
+            if archive.returncode != 0:
+                die(f"`git archive {ref}` failed: {archive.stderr.decode(errors='replace').strip()}")
+            untar = subprocess.run(["tar", "-x", "-C", base], input=archive.stdout, capture_output=True)
+            if untar.returncode != 0:
+                die(f"couldn't unpack {ref} into {base}: {untar.stderr.decode(errors='replace').strip()}")
+            for path in vitest + python:
+                (Path(base) / path).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(Path(worktree) / path, Path(base) / path)
+            if vitest:
+                outcomes.update(run_vitest(worktree, base, vitest, others))
+            for path in python:
+                outcomes[path] = run_unittest(base, path, others)
+        finally:
+            shutil.rmtree(base, ignore_errors=True)
+    results = [(path, *outcomes[path]) for path in tests]
+    return results, problems + [f"{p}: {o}" for p, o, s in results if s == "problem"]
+
+
+def fail_on_base_summary(results, problems):
+    if not results:
+        return "Fail on base: skipped (no added or changed test files)"
+    count = lambda prefix: sum(1 for _, o, _ in results if o.startswith(prefix))
+    plural = lambda n, word: f"{n} {word}{'s' if n != 1 else ''}"
+    return (f"Fail on base: {plural(len(results), 'test file')}, {count('failed on base')} failed on base, "
+            f"{count('waived')} waived, {count('not run')} not run (no runner), {plural(len(problems), 'problem')}")
+
+
+def fail_on_base_section(results, problems):
+    if not results:
+        return "Skipped: no added or changed test files."
+    waiver = [f"- {p}" for p in problems if p.endswith(": waiver has no reason")]
+    return "\n".join([f"- {path}: {outcome}" for path, outcome, _ in results] + waiver)
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -325,7 +564,9 @@ def gate(job_id, merge):
     ledger = fix_problems + ledger_problems
     port = choose_port()
     code, log, seconds = run_checks(worktree, port)
-    verdict = "PASS" if code == 0 and not protected and not problems and not ledger else "FAIL"
+    base_results, base_problems = fail_on_base(worktree, read("build.md"))
+    verdict = ("PASS" if code == 0 and not protected and not problems and not ledger and not base_problems
+               else "FAIL")
     name = "merge-checks" if merge else "checks"
     (round_dir / f"{name}.log").write_text(log)
     tail = "\n".join(log.rstrip().splitlines()[-TAIL:])
@@ -334,6 +575,7 @@ def gate(job_id, merge):
         f"checks.sh {'passed' if code == 0 else f'failed with exit {code}'} in {seconds}s",
         f"Protected paths: {'changed: ' + ', '.join(protected) if protected else 'none changed'}",
         trace_summary(ids, problems),
+        fail_on_base_summary(base_results, base_problems),
         fix_summary,
         ledger_summary(entries, ledger_problems, ledger_warnings),
         *size_summary(size),
@@ -345,6 +587,7 @@ def gate(job_id, merge):
         "## Protected paths\n"
         + ("\n".join(f"- {p}" for p in protected) if protected else "None changed.")
         + "\n\n## Criteria trace\n" + trace_section(ids, table, problems)
+        + "\n\n## Fail on base\n" + fail_on_base_section(base_results, base_problems)
         + "\n\n## Ledger\n"
         + ("\n".join([f"- {p}" for p in ledger] + [f"- Warning: {w}" for w in ledger_warnings])
            if ledger or ledger_warnings else "No problems or warnings.")
@@ -354,6 +597,7 @@ def gate(job_id, merge):
     print(f"GATE: {verdict} ({job_id} round {job['round']}, checks.sh exit {code} in {seconds}s, port {port}"
           + (f", protected paths changed: {', '.join(protected)}" if protected else "")
           + (f", criteria trace: {'; '.join(problems)}" if problems else "")
+          + (f", fail on base: {'; '.join(base_problems)}" if base_problems else "")
           + (f", ledger: {'; '.join(ledger)}" if ledger else "") + ")")
     sys.exit(0 if verdict == "PASS" else 1)
 

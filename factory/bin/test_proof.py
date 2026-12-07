@@ -51,6 +51,28 @@ class RenderTest(unittest.TestCase):
         self.assertNotIn("Test Files", out)
         self.assertNotIn("14 skipped", out)
 
+    def test_lists_fail_on_base_with_waiver_reasons(self):
+        gate = render().split("**Gate**\n", 1)[1].split("\n\n", 1)[0].splitlines()
+        start = gate.index("- Fail on base: 3 test files, 1 failed on base, 1 waived, 1 not run (no runner), "
+                           "0 problems")
+        self.assertEqual(gate[start + 1:start + 4], [
+            "  - lib/sample.test.ts: failed on base (2 failing)",
+            "  - factory/bin/test_sample.py: waived: skips every test without Supabase env vars",
+            "  - e2e/sample.spec.ts: not run: no runner in the gate for Playwright",
+        ])
+        self.assertEqual(gate[start - 1], "- Criteria trace: 2 criteria, all traced")
+
+    def test_checks_md_without_fail_on_base_renders_as_before(self):
+        checks = fixture("checks.md")
+        older = checks.split("\n## Criteria trace\n", 1)[0].replace(
+            "- Fail on base: 3 test files, 1 failed on base, 1 waived, 1 not run (no runner), 0 problems\n", "")
+        out = render(**{"checks.md": older})
+        self.assertNotIn("Fail on base", out)
+        fail_on_base = render().split("\n")
+        start = fail_on_base.index("- Fail on base: 3 test files, 1 failed on base, 1 waived, 1 not run (no runner), "
+                                   "0 problems")
+        self.assertEqual(out.split("\n"), fail_on_base[:start] + fail_on_base[start + 4:])
+
     def test_without_ids_or_test_summaries(self):
         out = render(**{"spec.md": "# S\n\n## Acceptance criteria\n1. one\n", "checks.log": "Port 1\n"})
         self.assertIn("No criteria trace (spec.md has no AC ids)", out)

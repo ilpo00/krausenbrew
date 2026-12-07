@@ -5,8 +5,8 @@ Usage:
   proof <job-id>    print the block for the job's current round; exit 2 without round-N/checks.md
 
 The block quotes the round's checks.md (commit, port, checks.sh result, criteria
-trace), the Vitest and Playwright summary lines in checks.log, the branch's
-changed paths from `git diff --numstat` against the base branch, and build.md's
+trace, the fail-on-base result with one nested line per test file), the Vitest
+and Playwright summary lines in checks.log, the branch's changed paths from `git diff --numstat` against the base branch, and build.md's
 criteria trace table. It is wrapped in <!-- factory:proof --> markers;
 `job advance <id> review` writes it into the PR body.
 """
@@ -35,10 +35,12 @@ def section(text, heading):
 
 def gate_lines(checks_md):
     commit = re.search(r"^COMMIT: (\S+)", checks_md, re.M)
-    lines = [f"Commit {commit.group(1)}"] if commit else []
+    lines = [f"- Commit {commit.group(1)}"] if commit else []
     for line in section(checks_md, "Summary").splitlines():
-        if line.startswith(("- Port ", "- checks.sh ", "- Criteria trace: ")):
-            lines.append(line[2:])
+        if line.startswith(("- Port ", "- checks.sh ", "- Criteria trace: ", "- Fail on base: ")):
+            lines.append(line)
+        if line.startswith("- Fail on base: "):
+            lines += [f"  {item}" for item in section(checks_md, "Fail on base").splitlines() if item.startswith("- ")]
     return lines
 
 
@@ -64,7 +66,7 @@ def trace(spec, build):
 
 def render(checks_md, checks_log, spec, build, numstat):
     summaries = summary_lines(checks_log)
-    gate = [f"- {line}" for line in gate_lines(checks_md)]
+    gate = gate_lines(checks_md)
     if summaries:
         gate += ["- Test summaries from checks.log:", *(f"  - `{s}`" for s in summaries)]
     else:
