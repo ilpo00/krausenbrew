@@ -52,10 +52,12 @@ how they work today. Cite paths.
 Numbered list of what must be true when the work is done.
 
 ## Acceptance criteria
-Numbered list. Each criterion is one observable behaviour plus how to verify it:
-a command to run, a page and what it should show, or a file that should contain
-something. The builder tests against this list and the approver checks it, so
-every item must be checkable by someone who only has the repo.
+- AC1: One observable behaviour plus the automated test that verifies it.
+- AC2: ...
+One line per criterion, starting `- AC<n>: `. Each criterion must be one an
+automated test can check: the builder traces every id to a test in build.md and
+the gate fails an id with no existing test. Doc updates and anything else no
+test can check go under Requirements, not here.
 
 ## Out of scope
 What a reasonable builder might be tempted to do but must not, including

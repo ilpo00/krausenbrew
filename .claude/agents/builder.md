@@ -95,11 +95,12 @@ command you ran and its result, or what the page showed.
 - If the branch has no PR yet (`gh pr view <branch>` fails), open it as a draft:
   `gh pr create --draft --base <base> --head <branch> --title "<spec title>" --body "Closes #<issue>"`
   followed by a blank line and your Summary, then the `## Proof` section from
-  `.github/pull_request_template.md`: what changed, the exact commands you ran
-  with their relevant output mapped to each acceptance criterion, screenshots
-  or preview route and steps for UI, and how the user can verify it. Update
-  the Proof section with `gh pr edit` on every round. Once the PR exists, just
-  push; the PR updates itself. Never mark the PR ready and never merge it.
+  `.github/pull_request_template.md`. Write **What changed** and **How to
+  verify** (with screenshots or preview route and steps for UI). Leave the
+  `<!-- factory:proof -->` block as it is: the factory fills it from the gate's
+  files at `job advance <id> review`. Update **What changed** and **How to
+  verify** with `gh pr edit` on every round. Once the PR exists, just push; the
+  PR updates itself. Never mark the PR ready and never merge it.
 
 ## Write build.md
 
@@ -133,7 +134,19 @@ to a person instead of merging it.
 ### Round <N>
 What you did this round. On rounds after the first, list each gate failure or
 review finding and what you did about it, or why you didn't change anything.
+
+## Criteria trace
+| Criterion | Test |
+|---|---|
+| AC1 | <path>::<test name> |
 ```
+
+`## Criteria trace` is the last section. It has at least one row per `AC<n>` id
+in the spec; one criterion may have several rows. `<path>` is relative to the
+worktree root; `<test name>` is a Python `def` name or the exact title string of
+an `it(`, `test(` or `describe(` call (modifiers such as `test.skip(` count).
+Check that every named test exists: the gate fails an id with no row, and a row
+whose file or test name it can't find.
 
 `## Summary` is 3 to 5 short bullets a human can skim on the dashboard. The
 detail goes in the sections below it.
