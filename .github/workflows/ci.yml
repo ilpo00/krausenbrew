@@ -18,24 +18,53 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            node scripts/ci-changes.mjs --base "$BASE_SHA" --head "$GITHUB_SHA"
+          else
+            node scripts/ci-changes.mjs
+          fi
+      - name: Factory script checks
+        run: |
+          python3 -m unittest discover -s factory/bin -p 'test_*.py'
+          bash -n factory/checks.sh
+          for f in factory/bin/*; do
+            case "$(basename "$f")" in test_*) continue ;; esac
+            if head -n 1 "$f" | grep -q python; then python3 -m py_compile "$f"; fi
+          done
       - uses: actions/setup-node@v7
+        if: steps.changes.outputs.checks != 'docs'
         with:
           node-version-file: .nvmrc
           cache: npm
       - uses: actions/cache@v4
+        if: steps.changes.outputs.checks == 'full'
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
+        if: steps.changes.outputs.checks != 'docs'
       - run: npm run lint
+        if: steps.changes.outputs.checks == 'full'
       - run: npm run typecheck
+        if: steps.changes.outputs.checks != 'docs'
       - run: npm test
+        if: steps.changes.outputs.checks != 'docs'
       - run: npm run test:golden
+        if: steps.changes.outputs.checks == 'full'
       - run: npm run build
+        if: steps.changes.outputs.checks != 'docs'
       - run: npx playwright install --with-deps chromium
+        if: steps.changes.outputs.checks == 'full'
       - run: npm run test:e2e
+        if: steps.changes.outputs.checks == 'full'
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: failure() && steps.changes.outputs.checks == 'full'
         with:
           name: playwright-report
           path: playwright-report/
@@ -48,21 +77,39 @@ jobs:
       SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci-google-secret
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            node scripts/ci-changes.mjs --base "$BASE_SHA" --head "$GITHUB_SHA"
+          else
+            node scripts/ci-changes.mjs
+          fi
       - uses: actions/setup-node@v7
+        if: steps.changes.outputs.supabase == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
       - uses: supabase/setup-cli@v1
+        if: steps.changes.outputs.supabase == 'true'
         with:
           version: 2.102.0
       - uses: actions/cache@v4
+        if: steps.changes.outputs.supabase == 'true'
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
+        if: steps.changes.outputs.supabase == 'true'
       - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,postgres-meta
+        if: steps.changes.outputs.supabase == 'true'
       - run: supabase test db
+        if: steps.changes.outputs.supabase == 'true'
       - name: Export local Supabase URL and anon key
+        if: steps.changes.outputs.supabase == 'true'
         run: |
           supabase status -o env | grep -E '^(API_URL|ANON_KEY)=' | tr -d '"' > supabase.env
           {
@@ -71,14 +118,19 @@ jobs:
             echo "SUPABASE_MAILPIT_URL=http://127.0.0.1:54324"
           } >> "$GITHUB_ENV"
       - run: npx vitest run lib/equipment lib/library lib/outbox lib/batch
+        if: steps.changes.outputs.supabase == 'true'
       - run: npm run build
+        if: steps.changes.outputs.supabase == 'true'
       - run: node scripts/check-client-bundle.mjs
+        if: steps.changes.outputs.supabase == 'true'
       - run: npx playwright install --with-deps chromium
+        if: steps.changes.outputs.supabase == 'true'
       - run: npm run test:e2e
+        if: steps.changes.outputs.supabase == 'true'
         env:
           PORT: 3000
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: failure() && steps.changes.outputs.supabase == 'true'
         with:
           name: playwright-report-supabase
           path: playwright-report/
