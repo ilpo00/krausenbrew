@@ -23,9 +23,21 @@ The criteria trace check fails the gate when an `- AC<n>:` id in the job's
 spec.md has no row in build.md's `## Criteria trace` table (`| AC<n> |
 <path>::<test name> |`), or a row names a file or test that doesn't exist in the
 worktree. The check is textual; it runs no tests. A spec without AC ids skips it.
+
+Three ledger rules use factory/bin/learn from the gate's own directory:
+- Defect fix: when the job's PR body has a line starting `Fix`, `Fixes` or
+  `Fixed #n`, or the PR is labelled `bug`, the branch must add, modify or rename
+  into a factory/learning/ entry. A job without a PR skips the rule; a `gh`
+  failure reports it as not checked and leaves the verdict alone.
+- Every entry in the worktree's factory/learning/ must pass `learn` validation
+  against the worktree, so a `prevented` entry's `check:` target must exist there.
+- A class `learn report` flags (two or more entries, none with a `check:`
+  prevention) warns at two entries and fails the gate at three or more.
 """
 
 import fnmatch
+import importlib.machinery
+import importlib.util
 import json
 import os
 import re
@@ -34,6 +46,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -44,6 +57,12 @@ TAIL = 80
 SIZE_BUDGET = 400
 SIZE_EXCLUDED = ("package-lock.json", "next-env.d.ts")
 SIZE_MARKER = "<!-- factory:size -->"
+FIX_RE = re.compile(r"^\s*fix(?:es|ed)?\s+#\d+", re.I | re.M)
+LEARNING_DIR = "factory/learning/"
+
+_loader = importlib.machinery.SourceFileLoader("learn", str(Path(__file__).resolve().parent / "learn"))
+learn = importlib.util.module_from_spec(importlib.util.spec_from_loader("learn", _loader))
+_loader.exec_module(learn)
 
 
 def die(msg):
@@ -195,6 +214,62 @@ def trace_section(ids, table, problems):
     return "\n\n".join(part for part in ("\n".join(f"- {p}" for p in problems), "\n".join(table or [])) if part)
 
 
+def fix_claimed(body, labels):
+    """True when the PR body has a `Fix`/`Fixes`/`Fixed #n` line or the labels include `bug`."""
+    return "bug" in labels or bool(FIX_RE.search(body or ""))
+
+
+def ledger_changed(diff):
+    """True when `git diff --name-status` output adds, modifies or renames into a factory/learning/ file."""
+    for line in diff.splitlines():
+        status, *paths = line.split("\t")
+        if paths and not status.startswith("D") and paths[-1].startswith(LEARNING_DIR):
+            return True
+    return False
+
+
+def defect_fix(pr, worktree):
+    """(summary, problems) for the defect-fix rule."""
+    if not pr:
+        return "Defect fix: skipped (job has no PR)", []
+    try:
+        res = subprocess.run(["gh", "pr", "view", str(pr), "--json", "body,labels"],
+                             cwd=REPO, capture_output=True, text=True)
+        if res.returncode != 0:
+            raise OSError(res.stderr.strip() or f"exit {res.returncode}")
+        data = json.loads(res.stdout)
+        claimed = fix_claimed(data.get("body"), [label["name"] for label in data.get("labels") or []])
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return f"Defect fix: not checked (`gh pr view {pr}` failed: {e})", []
+    if not claimed:
+        return "Defect fix: not claimed", []
+    if ledger_changed(git(worktree, "diff", "--name-status", f"origin/{CONFIG['base_branch']}...HEAD")):
+        return "Defect fix: claimed, ledger entry added or updated", []
+    return "Defect fix: claimed, no ledger entry added", [
+        "defect fix claimed (a Fixes #n line or the bug label) but the branch adds or updates no "
+        "factory/learning/ entry; record the defect with factory/bin/learn add"]
+
+
+def ledger_check(worktree):
+    """(entries, problems, warnings) for the worktree's factory/learning/ ledger."""
+    entries, problems = learn.load(Path(worktree) / LEARNING_DIR, repo=Path(worktree))
+    counts = Counter(e.get("class") for e in entries)
+    warnings = []
+    for cls in learn.recurrence_flags([e for e in entries if "class" in e and "prevention" in e]):
+        message = f"class {cls}: {counts[cls]} entries, none with a check: prevention"
+        if counts[cls] >= 3:
+            problems.append(message)
+        else:
+            warnings.append(message + " (fails at 3)")
+    return entries, problems, warnings
+
+
+def ledger_summary(entries, problems, warnings):
+    plural = lambda n, word: f"{n} {word}{'s' if n != 1 else ''}"
+    return (f"Ledger: {len(entries)} entr{'y' if len(entries) == 1 else 'ies'}, "
+            f"{plural(len(problems), 'problem')}, {plural(len(warnings), 'warning')}")
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -245,9 +320,12 @@ def gate(job_id, merge):
     size = branch_size(worktree)
     read = lambda name: (path.read_text() if (path := FACTORY / "jobs" / job_id / name).exists() else None)
     ids, table, problems = trace_problems(read("spec.md"), read("build.md"), worktree)
+    fix_summary, fix_problems = defect_fix(job.get("pr"), worktree)
+    entries, ledger_problems, ledger_warnings = ledger_check(worktree)
+    ledger = fix_problems + ledger_problems
     port = choose_port()
     code, log, seconds = run_checks(worktree, port)
-    verdict = "PASS" if code == 0 and not protected and not problems else "FAIL"
+    verdict = "PASS" if code == 0 and not protected and not problems and not ledger else "FAIL"
     name = "merge-checks" if merge else "checks"
     (round_dir / f"{name}.log").write_text(log)
     tail = "\n".join(log.rstrip().splitlines()[-TAIL:])
@@ -256,6 +334,8 @@ def gate(job_id, merge):
         f"checks.sh {'passed' if code == 0 else f'failed with exit {code}'} in {seconds}s",
         f"Protected paths: {'changed: ' + ', '.join(protected) if protected else 'none changed'}",
         trace_summary(ids, problems),
+        fix_summary,
+        ledger_summary(entries, ledger_problems, ledger_warnings),
         *size_summary(size),
         f"Commit {commit[:7]}" + (", synced with the latest main before merging" if merge else ""),
     ]
@@ -265,12 +345,16 @@ def gate(job_id, merge):
         "## Protected paths\n"
         + ("\n".join(f"- {p}" for p in protected) if protected else "None changed.")
         + "\n\n## Criteria trace\n" + trace_section(ids, table, problems)
+        + "\n\n## Ledger\n"
+        + ("\n".join([f"- {p}" for p in ledger] + [f"- Warning: {w}" for w in ledger_warnings])
+           if ledger or ledger_warnings else "No problems or warnings.")
         + f"\n\n## checks.sh\nExit {code} in {seconds}s. Last {TAIL} lines of {name}.log:\n\n```\n{tail}\n```\n"
     )
     update_pr_size(job.get("pr"), size)
     print(f"GATE: {verdict} ({job_id} round {job['round']}, checks.sh exit {code} in {seconds}s, port {port}"
           + (f", protected paths changed: {', '.join(protected)}" if protected else "")
-          + (f", criteria trace: {'; '.join(problems)}" if problems else "") + ")")
+          + (f", criteria trace: {'; '.join(problems)}" if problems else "")
+          + (f", ledger: {'; '.join(ledger)}" if ledger else "") + ")")
     sys.exit(0 if verdict == "PASS" else 1)
 
 
