@@ -19,6 +19,17 @@ export function srm(fermentables: Fermentable[], postBoilVolumeL: number): numbe
 }
 
 /**
+ * Malt colour units that give a colour in SRM, the inverse of Morey's equation in `srm`.
+ *
+ * @formula Morey inverse: MCU = (SRM / 1.49)^(1 / 0.69)
+ * @catalogue 3.1
+ * @source Morey, Approximating SRM Beer Color of Homebrew (2015)
+ */
+export function moreyMcu(srmValue: number): number {
+  return Math.pow(srmValue / 1.49, 1 / 0.69);
+}
+
+/**
  * Colour in EBC from SRM.
  *
  * @formula EBC = SRM x 1.97

@@ -7,5 +7,6 @@ export * from "./bitterness";
 export * from "./colour";
 export * from "./volumes";
 export * from "./recipe";
+export * from "./solvers";
 export * from "./water";
 export * from "./validation";

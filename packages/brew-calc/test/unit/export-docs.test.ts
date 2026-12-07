@@ -23,7 +23,7 @@ function exportedModules(): string[] {
 describe("export documentation", () => {
   it("finds the modules re-exported by index.ts", () => {
     expect(exportedModules()).toEqual(
-      expect.arrayContaining(["gravity", "bitterness", "colour", "volumes", "recipe"]),
+      expect.arrayContaining(["gravity", "bitterness", "colour", "volumes", "recipe", "solvers"]),
     );
   });
 
