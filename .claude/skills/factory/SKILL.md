@@ -56,7 +56,8 @@ through the scripts. `factory/jobs/` is gitignored runtime state.
 <repo>/factory/jobs/<job-id>/round-<N>/checks.md        the gate's verdict for round N
 <repo>/factory/jobs/<job-id>/round-<N>/review-<r>.md    one per routed reviewer
 <repo>/factory/jobs/<job-id>/decision.md                APPROVE or ESCALATE
-<repo>/factory/lessons.md                               what reviewers keep sending back
+<repo>/factory/lessons.md                               generated from factory/learning/ by `factory/bin/learn render`
+<repo>/factory/learning/NNN-slug.md                     the defect ledger, one entry per file (`factory/bin/learn`)
 <repo>/factory/jobs/<job-id>/feedback-<k>.md            the user's feedback on an escalated job
 <repo>/.worktrees/<job-id>/                    the job's worktree, on factory/<job-id>
 ```
@@ -156,7 +157,9 @@ finished:
 
 A bug found after approval: `factory/bin/job escalate <id>` with the reason on
 stdin. A hand fix after the rounds gets one `reviewer-code` pass before merge.
-When a reviewer finding repeats across jobs, add one line to `factory/lessons.md`.
+When a reviewer finding or a defect repeats across jobs, record it with
+`factory/bin/learn add` (which re-renders `factory/lessons.md`); never edit
+`lessons.md` by hand.
 Don't open a separate PR for a small docs or test follow-up; fold it into the
 next related job.
 
