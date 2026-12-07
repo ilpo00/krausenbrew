@@ -93,4 +93,4 @@ Work must be doable from a Claude Code cloud session started on a phone:
 
 ## Software factory
 
-Installed under `.claude/` and `factory/`; in use since the user's v1 mandate (2026-12-03). `factory/checks.sh` gates every job. Agent reviews are **paused** until v1 is ready to ship (user, 2026-12-05): `factory/config.json` routes no reviewers. Current focus: [docs/m3/v1-status.md](docs/m3/v1-status.md). Adaptation plan and open proposals: [docs/software-factory.md](docs/software-factory.md).
+Installed under `.claude/` and `factory/`; in use since the user's v1 mandate (2026-12-03). `factory/checks.sh` gates every job. Agent reviews are **paused** until v1 is ready to ship (user, 2026-12-05): `factory/config.json` routes no reviewers. Current focus: [docs/m3/v1-status.md](docs/m3/v1-status.md). Adaptation plan and open proposals: [docs/software-factory.md](docs/software-factory.md). Defects are recorded in `factory/learning/` with `factory/bin/learn`, and `factory/lessons.md` is generated from them; the gate enforcement and prompt loading come in a later issue.
