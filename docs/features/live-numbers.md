@@ -1,0 +1,3 @@
+# Live numbers
+
+Live numbers (#13): the editor's Numbers section shows OG, FG (labelled an estimate, following the recipe's mash steps), ABV, IBU, EBC and the four volumes, all from `calculateRecipe` through `lib/recipe/calc.ts`, and the selected own style's ranges with an accessible out-of-range marker (`lib/recipe/style-fit.ts`). `ebcToSrm` lives in `@krausenbrew/brew-calc`; `lib/library/colour.ts` only wraps it. ESLint fails on the brewing constants (131.25, 1.4922, 0.000125, 1.65, 4.15) and on `/math` imports outside `packages/brew-calc`. `e2e/live-calculations.spec.ts` skips without Supabase env vars and runs in the `supabase` CI job.
