@@ -22,4 +22,4 @@ spec writers read it.
 - Never end a check command in | tail: an && chain piped to tail reported success after a step failed. (016)
 - Batch status control and its measured-ABV tie-in were built and then removed; confirm a feature's value before building it. (017)
 - Recipe delete was missing until the user asked for it; no agent raised it. (018)
-- Stop every npm, node and dev-server process you started before you report; the gate's npm ci fails on leftovers. (019)
+- The gate's first run after a build fails with npm ENOTEMPTY and the rerun passes; the cause is unconfirmed, so read the failure before acting on it. (019)
