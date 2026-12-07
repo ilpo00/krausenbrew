@@ -1,5 +1,6 @@
 import importlib.machinery
 import importlib.util
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -101,6 +102,18 @@ class LedgerTest(unittest.TestCase):
     def test_lessons_md_equals_the_render(self):
         entries, _ = learn.load()
         self.assertEqual(learn.LESSONS.read_text(), learn.render(entries))
+
+    def test_load_validates_check_targets_against_repo(self):
+        with tempfile.TemporaryDirectory() as d:
+            other, ledger = Path(d) / "other", Path(d) / "learning"
+            (other / "x").mkdir(parents=True)
+            (other / "x" / "only-here.txt").write_text("x\n")
+            ledger.mkdir()
+            text = learn.format_entry(fields(prevention="check:x/only-here.txt"), "A lesson.", "")
+            (ledger / "001-a.md").write_text(text)
+            self.assertEqual(learn.load(ledger, repo=other)[1], [])
+            self.assertEqual(learn.load(ledger)[1],
+                             ["001-a.md: prevented needs a check: target that exists; not found: x/only-here.txt"])
 
 
 if __name__ == "__main__":
