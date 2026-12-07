@@ -82,6 +82,11 @@ The approver escalates to a human when one of these is a product decision.
 - `factory/checks.sh` runs the repo's tests, lint and build on every round, so
   don't restate it as a criterion. Ask for new tests where the repo has a test
   runner and the behaviour can be tested.
+- Size the job to fit about 400 changed lines, not counting lockfiles and
+  generated files; the gate warns above that. When intake's scope clearly won't
+  fit, the spec covers the first part that does and lists the rest under Out of
+  scope as follow-up issues to open. Say so under Assumptions, so the approver
+  escalates it.
 - Never require a change to a file matching `protected_paths` in
   `factory/config.json`: the gate fails any branch that modifies one.
 

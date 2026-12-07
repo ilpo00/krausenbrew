@@ -349,6 +349,10 @@ def git(job, *args, check=True):
     return run(["git", *args], cwd=job["worktree"], check=check)
 
 
+def only_review_later(files):
+    return list(files) == ["docs/review-later.md"]
+
+
 def pr_state(job):
     return gh_json("pr", "view", str(job["pr"]), "--json", "state")["state"]
 
@@ -427,6 +431,10 @@ def advance(job, stage):
         require(not git(job, "status", "--porcelain").stdout.strip(), "the worktree has uncommitted changes")
         require(int(git(job, "rev-list", "--count", f"origin/{BASE}..HEAD").stdout) > 0,
                 f"{job['branch']} has no commits on top of origin/{BASE}")
+        changed = git(job, "diff", "--name-only", f"origin/{BASE}...HEAD").stdout.splitlines()
+        require(not only_review_later(changed),
+                f"{job['branch']} changes only docs/review-later.md: review-later rows go in the job's "
+                "own PR, never a separate docs PR")
         git(job, "fetch", "origin", job["branch"], check=False)
         head = git(job, "rev-parse", "HEAD").stdout.strip()
         res = git(job, "rev-parse", f"origin/{job['branch']}", check=False)
@@ -604,7 +612,7 @@ def escalation_reasons(job):
     if "security" in job["intake"]["surfaces"]:
         reasons.append("Intake listed the security surface.")
     git(job, "fetch", "origin", BASE)
-    changed = git(job, "diff", "--name-only", f"origin/{BASE}...HEAD").stdout.split()
+    changed = git(job, "diff", "--name-only", f"origin/{BASE}...HEAD").stdout.splitlines()
     hits = [f for f in changed if any(fnmatch.fnmatch(f, p) for p in CONFIG["escalate_paths"])]
     if hits:
         reasons.append("Changes paths a person must see: " + ", ".join(hits[:10]) + ".")

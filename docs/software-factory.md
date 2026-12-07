@@ -51,7 +51,7 @@ At most `max_rounds` (2) build → gate → review rounds per job, then a human 
 | `.claude/agents/reviewer-{code,security,ux,ui}.md` | Read the diff, write one verdict file. ux/ui start a dev server and drive `agent-browser` | read-only + dev server |
 | `.claude/agents/approver.md` | Sonnet (upstream: Opus). APPROVE or ESCALATE | read-only |
 | `factory/bin/job` | The only writer of job state. Owns every GitHub side effect: issue comments, labels, `git worktree add`, `gh pr ready/close/merge`, `git push --delete factory/*`. Reads `~/.claude/projects/*/subagents/*.jsonl` to compute cost | **yes** |
-| `factory/bin/gate` | Runs `checks.sh` in the job's worktree. Fails any branch that modifies `protected_paths`. Passes `checks.sh` a free `PORT` per run (or the caller's `PORT`, failing fast if it is invalid or in use) and records it in the checks file and log | yes |
+| `factory/bin/gate` | Runs `checks.sh` in the job's worktree. Fails any branch that modifies `protected_paths`. Passes `checks.sh` a free `PORT` per run (or the caller's `PORT`, failing fast if it is invalid or in use) and records it in the checks file and log. Adds a `Size:` line to every checks file (added plus deleted lines, lockfiles and `next-env.d.ts` excluded); above the 400-line budget it adds a size warning there and in the job's PR body (a `<!-- factory:size -->` line after `Closes #n`). Size never fails the gate | yes |
 | `factory/bin/route` | Pure lookup in `config.json` | no |
 | `factory/checks.sh` | The repo's lint/typecheck/test/build. **Idle stub**: exits 1 on purpose | yes |
 | `factory/config.json` | Concurrency, rounds, labels, routing, protected paths, prices | — |
@@ -66,7 +66,7 @@ Not copied (as INSTALL.md instructs): README, DESIGN, INSTALL, LICENSE, examples
 - The `factory` label is the trust boundary (only triage/write access can add it).
 - Issue text reaches agents only as quoted data in `issue.md`. Intake, which reads it first, has no shell.
 - Every agent writes exactly one file and replies with one line, so the orchestrator's context lasts.
-- State machine in `factory/bin/job` refuses illegal moves. The gate uses main's copy of `checks.sh`, so a branch can't weaken its own checks.
+- State machine in `factory/bin/job` refuses illegal moves. `advance <id> gate` refuses a branch whose only change is `docs/review-later.md`: review-later rows go in the job's own PR, never a separate docs PR. The gate uses main's copy of `checks.sh`, so a branch can't weaken its own checks.
 - Merges only via `gh pr merge`, so branch protection and required checks apply. It never deploys.
 
 ---
