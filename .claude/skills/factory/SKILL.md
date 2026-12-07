@@ -123,7 +123,9 @@ gate's `round-<N-1>/checks.md`, the reviews in `round-<N-1>/`, or
 **gate.** Run `factory/bin/gate <id>`. It prints `GATE: PASS` or `GATE: FAIL`.
 A criteria trace failure (a spec `AC<n>` id with no test row in build.md, or a
 row naming a missing file or test) is a gate FAIL; the builder fixes it like
-any other. `advance <id> review` writes the generated Proof into the PR body.
+any other. So is a new or changed test file that passes on the base branch or
+cannot run there (`## Fail on base` in checks.md), unless build.md's
+`## Fail-on-base waivers` table gives a reason. `advance <id> review` writes the generated Proof into the PR body.
 
 - PASS: `factory/bin/job advance <id> review` and go to **review**.
 - FAIL: `factory/bin/job advance <id> build`. If it refuses because this was the
