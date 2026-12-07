@@ -3,6 +3,7 @@ import hopsData from "../data/hops.json";
 import yeastsData from "../data/yeasts.json";
 import type { CatalogFermentable, CatalogHop, CatalogItem, CatalogYeast, IngredientType } from "./types";
 
+export * from "./starters";
 export * from "./types";
 
 export const fermentables: readonly CatalogFermentable[] = fermentablesData.items;

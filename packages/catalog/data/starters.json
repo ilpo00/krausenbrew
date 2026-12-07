@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "dataset": "starters",
+  "items": [
+    {
+      "slug": "citra-pale-ale",
+      "name": "Citra pale ale",
+      "style": "Hoppy pale ale",
+      "blurb": "Soft oat body, all-Citra late hops. The easy one to brew first.",
+      "authored_by": "Krausenbrew",
+      "verified": false,
+      "fermentables": [
+        {
+          "id": "pale-ale-malt",
+          "massKg": 4.4
+        },
+        {
+          "id": "wheat-malt",
+          "massKg": 0.5
+        },
+        {
+          "id": "flaked-oats",
+          "massKg": 0.4
+        }
+      ],
+      "hops": [
+        {
+          "id": "citra",
+          "massG": 18,
+          "use": "boil",
+          "timeMin": 60
+        },
+        {
+          "id": "citra",
+          "massG": 40,
+          "use": "hopStand",
+          "timeMin": 20
+        },
+        {
+          "id": "citra",
+          "massG": 60,
+          "use": "dryHop",
+          "timeMin": 0
+        }
+      ],
+      "yeast": "clean-american-ale-dry",
+      "mashTemperatureC": 67
+    },
+    {
+      "slug": "czech-pils",
+      "name": "Bohemian pils",
+      "style": "Pale lager",
+      "blurb": "One malt, one hop, a lot of patience. Saaz three ways.",
+      "authored_by": "Krausenbrew",
+      "verified": false,
+      "fermentables": [
+        {
+          "id": "pilsner-malt",
+          "massKg": 5
+        }
+      ],
+      "hops": [
+        {
+          "id": "saaz",
+          "massG": 50,
+          "use": "boil",
+          "timeMin": 60
+        },
+        {
+          "id": "saaz",
+          "massG": 30,
+          "use": "boil",
+          "timeMin": 20
+        },
+        {
+          "id": "saaz",
+          "massG": 30,
+          "use": "boil",
+          "timeMin": 5
+        }
+      ],
+      "yeast": "czech-pilsner-lager",
+      "mashTemperatureC": 65
+    },
+    {
+      "slug": "brown-porter",
+      "name": "Fireside porter",
+      "style": "Dark ale",
+      "blurb": "Chocolate and biscuit over English hops. Good at 4.8 %.",
+      "authored_by": "Krausenbrew",
+      "verified": false,
+      "fermentables": [
+        {
+          "id": "english-pale-ale-malt",
+          "massKg": 3.8
+        },
+        {
+          "id": "crystal-malt-80-l",
+          "massKg": 0.35
+        },
+        {
+          "id": "chocolate-malt",
+          "massKg": 0.3
+        },
+        {
+          "id": "biscuit-malt",
+          "massKg": 0.2
+        }
+      ],
+      "hops": [
+        {
+          "id": "east-kent-goldings",
+          "massG": 35,
+          "use": "boil",
+          "timeMin": 60
+        },
+        {
+          "id": "fuggle",
+          "massG": 20,
+          "use": "boil",
+          "timeMin": 15
+        }
+      ],
+      "yeast": "english-ale-dry",
+      "mashTemperatureC": 67
+    },
+    {
+      "slug": "farmhouse-saison",
+      "name": "Farmhouse saison",
+      "style": "Dry Belgian-style ale",
+      "blurb": "Bone dry and peppery; a little sugar keeps it light.",
+      "authored_by": "Krausenbrew",
+      "verified": false,
+      "fermentables": [
+        {
+          "id": "pilsner-malt",
+          "massKg": 3.9
+        },
+        {
+          "id": "wheat-malt",
+          "massKg": 0.7
+        },
+        {
+          "id": "table-sugar-sucrose",
+          "massKg": 0.3,
+          "use": "late"
+        }
+      ],
+      "hops": [
+        {
+          "id": "tettnang",
+          "massG": 30,
+          "use": "boil",
+          "timeMin": 60
+        },
+        {
+          "id": "saaz",
+          "massG": 30,
+          "use": "boil",
+          "timeMin": 10
+        }
+      ],
+      "yeast": "belgian-saison",
+      "mashTemperatureC": 64
+    },
+    {
+      "slug": "kveik-ipa",
+      "name": "Kveik IPA",
+      "style": "IPA",
+      "blurb": "Fermented warm and fast. Mosaic and Simcoe, no temperature control needed.",
+      "authored_by": "Krausenbrew",
+      "verified": false,
+      "fermentables": [
+        {
+          "id": "pale-ale-malt",
+          "massKg": 5.6
+        },
+        {
+          "id": "crystal-malt-20-l",
+          "massKg": 0.3
+        }
+      ],
+      "hops": [
+        {
+          "id": "magnum",
+          "massG": 25,
+          "use": "boil",
+          "timeMin": 60
+        },
+        {
+          "id": "mosaic",
+          "massG": 40,
+          "use": "hopStand",
+          "timeMin": 20
+        },
+        {
+          "id": "simcoe",
+          "massG": 40,
+          "use": "hopStand",
+          "timeMin": 20
+        },
+        {
+          "id": "mosaic",
+          "massG": 50,
+          "use": "dryHop",
+          "timeMin": 0
+        }
+      ],
+      "yeast": "norwegian-farmhouse-kveik",
+      "mashTemperatureC": 66
+    },
+    {
+      "slug": "weissbier",
+      "name": "Summer weissbier",
+      "style": "Wheat beer",
+      "blurb": "Banana and clove from the yeast, barely any hops.",
+      "authored_by": "Krausenbrew",
+      "verified": false,
+      "fermentables": [
+        {
+          "id": "wheat-malt",
+          "massKg": 2.8
+        },
+        {
+          "id": "pilsner-malt",
+          "massKg": 2.2
+        }
+      ],
+      "hops": [
+        {
+          "id": "hallertau-mittelfr-h",
+          "massG": 20,
+          "use": "boil",
+          "timeMin": 60
+        }
+      ],
+      "yeast": "german-wheat-ale",
+      "mashTemperatureC": 66
+    }
+  ]
+}
