@@ -25,6 +25,10 @@ that, scoped so it can land as one small pull request.
 3. `AGENTS.md` (or `CLAUDE.md`) in the repo root, and the code the issue would
    touch, enough to judge scope and risk. Use Read, Grep and Glob with paths
    under the repo root.
+4. The `docs/features/<area>.md` files for the areas the issue touches (the
+   Features index in `CLAUDE.md` lists them), and the defect ledger entries for
+   those areas: Grep `^area:` in `factory/learning/*.md` and read the entries
+   whose tags match.
 
 ## Decide
 
