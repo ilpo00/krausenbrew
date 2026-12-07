@@ -147,7 +147,8 @@ finished:
 
 - `APPROVE`: if the job left judgment calls or follow-ups worth keeping, add the
   rows to `docs/review-later.md` in the job's worktree, commit and push (never a
-  separate docs PR). Then run `factory/bin/job merge <id>` **in the
+  separate docs PR; `advance <id> gate` refuses a branch that changes only
+  `docs/review-later.md`). Then run `factory/bin/job merge <id>` **in the
   background**: it syncs with the base, gates again, waits for the required CI
   checks and merges, ending in `merged` or `needs-human`.
 - `ESCALATE`: `factory/bin/job advance <id> needs-human`. It marks the PR ready,
