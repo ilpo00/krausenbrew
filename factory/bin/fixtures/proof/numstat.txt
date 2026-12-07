@@ -1,0 +1,4 @@
+120	4	factory/bin/proof
+35	0	factory/bin/test_sample.py
+-	-	public/logo.png
+2	1	docs/software-factory.md

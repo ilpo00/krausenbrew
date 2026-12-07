@@ -18,11 +18,17 @@ port is recorded in the checks file and as the first line of the log.
 The checks file also records the branch's size: added plus deleted lines from
 `git diff --numstat`, without lockfiles and generated files. Over SIZE_BUDGET it
 adds a warning there and in the job's PR body; size never changes the verdict.
+
+The criteria trace check fails the gate when an `- AC<n>:` id in the job's
+spec.md has no row in build.md's `## Criteria trace` table (`| AC<n> |
+<path>::<test name> |`), or a row names a file or test that doesn't exist in the
+worktree. The check is textual; it runs no tests. A spec without AC ids skips it.
 """
 
 import fnmatch
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -121,6 +127,74 @@ def update_pr_size(pr, n):
         print(f"gate: note: couldn't update the size warning in PR #{pr}: {e}")
 
 
+def section(text, heading):
+    m = re.search(rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return m.group(1) if m else None
+
+
+def criterion_ids(spec):
+    return list(dict.fromkeys(re.findall(r"^- (AC\d+):", section(spec, "Acceptance criteria") or "", re.M)))
+
+
+def trace_table(build):
+    """The `| Criterion | Test |` table lines of build.md's `## Criteria trace` section, or None."""
+    lines = [line.strip() for line in (section(build, "Criteria trace") or "").splitlines()
+             if line.strip().startswith("|")]
+    if not lines or [c.strip() for c in lines[0].strip("|").split("|")] != ["Criterion", "Test"]:
+        return None
+    return lines
+
+
+def trace_rows(table):
+    rows = []
+    for line in table[2:]:
+        criterion, _, test = line.strip("|").partition("|")
+        rows.append((criterion.strip(), test.strip()))
+    return rows
+
+
+def declares_test(text, path, name):
+    if path.endswith(".py"):
+        return f"def {name}(" in text
+    call = r"(?<![\w.$])(?:it|test|describe)(?:\.\w+)?\(\s*"
+    return any(re.search(call + q + re.escape(name) + q, text) for q in ("'", '"', "`"))
+
+
+def trace_problems(spec, build, worktree):
+    """(ids, table, problems) for the criteria trace; ids is empty when the check is skipped."""
+    ids = criterion_ids(spec or "")
+    table = trace_table(build or "")
+    if not ids:
+        return ids, table, []
+    if table is None:
+        return ids, table, ["build.md has no `## Criteria trace` table"]
+    rows = trace_rows(table)
+    traced = {criterion for criterion, _ in rows}
+    problems = [f"{i}: no row in build.md's trace table" for i in ids if i not in traced]
+    for criterion, test in rows:
+        path, _, name = test.partition("::")
+        file = Path(worktree) / path
+        if not file.is_file():
+            problems.append(f"{criterion}: {test}: {path} does not exist")
+        elif not declares_test(file.read_text(errors="replace"), path, name):
+            problems.append(f"{criterion}: {test}: no test named `{name}` in {path}")
+    return ids, table, problems
+
+
+def trace_summary(ids, problems):
+    if not ids:
+        return "Criteria trace: skipped (spec.md has no AC ids)"
+    if problems:
+        return f"Criteria trace: {len(problems)} problem{'s' if len(problems) != 1 else ''}"
+    return f"Criteria trace: {len(ids)} criteri{'a' if len(ids) != 1 else 'on'}, all traced"
+
+
+def trace_section(ids, table, problems):
+    if not ids:
+        return "Skipped: spec.md has no AC ids."
+    return "\n\n".join(part for part in ("\n".join(f"- {p}" for p in problems), "\n".join(table or [])) if part)
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -169,9 +243,11 @@ def gate(job_id, merge):
     commit = git(worktree, "rev-parse", "HEAD").strip()
     protected = protected_changes(worktree)
     size = branch_size(worktree)
+    read = lambda name: (path.read_text() if (path := FACTORY / "jobs" / job_id / name).exists() else None)
+    ids, table, problems = trace_problems(read("spec.md"), read("build.md"), worktree)
     port = choose_port()
     code, log, seconds = run_checks(worktree, port)
-    verdict = "PASS" if code == 0 and not protected else "FAIL"
+    verdict = "PASS" if code == 0 and not protected and not problems else "FAIL"
     name = "merge-checks" if merge else "checks"
     (round_dir / f"{name}.log").write_text(log)
     tail = "\n".join(log.rstrip().splitlines()[-TAIL:])
@@ -179,6 +255,7 @@ def gate(job_id, merge):
         f"Port {port} (PORT passed to checks.sh)",
         f"checks.sh {'passed' if code == 0 else f'failed with exit {code}'} in {seconds}s",
         f"Protected paths: {'changed: ' + ', '.join(protected) if protected else 'none changed'}",
+        trace_summary(ids, problems),
         *size_summary(size),
         f"Commit {commit[:7]}" + (", synced with the latest main before merging" if merge else ""),
     ]
@@ -187,11 +264,13 @@ def gate(job_id, merge):
         "## Summary\n" + "\n".join(f"- {s}" for s in summary) + "\n\n"
         "## Protected paths\n"
         + ("\n".join(f"- {p}" for p in protected) if protected else "None changed.")
+        + "\n\n## Criteria trace\n" + trace_section(ids, table, problems)
         + f"\n\n## checks.sh\nExit {code} in {seconds}s. Last {TAIL} lines of {name}.log:\n\n```\n{tail}\n```\n"
     )
     update_pr_size(job.get("pr"), size)
     print(f"GATE: {verdict} ({job_id} round {job['round']}, checks.sh exit {code} in {seconds}s, port {port}"
-          + (f", protected paths changed: {', '.join(protected)}" if protected else "") + ")")
+          + (f", protected paths changed: {', '.join(protected)}" if protected else "")
+          + (f", criteria trace: {'; '.join(problems)}" if problems else "") + ")")
     sys.exit(0 if verdict == "PASS" else 1)
 
 

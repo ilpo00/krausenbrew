@@ -165,5 +165,111 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(self.run_gate(0, ["M factory/checks.sh"])[0], 1)
 
 
+class TraceGateTest(unittest.TestCase):
+    SPEC = ("# S\n\n## Requirements\n- AC7: not a criterion\n\n## Acceptance criteria\n"
+            "- AC1: one\n- AC2: two\n\n## Out of scope\n- AC9: not a criterion\n")
+
+    def run_gate(self, spec, build, files, code=0):
+        with tempfile.TemporaryDirectory() as d:
+            factory = Path(d) / "factory"
+            worktree = Path(d) / "wt"
+            job_dir = factory / "jobs" / "001-x"
+            (job_dir / "round-1").mkdir(parents=True)
+            (job_dir / "job.json").write_text(json.dumps({"worktree": str(worktree), "round": 1, "pr": None}))
+            if spec is not None:
+                (job_dir / "spec.md").write_text(spec)
+            if build is not None:
+                (job_dir / "build.md").write_text(build)
+            for name, text in files.items():
+                (worktree / name).parent.mkdir(parents=True, exist_ok=True)
+                (worktree / name).write_text(text)
+            with mock.patch.object(gate, "FACTORY", factory), \
+                    mock.patch.object(gate, "git", return_value="abc1234\n"), \
+                    mock.patch.object(gate, "protected_changes", return_value=[]), \
+                    mock.patch.object(gate, "branch_size", return_value=10), \
+                    mock.patch.object(gate, "choose_port", return_value=4000), \
+                    mock.patch.object(gate, "run_checks", return_value=(code, "log\n", 1)), \
+                    mock.patch.object(gate.subprocess, "run") as run:
+                with self.assertRaises(SystemExit) as ctx:
+                    gate.gate("001-x", merge=False)
+            run.assert_not_called()
+            return ctx.exception.code, (job_dir / "round-1" / "checks.md").read_text()
+
+    def build(self, *rows):
+        return ("STATUS: READY\n\n## Log\n\n## Criteria trace\n| Criterion | Test |\n|---|---|\n"
+                + "".join(f"| {c} | {t} |\n" for c, t in rows))
+
+    PY = {"factory/bin/test_x.py": "class T:\n    def test_x(self):\n        pass\n"}
+
+    def test_missing_criterion_fails(self):
+        code, checks = self.run_gate(self.SPEC, self.build(("AC1", "factory/bin/test_x.py::test_x")), self.PY)
+        self.assertEqual(code, 1)
+        self.assertTrue(checks.startswith("GATE: FAIL\n"))
+        self.assertIn("- Criteria trace: 1 problem\n", checks)
+        self.assertIn("- AC2: no row in build.md's trace table\n", checks)
+        self.assertNotIn("AC7", checks)
+        self.assertNotIn("AC9", checks)
+
+    def test_undeclared_test_name_fails(self):
+        files = {**self.PY, "lib/a.test.ts": 'it("adds one", () => {});\nit("adds one more", () => {});\n'}
+        build = self.build(("AC1", "factory/bin/test_x.py::test_x"), ("AC2", "lib/a.test.ts::adds"))
+        code, checks = self.run_gate(self.SPEC, build, files)
+        self.assertEqual(code, 1)
+        self.assertTrue(checks.startswith("GATE: FAIL\n"))
+        self.assertIn("- AC2: lib/a.test.ts::adds: no test named `adds` in lib/a.test.ts\n", checks)
+
+    def test_missing_file_fails(self):
+        build = self.build(("AC1", "factory/bin/test_x.py::test_x"), ("AC2", "lib/gone.test.ts::adds one"))
+        code, checks = self.run_gate(self.SPEC, build, self.PY)
+        self.assertEqual(code, 1)
+        self.assertIn("- AC2: lib/gone.test.ts::adds one: lib/gone.test.ts does not exist\n", checks)
+
+    def test_no_trace_table_fails(self):
+        code, checks = self.run_gate(self.SPEC, "STATUS: READY\n\n## Log\n", {})
+        self.assertEqual(code, 1)
+        self.assertIn("- build.md has no `## Criteria trace` table\n", checks)
+
+    def test_complete_trace_passes(self):
+        spec = self.SPEC.replace("- AC2: two\n", "- AC2: two\n- AC3: three\n- AC4: four\n")
+        files = {**self.PY,
+                 "lib/a.test.ts": 'describe("a", () => {\n  it("adds one", () => {});\n'
+                                  "  test.skip('skips one', () => {});\n});\n",
+                 "e2e/a.spec.ts": "test(`plays`, async ({ page }) => {});\n"}
+        build = self.build(("AC1", "factory/bin/test_x.py::test_x"), ("AC2", "lib/a.test.ts::adds one"),
+                           ("AC3", "lib/a.test.ts::skips one"), ("AC4", "e2e/a.spec.ts::plays"),
+                           ("AC4", "lib/a.test.ts::a"))
+        code, checks = self.run_gate(spec, build, files)
+        self.assertEqual(code, 0)
+        self.assertTrue(checks.startswith("GATE: PASS\n"))
+        self.assertIn("- Criteria trace: 4 criteria, all traced\n", checks)
+        self.assertIn("## Criteria trace\n| Criterion | Test |\n|---|---|\n| AC1 | factory/bin/test_x.py::test_x |", checks)
+        self.assertLess(checks.index("## Criteria trace"), checks.index("## checks.sh"))
+
+    def test_skipped_without_ids(self):
+        for spec in ("# S\n\n## Acceptance criteria\n1. one\n", None):
+            for code in (0, 1):
+                exit_code, checks = self.run_gate(spec, None, {}, code=code)
+                self.assertEqual(exit_code, code)
+                self.assertTrue(checks.startswith("GATE: PASS\n" if code == 0 else "GATE: FAIL\n"))
+                self.assertIn("- Criteria trace: skipped (spec.md has no AC ids)\n", checks)
+
+
+class ProtectedTest(unittest.TestCase):
+    def test_reports_only_modified_protected_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            SizeTest().branch(d, {"factory/checks.sh": "a\n", "factory/config.json": "{}\n"})
+            sh(d, "git", "update-ref", "refs/remotes/origin/main", "HEAD")
+            Path(d, "factory/bin").mkdir(parents=True)
+            Path(d, "factory/bin/proof").write_text("new\n")
+            Path(d, "keep.txt").write_text("changed\n")
+            sh(d, "git", "add", "-A")
+            sh(d, "git", "commit", "-qm", "safe")
+            self.assertEqual(gate.protected_changes(d), [])
+            Path(d, "factory/checks.sh").write_text("b\n")
+            sh(d, "git", "rm", "-q", "factory/config.json")
+            sh(d, "git", "commit", "-qam", "unsafe")
+            self.assertEqual(gate.protected_changes(d), ["M factory/checks.sh", "D factory/config.json"])
+
+
 if __name__ == "__main__":
     unittest.main()

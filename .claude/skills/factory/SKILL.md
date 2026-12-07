@@ -47,6 +47,7 @@ through the scripts. `factory/jobs/` is gitignored runtime state.
 <repo>/factory/checks.sh                       the repo's checks; the gate runs it
 <repo>/factory/bin/job                         the only writer of job.json
 <repo>/factory/bin/gate                        runs checks.sh in a worktree → round-N/checks.md
+<repo>/factory/bin/proof                       the gate's files → the PR's generated Proof block
 <repo>/factory/bin/route                       risk + surfaces → the job's agents
 <repo>/factory/jobs/<job-id>/job.json          the job's state; the dashboard reads it
 <repo>/factory/jobs/<job-id>/issue.md          the issue, quoted as data
@@ -120,6 +121,9 @@ gate's `round-<N-1>/checks.md`, the reviews in `round-<N-1>/`, or
 - `STATUS: BLOCKED`: `factory/bin/job advance <id> needs-human`.
 
 **gate.** Run `factory/bin/gate <id>`. It prints `GATE: PASS` or `GATE: FAIL`.
+A criteria trace failure (a spec `AC<n>` id with no test row in build.md, or a
+row naming a missing file or test) is a gate FAIL; the builder fixes it like
+any other. `advance <id> review` writes the generated Proof into the PR body.
 
 - PASS: `factory/bin/job advance <id> review` and go to **review**.
 - FAIL: `factory/bin/job advance <id> build`. If it refuses because this was the

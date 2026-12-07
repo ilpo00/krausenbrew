@@ -29,6 +29,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -41,6 +42,7 @@ CONFIG = json.loads((FACTORY / "config.json").read_text())
 LABELS = CONFIG["labels"]
 BASE = CONFIG["base_branch"]
 MARKER = "<!-- factory -->"
+PROOF_START, PROOF_END = "<!-- factory:proof -->", "<!-- /factory:proof -->"
 
 TRANSITIONS = {
     "intake": {"needs-info", "rejected", "spec"},
@@ -357,6 +359,28 @@ def pr_state(job):
     return gh_json("pr", "view", str(job["pr"]), "--json", "state")["state"]
 
 
+def pr_body_with_proof(body, block):
+    """The PR body with `block` replacing its marked Proof block, or placed under `## Proof`."""
+    block = block.strip("\n")
+    start = body.find(PROOF_START)
+    end = body.find(PROOF_END, start)
+    if start != -1 and end != -1:
+        return body[:start] + block + body[end + len(PROOF_END):]
+    m = re.search(r"^## Proof[ \t]*$", body, re.M)
+    if m:
+        return body[:m.end()] + "\n" + block + body[m.end():]
+    return body.rstrip("\n") + "\n\n## Proof\n" + block + "\n"
+
+
+def write_proof(job):
+    block = run([str(BIN / "proof"), job["id"]]).stdout
+    body = gh("pr", "view", str(job["pr"]), "--json", "body", "--jq", ".body").removesuffix("\n")
+    with tempfile.NamedTemporaryFile("w", suffix=".md") as f:
+        f.write(pr_body_with_proof(body, block))
+        f.flush()
+        gh("pr", "edit", str(job["pr"]), "--body-file", f.name)
+
+
 def check_reviews_done(job):
     rd = round_dir(job)
     missing = [r for r in reviewers(job) if not (rd / f"review-{r}.md").exists()]
@@ -458,6 +482,7 @@ def advance(job, stage):
                 "checks.md was written for another commit; run the gate again")
         if stage == "review":
             require(h.get("GATE") == "PASS", "the gate didn't pass")
+            write_proof(job)
             job["reviews"] = {r: "pending" for r in reviewers(job)}
         else:
             require(h.get("GATE") == "FAIL", "the gate passed")
