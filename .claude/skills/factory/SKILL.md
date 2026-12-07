@@ -47,6 +47,7 @@ through the scripts. `factory/jobs/` is gitignored runtime state.
 <repo>/factory/checks.sh                       the repo's checks; the gate runs it
 <repo>/factory/bin/job                         the only writer of job.json
 <repo>/factory/bin/gate                        runs checks.sh in a worktree → round-N/checks.md
+<repo>/factory/bin/proof                       the gate's files → the PR's generated Proof block
 <repo>/factory/bin/route                       risk + surfaces → the job's agents
 <repo>/factory/jobs/<job-id>/job.json          the job's state; the dashboard reads it
 <repo>/factory/jobs/<job-id>/issue.md          the issue, quoted as data
@@ -56,7 +57,8 @@ through the scripts. `factory/jobs/` is gitignored runtime state.
 <repo>/factory/jobs/<job-id>/round-<N>/checks.md        the gate's verdict for round N
 <repo>/factory/jobs/<job-id>/round-<N>/review-<r>.md    one per routed reviewer
 <repo>/factory/jobs/<job-id>/decision.md                APPROVE or ESCALATE
-<repo>/factory/lessons.md                               what reviewers keep sending back
+<repo>/factory/lessons.md                               generated from factory/learning/ by `factory/bin/learn render`
+<repo>/factory/learning/NNN-slug.md                     the defect ledger, one entry per file (`factory/bin/learn`)
 <repo>/factory/jobs/<job-id>/feedback-<k>.md            the user's feedback on an escalated job
 <repo>/.worktrees/<job-id>/                    the job's worktree, on factory/<job-id>
 ```
@@ -119,6 +121,11 @@ gate's `round-<N-1>/checks.md`, the reviews in `round-<N-1>/`, or
 - `STATUS: BLOCKED`: `factory/bin/job advance <id> needs-human`.
 
 **gate.** Run `factory/bin/gate <id>`. It prints `GATE: PASS` or `GATE: FAIL`.
+A criteria trace failure (a spec `AC<n>` id with no test row in build.md, or a
+row naming a missing file or test) is a gate FAIL; the builder fixes it like
+any other. So is a new or changed test file that passes on the base branch or
+cannot run there (`## Fail on base` in checks.md), unless build.md's
+`## Fail-on-base waivers` table gives a reason. `advance <id> review` writes the generated Proof into the PR body.
 
 - PASS: `factory/bin/job advance <id> review` and go to **review**.
 - FAIL: `factory/bin/job advance <id> build`. If it refuses because this was the
@@ -147,7 +154,8 @@ finished:
 
 - `APPROVE`: if the job left judgment calls or follow-ups worth keeping, add the
   rows to `docs/review-later.md` in the job's worktree, commit and push (never a
-  separate docs PR). Then run `factory/bin/job merge <id>` **in the
+  separate docs PR; `advance <id> gate` refuses a branch that changes only
+  `docs/review-later.md`). Then run `factory/bin/job merge <id>` **in the
   background**: it syncs with the base, gates again, waits for the required CI
   checks and merges, ending in `merged` or `needs-human`.
 - `ESCALATE`: `factory/bin/job advance <id> needs-human`. It marks the PR ready,
@@ -155,7 +163,9 @@ finished:
 
 A bug found after approval: `factory/bin/job escalate <id>` with the reason on
 stdin. A hand fix after the rounds gets one `reviewer-code` pass before merge.
-When a reviewer finding repeats across jobs, add one line to `factory/lessons.md`.
+When a reviewer finding or a defect repeats across jobs, record it with
+`factory/bin/learn add` (which re-renders `factory/lessons.md`); never edit
+`lessons.md` by hand.
 Don't open a separate PR for a small docs or test follow-up; fold it into the
 next related job.
 

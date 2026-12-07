@@ -1,0 +1,45 @@
+{
+  "numTotalTests": 6,
+  "numFailedTests": 2,
+  "success": false,
+  "testResults": [
+    {
+      "name": "/tmp/gate-base-x/lib/a.test.ts",
+      "status": "failed",
+      "message": "",
+      "assertionResults": [
+        { "title": "adds one", "status": "failed", "failureMessages": ["AssertionError: expected 1 to be 2"] },
+        { "title": "adds two", "status": "passed", "failureMessages": [] },
+        { "title": "calls the new export", "status": "failed", "failureMessages": ["TypeError: newThing is not a function"] }
+      ]
+    },
+    {
+      "name": "/tmp/gate-base-x/packages/brew-calc/test/unit/b.test.ts",
+      "status": "passed",
+      "message": "",
+      "assertionResults": [
+        { "title": "keeps one", "status": "passed", "failureMessages": [] },
+        { "title": "skips one", "status": "skipped", "failureMessages": [] },
+        { "title": "plans one", "status": "todo", "failureMessages": [] }
+      ]
+    },
+    {
+      "name": "/tmp/gate-base-x/lib/c.test.ts",
+      "status": "failed",
+      "message": "Cannot find module './new-module' imported from /tmp/gate-base-x/lib/c.test.ts\n    at file:///tmp/gate-base-x/lib/c.test.ts:2:1",
+      "assertionResults": []
+    },
+    {
+      "name": "/tmp/gate-base-x/lib/d.test.ts",
+      "status": "failed",
+      "message": "Cannot find package 'left-pad-nowhere' imported from /tmp/gate-base-x/lib/d.test.ts",
+      "assertionResults": []
+    },
+    {
+      "name": "/tmp/gate-base-x/app/e.test.tsx",
+      "status": "failed",
+      "message": "Transform failed with 1 error:\n/tmp/gate-base-x/app/e.test.tsx:3:9: ERROR: Unexpected \"}\"",
+      "assertionResults": []
+    }
+  ]
+}

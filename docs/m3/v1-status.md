@@ -47,6 +47,7 @@ Agent reviews (code, UX, security) are paused until v1 is ready to ship. The fac
 - Not checked: offline mode, Safari, VoiceOver, true 390 px, the email-code sign-in (SMTP deferred).
 - Performance: recipe page first paint about 1.1 to 1.9 s, 318 KB gzipped JavaScript in total; no load or Lighthouse run.
 - Retrospective and v2 proposals: [v1-retrospective.md](v1-retrospective.md).
+- CI minutes, recorded weekly: run [`factory/bin/ci-minutes`](../../factory/bin/ci-minutes) from the repo root (needs a signed-in `gh`). It prints the last 7 days of runs by event and a billed-minute estimate per workflow job.
 
 ## Open
 

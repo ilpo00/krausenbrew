@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""GitHub Actions runs and billed minutes for the last 7 days.
+
+Usage: ci-minutes
+
+Lists the runs created in the window with `gh run list`, reads each run's jobs
+with `gh run view`, and prints the run count by event and, per workflow and job,
+the run count and a billed-minute estimate: each job rounded up to a whole
+minute, the way GitHub bills Linux jobs. Jobs missing a start or end time count 0.
+"""
+
+import json
+import math
+import subprocess
+import sys
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
+
+DAYS = 7
+
+
+def die(msg):
+    print(f"ci-minutes: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def gh_json(*args):
+    try:
+        res = subprocess.run(["gh", *args], capture_output=True, text=True)
+    except OSError as e:
+        die(f"gh is not available: {e}")
+    if res.returncode != 0:
+        detail = (res.stderr or res.stdout).strip().splitlines()
+        die(f"`gh {' '.join(args)}` failed: {detail[0] if detail else f'exit {res.returncode}'}")
+    return json.loads(res.stdout)
+
+
+def parse(stamp):
+    if not stamp or stamp.startswith("0001-"):
+        return None
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+
+
+def job_minutes(job):
+    start, end = parse(job.get("startedAt")), parse(job.get("completedAt"))
+    if start is None or end is None or end < start:
+        return 0
+    return math.ceil((end - start).total_seconds() / 60)
+
+
+def aggregate(runs):
+    """runs: [{"workflowName", "event", "jobs": [{"name", "startedAt", "completedAt"}]}]"""
+    events = Counter(r["event"] for r in runs)
+    per_job = defaultdict(lambda: {"runs": 0, "minutes": 0})
+    for r in runs:
+        for j in r["jobs"]:
+            row = per_job[(r["workflowName"], j["name"])]
+            row["runs"] += 1
+            row["minutes"] += job_minutes(j)
+    return {
+        "runs": len(runs),
+        "events": dict(events),
+        "jobs": dict(per_job),
+        "minutes": sum(row["minutes"] for row in per_job.values()),
+    }
+
+
+def main():
+    until = datetime.now(timezone.utc).date()
+    since = until - timedelta(days=DAYS)
+    runs = gh_json("run", "list", "--created", f">={since.isoformat()}", "--limit", "1000",
+                   "--json", "databaseId,workflowName,event,createdAt,conclusion")
+    for r in runs:
+        r["jobs"] = gh_json("run", "view", str(r["databaseId"]), "--json", "jobs")["jobs"]
+    agg = aggregate(runs)
+    print(f"Window: {since.isoformat()} to {until.isoformat()} (runs created in the last {DAYS} days, UTC)")
+    events = ", ".join(f"{e} {n}" for e, n in sorted(agg["events"].items()))
+    print(f"Runs: {agg['runs']}" + (f" ({events})" if events else ""))
+    for (workflow, name), row in sorted(agg["jobs"].items()):
+        print(f"  {workflow} / {name}: {row['runs']} runs, {row['minutes']} min")
+    print(f"Total: {agg['minutes']} billed minutes (estimate: each job rounded up to a whole minute)")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:]:
+        die(__doc__.strip().splitlines()[2])
+    main()

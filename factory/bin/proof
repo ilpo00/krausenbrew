@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""The generated Proof block for a job's PR, from the gate's files.
+
+Usage:
+  proof <job-id>    print the block for the job's current round; exit 2 without round-N/checks.md
+
+The block quotes the round's checks.md (commit, port, checks.sh result, criteria
+trace, the fail-on-base result with one nested line per test file), the Vitest
+and Playwright summary lines in checks.log, the branch's changed paths from `git diff --numstat` against the base branch, and build.md's
+criteria trace table. It is wrapped in <!-- factory:proof --> markers;
+`job advance <id> review` writes it into the PR body.
+"""
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+FACTORY = REPO / "factory"
+CONFIG = json.loads((FACTORY / "config.json").read_text())
+START, END = "<!-- factory:proof -->", "<!-- /factory:proof -->"
+
+
+def die(msg):
+    print(f"proof: {msg}", file=sys.stderr)
+    sys.exit(2)
+
+
+def section(text, heading):
+    m = re.search(rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return m.group(1) if m else ""
+
+
+def gate_lines(checks_md):
+    commit = re.search(r"^COMMIT: (\S+)", checks_md, re.M)
+    lines = [f"- Commit {commit.group(1)}"] if commit else []
+    for line in section(checks_md, "Summary").splitlines():
+        if line.startswith(("- Port ", "- checks.sh ", "- Criteria trace: ", "- Fail on base: ")):
+            lines.append(line)
+        if line.startswith("- Fail on base: "):
+            lines += [f"  {item}" for item in section(checks_md, "Fail on base").splitlines() if item.startswith("- ")]
+    return lines
+
+
+def summary_lines(checks_log):
+    return [line.strip() for line in checks_log.splitlines()
+            if re.match(r"\s*Tests\s+\d", line) or re.fullmatch(r"\s*\d+ passed \(.*\)\s*", line)]
+
+
+def changed_paths(numstat):
+    rows = []
+    for line in numstat.splitlines():
+        added, deleted, path = line.split("\t", 2)
+        rows.append(f"| {path} | {added} | {deleted} |")
+    return ["| Path | Added | Deleted |", "|---|---|---|", *rows] if rows else ["No changed paths."]
+
+
+def trace(spec, build):
+    if not re.search(r"^- AC\d+:", section(spec, "Acceptance criteria"), re.M):
+        return ["No criteria trace (spec.md has no AC ids)"]
+    table = [line.strip() for line in section(build, "Criteria trace").splitlines() if line.strip().startswith("|")]
+    return table or ["build.md has no criteria trace table"]
+
+
+def render(checks_md, checks_log, spec, build, numstat):
+    summaries = summary_lines(checks_log)
+    gate = gate_lines(checks_md)
+    if summaries:
+        gate += ["- Test summaries from checks.log:", *(f"  - `{s}`" for s in summaries)]
+    else:
+        gate.append("- No test summary found in checks.log")
+    parts = [START, "**Gate**\n" + "\n".join(gate), "**Changed paths**", "\n".join(changed_paths(numstat)),
+             "**Acceptance criteria trace**", "\n".join(trace(spec, build)), END]
+    return "\n\n".join(parts) + "\n"
+
+
+def main(argv):
+    if len(argv) != 1 or argv[0].startswith("-"):
+        die(__doc__.strip())
+    job_dir = FACTORY / "jobs" / argv[0]
+    if not (job_dir / "job.json").exists():
+        die(f"no job {argv[0]}")
+    job = json.loads((job_dir / "job.json").read_text())
+    round_dir = job_dir / f"round-{job['round']}"
+    if not (round_dir / "checks.md").exists():
+        die(f"no {round_dir.relative_to(FACTORY)}/checks.md; run the gate first: factory/bin/gate {argv[0]}")
+    read = lambda path: path.read_text() if path.exists() else ""
+    checks_md = read(round_dir / "checks.md")
+    commit = re.search(r"^COMMIT: (\S+)", checks_md, re.M)
+    if not commit:
+        die(f"round-{job['round']}/checks.md has no COMMIT line")
+    base = f"origin/{CONFIG['base_branch']}"
+    res = subprocess.run(["git", "diff", "--numstat", "--no-renames", f"{base}...{commit.group(1)}"],
+                         cwd=job["worktree"], capture_output=True, text=True)
+    if res.returncode != 0:
+        die(f"`git diff --numstat` failed: {res.stderr.strip()}")
+    print(render(checks_md, read(round_dir / "checks.log"), read(job_dir / "spec.md"), read(job_dir / "build.md"),
+                 res.stdout), end="")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

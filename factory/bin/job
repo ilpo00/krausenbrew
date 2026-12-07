@@ -29,6 +29,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -41,6 +42,7 @@ CONFIG = json.loads((FACTORY / "config.json").read_text())
 LABELS = CONFIG["labels"]
 BASE = CONFIG["base_branch"]
 MARKER = "<!-- factory -->"
+PROOF_START, PROOF_END = "<!-- factory:proof -->", "<!-- /factory:proof -->"
 
 TRANSITIONS = {
     "intake": {"needs-info", "rejected", "spec"},
@@ -349,8 +351,34 @@ def git(job, *args, check=True):
     return run(["git", *args], cwd=job["worktree"], check=check)
 
 
+def only_review_later(files):
+    return list(files) == ["docs/review-later.md"]
+
+
 def pr_state(job):
     return gh_json("pr", "view", str(job["pr"]), "--json", "state")["state"]
+
+
+def pr_body_with_proof(body, block):
+    """The PR body with `block` replacing its marked Proof block, or placed under `## Proof`."""
+    block = block.strip("\n")
+    start = body.find(PROOF_START)
+    end = body.find(PROOF_END, start)
+    if start != -1 and end != -1:
+        return body[:start] + block + body[end + len(PROOF_END):]
+    m = re.search(r"^## Proof[ \t]*$", body, re.M)
+    if m:
+        return body[:m.end()] + "\n" + block + body[m.end():]
+    return body.rstrip("\n") + "\n\n## Proof\n" + block + "\n"
+
+
+def write_proof(job):
+    block = run([str(BIN / "proof"), job["id"]]).stdout
+    body = gh("pr", "view", str(job["pr"]), "--json", "body", "--jq", ".body").removesuffix("\n")
+    with tempfile.NamedTemporaryFile("w", suffix=".md") as f:
+        f.write(pr_body_with_proof(body, block))
+        f.flush()
+        gh("pr", "edit", str(job["pr"]), "--body-file", f.name)
 
 
 def check_reviews_done(job):
@@ -427,6 +455,10 @@ def advance(job, stage):
         require(not git(job, "status", "--porcelain").stdout.strip(), "the worktree has uncommitted changes")
         require(int(git(job, "rev-list", "--count", f"origin/{BASE}..HEAD").stdout) > 0,
                 f"{job['branch']} has no commits on top of origin/{BASE}")
+        changed = git(job, "diff", "--name-only", f"origin/{BASE}...HEAD").stdout.splitlines()
+        require(not only_review_later(changed),
+                f"{job['branch']} changes only docs/review-later.md: review-later rows go in the job's "
+                "own PR, never a separate docs PR")
         git(job, "fetch", "origin", job["branch"], check=False)
         head = git(job, "rev-parse", "HEAD").stdout.strip()
         res = git(job, "rev-parse", f"origin/{job['branch']}", check=False)
@@ -450,6 +482,7 @@ def advance(job, stage):
                 "checks.md was written for another commit; run the gate again")
         if stage == "review":
             require(h.get("GATE") == "PASS", "the gate didn't pass")
+            write_proof(job)
             job["reviews"] = {r: "pending" for r in reviewers(job)}
         else:
             require(h.get("GATE") == "FAIL", "the gate passed")
@@ -604,7 +637,7 @@ def escalation_reasons(job):
     if "security" in job["intake"]["surfaces"]:
         reasons.append("Intake listed the security surface.")
     git(job, "fetch", "origin", BASE)
-    changed = git(job, "diff", "--name-only", f"origin/{BASE}...HEAD").stdout.split()
+    changed = git(job, "diff", "--name-only", f"origin/{BASE}...HEAD").stdout.splitlines()
     hits = [f for f in changed if any(fnmatch.fnmatch(f, p) for p in CONFIG["escalate_paths"])]
     if hits:
         reasons.append("Changes paths a person must see: " + ", ".join(hits[:10]) + ".")

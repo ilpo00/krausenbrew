@@ -14,15 +14,52 @@ branch modifies or deletes a file matching config.json `protected_paths`
 checks.sh gets a PORT: the gate's own PORT when set (it exits 2 at once if that
 port is invalid or in use), otherwise a free localhost port picked per run. The
 port is recorded in the checks file and as the first line of the log.
+
+The checks file also records the branch's size: added plus deleted lines from
+`git diff --numstat`, without lockfiles and generated files. Over SIZE_BUDGET it
+adds a warning there and in the job's PR body; size never changes the verdict.
+
+The criteria trace check fails the gate when an `- AC<n>:` id in the job's
+spec.md has no row in build.md's `## Criteria trace` table (`| AC<n> |
+<path>::<test name> |`), or a row names a file or test that doesn't exist in the
+worktree. The check is textual; it runs no tests. A spec without AC ids skips it.
+
+The fail-on-base check runs each test file the branch adds or changes (Vitest
+under app/, lib/, scripts/, packages/*/test/; factory/bin/test_*.py) against the
+base: it exports origin/<base> with `git archive` to a temporary folder, copies
+the test files over it, gives it a node_modules of symlinks to the worktree's
+(workspace packages re-pointed to the folder's own packages/), runs one `vitest
+run` with the JSON reporter and `python3 -m unittest` per Python file, and
+removes the folder. A file must fail there. A load error that names a file the
+branch adds or changes counts as failing; a file that passes, or does not load
+for another reason, fails the gate. Playwright and pgTAP files are not run and
+only warn. build.md's `## Fail-on-base waivers` table (`| File | Reason |`)
+skips a file; a waiver with no reason fails the gate.
+
+Three ledger rules use factory/bin/learn from the gate's own directory:
+- Defect fix: when the job's PR body has a line starting `Fix`, `Fixes` or
+  `Fixed #n`, or the PR is labelled `bug`, the branch must add, modify or rename
+  into a factory/learning/ entry. A job without a PR skips the rule; a `gh`
+  failure reports it as not checked and leaves the verdict alone.
+- Every entry in the worktree's factory/learning/ must pass `learn` validation
+  against the worktree, so a `prevented` entry's `check:` target must exist there.
+- A class `learn report` flags (two or more entries, none with a `check:`
+  prevention) warns at two entries and fails the gate at three or more.
 """
 
 import fnmatch
+import importlib.machinery
+import importlib.util
 import json
 import os
+import re
+import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -30,6 +67,15 @@ FACTORY = REPO / "factory"
 CONFIG = json.loads((FACTORY / "config.json").read_text())
 CHECKS = FACTORY / "checks.sh"
 TAIL = 80
+SIZE_BUDGET = 400
+SIZE_EXCLUDED = ("package-lock.json", "next-env.d.ts")
+SIZE_MARKER = "<!-- factory:size -->"
+FIX_RE = re.compile(r"^\s*fix(?:es|ed)?\s+#\d+", re.I | re.M)
+LEARNING_DIR = "factory/learning/"
+
+_loader = importlib.machinery.SourceFileLoader("learn", str(Path(__file__).resolve().parent / "learn"))
+learn = importlib.util.module_from_spec(importlib.util.spec_from_loader("learn", _loader))
+_loader.exec_module(learn)
 
 
 def die(msg):
@@ -56,6 +102,411 @@ def protected_changes(worktree):
         if any(fnmatch.fnmatch(old, pattern) for pattern in CONFIG["protected_paths"]):
             hits.append(f"{status[0]} {old}")
     return hits
+
+
+def changed_lines(numstat):
+    """Added plus deleted lines in `git diff --numstat` output, skipping SIZE_EXCLUDED basenames."""
+    total = 0
+    for line in numstat.splitlines():
+        added, deleted, path = line.split("\t", 2)
+        if added == "-" or path.split("/")[-1] in SIZE_EXCLUDED:
+            continue
+        total += int(added) + int(deleted)
+    return total
+
+
+def branch_size(worktree):
+    base = f"origin/{CONFIG['base_branch']}"
+    return changed_lines(git(worktree, "diff", "--numstat", "--no-renames", f"{base}...HEAD"))
+
+
+def size_summary(n):
+    lines = [f"Size: {n} changed lines (budget {SIZE_BUDGET}; lockfiles and generated files excluded)"]
+    if n > SIZE_BUDGET:
+        lines.append(f"Size warning: {n} changed lines, over the {SIZE_BUDGET}-line budget. Split larger jobs.")
+    return lines
+
+
+def pr_body_with_size(body, n):
+    """The PR body with its size warning line removed, then re-added after line 1 when over budget."""
+    lines = [line for line in body.split("\n") if SIZE_MARKER not in line]
+    if n > SIZE_BUDGET:
+        lines.insert(1, f"> **Size warning:** {n} changed lines, over the {SIZE_BUDGET}-line budget "
+                        f"(lockfiles and generated files excluded). {SIZE_MARKER}")
+    return "\n".join(lines)
+
+
+def update_pr_size(pr, n):
+    if not pr:
+        return
+    try:
+        res = subprocess.run(["gh", "pr", "view", str(pr), "--json", "body", "--jq", ".body"],
+                             cwd=REPO, capture_output=True, text=True)
+        if res.returncode != 0:
+            raise OSError(res.stderr.strip())
+        body = res.stdout[:-1] if res.stdout.endswith("\n") else res.stdout
+        new = pr_body_with_size(body, n)
+        if new == body:
+            return
+        with tempfile.NamedTemporaryFile("w", suffix=".md") as f:
+            f.write(new)
+            f.flush()
+            res = subprocess.run(["gh", "pr", "edit", str(pr), "--body-file", f.name],
+                                 cwd=REPO, capture_output=True, text=True)
+        if res.returncode != 0:
+            raise OSError(res.stderr.strip())
+    except OSError as e:
+        print(f"gate: note: couldn't update the size warning in PR #{pr}: {e}")
+
+
+def section(text, heading):
+    m = re.search(rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return m.group(1) if m else None
+
+
+def criterion_ids(spec):
+    return list(dict.fromkeys(re.findall(r"^- (AC\d+):", section(spec, "Acceptance criteria") or "", re.M)))
+
+
+def trace_table(build):
+    """The `| Criterion | Test |` table lines of build.md's `## Criteria trace` section, or None."""
+    lines = [line.strip() for line in (section(build, "Criteria trace") or "").splitlines()
+             if line.strip().startswith("|")]
+    if not lines or [c.strip() for c in lines[0].strip("|").split("|")] != ["Criterion", "Test"]:
+        return None
+    return lines
+
+
+def trace_rows(table):
+    rows = []
+    for line in table[2:]:
+        criterion, _, test = line.strip("|").partition("|")
+        rows.append((criterion.strip(), test.strip()))
+    return rows
+
+
+def declares_test(text, path, name):
+    if path.endswith(".py"):
+        return f"def {name}(" in text
+    call = r"(?<![\w.$])(?:it|test|describe)(?:\.\w+)?\(\s*"
+    return any(re.search(call + q + re.escape(name) + q, text) for q in ("'", '"', "`"))
+
+
+def trace_problems(spec, build, worktree):
+    """(ids, table, problems) for the criteria trace; ids is empty when the check is skipped."""
+    ids = criterion_ids(spec or "")
+    table = trace_table(build or "")
+    if not ids:
+        return ids, table, []
+    if table is None:
+        return ids, table, ["build.md has no `## Criteria trace` table"]
+    rows = trace_rows(table)
+    traced = {criterion for criterion, _ in rows}
+    problems = [f"{i}: no row in build.md's trace table" for i in ids if i not in traced]
+    for criterion, test in rows:
+        path, _, name = test.partition("::")
+        file = Path(worktree) / path
+        if not file.is_file():
+            problems.append(f"{criterion}: {test}: {path} does not exist")
+        elif not declares_test(file.read_text(errors="replace"), path, name):
+            problems.append(f"{criterion}: {test}: no test named `{name}` in {path}")
+    return ids, table, problems
+
+
+def trace_summary(ids, problems):
+    if not ids:
+        return "Criteria trace: skipped (spec.md has no AC ids)"
+    if problems:
+        return f"Criteria trace: {len(problems)} problem{'s' if len(problems) != 1 else ''}"
+    return f"Criteria trace: {len(ids)} criteri{'a' if len(ids) != 1 else 'on'}, all traced"
+
+
+def trace_section(ids, table, problems):
+    if not ids:
+        return "Skipped: spec.md has no AC ids."
+    return "\n\n".join(part for part in ("\n".join(f"- {p}" for p in problems), "\n".join(table or [])) if part)
+
+
+def fix_claimed(body, labels):
+    """True when the PR body has a `Fix`/`Fixes`/`Fixed #n` line or the labels include `bug`."""
+    return "bug" in labels or bool(FIX_RE.search(body or ""))
+
+
+def ledger_changed(diff):
+    """True when `git diff --name-status` output adds, modifies or renames into a factory/learning/ file."""
+    for line in diff.splitlines():
+        status, *paths = line.split("\t")
+        if paths and not status.startswith("D") and paths[-1].startswith(LEARNING_DIR):
+            return True
+    return False
+
+
+def defect_fix(pr, worktree):
+    """(summary, problems) for the defect-fix rule."""
+    if not pr:
+        return "Defect fix: skipped (job has no PR)", []
+    try:
+        res = subprocess.run(["gh", "pr", "view", str(pr), "--json", "body,labels"],
+                             cwd=REPO, capture_output=True, text=True)
+        if res.returncode != 0:
+            raise OSError(res.stderr.strip() or f"exit {res.returncode}")
+        data = json.loads(res.stdout)
+        claimed = fix_claimed(data.get("body"), [label["name"] for label in data.get("labels") or []])
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return f"Defect fix: not checked (`gh pr view {pr}` failed: {e})", []
+    if not claimed:
+        return "Defect fix: not claimed", []
+    if ledger_changed(git(worktree, "diff", "--name-status", f"origin/{CONFIG['base_branch']}...HEAD")):
+        return "Defect fix: claimed, ledger entry added or updated", []
+    return "Defect fix: claimed, no ledger entry added", [
+        "defect fix claimed (a Fixes #n line or the bug label) but the branch adds or updates no "
+        "factory/learning/ entry; record the defect with factory/bin/learn add"]
+
+
+def ledger_check(worktree):
+    """(entries, problems, warnings) for the worktree's factory/learning/ ledger."""
+    entries, problems = learn.load(Path(worktree) / LEARNING_DIR, repo=Path(worktree))
+    counts = Counter(e.get("class") for e in entries)
+    warnings = []
+    for cls in learn.recurrence_flags([e for e in entries if "class" in e and "prevention" in e]):
+        message = f"class {cls}: {counts[cls]} entries, none with a check: prevention"
+        if counts[cls] >= 3:
+            problems.append(message)
+        else:
+            warnings.append(message + " (fails at 3)")
+    return entries, problems, warnings
+
+
+def ledger_summary(entries, problems, warnings):
+    plural = lambda n, word: f"{n} {word}{'s' if n != 1 else ''}"
+    return (f"Ledger: {len(entries)} entr{'y' if len(entries) == 1 else 'ies'}, "
+            f"{plural(len(problems), 'problem')}, {plural(len(warnings), 'warning')}")
+
+
+def test_kind(path):
+    """The runner kind of a test file path, or None when it is not a test file."""
+    if re.fullmatch(r"(app|lib|scripts|packages/[^/]+/test)/.+\.test\.tsx?", path):
+        return "vitest"
+    if re.fullmatch(r"factory/bin/test_[^/]+\.py", path):
+        return "python"
+    if re.fullmatch(r"e2e/.+\.spec\.ts", path):
+        return "Playwright"
+    if re.fullmatch(r"supabase/tests/.+\.sql", path):
+        return "pgTAP"
+    return None
+
+
+def branch_paths(diff):
+    """The paths `git diff --name-status` output adds, modifies, renames or copies to."""
+    paths = []
+    for line in diff.splitlines():
+        status, *names = line.split("\t")
+        if names and not status.startswith("D"):
+            paths.append(names[-1])
+    return paths
+
+
+def waiver_rows(build, tests):
+    """({path: reason} for waived tests, problems) from build.md's `## Fail-on-base waivers` table."""
+    waived, problems = {}, []
+    lines = [line.strip() for line in (section(build or "", "Fail-on-base waivers") or "").splitlines()
+             if line.strip().startswith("|")]
+    if not lines or [c.strip() for c in lines[0].strip("|").split("|")] != ["File", "Reason"]:
+        return waived, problems
+    for line in lines[2:]:
+        path, _, reason = line.strip("|").partition("|")
+        path, reason = path.strip().strip("`"), reason.strip()
+        if path not in tests:
+            continue
+        if reason:
+            waived[path] = reason
+        else:
+            problems.append(f"{path}: waiver has no reason")
+    return waived, problems
+
+
+def blames_branch(error, test, others):
+    """True when a load error line names a file the branch adds or changes (other than the tests)."""
+    stems = {re.sub(r"(/index)?\.[^./]+$", "", p) for p in others}
+    if any(p in error for p in others):
+        return True
+    for mod in re.findall(r"No module named '([\w.]+)'", error):
+        for p in others:
+            dotted = re.sub(r"(\.__init__)?\.py$", "", p).replace("/", ".") if p.endswith(".py") else None
+            if dotted and (dotted == mod or dotted.endswith("." + mod) or dotted.startswith(mod + ".")):
+                return True
+    for spec in re.findall(r"[\"']([^\"']+)[\"']", error):
+        if spec.startswith("."):
+            spec = os.path.normpath(os.path.join(os.path.dirname(test), spec))
+        elif spec.startswith("@/"):
+            spec = spec[2:]
+        if re.sub(r"(/index)?\.[^./]+$", "", spec) in stems or spec in stems:
+            return True
+    return False
+
+
+def load_error(path, error, others):
+    if blames_branch(error, path, others):
+        return f"failed on base (load error on base: {error})", "ok"
+    return f"could not run on base: {error}", "problem"
+
+
+def last_line(text):
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    return lines[-1] if lines else "no output"
+
+
+def unittest_outcome(path, code, stderr, others):
+    """(outcome, status) for one `python3 -m unittest <file>` run."""
+    if not re.search(r"^Ran \d+ tests? in ", stderr, re.M):
+        if not code:
+            return "could not run on base: unittest printed no result", "problem"
+        return load_error(path, last_line(stderr), others)
+    blocks = re.split(r"^={70}\n", stderr, flags=re.M)[1:]
+    failing = 0
+    for block in blocks:
+        header, _, body = block.partition("\n")
+        if "unittest.loader._FailedTest" in header:
+            parts = re.split(r"^-{70}$", body, flags=re.M)
+            return load_error(path, last_line(parts[1] if len(parts) > 1 else body), others)
+        failing += header.startswith(("FAIL: ", "ERROR: "))
+    if failing:
+        return f"failed on base ({failing} failing)", "ok"
+    return "passed on base", "problem"
+
+
+def vitest_outcome(path, result, others):
+    """(outcome, status) for one file's entry in a Vitest JSON report (None when it has none)."""
+    if result is None:
+        return "could not run on base: no result in the Vitest report", "problem"
+    assertions = result.get("assertionResults") or []
+    failing = sum(1 for a in assertions if a.get("status") == "failed")
+    if failing:
+        return f"failed on base ({failing} failing)", "ok"
+    if result.get("status") == "failed":
+        message = (result.get("message") or "").strip()
+        error = message.splitlines()[0] if message else "the file failed with no message"
+        return load_error(path, error, others) if not assertions else (f"could not run on base: {error}", "problem")
+    return "passed on base", "problem"
+
+
+def vitest_report(text, base):
+    """{path relative to base: file result} from a Vitest JSON report, base paths removed from messages."""
+    results = {}
+    for r in json.loads(text).get("testResults", []):
+        r["message"] = (r.get("message") or "").replace(f"{base}/", "")
+        results[os.path.relpath(os.path.realpath(r["name"]), os.path.realpath(base))] = r
+    return results
+
+
+def link_node_modules(worktree, base):
+    """Give the base folder a node_modules of symlinks to the worktree's, re-pointing workspace links to base."""
+    wt = Path(os.path.realpath(worktree))
+    source = wt / "node_modules"
+    target = Path(base) / "node_modules"
+    target.mkdir()
+
+    def link(entry, dest):
+        if entry.is_symlink():
+            real = Path(os.path.realpath(entry))
+            if real.is_relative_to(wt) and not real.is_relative_to(source):
+                dest.symlink_to(Path(base) / real.relative_to(wt))
+                return
+        dest.symlink_to(entry)
+
+    for entry in sorted(source.iterdir()):
+        if entry.name.startswith(".") and entry.name != ".bin":
+            continue
+        if entry.name.startswith("@") and entry.is_dir() and not entry.is_symlink():
+            (target / entry.name).mkdir()
+            for child in sorted(entry.iterdir()):
+                link(child, target / entry.name / child.name)
+        else:
+            link(entry, target / entry.name)
+
+
+def run_vitest(worktree, base, paths, others):
+    vitest = Path(worktree) / "node_modules" / ".bin" / "vitest"
+    if not vitest.exists():
+        return {p: ("could not run on base: no node_modules/.bin/vitest in the worktree", "problem") for p in paths}
+    link_node_modules(worktree, base)
+    report = Path(base).parent / f"{Path(base).name}-vitest.json"
+    try:
+        res = subprocess.run([str(vitest), "run", "--root", str(base), "--config", str(Path(base) / "vitest.config.ts"),
+                              "--reporter=json", f"--outputFile={report}", *paths],
+                             cwd=base, capture_output=True, text=True)
+        if not report.exists():
+            error = f"Vitest exited {res.returncode} without a report: {last_line(res.stderr + res.stdout)}"
+            return {p: (f"could not run on base: {error}", "problem") for p in paths}
+        results = vitest_report(report.read_text(), base)
+    finally:
+        report.unlink(missing_ok=True)
+    return {p: vitest_outcome(p, results.get(p), others) for p in paths}
+
+
+def run_unittest(base, path, others):
+    res = subprocess.run([sys.executable, "-m", "unittest", path], cwd=base, capture_output=True, text=True)
+    return unittest_outcome(path, res.returncode, res.stderr.replace(f"{base}/", ""), others)
+
+
+def fail_on_base(worktree, build):
+    """[(path, outcome, status)] for the branch's added or changed test files, plus waiver problems.
+
+    status is "ok", "problem" or "warning".
+    """
+    diff = git(worktree, "diff", "--name-status", f"origin/{CONFIG['base_branch']}...HEAD")
+    changed = branch_paths(diff)
+    tests = [p for p in changed if test_kind(p)]
+    others = [p for p in changed if not test_kind(p)]
+    waived, problems = waiver_rows(build, tests)
+    outcomes = {}
+    for path in tests:
+        if path in waived:
+            outcomes[path] = (f"waived: {waived[path]}", "ok")
+        elif test_kind(path) in ("Playwright", "pgTAP"):
+            outcomes[path] = (f"not run: no runner in the gate for {test_kind(path)}", "warning")
+    vitest = [p for p in tests if p not in outcomes and test_kind(p) == "vitest"]
+    python = [p for p in tests if p not in outcomes and test_kind(p) == "python"]
+    if vitest or python:
+        try:
+            base = os.path.realpath(tempfile.mkdtemp(prefix="gate-base-"))
+        except OSError as e:
+            die(f"couldn't make a temporary base folder: {e}")
+        try:
+            ref = f"origin/{CONFIG['base_branch']}"
+            archive = subprocess.run(["git", "archive", "--format=tar", ref], cwd=worktree, capture_output=True)
+            if archive.returncode != 0:
+                die(f"`git archive {ref}` failed: {archive.stderr.decode(errors='replace').strip()}")
+            untar = subprocess.run(["tar", "-x", "-C", base], input=archive.stdout, capture_output=True)
+            if untar.returncode != 0:
+                die(f"couldn't unpack {ref} into {base}: {untar.stderr.decode(errors='replace').strip()}")
+            for path in vitest + python:
+                (Path(base) / path).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(Path(worktree) / path, Path(base) / path)
+            if vitest:
+                outcomes.update(run_vitest(worktree, base, vitest, others))
+            for path in python:
+                outcomes[path] = run_unittest(base, path, others)
+        finally:
+            shutil.rmtree(base, ignore_errors=True)
+    results = [(path, *outcomes[path]) for path in tests]
+    return results, problems + [f"{p}: {o}" for p, o, s in results if s == "problem"]
+
+
+def fail_on_base_summary(results, problems):
+    if not results:
+        return "Fail on base: skipped (no added or changed test files)"
+    count = lambda prefix: sum(1 for _, o, _ in results if o.startswith(prefix))
+    plural = lambda n, word: f"{n} {word}{'s' if n != 1 else ''}"
+    return (f"Fail on base: {plural(len(results), 'test file')}, {count('failed on base')} failed on base, "
+            f"{count('waived')} waived, {count('not run')} not run (no runner), {plural(len(problems), 'problem')}")
+
+
+def fail_on_base_section(results, problems):
+    if not results:
+        return "Skipped: no added or changed test files."
+    waiver = [f"- {p}" for p in problems if p.endswith(": waiver has no reason")]
+    return "\n".join([f"- {path}: {outcome}" for path, outcome, _ in results] + waiver)
 
 
 def free_port():
@@ -105,9 +556,17 @@ def gate(job_id, merge):
     round_dir = FACTORY / "jobs" / job_id / f"round-{job['round']}"
     commit = git(worktree, "rev-parse", "HEAD").strip()
     protected = protected_changes(worktree)
+    size = branch_size(worktree)
+    read = lambda name: (path.read_text() if (path := FACTORY / "jobs" / job_id / name).exists() else None)
+    ids, table, problems = trace_problems(read("spec.md"), read("build.md"), worktree)
+    fix_summary, fix_problems = defect_fix(job.get("pr"), worktree)
+    entries, ledger_problems, ledger_warnings = ledger_check(worktree)
+    ledger = fix_problems + ledger_problems
     port = choose_port()
     code, log, seconds = run_checks(worktree, port)
-    verdict = "PASS" if code == 0 and not protected else "FAIL"
+    base_results, base_problems = fail_on_base(worktree, read("build.md"))
+    verdict = ("PASS" if code == 0 and not protected and not problems and not ledger and not base_problems
+               else "FAIL")
     name = "merge-checks" if merge else "checks"
     (round_dir / f"{name}.log").write_text(log)
     tail = "\n".join(log.rstrip().splitlines()[-TAIL:])
@@ -115,6 +574,11 @@ def gate(job_id, merge):
         f"Port {port} (PORT passed to checks.sh)",
         f"checks.sh {'passed' if code == 0 else f'failed with exit {code}'} in {seconds}s",
         f"Protected paths: {'changed: ' + ', '.join(protected) if protected else 'none changed'}",
+        trace_summary(ids, problems),
+        fail_on_base_summary(base_results, base_problems),
+        fix_summary,
+        ledger_summary(entries, ledger_problems, ledger_warnings),
+        *size_summary(size),
         f"Commit {commit[:7]}" + (", synced with the latest main before merging" if merge else ""),
     ]
     (round_dir / f"{name}.md").write_text(
@@ -122,10 +586,19 @@ def gate(job_id, merge):
         "## Summary\n" + "\n".join(f"- {s}" for s in summary) + "\n\n"
         "## Protected paths\n"
         + ("\n".join(f"- {p}" for p in protected) if protected else "None changed.")
+        + "\n\n## Criteria trace\n" + trace_section(ids, table, problems)
+        + "\n\n## Fail on base\n" + fail_on_base_section(base_results, base_problems)
+        + "\n\n## Ledger\n"
+        + ("\n".join([f"- {p}" for p in ledger] + [f"- Warning: {w}" for w in ledger_warnings])
+           if ledger or ledger_warnings else "No problems or warnings.")
         + f"\n\n## checks.sh\nExit {code} in {seconds}s. Last {TAIL} lines of {name}.log:\n\n```\n{tail}\n```\n"
     )
+    update_pr_size(job.get("pr"), size)
     print(f"GATE: {verdict} ({job_id} round {job['round']}, checks.sh exit {code} in {seconds}s, port {port}"
-          + (f", protected paths changed: {', '.join(protected)}" if protected else "") + ")")
+          + (f", protected paths changed: {', '.join(protected)}" if protected else "")
+          + (f", criteria trace: {'; '.join(problems)}" if problems else "")
+          + (f", fail on base: {'; '.join(base_problems)}" if base_problems else "")
+          + (f", ledger: {'; '.join(ledger)}" if ledger else "") + ")")
     sys.exit(0 if verdict == "PASS" else 1)
 
 
