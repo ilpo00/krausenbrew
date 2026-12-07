@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option A · Workbench hero · Krausenbrew home mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../../../app/tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .hero { padding: var(--space-7) 0; }
+  .hero .wrap { display: grid; grid-template-columns: 1fr 1.15fr; gap: var(--space-7); align-items: center; }
+  .hero .actions { display: flex; gap: var(--space-3); margin-top: var(--space-5); flex-wrap: wrap; align-items: center; }
+  .hero .lede { margin-top: var(--space-4); }
+  .hero small { display: block; margin-top: var(--space-3); color: var(--mute); font-size: var(--text-sm); }
+  .spark { display: grid; grid-template-columns: 1fr 2fr; gap: var(--space-6); align-items: start; }
+  @media (max-width: 760px) { .hero .wrap, .spark { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<p class="mock-note"><b>Mockup, option A.</b> Static HTML in <code>docs/</code>; numbers are live from the real calc engine. Starter recipes are drafts.</p>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="#">Krausenbrew</a>
+  <nav aria-label="Main">
+    <a href="#starters">Starters</a>
+    <a href="#ingredients" class="hide-sm">Ingredients</a>
+    <a href="#how" class="hide-sm">How it works</a>
+    <a class="btn btn--ghost" href="#">Sign in</a>
+  </nav>
+</div></header>
+
+<main>
+  <section class="hero"><div class="wrap">
+    <div>
+      <p class="eyebrow">Free homebrew recipe tool</p>
+      <h1 class="display">Turn a recipe you found into a brew day on your system.</h1>
+      <p class="lede">Type it in once. Krausenbrew scales it to your equipment, swaps what your shop doesn't stock and builds your water, with every number worked out as you type. Then brew it from a clear checklist.</p>
+      <div class="actions">
+        <a class="btn btn--primary" href="#">Sign in</a>
+        <a class="link" href="#starters">Browse starter recipes</a>
+      </div>
+      <small>Drag a slider on the right: that is the real calculator.</small>
+    </div>
+    <div id="hero-wb"></div>
+  </div></section>
+
+  <section class="proof" aria-label="Why trust the numbers"><div class="wrap">
+    <div><b>43 / 43</b><p>real recipes match an established brewing calculator on OG, IBU, colour and volumes. The tests are public.</p></div>
+    <div><b>Edits kept</b><p>Every change is kept on your device first and saved when you're back online. No session can throw your work away.</p></div>
+    <div><b>8 / 8</b><p>water snapshots match on salts and ions, toward the profile you pick.</p></div>
+  </div></section>
+
+  <section id="how"><div class="wrap">
+    <div class="section-head"><h2>From a video to a brew day</h2></div>
+    <ol class="steps">
+      <li><h3>Type it in</h3><p>Malts, hops, yeast and mash from the video or page. OG, IBU, colour and volumes update as you go.</p></li>
+      <li><h3>Make it yours</h3><p>Swap a hop your shop is out of and see what it does to bitterness and style before you accept.</p></li>
+      <li><h3>Brew it</h3><p>"Brew this" freezes the recipe into a batch with a shopping list and a step-by-step brew-day checklist.</p></li>
+    </ol>
+  </div></section>
+
+  <section id="starters" style="background:var(--surface-sunk)"><div class="wrap">
+    <div class="section-head">
+      <div><p class="eyebrow">Need an idea?</p><h2>Starter recipes</h2></div>
+      <a class="link" href="#">All starters</a>
+    </div>
+    <div class="starters" id="cards"></div>
+  </div></section>
+
+  <section id="ingredients"><div class="wrap spark">
+    <div><p class="eyebrow">Start from an ingredient</p><h2>Build around a hop or malt</h2><p class="lede" style="margin-top:var(--space-3)">Pick one thing you want to taste. See what it is, and the starters that use it.</p></div>
+    <div>
+      <p class="eyebrow" style="margin-bottom:var(--space-2)">Hops</p><div class="chips" id="hop-chips"></div>
+      <p class="eyebrow" style="margin:var(--space-4) 0 var(--space-2)">Malts</p><div class="chips" id="malt-chips"></div>
+    </div>
+  </div></section>
+</main>
+
+<footer class="site"><div class="wrap">
+  <span>Krausenbrew · free · built in the open</span>
+  <span><a href="#">How it's built</a> · <a href="#">Ingredient data and sources</a> · <a href="#">Sign in</a></span>
+</div></footer>
+
+<script src="brew-calc.js"></script>
+<script src="catalog-data.js"></script>
+<script src="starters.js"></script>
+<script src="mock.js"></script>
+<script>
+  Mock.workbench(document.getElementById("hero-wb"), Starters[0], { targets: true });
+  document.getElementById("cards").innerHTML = Starters.map(Mock.card).join("");
+  var chip = function (x, note) { return '<a class="chip" href="#">' + x.name + ' <small>' + note + '</small></a>'; };
+  document.getElementById("hop-chips").innerHTML = Catalog.hops.slice(0, 14).map(function (h) { return chip(h, h.alphaAcidPercent + " % AA"); }).join("");
+  document.getElementById("malt-chips").innerHTML = Catalog.fermentables.filter(function (f) { return f.fermentable; }).slice(0, 12).map(function (f) { return chip(f, Math.round(BrewCalc.ebc(f.colourLovibond)) + " EBC"); }).join("");
+</script>
+</body>
+</html>

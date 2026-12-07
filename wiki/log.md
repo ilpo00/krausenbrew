@@ -49,3 +49,6 @@ Noted in [[v1-data-model]]: snapshot fully frozen by a trigger, no refresh windo
 
 ## [2026-12-05] decision | public repository, merge by rule, leaner factory
 The repository went public after a gitleaks scan of all history. [[proof-over-comments]]: the approver agent became `job decide`, and `job merge` waits for CI. One UX/UI reviewer, two rounds, per-agent effort, `factory/lessons.md`. Details: `docs/m3/factory-qc-2026-12-04.md`.
+
+## [2026-12-07] decision | home page design (v2)
+New [[home-page]] (draft): option A workbench hero for signed-out visitors, dashboard when signed in, starter recipes and public ingredient pages, measurement only after sign-in. Brief, IA, mockups and build issues in `docs/v2/home-page/`.

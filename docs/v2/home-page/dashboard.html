@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signed-in home · Krausenbrew mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../../../app/tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--space-5); align-items: start; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-5); }
+  .panel h2 { font-size: var(--text-xl); }
+  .panel + .panel { margin-top: var(--space-5); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+  .batch { border-top: 1px solid var(--line); padding: var(--space-3) 0; display: grid; gap: var(--space-1); }
+  .batch:first-of-type { border-top: 0; }
+  .batch p { font-size: var(--text-sm); color: var(--mute); font-variant-numeric: tabular-nums; }
+  .batch .links { display: flex; gap: var(--space-3); font-size: var(--text-sm); }
+  .spark h3 { font-size: var(--text-lg); }
+  .spark p { color: var(--mute); font-size: var(--text-sm); margin-top: var(--space-2); }
+  .muted { color: var(--mute); font-size: var(--text-sm); }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<p class="mock-note"><b>Mockup: signed-in home at <code>/</code>.</b> Recipe and batch rows are sample data; their numbers come from the calc engine.</p>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="#">Krausenbrew</a>
+  <nav aria-label="Main">
+    <a href="#">Recipes</a><a href="#" class="hide-sm">Batches</a><a href="#" class="hide-sm">Equipment</a><a href="#" class="hide-sm">Library</a><a href="#" class="hide-sm">Water</a><a href="#" class="hide-sm">Starters</a><a href="#">Sign out</a>
+  </nav>
+</div></header>
+<main><section><div class="wrap">
+  <div class="row" style="margin-bottom:var(--space-5)">
+    <h1 style="font-size:var(--text-2xl)">Welcome back</h1>
+    <a class="btn btn--primary" href="#">New recipe</a>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="panel" aria-labelledby="cont-h">
+        <p class="eyebrow">Continue</p>
+        <div class="row"><h2 id="cont-h">Fireside porter</h2><span class="muted">Edited yesterday</span></div>
+        <div id="cont-num"></div>
+        <div class="row" style="margin-top:var(--space-4)"><a class="btn btn--primary" href="#">Open recipe</a><a class="link" href="#">All recipes</a></div>
+      </div>
+      <div class="panel" aria-labelledby="b-h">
+        <div class="row"><h2 id="b-h">Batches</h2><a class="link" href="#">All batches</a></div>
+        <div class="batch"><strong>Citra pale ale</strong><p id="b1"></p><div class="links"><a href="#">Batch log</a><a href="#">Brew day</a><a href="#">Shopping list</a></div></div>
+        <div class="batch"><strong>Bohemian pils</strong><p id="b2"></p><div class="links"><a href="#">Batch log</a><a href="#">Brew day</a><a href="#">Shopping list</a></div></div>
+      </div>
+    </div>
+    <aside class="panel spark" aria-labelledby="s-h">
+      <p class="eyebrow">Build around</p>
+      <h3 id="s-h">Galaxy</h3>
+      <p id="spark-text"></p>
+      <p><strong>Used in:</strong> no starter yet. <a href="#">Start a recipe with Galaxy</a></p>
+      <p class="muted">A different hop or malt each visit, picked from the catalogue.</p>
+    </aside>
+  </div>
+</div></section></main>
+<script src="brew-calc.js"></script>
+<script src="catalog-data.js"></script>
+<script src="starters.js"></script>
+<script src="mock.js"></script>
+<script>
+  var porter = Mock.compute(Mock.lines(Starters[2]));
+  document.getElementById("cont-num").innerHTML = Mock.numbersHtml(porter);
+  var pale = Mock.compute(Mock.lines(Starters[0]));
+  var pils = Mock.compute(Mock.lines(Starters[1]));
+  document.getElementById("b1").textContent = "Brewed 29 Nov · expected OG " + Mock.fmt.og(pale) + " · measured OG 1.054 (sample reading)";
+  document.getElementById("b2").textContent = "Brew date 14 Dec · no readings yet · expected OG " + Mock.fmt.og(pils);
+  var g = Mock.byId(Catalog.hops, "galaxy");
+  document.getElementById("spark-text").textContent = g.description + " " + g.alphaAcidPercent + " % alpha acid (typical, unverified).";
+</script>
+</body>
+</html>

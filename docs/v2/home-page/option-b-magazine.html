@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option B · Recipe site first · Krausenbrew home mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../../../app/tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .masthead { padding: var(--space-7) 0 var(--space-5); text-align: center; }
+  .masthead .lede { margin: var(--space-4) auto 0; }
+  .filters { display: flex; justify-content: center; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-5); }
+  .feature { display: grid; grid-template-columns: 1fr 1.2fr; gap: var(--space-7); align-items: center; }
+  .feature ul { padding-left: 1.2em; color: var(--mute); }
+  .pitch { background: var(--surface); border-block: 1px solid var(--line); }
+  .pitch .wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--space-7); align-items: center; }
+  .pitch .actions { display: flex; gap: var(--space-3); margin-top: var(--space-5); align-items: center; }
+  @media (max-width: 760px) { .feature, .pitch .wrap { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<p class="mock-note"><b>Mockup, option B.</b> Recipe site first; the tool is sold through the recipes. Numbers are live from the calc engine.</p>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="#">Krausenbrew</a>
+  <nav aria-label="Main">
+    <a href="#">Starters</a>
+    <a href="#" class="hide-sm">Ingredients</a>
+    <a href="#tool" class="hide-sm">The tool</a>
+    <a class="btn btn--ghost" href="#">Sign in</a>
+  </nav>
+</div></header>
+
+<main>
+  <section class="masthead"><div class="wrap">
+    <p class="eyebrow">What are you brewing next?</p>
+    <h1 class="display">Recipes to start from, numbers you can play with.</h1>
+    <p class="lede">Every starter recalculates for your system. Open one, drag the hops, see the beer change.</p>
+    <div class="filters" id="filters"></div>
+  </div></section>
+
+  <section style="padding-top:0"><div class="wrap">
+    <div class="starters" id="cards"></div>
+  </div></section>
+
+  <section style="background:var(--surface-sunk)"><div class="wrap feature">
+    <div>
+      <p class="eyebrow">This week's starter</p>
+      <h2 style="font-size:var(--text-2xl)">Make the porter yours</h2>
+      <p class="lede" style="margin-top:var(--space-3)">More chocolate? Less crystal? Drag and watch colour, gravity and bitterness move together.</p>
+      <ul><li>Numbers from the same engine the app uses</li><li>Signed in, "Start from this" copies it into your recipes</li></ul>
+    </div>
+    <div id="feature-wb"></div>
+  </div></section>
+
+  <section class="pitch" id="tool"><div class="wrap">
+    <div>
+      <p class="eyebrow">The tool behind the recipes</p>
+      <h2 style="font-size:var(--text-2xl)">Turn a recipe you found into a brew day on your system.</h2>
+      <p class="lede" style="margin-top:var(--space-3)">A fast editor that never loses an edit, ingredient swaps with before-and-after numbers, water toward your target, and a step-by-step brew-day checklist. Free.</p>
+      <div class="actions"><a class="btn btn--primary" href="#">Sign in</a><a class="link" href="#">How it's built</a></div>
+    </div>
+    <dl class="numbers numbers--small" style="grid-template-columns:1fr 1fr">
+      <div><dt>Recipes matching an established calculator</dt><dd>43 / 43</dd></div>
+      <div><dt>Water snapshots matching</dt><dd>8 / 8</dd></div>
+    </dl>
+  </div></section>
+</main>
+
+<footer class="site"><div class="wrap">
+  <span>Krausenbrew · free · built in the open</span>
+  <span><a href="#">How it's built</a> · <a href="#">Ingredient data and sources</a></span>
+</div></footer>
+
+<script src="brew-calc.js"></script>
+<script src="catalog-data.js"></script>
+<script src="starters.js"></script>
+<script src="mock.js"></script>
+<script>
+  document.getElementById("cards").innerHTML = Starters.map(Mock.card).join("");
+  document.getElementById("filters").innerHTML = ["Hoppy", "Malty", "Dark", "Light & crisp", "Under 5 %", "Citra", "Saaz", "Kveik"].map(function (t) { return '<a class="chip" href="#">' + t + "</a>"; }).join("");
+  Mock.workbench(document.getElementById("feature-wb"), Starters[2]);
+</script>
+</body>
+</html>
