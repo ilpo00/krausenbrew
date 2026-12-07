@@ -19,3 +19,4 @@ const tiny = (value: number) => {
 
 export const miscAmount = (value: number, unit: string) =>
   value < 0.01 ? `${tiny(value)}${NBSP}${unit}` : amount(value, unit, 2);
+
