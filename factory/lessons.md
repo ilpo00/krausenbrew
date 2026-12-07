@@ -23,3 +23,4 @@ spec writers read it.
 - Batch status control and its measured-ABV tie-in were built and then removed; confirm a feature's value before building it. (017)
 - Recipe delete was missing until the user asked for it; no agent raised it. (018)
 - The gate's first run after a build fails with npm ENOTEMPTY and the rerun passes; the cause is unconfirmed, so read the failure before acting on it. (019)
+- Builders write PR bodies only from files in their own job folder. (020)
