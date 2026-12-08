@@ -55,6 +55,17 @@ test.describe("axe finds no violations in light and dark mode", () => {
   }
 });
 
+test.describe("at 390 px", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the hero hint is visible and names no position", async ({ page }) => {
+    await page.goto("/");
+    const hint = page.getByText("Drag a slider to test the real calculator.");
+    await expect(hint).toBeVisible();
+    expect(await hint.textContent()).not.toMatch(/\b(right|left|above|below)\b/i);
+  });
+});
+
 test("the old workbench test route is gone", async ({ request }) => {
   expect((await request.get("/test-pages/workbench")).status()).toBe(404);
 });

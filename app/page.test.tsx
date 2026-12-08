@@ -53,7 +53,8 @@ describe("home page", () => {
         "Type it in once. Krausenbrew scales it to your equipment, swaps what your shop doesn't stock and builds your water, with every number worked out as you type. Then brew it from a clear checklist.",
       );
       expect(html).toMatch(/<a[^>]*href="\/sign-in"[^>]*>Sign in<\/a>/);
-      expect(html).toContain(">Drag a slider on the right: that is the real calculator.<");
+      expect(html).toContain(">Drag a slider to test the real calculator.<");
+      expect(html).not.toContain("on the right");
       expect(html).toContain(">Citra pale ale</h2>");
       expect(html).toContain('type="range"');
       expect(html).toContain('data-engine-version="0.0.0"');
