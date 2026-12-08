@@ -19,9 +19,15 @@ describe("parseEvalArgs", () => {
     if (!parsed.ok) expect(parsed.message).toMatch(/Unknown model "gpt".*fake/);
   });
 
-  it("registers only fake, with a fixed clock", () => {
-    expect(Object.keys(EVAL_MODELS)).toEqual(["fake"]);
+  it("registers fake with a fixed clock and deepseek-flash needing its key", () => {
+    expect(Object.keys(EVAL_MODELS)).toEqual(["fake", "deepseek-flash"]);
     expect(EVAL_MODELS.fake.fixedClock).toBe(true);
+    expect(EVAL_MODELS["deepseek-flash"].fixedClock).toBe(false);
+    expect(EVAL_MODELS["deepseek-flash"].requiredEnv).toEqual(["DEEPSEEK_API_KEY"]);
+  });
+
+  it("accepts --model deepseek-flash", () => {
+    expect(parseEvalArgs(["--model", "deepseek-flash"])).toEqual({ ok: true, id: "deepseek-flash" });
   });
 });
 
@@ -31,6 +37,14 @@ describe("main", () => {
     const log = vi.fn();
     expect(await main(["--model", "gpt"], { write, log })).not.toBe(0);
     expect(log).toHaveBeenCalledWith(expect.stringContaining("fake"));
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("returns 1 and names DEEPSEEK_API_KEY without writing when the key is unset", async () => {
+    const write = vi.fn();
+    const log = vi.fn();
+    expect(await main(["--model", "deepseek-flash"], { write, log }, () => 0, {})).toBe(1);
+    expect(log).toHaveBeenCalledWith("Set DEEPSEEK_API_KEY to run deepseek-flash.");
     expect(write).not.toHaveBeenCalled();
   });
 
