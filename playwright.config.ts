@@ -15,5 +15,11 @@ export default defineConfig({
     command: `npx next start -p ${port}`,
     port,
     reuseExistingServer: !process.env.CI,
+    env: {
+      ...(process.env as Record<string, string>),
+      RECIPE_MODEL_FAKE: "1",
+      RECIPE_MODEL_PROVIDER: "fake",
+      RECIPE_MONTHLY_COST_CEILING_USD: "1",
+    },
   },
 });

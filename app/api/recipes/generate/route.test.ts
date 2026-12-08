@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const createClient = vi.fn();
 vi.mock("../../../../lib/supabase/server", () => ({ createClient: () => createClient() }));
 
+import { PROVIDERS } from "../../../../lib/recipe-gen/provider";
 import { POST } from "./route";
 
 const call = () =>
@@ -36,6 +37,36 @@ describe("POST /api/recipes/generate", () => {
     const res = await call();
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "not_configured", reason: "provider_unset" });
+    vi.unstubAllEnvs();
+  });
+
+  it("answers not_configured with unknown_provider when the fake flag is set on Vercel", async () => {
+    vi.stubEnv("RECIPE_MODEL_FAKE", "1");
+    vi.stubEnv("RECIPE_MODEL_PROVIDER", "fake");
+    vi.stubEnv("RECIPE_MONTHLY_COST_CEILING_USD", "1");
+    vi.stubEnv("VERCEL", "1");
+    createClient.mockResolvedValue({ auth: { getUser: async () => ({ data: { user: { id: "user-1" } }, error: null }) } });
+    const res = await call();
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "not_configured", reason: "unknown_provider" });
+    expect(PROVIDERS).toEqual({});
+    vi.unstubAllEnvs();
+  });
+
+  it("gets past the provider check with the fake flag off Vercel", async () => {
+    vi.stubEnv("RECIPE_MODEL_FAKE", "1");
+    vi.stubEnv("RECIPE_MODEL_PROVIDER", "fake");
+    vi.stubEnv("RECIPE_MONTHLY_COST_CEILING_USD", "1");
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("VERCEL_ENV", "");
+    const counted = { select: () => ({ gte: async () => ({ count: 20, error: null }) }) };
+    createClient.mockResolvedValue({
+      auth: { getUser: async () => ({ data: { user: { id: "user-1" } }, error: null }) },
+      from: () => counted,
+    });
+    const res = await call();
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: "daily_limit" });
     vi.unstubAllEnvs();
   });
 });

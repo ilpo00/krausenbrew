@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FIXTURES } from "./fixtures";
 import { FakeModel } from "./model";
-import { PROVIDERS, selectModel } from "./provider";
+import { PROVIDERS, selectModel, testProviders } from "./provider";
 
 const registry = { fake: () => new FakeModel(FIXTURES) };
 
@@ -53,5 +53,24 @@ describe("selectModel", () => {
       status: "not_configured",
       reason: "unknown_provider",
     });
+  });
+});
+
+describe("testProviders", () => {
+  it("has a fake entry only for RECIPE_MODEL_FAKE=1 without VERCEL or VERCEL_ENV", () => {
+    const providers = testProviders({ RECIPE_MODEL_FAKE: "1", VERCEL: "", VERCEL_ENV: undefined });
+    expect(Object.keys(providers)).toEqual(["fake"]);
+    expect(providers.fake()).toBeInstanceOf(FakeModel);
+  });
+
+  it.each([
+    ["the flag is unset", {}],
+    ["the flag is 0", { RECIPE_MODEL_FAKE: "0" }],
+    ["the flag is true", { RECIPE_MODEL_FAKE: "true" }],
+    ["VERCEL is 1", { RECIPE_MODEL_FAKE: "1", VERCEL: "1" }],
+    ["VERCEL_ENV is production", { RECIPE_MODEL_FAKE: "1", VERCEL_ENV: "production" }],
+    ["VERCEL_ENV is preview", { RECIPE_MODEL_FAKE: "1", VERCEL_ENV: "preview" }],
+  ])("is empty when %s", (_case, env) => {
+    expect(testProviders(env)).toEqual({});
   });
 });
