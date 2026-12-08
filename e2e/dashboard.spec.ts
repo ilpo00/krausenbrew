@@ -125,7 +125,14 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     const targets = page.locator("main section").locator("a, button");
-    expect(await targets.count()).toBeGreaterThanOrEqual(7);
+    expect(await targets.allTextContents()).toEqual([
+      "Open recipe",
+      "All recipes",
+      "Batch log",
+      "Brew day",
+      "Shopping list",
+      expect.stringMatching(/^Start a recipe with /),
+    ]);
     for (const target of await targets.all()) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect((await page.locator("main header").getByRole("button", { name: "New recipe" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
