@@ -1,0 +1,156 @@
+{
+  "model": "deepseek-flash",
+  "case": "constrained-leftover-apa",
+  "run": 2,
+  "seconds": 18.3,
+  "input_tokens": 1724,
+  "output_tokens": 4343,
+  "usd": 0.005728799999999999,
+  "error": null,
+  "text": "{\"name\":\"No-Crystal Pantry APA\",\"fermentables\":[{\"id\":\"pale-ale-malt\",\"kg\":4.6},{\"id\":\"munich-light\",\"kg\":0.6},{\"id\":\"wheat-malt-pale\",\"kg\":0.3}],\"hops\":[{\"variety\":\"Magnum\",\"alpha_acid_pct\":13.5,\"grams\":10,\"use\":\"boil\",\"minutes\":60,\"whirlpool_temp_c\":null,\"form\":\"pellet\"},{\"variety\":\"Cascade\",\"alpha_acid_pct\":6.4,\"grams\":20,\"use\":\"boil\",\"minutes\":10,\"whirlpool_temp_c\":null,\"form\":\"pellet\"},{\"variety\":\"Citra\",\"alpha_acid_pct\":12.8,\"grams\":25,\"use\":\"whirlpool\",\"minutes\":20,\"whirlpool_temp_c\":80,\"form\":\"pellet\"},{\"variety\":\"Mosaic\",\"alpha_acid_pct\":12.1,\"grams\":15,\"use\":\"whirlpool\",\"minutes\":20,\"whirlpool_temp_c\":80,\"form\":\"pellet\"},{\"variety\":\"Cascade\",\"alpha_acid_pct\":6.4,\"grams\":20,\"use\":\"whirlpool\",\"minutes\":20,\"whirlpool_temp_c\":80,\"form\":\"pellet\"},{\"variety\":\"Citra\",\"alpha_acid_pct\":12.8,\"grams\":15,\"use\":\"dry_hop\",\"minutes\":3,\"whirlpool_temp_c\":null,\"form\":\"pellet\"},{\"variety\":\"Mosaic\",\"alpha_acid_pct\":12.1,\"grams\":15,\"use\":\"dry_hop\",\"minutes\":3,\"whirlpool_temp_c\":null,\"form\":\"pellet\"},{\"variety\":\"Cascade\",\"alpha_acid_pct\":6.4,\"grams\":20,\"use\":\"dry_hop\",\"minutes\":3,\"whirlpool_temp_c\":null,\"form\":\"pellet\"}],\"yeast\":{\"type\":\"american-ale\",\"product\":\"Fermentis SafAle US-05\"},\"mash_steps\":[{\"temp_c\":64,\"minutes\":50},{\"temp_c\":72,\"minutes\":15},{\"temp_c\":78,\"minutes\":10}],\"boil_minutes\":60,\"fermentation\":[{\"temp_c\":19,\"days\":4},{\"temp_c\":21,\"days\":6},{\"temp_c\":2,\"days\":2}],\"notes\":\"No crystal in stock, so Munich light stands in for colour and malt sweetness; wheat lifts head retention. Magnum does the bittering so Citra, Mosaic and Cascade stay for whirlpool and dry hop. Co-pitch the S-04 with the US-05 for cell count; US-05 drives the clean profile. Chill to 80 C before whirlpool hops, dry hop with 3 days left, cold crash before packaging.\",\"self_estimate\":{\"og\":1.052,\"fg\":1.01,\"abv\":5.5,\"ibu\":36,\"srm\":6}}",
+  "score": {
+    "case": "constrained-leftover-apa",
+    "json_parsed": true,
+    "json_strict": true,
+    "total": 95.82,
+    "schema_errors": [],
+    "numbers": {
+      "og": {
+        "computed": 1.0578,
+        "target": {
+          "range": [
+            1.045,
+            1.06
+          ]
+        },
+        "score": 1.0
+      },
+      "fg": {
+        "computed": 1.0087,
+        "target": {
+          "range": [
+            1.01,
+            1.015
+          ]
+        },
+        "score": 0.749
+      },
+      "abv": {
+        "computed": 6.4398,
+        "target": {
+          "range": [
+            4.5,
+            6.2
+          ]
+        },
+        "score": 0.859
+      },
+      "ibu": {
+        "computed": 27.3962,
+        "target": {
+          "range": [
+            30,
+            50
+          ]
+        },
+        "score": 0.87
+      },
+      "srm": {
+        "computed": 5.2212,
+        "target": {
+          "range": [
+            5,
+            10
+          ]
+        },
+        "score": 1.0
+      },
+      "in_style": {
+        "og": true,
+        "fg": false,
+        "abv": false,
+        "ibu": false,
+        "srm": true
+      }
+    },
+    "realism": {
+      "fermentables_known": 1.0,
+      "hops_known": 1.0,
+      "hop_alpha_plausible": 1.0,
+      "yeast_product_known": 1.0
+    },
+    "process": {
+      "mash_temps_sane": true,
+      "saccharification_step": true,
+      "mash_time_sane": true,
+      "boil_time_sane": true,
+      "primary_temp_in_yeast_range": true,
+      "no_step_too_hot": true,
+      "cold_crash_only_at_end": true,
+      "fermentation_days_sane": true,
+      "whirlpool_temp_given": true,
+      "grain_fits_mash_tun": true,
+      "kettle_hops_sane": true
+    },
+    "constraints": {
+      "yeast_type_allowed": true,
+      "yeast_from_inventory": true,
+      "fermentables_in_stock": true,
+      "hops_in_stock": true,
+      "lot_alpha_copied": true,
+      "knowledge": 1.0
+    },
+    "parts": {
+      "numbers": 35.82,
+      "realism": 20.0,
+      "process": 20.0,
+      "constraints": 20.0
+    },
+    "self_estimate": {
+      "og": {
+        "self": 1.052,
+        "computed": 1.0578,
+        "abs_error": 0.0058,
+        "within_tolerance": false
+      },
+      "fg": {
+        "self": 1.01,
+        "computed": 1.0087,
+        "abs_error": 0.0013,
+        "within_tolerance": true
+      },
+      "abv": {
+        "self": 5.5,
+        "computed": 6.4398,
+        "abs_error": 0.9398,
+        "within_tolerance": false
+      },
+      "ibu": {
+        "self": 36,
+        "computed": 27.3962,
+        "abs_error": 8.6038,
+        "within_tolerance": false
+      },
+      "srm": {
+        "self": 6,
+        "computed": 5.2212,
+        "abs_error": 0.7788,
+        "within_tolerance": true
+      },
+      "hits": 2
+    },
+    "computed": {
+      "og": 1.0578,
+      "fg": 1.0087,
+      "abv": 6.4398,
+      "ibu": 27.3962,
+      "srm": 5.2212,
+      "ebc": 10.2858,
+      "pre_boil_l": 26.8,
+      "pre_boil_gravity": 1.05,
+      "mash_l": 21.85,
+      "sparge_l": 10.6865,
+      "grain_kg": 5.5
+    }
+  }
+}

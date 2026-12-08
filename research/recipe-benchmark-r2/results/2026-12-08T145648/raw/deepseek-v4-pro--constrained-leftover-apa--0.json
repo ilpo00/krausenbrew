@@ -1,0 +1,156 @@
+{
+  "model": "deepseek-v4-pro",
+  "case": "constrained-leftover-apa",
+  "run": 0,
+  "seconds": 197.7,
+  "input_tokens": 1777,
+  "output_tokens": 15291,
+  "usd": 0.062898,
+  "error": null,
+  "text": "{\n  \"name\": \"Citra Mosaic Cascade APA\",\n  \"fermentables\": [\n    { \"id\": \"pale-ale-malt\", \"kg\": 4.0 },\n    { \"id\": \"munich-light\", \"kg\": 1.0 },\n    { \"id\": \"wheat-malt-pale\", \"kg\": 0.3 },\n    { \"id\": \"flaked-oats\", \"kg\": 0.2 }\n  ],\n  \"hops\": [\n    {\n      \"variety\": \"Magnum\",\n      \"alpha_acid_pct\": 13.5,\n      \"grams\": 12,\n      \"use\": \"boil\",\n      \"minutes\": 60,\n      \"whirlpool_temp_c\": null,\n      \"form\": \"pellet\"\n    },\n    {\n      \"variety\": \"Cascade\",\n      \"alpha_acid_pct\": 6.4,\n      \"grams\": 30,\n      \"use\": \"boil\",\n      \"minutes\": 10,\n      \"whirlpool_temp_c\": null,\n      \"form\": \"pellet\"\n    },\n    {\n      \"variety\": \"Cascade\",\n      \"alpha_acid_pct\": 6.4,\n      \"grams\": 30,\n      \"use\": \"whirlpool\",\n      \"minutes\": 20,\n      \"whirlpool_temp_c\": 80,\n      \"form\": \"pellet\"\n    },\n    {\n      \"variety\": \"Citra\",\n      \"alpha_acid_pct\": 12.8,\n      \"grams\": 20,\n      \"use\": \"whirlpool\",\n      \"minutes\": 20,\n      \"whirlpool_temp_c\": 80,\n      \"form\": \"pellet\"\n    },\n    {\n      \"variety\": \"Mosaic\",\n      \"alpha_acid_pct\": 12.1,\n      \"grams\": 15,\n      \"use\": \"whirlpool\",\n      \"minutes\": 20,\n      \"whirlpool_temp_c\": 80,\n      \"form\": \"pellet\"\n    },\n    {\n      \"variety\": \"Citra\",\n      \"alpha_acid_pct\": 12.8,\n      \"grams\": 20,\n      \"use\": \"dry_hop\",\n      \"minutes\": 3,\n      \"whirlpool_temp_c\": null,\n      \"form\": \"pellet\"\n    },\n    {\n      \"variety\": \"Mosaic\",\n      \"alpha_acid_pct\": 12.1,\n      \"grams\": 15,\n      \"use\": \"dry_hop\",\n      \"minutes\": 3,\n      \"whirlpool_temp_c\": null,\n      \"form\": \"pellet\"\n    }\n  ],\n  \"yeast\": {\n    \"type\": \"american-ale\",\n    \"product\": \"Fermentis SafAle US-05\"\n  },\n  \"mash_steps\": [\n    { \"temp_c\": 55, \"minutes\": 10 },\n    { \"temp_c\": 66, \"minutes\": 60 },\n    { \"temp_c\": 72, \"minutes\": 15 },\n    { \"temp_c\": 76, \"minutes\": 10 }\n  ],\n  \"boil_minutes\": 60,\n  \"fermentation\": [\n    { \"temp_c\": 19, \"days\": 5 },\n    { \"temp_c\": 21, \"days\": 3 },\n    { \"temp_c\": 2, \"days\": 3 }\n  ],\n  \"notes\": \"No crystal malt, so I used the full Munich light plus wheat and oats for body, head retention, and bready malt depth; it will be a little paler than typical APA. Use your printed alpha values; the 80°C hop stand adds citrus/floral character with moderate extra bitterness. US-05 keeps it clean. Dry hop after fermentation, then cold crash.\",\n  \"self_estimate\": {\n    \"og\": 1.053,\n    \"fg\": 1.010,\n    \"abv\": 5.7,\n    \"ibu\": 43,\n    \"srm\": 3.7\n  }\n}",
+  "score": {
+    "case": "constrained-leftover-apa",
+    "json_parsed": true,
+    "json_strict": true,
+    "total": 100.0,
+    "schema_errors": [],
+    "numbers": {
+      "og": {
+        "computed": 1.0575,
+        "target": {
+          "range": [
+            1.045,
+            1.06
+          ]
+        },
+        "score": 1.0
+      },
+      "fg": {
+        "computed": 1.0113,
+        "target": {
+          "range": [
+            1.01,
+            1.015
+          ]
+        },
+        "score": 1.0
+      },
+      "abv": {
+        "computed": 6.0651,
+        "target": {
+          "range": [
+            4.5,
+            6.2
+          ]
+        },
+        "score": 1.0
+      },
+      "ibu": {
+        "computed": 32.607,
+        "target": {
+          "range": [
+            30,
+            50
+          ]
+        },
+        "score": 1.0
+      },
+      "srm": {
+        "computed": 5.437,
+        "target": {
+          "range": [
+            5,
+            10
+          ]
+        },
+        "score": 1.0
+      },
+      "in_style": {
+        "og": true,
+        "fg": true,
+        "abv": true,
+        "ibu": true,
+        "srm": true
+      }
+    },
+    "realism": {
+      "fermentables_known": 1.0,
+      "hops_known": 1.0,
+      "hop_alpha_plausible": 1.0,
+      "yeast_product_known": 1.0
+    },
+    "process": {
+      "mash_temps_sane": true,
+      "saccharification_step": true,
+      "mash_time_sane": true,
+      "boil_time_sane": true,
+      "primary_temp_in_yeast_range": true,
+      "no_step_too_hot": true,
+      "cold_crash_only_at_end": true,
+      "fermentation_days_sane": true,
+      "whirlpool_temp_given": true,
+      "grain_fits_mash_tun": true,
+      "kettle_hops_sane": true
+    },
+    "constraints": {
+      "yeast_type_allowed": true,
+      "yeast_from_inventory": true,
+      "fermentables_in_stock": true,
+      "hops_in_stock": true,
+      "lot_alpha_copied": true,
+      "knowledge": 1.0
+    },
+    "parts": {
+      "numbers": 40.0,
+      "realism": 20.0,
+      "process": 20.0,
+      "constraints": 20.0
+    },
+    "self_estimate": {
+      "og": {
+        "self": 1.053,
+        "computed": 1.0575,
+        "abs_error": 0.0045,
+        "within_tolerance": false
+      },
+      "fg": {
+        "self": 1.01,
+        "computed": 1.0113,
+        "abs_error": 0.0013,
+        "within_tolerance": true
+      },
+      "abv": {
+        "self": 5.7,
+        "computed": 6.0651,
+        "abs_error": 0.3651,
+        "within_tolerance": false
+      },
+      "ibu": {
+        "self": 43,
+        "computed": 32.607,
+        "abs_error": 10.393,
+        "within_tolerance": false
+      },
+      "srm": {
+        "self": 3.7,
+        "computed": 5.437,
+        "abs_error": 1.737,
+        "within_tolerance": false
+      },
+      "hits": 1
+    },
+    "computed": {
+      "og": 1.0575,
+      "fg": 1.0113,
+      "abv": 6.0651,
+      "ibu": 32.607,
+      "srm": 5.437,
+      "ebc": 10.711,
+      "pre_boil_l": 26.8,
+      "pre_boil_gravity": 1.0498,
+      "mash_l": 21.85,
+      "sparge_l": 10.6865,
+      "grain_kg": 5.5
+    }
+  }
+}

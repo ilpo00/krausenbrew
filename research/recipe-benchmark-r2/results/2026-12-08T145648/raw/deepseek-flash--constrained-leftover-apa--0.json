@@ -1,0 +1,156 @@
+{
+  "model": "deepseek-flash",
+  "case": "constrained-leftover-apa",
+  "run": 0,
+  "seconds": 24.2,
+  "input_tokens": 1724,
+  "output_tokens": 5592,
+  "usd": 0.0072276,
+  "error": null,
+  "text": "{\"name\":\"Stock-Only American Pale Ale\",\"fermentables\":[{\"id\":\"pale-ale-malt\",\"kg\":4.3},{\"id\":\"munich-light\",\"kg\":1.0},{\"id\":\"wheat-malt-pale\",\"kg\":0.2},{\"id\":\"flaked-oats\",\"kg\":0.2}],\"hops\":[{\"variety\":\"Magnum\",\"alpha_acid_pct\":13.5,\"grams\":18,\"use\":\"boil\",\"minutes\":60,\"whirlpool_temp_c\":null,\"form\":\"pellet\"},{\"variety\":\"Citra\",\"alpha_acid_pct\":12.8,\"grams\":20,\"use\":\"whirlpool\",\"minutes\":20,\"whirlpool_temp_c\":80,\"form\":\"pellet\"},{\"variety\":\"Mosaic\",\"alpha_acid_pct\":12.1,\"grams\":15,\"use\":\"whirlpool\",\"minutes\":20,\"whirlpool_temp_c\":80,\"form\":\"pellet\"},{\"variety\":\"Cascade\",\"alpha_acid_pct\":6.4,\"grams\":20,\"use\":\"whirlpool\",\"minutes\":20,\"whirlpool_temp_c\":80,\"form\":\"pellet\"},{\"variety\":\"Citra\",\"alpha_acid_pct\":12.8,\"grams\":20,\"use\":\"dry_hop\",\"minutes\":3,\"whirlpool_temp_c\":null,\"form\":\"pellet\"},{\"variety\":\"Mosaic\",\"alpha_acid_pct\":12.1,\"grams\":15,\"use\":\"dry_hop\",\"minutes\":3,\"whirlpool_temp_c\":null,\"form\":\"pellet\"},{\"variety\":\"Cascade\",\"alpha_acid_pct\":6.4,\"grams\":40,\"use\":\"dry_hop\",\"minutes\":3,\"whirlpool_temp_c\":null,\"form\":\"pellet\"}],\"yeast\":{\"type\":\"american-ale\",\"product\":\"SafAle US-05\"},\"mash_steps\":[{\"temp_c\":64,\"minutes\":30},{\"temp_c\":70,\"minutes\":30},{\"temp_c\":76,\"minutes\":10}],\"boil_minutes\":60,\"fermentation\":[{\"temp_c\":19,\"days\":7},{\"temp_c\":21,\"days\":3},{\"temp_c\":2,\"days\":2}],\"notes\":\"No crystal in stock: Munich light plus a little wheat and oats replace it for malt depth, body and head. Magnum bittering keeps IBUs in APA range; Citra/Mosaic/Cascade go in late and dry for citrus/tropical aroma. Pitch US-05 and hold S-04. Ferment cool, raise for diacetyl rest, then cold crash. Keep oxygen out at dry hop.\",\"self_estimate\":{\"og\":1.055,\"fg\":1.011,\"abv\":5.8,\"ibu\":37,\"srm\":6.1}}",
+  "score": {
+    "case": "constrained-leftover-apa",
+    "json_parsed": true,
+    "json_strict": true,
+    "total": 96.37,
+    "schema_errors": [],
+    "numbers": {
+      "og": {
+        "computed": 1.0596,
+        "target": {
+          "range": [
+            1.045,
+            1.06
+          ]
+        },
+        "score": 1.0
+      },
+      "fg": {
+        "computed": 1.009,
+        "target": {
+          "range": [
+            1.01,
+            1.015
+          ]
+        },
+        "score": 0.802
+      },
+      "abv": {
+        "computed": 6.6359,
+        "target": {
+          "range": [
+            4.5,
+            6.2
+          ]
+        },
+        "score": 0.744
+      },
+      "ibu": {
+        "computed": 32.2563,
+        "target": {
+          "range": [
+            30,
+            50
+          ]
+        },
+        "score": 1.0
+      },
+      "srm": {
+        "computed": 5.5661,
+        "target": {
+          "range": [
+            5,
+            10
+          ]
+        },
+        "score": 1.0
+      },
+      "in_style": {
+        "og": true,
+        "fg": false,
+        "abv": false,
+        "ibu": true,
+        "srm": true
+      }
+    },
+    "realism": {
+      "fermentables_known": 1.0,
+      "hops_known": 1.0,
+      "hop_alpha_plausible": 1.0,
+      "yeast_product_known": 1.0
+    },
+    "process": {
+      "mash_temps_sane": true,
+      "saccharification_step": true,
+      "mash_time_sane": true,
+      "boil_time_sane": true,
+      "primary_temp_in_yeast_range": true,
+      "no_step_too_hot": true,
+      "cold_crash_only_at_end": true,
+      "fermentation_days_sane": true,
+      "whirlpool_temp_given": true,
+      "grain_fits_mash_tun": true,
+      "kettle_hops_sane": true
+    },
+    "constraints": {
+      "yeast_type_allowed": true,
+      "yeast_from_inventory": true,
+      "fermentables_in_stock": true,
+      "hops_in_stock": true,
+      "lot_alpha_copied": true,
+      "knowledge": 1.0
+    },
+    "parts": {
+      "numbers": 36.37,
+      "realism": 20.0,
+      "process": 20.0,
+      "constraints": 20.0
+    },
+    "self_estimate": {
+      "og": {
+        "self": 1.055,
+        "computed": 1.0596,
+        "abs_error": 0.0046,
+        "within_tolerance": false
+      },
+      "fg": {
+        "self": 1.011,
+        "computed": 1.009,
+        "abs_error": 0.002,
+        "within_tolerance": true
+      },
+      "abv": {
+        "self": 5.8,
+        "computed": 6.6359,
+        "abs_error": 0.8359,
+        "within_tolerance": false
+      },
+      "ibu": {
+        "self": 37,
+        "computed": 32.2563,
+        "abs_error": 4.7437,
+        "within_tolerance": false
+      },
+      "srm": {
+        "self": 6.1,
+        "computed": 5.5661,
+        "abs_error": 0.5339,
+        "within_tolerance": true
+      },
+      "hits": 2
+    },
+    "computed": {
+      "og": 1.0596,
+      "fg": 1.009,
+      "abv": 6.6359,
+      "ibu": 32.2563,
+      "srm": 5.5661,
+      "ebc": 10.9653,
+      "pre_boil_l": 26.8,
+      "pre_boil_gravity": 1.0516,
+      "mash_l": 22.39,
+      "sparge_l": 10.3551,
+      "grain_kg": 5.7
+    }
+  }
+}

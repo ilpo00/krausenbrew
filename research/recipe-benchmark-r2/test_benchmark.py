@@ -194,7 +194,7 @@ class Runner(unittest.TestCase):
             urllib.request.urlopen = original
         self.assertEqual(code, 0)
         self.assertEqual(calls, [])
-        self.assertIn("Built 36 requests", out.getvalue())
+        self.assertIn("Built 42 requests", out.getvalue())
 
     def test_real_run_refuses_without_keys(self):
         import os

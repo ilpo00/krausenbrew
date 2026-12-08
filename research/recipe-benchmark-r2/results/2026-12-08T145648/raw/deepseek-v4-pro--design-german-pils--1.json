@@ -1,0 +1,152 @@
+{
+  "model": "deepseek-v4-pro",
+  "case": "design-german-pils",
+  "run": 1,
+  "seconds": 127.4,
+  "input_tokens": 1626,
+  "output_tokens": 9401,
+  "usd": 0.03937428,
+  "error": null,
+  "text": "{\n  \"name\": \"German Pils\",\n  \"fermentables\": [\n    {\n      \"id\": \"pilsner-malt\",\n      \"kg\": 4.6\n    },\n    {\n      \"id\": \"acidulated\",\n      \"kg\": 0.2\n    }\n  ],\n  \"hops\": [\n    {\n      \"variety\": \"Magnum\",\n      \"alpha_acid_pct\": 13.5,\n      \"grams\": 20,\n      \"use\": \"boil\",\n      \"minutes\": 90,\n      \"whirlpool_temp_c\": null,\n      \"form\": \"pellet\"\n    },\n    {\n      \"variety\": \"Hallertauer Mittelfrüh\",\n      \"alpha_acid_pct\": 4.5,\n      \"grams\": 35,\n      \"use\": \"boil\",\n      \"minutes\": 10,\n      \"whirlpool_temp_c\": null,\n      \"form\": \"pellet\"\n    },\n    {\n      \"variety\": \"Hallertauer Mittelfrüh\",\n      \"alpha_acid_pct\": 4.5,\n      \"grams\": 20,\n      \"use\": \"whirlpool\",\n      \"minutes\": 20,\n      \"whirlpool_temp_c\": 78,\n      \"form\": \"pellet\"\n    }\n  ],\n  \"yeast\": {\n    \"type\": \"german-lager\",\n    \"product\": \"Fermentis Saflager W-34/70\"\n  },\n  \"mash_steps\": [\n    {\n      \"temp_c\": 55,\n      \"minutes\": 10\n    },\n    {\n      \"temp_c\": 63,\n      \"minutes\": 45\n    },\n    {\n      \"temp_c\": 72,\n      \"minutes\": 30\n    },\n    {\n      \"temp_c\": 76,\n      \"minutes\": 10\n    }\n  ],\n  \"boil_minutes\": 90,\n  \"fermentation\": [\n    {\n      \"temp_c\": 10,\n      \"days\": 12\n    },\n    {\n      \"temp_c\": 18,\n      \"days\": 3\n    },\n    {\n      \"temp_c\": 2,\n      \"days\": 14\n    }\n  ],\n  \"notes\": \"Very soft water with 4% acidulated malt helps hit mash pH 5.2-5.4. A 90-minute boil drives off DMS from Pilsner malt. Magnum gives clean bittering; Hallertauer Mittelfrüh late and whirlpool adds noble spice without muddling the pale malt. W-34/70 at 10°C ferments dry and crisp. Raise to 18°C for diacetyl rest near terminal gravity, then cold crash and lager until clear.\",\n  \"self_estimate\": {\n    \"og\": 1.047,\n    \"fg\": 1.009,\n    \"abv\": 5.0,\n    \"ibu\": 37,\n    \"srm\": 3.0\n  }\n}",
+  "score": {
+    "case": "design-german-pils",
+    "json_parsed": true,
+    "json_strict": true,
+    "total": 90.14,
+    "schema_errors": [],
+    "numbers": {
+      "og": {
+        "computed": 1.0503,
+        "target": {
+          "range": [
+            1.044,
+            1.05
+          ]
+        },
+        "score": 0.947
+      },
+      "fg": {
+        "computed": 1.006,
+        "target": {
+          "range": [
+            1.008,
+            1.013
+          ]
+        },
+        "score": 0.595
+      },
+      "abv": {
+        "computed": 5.8202,
+        "target": {
+          "range": [
+            4.4,
+            5.2
+          ]
+        },
+        "score": 0.225
+      },
+      "ibu": {
+        "computed": 38.8872,
+        "target": {
+          "range": [
+            22,
+            40
+          ]
+        },
+        "score": 1.0
+      },
+      "srm": {
+        "computed": 3.3671,
+        "target": {
+          "range": [
+            2,
+            4
+          ]
+        },
+        "score": 1.0
+      },
+      "in_style": {
+        "og": false,
+        "fg": false,
+        "abv": false,
+        "ibu": true,
+        "srm": true
+      }
+    },
+    "realism": {
+      "fermentables_known": 1.0,
+      "hops_known": 1.0,
+      "hop_alpha_plausible": 1.0,
+      "yeast_product_known": 1.0
+    },
+    "process": {
+      "mash_temps_sane": true,
+      "saccharification_step": true,
+      "mash_time_sane": true,
+      "boil_time_sane": true,
+      "primary_temp_in_yeast_range": true,
+      "no_step_too_hot": true,
+      "cold_crash_only_at_end": true,
+      "fermentation_days_sane": true,
+      "whirlpool_temp_given": true,
+      "grain_fits_mash_tun": true,
+      "kettle_hops_sane": true
+    },
+    "constraints": {
+      "yeast_type_allowed": true,
+      "knowledge": 1.0
+    },
+    "parts": {
+      "numbers": 30.14,
+      "realism": 20.0,
+      "process": 20.0,
+      "constraints": 20.0
+    },
+    "self_estimate": {
+      "og": {
+        "self": 1.047,
+        "computed": 1.0503,
+        "abs_error": 0.0033,
+        "within_tolerance": false
+      },
+      "fg": {
+        "self": 1.009,
+        "computed": 1.006,
+        "abs_error": 0.003,
+        "within_tolerance": false
+      },
+      "abv": {
+        "self": 5.0,
+        "computed": 5.8202,
+        "abs_error": 0.8202,
+        "within_tolerance": false
+      },
+      "ibu": {
+        "self": 37,
+        "computed": 38.8872,
+        "abs_error": 1.8872,
+        "within_tolerance": true
+      },
+      "srm": {
+        "self": 3.0,
+        "computed": 3.3671,
+        "abs_error": 0.3671,
+        "within_tolerance": true
+      },
+      "hits": 2
+    },
+    "computed": {
+      "og": 1.0503,
+      "fg": 1.006,
+      "abv": 5.8202,
+      "ibu": 38.8872,
+      "srm": 3.3671,
+      "ebc": 6.6332,
+      "pre_boil_l": 28.6,
+      "pre_boil_gravity": 1.0408,
+      "mash_l": 19.96,
+      "sparge_l": 13.6464,
+      "grain_kg": 4.8
+    }
+  }
+}

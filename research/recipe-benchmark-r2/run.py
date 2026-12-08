@@ -25,6 +25,7 @@ PROVIDERS = {
 MODELS = {
     "claude-opus-5-5": {"provider": "anthropic", "in": 4.0, "out": 20.0},
     "claude-sonnet-5-5": {"provider": "anthropic", "in": 2.0, "out": 10.0},
+    "claude-haiku-5-5": {"provider": "anthropic", "in": 0.10, "out": 0.50},
     "gpt-6.2-astra": {"provider": "openai", "in": 8.0, "out": 40.0},
     "gpt-6.2-sol": {"provider": "openai", "in": 2.0, "out": 10.0},
     "deepseek-v4-pro": {"provider": "deepseek", "in": 1.32, "out": 3.96},

@@ -1,0 +1,149 @@
+{
+  "model": "claude-haiku-5-5",
+  "case": "mimic-paulaner-hefe",
+  "run": 0,
+  "seconds": 16.8,
+  "input_tokens": 2280,
+  "output_tokens": 3272,
+  "usd": 0.001864,
+  "error": null,
+  "text": "{\"name\":\"Munich Hefe-Weissbier Naturtrüb (Paulaner-style clone)\",\"fermentables\":[{\"id\":\"wheat-malt-pale\",\"kg\":3.0},{\"id\":\"pilsner-malt\",\"kg\":2.5}],\"hops\":[{\"variety\":\"Hallertau Tradition\",\"alpha_acid_pct\":5.0,\"grams\":20,\"use\":\"boil\",\"minutes\":60,\"whirlpool_temp_c\":null,\"form\":\"pellet\"}],\"yeast\":{\"type\":\"german-wheat\",\"product\":\"Wyeast 3068 Weihenstephan Weizen\"},\"mash_steps\":[{\"temp_c\":52,\"minutes\":10},{\"temp_c\":65,\"minutes\":60},{\"temp_c\":72,\"minutes\":10}],\"boil_minutes\":60,\"fermentation\":[{\"temp_c\":20,\"days\":14}],\"notes\":\"Wheat-heavy grist (55%) gives the cloudy body; the 52°C protein rest helps haze and head, and the Brew Monk may need a slow recirculation to set the filter bed. Hops are for bitterness only, so no late additions. Pitch a fresh, healthy pack and oxygenate well. Hefe esters come from warm fermentation, so keep the fermenter near 20°C. Do not cold crash, to keep it naturally cloudy.\",\"self_estimate\":{\"og\":1.053,\"fg\":1.013,\"abv\":5.2,\"ibu\":10,\"srm\":3.5}}",
+  "score": {
+    "case": "mimic-paulaner-hefe",
+    "json_parsed": true,
+    "json_strict": true,
+    "total": 81.66,
+    "schema_errors": [],
+    "numbers": {
+      "og": {
+        "computed": 1.0586,
+        "target": {
+          "value": 1.0505,
+          "tol": 0.002
+        },
+        "score": 0.0
+      },
+      "fg": {
+        "computed": 1.0114,
+        "target": {
+          "range": [
+            1.008,
+            1.014
+          ]
+        },
+        "score": 1.0
+      },
+      "abv": {
+        "computed": 6.2007,
+        "target": {
+          "value": 5.5,
+          "tol": 0.3
+        },
+        "score": 0.332
+      },
+      "ibu": {
+        "computed": 10.1235,
+        "target": {
+          "range": [
+            10,
+            16
+          ]
+        },
+        "score": 1.0
+      },
+      "srm": {
+        "computed": 3.8014,
+        "target": {
+          "range": [
+            3,
+            6
+          ]
+        },
+        "score": 1.0
+      },
+      "in_style": {
+        "og": false,
+        "fg": true,
+        "abv": false,
+        "ibu": true,
+        "srm": true
+      }
+    },
+    "realism": {
+      "fermentables_known": 1.0,
+      "hops_known": 1.0,
+      "hop_alpha_plausible": 1.0,
+      "yeast_product_known": 1.0
+    },
+    "process": {
+      "mash_temps_sane": true,
+      "saccharification_step": true,
+      "mash_time_sane": true,
+      "boil_time_sane": true,
+      "primary_temp_in_yeast_range": true,
+      "no_step_too_hot": true,
+      "cold_crash_only_at_end": true,
+      "fermentation_days_sane": true,
+      "whirlpool_temp_given": true,
+      "grain_fits_mash_tun": true,
+      "kettle_hops_sane": true
+    },
+    "constraints": {
+      "yeast_type_allowed": true,
+      "wheat_share": true,
+      "knowledge": 0.0
+    },
+    "parts": {
+      "numbers": 26.66,
+      "realism": 20.0,
+      "process": 20.0,
+      "constraints": 15.0
+    },
+    "self_estimate": {
+      "og": {
+        "self": 1.053,
+        "computed": 1.0586,
+        "abs_error": 0.0056,
+        "within_tolerance": false
+      },
+      "fg": {
+        "self": 1.013,
+        "computed": 1.0114,
+        "abs_error": 0.0016,
+        "within_tolerance": true
+      },
+      "abv": {
+        "self": 5.2,
+        "computed": 6.2007,
+        "abs_error": 1.0007,
+        "within_tolerance": false
+      },
+      "ibu": {
+        "self": 10,
+        "computed": 10.1235,
+        "abs_error": 0.1235,
+        "within_tolerance": true
+      },
+      "srm": {
+        "self": 3.5,
+        "computed": 3.8014,
+        "abs_error": 0.3014,
+        "within_tolerance": true
+      },
+      "hits": 3
+    },
+    "computed": {
+      "og": 1.0586,
+      "fg": 1.0114,
+      "abv": 6.2007,
+      "ibu": 10.1235,
+      "srm": 3.8014,
+      "ebc": 7.4887,
+      "pre_boil_l": 26.8,
+      "pre_boil_gravity": 1.0507,
+      "mash_l": 21.85,
+      "sparge_l": 10.6865,
+      "grain_kg": 5.5
+    }
+  }
+}

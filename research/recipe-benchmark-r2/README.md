@@ -1,6 +1,6 @@
 # Recipe-generation benchmark, round 2
 
-> Status: **prepared, not run** (2026-12-02). The dry run and the scorer tests pass. The real run needs the user's go-ahead to spend money (see "How to run").
+> Status: **partial run done** (2026-12-08): Haiku 5.5, DeepSeek V4-Pro and Flash, N=3, $0.44. Results in [`findings.md`](findings.md). Opus, Sonnet and GPT not run. **Decision: DeepSeek Flash** suggests ingredients and methods; the calc engine computes every number. Paused.
 
 ## Goal
 
@@ -36,6 +36,7 @@ Model IDs and prices were looked up on 2026-12-02. Prices are USD per million to
 |---|---|---|---|---|
 | `claude-opus-5-5` | Anthropic | `POST https://api.anthropic.com/v1/messages` (`anthropic-version: 2023-06-01`) | 4 / 20 | [Models overview](https://platform.claude.com/docs/en/about-claude/models/overview) |
 | `claude-sonnet-5-5` | Anthropic | same | 2 / 10 | same |
+| `claude-haiku-5-5` | Anthropic | same | 0.10 / 0.50 | same; added 2026-12-08 |
 | `gpt-6.2-astra` | OpenAI | `POST https://api.openai.com/v1/responses` | 8 / 40 | [OpenAI models](https://developers.openai.com/api/docs/models) |
 | `gpt-6.2-sol` | OpenAI | same | 2 / 10 | same |
 | `deepseek-v4-pro` | DeepSeek | `POST https://api.deepseek.com/chat/completions` | 1.32 / 3.96 (peak; off-peak half) | [DeepSeek pricing](https://api-docs.deepseek.com/quick_start/pricing) |

@@ -1,0 +1,152 @@
+{
+  "model": "deepseek-flash",
+  "case": "design-german-pils",
+  "run": 0,
+  "seconds": 15.2,
+  "input_tokens": 1573,
+  "output_tokens": 3149,
+  "usd": 0.0042507,
+  "error": null,
+  "text": "{\"name\": \"Northern Light German Pils\", \"fermentables\": [{\"id\": \"pilsner-malt\", \"kg\": 4.9}, {\"id\": \"acidulated\", \"kg\": 0.12}], \"hops\": [{\"variety\": \"Hallertauer Magnum\", \"alpha_acid_pct\": 12.5, \"grams\": 25, \"use\": \"boil\", \"minutes\": 60, \"whirlpool_temp_c\": null, \"form\": \"pellet\"}, {\"variety\": \"Hallertauer Mittelfrüh\", \"alpha_acid_pct\": 4.0, \"grams\": 30, \"use\": \"boil\", \"minutes\": 15, \"whirlpool_temp_c\": null, \"form\": \"pellet\"}, {\"variety\": \"Hallertauer Mittelfrüh\", \"alpha_acid_pct\": 4.0, \"grams\": 40, \"use\": \"whirlpool\", \"minutes\": 20, \"whirlpool_temp_c\": 80, \"form\": \"pellet\"}], \"yeast\": {\"type\": \"german-lager\", \"product\": \"Fermentis Saflager W-34/70\"}, \"mash_steps\": [{\"temp_c\": 63, \"minutes\": 45}, {\"temp_c\": 72, \"minutes\": 20}, {\"temp_c\": 78, \"minutes\": 10}], \"boil_minutes\": 60, \"fermentation\": [{\"temp_c\": 12, \"days\": 10}, {\"temp_c\": 16, \"days\": 2}, {\"temp_c\": 2, \"days\": 5}], \"notes\": \"All Pilsner malt keeps it grain-pale and dry; the 63 °C rest does the fermentability work, so skip any crystal. Acidulated malt is for mash pH — adjust to your water. Bitter with Magnum, flavour and aroma from Mittelfrüh only. Use soft water with 150–200 ppm sulfate, pitch two packs of 34/70, aerate well, and let the free rise to 16 °C finish clean before lagering.\", \"self_estimate\": {\"og\": 1.047, \"fg\": 1.009, \"abv\": 5.0, \"ibu\": 40, \"srm\": 3.0}}",
+  "score": {
+    "case": "design-german-pils",
+    "json_parsed": true,
+    "json_strict": true,
+    "total": 84.7,
+    "schema_errors": [],
+    "numbers": {
+      "og": {
+        "computed": 1.0527,
+        "target": {
+          "range": [
+            1.044,
+            1.05
+          ]
+        },
+        "score": 0.553
+      },
+      "fg": {
+        "computed": 1.0063,
+        "target": {
+          "range": [
+            1.008,
+            1.013
+          ]
+        },
+        "score": 0.651
+      },
+      "abv": {
+        "computed": 6.0937,
+        "target": {
+          "range": [
+            4.4,
+            5.2
+          ]
+        },
+        "score": 0.0
+      },
+      "ibu": {
+        "computed": 42.0882,
+        "target": {
+          "range": [
+            22,
+            40
+          ]
+        },
+        "score": 0.884
+      },
+      "srm": {
+        "computed": 3.4597,
+        "target": {
+          "range": [
+            2,
+            4
+          ]
+        },
+        "score": 1.0
+      },
+      "in_style": {
+        "og": false,
+        "fg": false,
+        "abv": false,
+        "ibu": false,
+        "srm": true
+      }
+    },
+    "realism": {
+      "fermentables_known": 1.0,
+      "hops_known": 1.0,
+      "hop_alpha_plausible": 1.0,
+      "yeast_product_known": 1.0
+    },
+    "process": {
+      "mash_temps_sane": true,
+      "saccharification_step": true,
+      "mash_time_sane": true,
+      "boil_time_sane": true,
+      "primary_temp_in_yeast_range": true,
+      "no_step_too_hot": true,
+      "cold_crash_only_at_end": true,
+      "fermentation_days_sane": true,
+      "whirlpool_temp_given": true,
+      "grain_fits_mash_tun": true,
+      "kettle_hops_sane": true
+    },
+    "constraints": {
+      "yeast_type_allowed": true,
+      "knowledge": 1.0
+    },
+    "parts": {
+      "numbers": 24.7,
+      "realism": 20.0,
+      "process": 20.0,
+      "constraints": 20.0
+    },
+    "self_estimate": {
+      "og": {
+        "self": 1.047,
+        "computed": 1.0527,
+        "abs_error": 0.0057,
+        "within_tolerance": false
+      },
+      "fg": {
+        "self": 1.009,
+        "computed": 1.0063,
+        "abs_error": 0.0027,
+        "within_tolerance": false
+      },
+      "abv": {
+        "self": 5.0,
+        "computed": 6.0937,
+        "abs_error": 1.0937,
+        "within_tolerance": false
+      },
+      "ibu": {
+        "self": 40,
+        "computed": 42.0882,
+        "abs_error": 2.0882,
+        "within_tolerance": true
+      },
+      "srm": {
+        "self": 3.0,
+        "computed": 3.4597,
+        "abs_error": 0.4597,
+        "within_tolerance": true
+      },
+      "hits": 2
+    },
+    "computed": {
+      "og": 1.0527,
+      "fg": 1.0063,
+      "abv": 6.0937,
+      "ibu": 42.0882,
+      "srm": 3.4597,
+      "ebc": 6.8155,
+      "pre_boil_l": 26.8,
+      "pre_boil_gravity": 1.0456,
+      "mash_l": 20.554,
+      "sparge_l": 11.4819,
+      "grain_kg": 5.02
+    }
+  }
+}

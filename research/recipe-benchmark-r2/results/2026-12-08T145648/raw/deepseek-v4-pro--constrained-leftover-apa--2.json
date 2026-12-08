@@ -1,0 +1,156 @@
+{
+  "model": "deepseek-v4-pro",
+  "case": "constrained-leftover-apa",
+  "run": 2,
+  "seconds": 209.2,
+  "input_tokens": 1777,
+  "output_tokens": 15590,
+  "usd": 0.06408204,
+  "error": null,
+  "text": "{\"name\":\"APA from stock\",\"fermentables\":[{\"id\":\"pale-ale-malt\",\"kg\":4.3},{\"id\":\"munich-light\",\"kg\":1.0},{\"id\":\"wheat-malt-pale\",\"kg\":0.35},{\"id\":\"flaked-oats\",\"kg\":0.25}],\"hops\":[{\"variety\":\"Magnum\",\"alpha_acid_pct\":13.5,\"grams\":20,\"use\":\"boil\",\"minutes\":60,\"whirlpool_temp_c\":null,\"form\":\"pellet\"},{\"variety\":\"Cascade\",\"alpha_acid_pct\":6.4,\"grams\":20,\"use\":\"boil\",\"minutes\":10,\"whirlpool_temp_c\":null,\"form\":\"pellet\"},{\"variety\":\"Citra\",\"alpha_acid_pct\":12.8,\"grams\":10,\"use\":\"boil\",\"minutes\":5,\"whirlpool_temp_c\":null,\"form\":\"pellet\"},{\"variety\":\"Mosaic\",\"alpha_acid_pct\":12.1,\"grams\":10,\"use\":\"boil\",\"minutes\":5,\"whirlpool_temp_c\":null,\"form\":\"pellet\"},{\"variety\":\"Cascade\",\"alpha_acid_pct\":6.4,\"grams\":20,\"use\":\"whirlpool\",\"minutes\":20,\"whirlpool_temp_c\":77.0,\"form\":\"pellet\"},{\"variety\":\"Citra\",\"alpha_acid_pct\":12.8,\"grams\":15,\"use\":\"whirlpool\",\"minutes\":20,\"whirlpool_temp_c\":77.0,\"form\":\"pellet\"},{\"variety\":\"Mosaic\",\"alpha_acid_pct\":12.1,\"grams\":10,\"use\":\"whirlpool\",\"minutes\":20,\"whirlpool_temp_c\":77.0,\"form\":\"pellet\"},{\"variety\":\"Cascade\",\"alpha_acid_pct\":6.4,\"grams\":20,\"use\":\"dry_hop\",\"minutes\":5,\"whirlpool_temp_c\":null,\"form\":\"pellet\"},{\"variety\":\"Citra\",\"alpha_acid_pct\":12.8,\"grams\":15,\"use\":\"dry_hop\",\"minutes\":5,\"whirlpool_temp_c\":null,\"form\":\"pellet\"},{\"variety\":\"Mosaic\",\"alpha_acid_pct\":12.1,\"grams\":10,\"use\":\"dry_hop\",\"minutes\":5,\"whirlpool_temp_c\":null,\"form\":\"pellet\"}],\"yeast\":{\"type\":\"american-ale\",\"product\":\"Fermentis SafAle US-05\"},\"mash_steps\":[{\"temp_c\":66.0,\"minutes\":60},{\"temp_c\":72.0,\"minutes\":20},{\"temp_c\":76.0,\"minutes\":10}],\"boil_minutes\":60,\"fermentation\":[{\"temp_c\":19.0,\"days\":4},{\"temp_c\":21.0,\"days\":5},{\"temp_c\":1.0,\"days\":2}],\"notes\":\"Uses your exact lot alpha. Munich light, wheat, and oats replace the missing crystal: Munich gives malt sweetness, oats/wheat add body. Bitter cleanly with Magnum, then Cascade, Citra, and Mosaic for citrus and resin. Add dry hops after high krausen, around day 4, then cold crash. Expect pale gold, lighter than typical APA because no crystal malt is available.\",\"self_estimate\":{\"og\":1.057,\"fg\":1.011,\"abv\":6.0,\"ibu\":40.0,\"srm\":4.0}}",
+  "score": {
+    "case": "constrained-leftover-apa",
+    "json_parsed": true,
+    "json_strict": true,
+    "total": 97.7,
+    "schema_errors": [],
+    "numbers": {
+      "og": {
+        "computed": 1.0616,
+        "target": {
+          "range": [
+            1.045,
+            1.06
+          ]
+        },
+        "score": 0.89
+      },
+      "fg": {
+        "computed": 1.0121,
+        "target": {
+          "range": [
+            1.01,
+            1.015
+          ]
+        },
+        "score": 1.0
+      },
+      "abv": {
+        "computed": 6.503,
+        "target": {
+          "range": [
+            4.5,
+            6.2
+          ]
+        },
+        "score": 0.822
+      },
+      "ibu": {
+        "computed": 40.8081,
+        "target": {
+          "range": [
+            30,
+            50
+          ]
+        },
+        "score": 1.0
+      },
+      "srm": {
+        "computed": 5.6414,
+        "target": {
+          "range": [
+            5,
+            10
+          ]
+        },
+        "score": 1.0
+      },
+      "in_style": {
+        "og": false,
+        "fg": true,
+        "abv": false,
+        "ibu": true,
+        "srm": true
+      }
+    },
+    "realism": {
+      "fermentables_known": 1.0,
+      "hops_known": 1.0,
+      "hop_alpha_plausible": 1.0,
+      "yeast_product_known": 1.0
+    },
+    "process": {
+      "mash_temps_sane": true,
+      "saccharification_step": true,
+      "mash_time_sane": true,
+      "boil_time_sane": true,
+      "primary_temp_in_yeast_range": true,
+      "no_step_too_hot": true,
+      "cold_crash_only_at_end": true,
+      "fermentation_days_sane": true,
+      "whirlpool_temp_given": true,
+      "grain_fits_mash_tun": true,
+      "kettle_hops_sane": true
+    },
+    "constraints": {
+      "yeast_type_allowed": true,
+      "yeast_from_inventory": true,
+      "fermentables_in_stock": true,
+      "hops_in_stock": true,
+      "lot_alpha_copied": true,
+      "knowledge": 1.0
+    },
+    "parts": {
+      "numbers": 37.7,
+      "realism": 20.0,
+      "process": 20.0,
+      "constraints": 20.0
+    },
+    "self_estimate": {
+      "og": {
+        "self": 1.057,
+        "computed": 1.0616,
+        "abs_error": 0.0046,
+        "within_tolerance": false
+      },
+      "fg": {
+        "self": 1.011,
+        "computed": 1.0121,
+        "abs_error": 0.0011,
+        "within_tolerance": true
+      },
+      "abv": {
+        "self": 6.0,
+        "computed": 6.503,
+        "abs_error": 0.503,
+        "within_tolerance": false
+      },
+      "ibu": {
+        "self": 40.0,
+        "computed": 40.8081,
+        "abs_error": 0.8081,
+        "within_tolerance": true
+      },
+      "srm": {
+        "self": 4.0,
+        "computed": 5.6414,
+        "abs_error": 1.6414,
+        "within_tolerance": false
+      },
+      "hits": 2
+    },
+    "computed": {
+      "og": 1.0616,
+      "fg": 1.0121,
+      "abv": 6.503,
+      "ibu": 40.8081,
+      "srm": 5.6414,
+      "ebc": 11.1135,
+      "pre_boil_l": 26.8,
+      "pre_boil_gravity": 1.0534,
+      "mash_l": 22.93,
+      "sparge_l": 10.0237,
+      "grain_kg": 5.9
+    }
+  }
+}
