@@ -145,6 +145,8 @@ export function withUnit(value: number | string, unit: string): string {
   return `${value}${NBSP}${unit}`;
 }
 
+export const litres = (value: number) => withUnit(value.toFixed(1), "L");
+
 export function moveLabel(name: string, direction: "up" | "down"): string {
   return `Move ${name} ${direction}`;
 }

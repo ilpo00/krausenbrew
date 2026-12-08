@@ -29,7 +29,7 @@ import { FermentationSection, type FermentationActions } from "./fermentation-se
 import { MashSection, type MashActions } from "./mash-section";
 import { MiscSection, type MiscActions } from "./misc-section";
 import { WaterSection } from "./water-section";
-import { TEXT, moveLabel, withUnit } from "./messages";
+import { TEXT, litres, moveLabel, withUnit } from "./messages";
 import styles from "./recipe-editor.module.css";
 
 export type EditMode = "stage" | "now";
@@ -313,8 +313,6 @@ function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
     </section>
   );
 }
-
-const litres = (value: number) => withUnit(value.toFixed(1), "L");
 
 function Row({ id, label, value, fit, note }: { id: string; label: string; value: string | null; fit?: Fit; note?: string }) {
   return (
