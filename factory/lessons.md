@@ -24,3 +24,4 @@ spec writers read it.
 - Recipe delete was missing until the user asked for it; no agent raised it. (018)
 - The gate's first run after a build fails with npm ENOTEMPTY and the rerun passes; the cause is unconfirmed, so read the failure before acting on it. (019)
 - Builders write PR bodies only from files in their own job folder. (020)
+- Match parametrised test titles (it.each, test.each) in the criteria trace (021)
