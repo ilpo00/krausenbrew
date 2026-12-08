@@ -30,7 +30,7 @@ async function render(slug: string) {
 }
 
 function amountAfter(html: string, name: string): string {
-  const match = html.match(new RegExp(`>${escape(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</span> <span[^>]*>([^<]+)<`));
+  const match = html.match(new RegExp(`>${escape(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</span>.*?<span class="[^"]*amount[^"]*">([^<]+)<`));
   expect(match, name).not.toBeNull();
   return match![1];
 }
@@ -57,7 +57,7 @@ describe("/starters/<slug>", () => {
       expect(amount).toMatch(/^[\d.]+\u00a0g$/);
       expect(parseFloat(amount)).toBeGreaterThan(0);
     }
-    expect(html).toContain(`<li>${escape(nameOf(yeasts, starter.yeast))}</li>`);
+    expect(html).toMatch(new RegExp(`<li[^>]*>${escape(nameOf(yeasts, starter.yeast)).replace(/[()]/g, "\\$&")}</li>`));
     expect(html).toContain(
       "Numbers for a 23\u00a0L batch on the Brew Monk 30 L preset. A recipe on your own equipment may differ.",
     );

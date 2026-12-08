@@ -47,25 +47,29 @@ export default async function StarterPage({ params }: { params: Promise<{ slug: 
         <h3 className={styles.group}>Fermentables</h3>
         <ul className={styles.lines}>
           {body.fermentables.map((line) => (
-            <li key={line.id}>
-              <span>{line.name}</span> <span className={styles.amount}>{miscAmount(line.massKg, "kg")}</span>
+            <li key={line.id} className={styles.line}>
+              <span>{line.name}</span>
+              <span className={styles.amount}>{miscAmount(line.massKg, "kg")}</span>
             </li>
           ))}
         </ul>
         <h3 className={styles.group}>Hops</h3>
         <ul className={styles.lines}>
           {starter.hops.map((hop, index) => (
-            <li key={body.hops[index].id}>
-              <span>{body.hops[index].name}</span> <span className={styles.amount}>{miscAmount(hop.massG, "g")}</span>{" "}
-              <span className={styles.when}>
-                {hop.use === "dryHop" ? USE[hop.use] : `${USE[hop.use]} ${hop.timeMin}${NBSP}min`}
+            <li key={body.hops[index].id} className={styles.line}>
+              <span>
+                <span>{body.hops[index].name}</span>{" "}
+                <span className={styles.when}>
+                  {hop.use === "dryHop" ? USE[hop.use] : `${USE[hop.use]} ${hop.timeMin}${NBSP}min`}
+                </span>
               </span>
+              <span className={styles.amount}>{miscAmount(hop.massG, "g")}</span>
             </li>
           ))}
         </ul>
         <h3 className={styles.group}>Yeast</h3>
         <ul className={styles.lines}>
-          <li>{body.yeasts[0].name}</li>
+          <li className={styles.line}>{body.yeasts[0].name}</li>
         </ul>
         <p className={styles.note}>Ingredient values are typical, not yet checked against a cited source.</p>
       </section>

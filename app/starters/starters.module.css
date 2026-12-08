@@ -102,15 +102,23 @@
 }
 
 .lines {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  max-width: 32rem;
   margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
 
+.line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--line);
+}
+
 .amount {
+  flex: none;
   font-feature-settings: var(--num-features);
 }
 
