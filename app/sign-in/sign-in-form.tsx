@@ -5,9 +5,9 @@ import type { SignInNotice } from "./messages";
 import { SignInMethods } from "./sign-in-methods";
 import styles from "./sign-in.module.css";
 
-type Props = { connected: boolean; initialNotice: SignInNotice | null };
+type Props = { connected: boolean; initialNotice: SignInNotice | null; next: string };
 
-export function SignInForm({ connected, initialNotice }: Props) {
+export function SignInForm({ connected, initialNotice, next }: Props) {
   const router = useRouter();
   return (
     <main className={styles.page}>
@@ -21,8 +21,9 @@ export function SignInForm({ connected, initialNotice }: Props) {
         <SignInMethods
           connected={connected}
           initialNotice={initialNotice}
+          next={next}
           onVerified={() => {
-            router.push("/recipes");
+            router.push(next);
             router.refresh();
             return "leave";
           }}

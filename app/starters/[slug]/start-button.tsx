@@ -26,11 +26,14 @@ export function StartButtonView({ busy, failed, notice, onStart }: ViewProps) {
   );
 }
 
-export function StartButton({ userId, starter }: { userId: string; starter: Starter }) {
+type Props = { userId: string; starter: Starter; autoStart?: boolean };
+
+export function StartButton({ userId, starter, autoStart = false }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const notice = useRef<HTMLParagraphElement>(null);
+  const autoStarted = useRef(false);
 
   useEffect(() => {
     if (failed) notice.current?.focus();
@@ -46,8 +49,15 @@ export function StartButton({ userId, starter }: { userId: string; starter: Star
     } catch {
       setFailed(true);
       setBusy(false);
+      if (autoStart) router.replace(`/starters/${starter.slug}`);
     }
   }
+
+  useEffect(() => {
+    if (!autoStart || autoStarted.current) return;
+    autoStarted.current = true;
+    void start();
+  });
 
   return <StartButtonView busy={busy} failed={failed} notice={notice} onStart={start} />;
 }

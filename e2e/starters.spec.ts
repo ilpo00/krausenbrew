@@ -13,11 +13,11 @@ test("an unknown starter slug returns 404", async ({ request }) => {
   expect((await request.get("/starters/no-such-starter")).status()).toBe(404);
 });
 
-test("the starter page links a signed-out visitor to sign in with next set", async ({ page }) => {
+test("the starter page links a signed-out visitor to sign in with next set to the starter and the start marker", async ({ page }) => {
   await page.goto(DETAIL);
   await expect(page.getByRole("link", { name: "Sign in to start from this" })).toHaveAttribute(
     "href",
-    "/sign-in?next=%2Fstarters%2Fcitra-pale-ale",
+    "/sign-in?next=%2Fstarters%2Fcitra-pale-ale%3Fstart%3D1",
   );
   await expect(page.getByRole("button", { name: "Start from this" })).toHaveCount(0);
 });

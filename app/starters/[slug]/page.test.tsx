@@ -25,8 +25,8 @@ const cases = starters.map((starter) => [starter.slug, starter] as const);
 const escape = (text: string) => renderToStaticMarkup(<>{text}</>);
 const nameOf = (items: readonly { id: string; name: string }[], id: string) => items.find((item) => item.id === id)!.name;
 
-async function render(slug: string) {
-  return renderToStaticMarkup(await StarterPage({ params: Promise.resolve({ slug }) }));
+async function render(slug: string, search: { start?: string } = {}) {
+  return renderToStaticMarkup(await StarterPage({ params: Promise.resolve({ slug }), searchParams: Promise.resolve(search) }));
 }
 
 function amountAfter(html: string, name: string): string {
@@ -82,16 +82,20 @@ describe("/starters/<slug>", () => {
     await expect(render("no-such-starter")).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("links a signed-out visitor to sign in with next set to the starter, and shows no Start button", async () => {
+  it("links a signed-out visitor to sign in with next set to the starter and the start marker, and shows no Start button", async () => {
     const html = await render("citra-pale-ale");
-    expect(html).toMatch(/<a [^>]*href="\/sign-in\?next=%2Fstarters%2Fcitra-pale-ale"[^>]*>Sign in to start from this<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/sign-in\?next=%2Fstarters%2Fcitra-pale-ale%3Fstart%3D1"[^>]*>Sign in to start from this<\/a>/);
     expect(html).not.toContain(">Start from this</button>");
+  });
+
+  it("ignores the start marker for a signed-out visitor", async () => {
+    expect(await render("citra-pale-ale", { start: "1" })).toBe(await render("citra-pale-ale"));
   });
 
   it("links to sign in when Supabase is not configured", async () => {
     auth.client = false;
     const html = await render("czech-pils");
-    expect(html).toMatch(/<a [^>]*href="\/sign-in\?next=%2Fstarters%2Fczech-pils"[^>]*>Sign in to start from this<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/sign-in\?next=%2Fstarters%2Fczech-pils%3Fstart%3D1"[^>]*>Sign in to start from this<\/a>/);
     expect(html).not.toContain(">Start from this</button>");
   });
 

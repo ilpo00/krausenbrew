@@ -7,13 +7,20 @@ const mailpit = process.env.SUPABASE_MAILPIT_URL;
 
 const IDS = ["og", "fg", "abv", "ibu", "ebc", "pre-boil", "post-boil", "mash", "sparge"];
 const SLUG = "citra-pale-ale";
+const RECIPE_URL = /\/recipes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const START_FAILED = "Couldn't start a recipe from this starter. Give it another go.";
 
-async function readCode(address: string): Promise<string> {
+async function messageIds(address: string): Promise<string[]> {
+  const list = await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`);
+  const { messages } = (await list.json()) as { messages: { ID: string }[] };
+  return messages.map((message) => message.ID);
+}
+
+async function readCode(address: string, seen: string[]): Promise<string> {
   for (let attempt = 0; attempt < 30; attempt++) {
-    const list = await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`);
-    const { messages } = (await list.json()) as { messages: { ID: string }[] };
-    if (messages.length > 0) {
-      const message = await fetch(`${mailpit}/api/v1/message/${messages[0].ID}`);
+    const id = (await messageIds(address)).find((candidate) => !seen.includes(candidate));
+    if (id) {
+      const message = await fetch(`${mailpit}/api/v1/message/${id}`);
       const { Text } = (await message.json()) as { Text: string };
       const match = Text.match(/\b(\d{6})\b/);
       if (match) return match[1];
@@ -23,13 +30,19 @@ async function readCode(address: string): Promise<string> {
   throw new Error(`No sign-in code arrived for ${address}`);
 }
 
-async function signIn(page: Page, tag: string) {
-  const address = `${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
-  await page.goto("/sign-in");
+const newAddress = (tag: string) => `${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+
+async function sendCodeAndVerify(page: Page, address: string) {
+  const seen = await messageIds(address);
   await page.getByLabel("Email").fill(address);
   await page.getByRole("button", { name: "Email me a code" }).click();
-  await page.getByLabel("6-digit code").fill(await readCode(address));
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("6-digit code").fill(await readCode(address, seen));
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+}
+
+async function signIn(page: Page, address: string) {
+  await page.goto("/sign-in");
+  await sendCodeAndVerify(page, address);
   await expect(page).toHaveURL(/\/recipes$/);
 }
 
@@ -52,7 +65,7 @@ test.describe("Start from this", () => {
   test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
 
   test("copies the starter into a new recipe with the same numbers and records a starter_copied event", async ({ page, context }) => {
-    await signIn(page, "starter-copy");
+    await signIn(page, newAddress("starter-copy"));
     await page.goto("/equipment");
     await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
 
@@ -62,7 +75,7 @@ test.describe("Start from this", () => {
     expect(expected.every((text) => text !== "–")).toBe(true);
 
     await page.getByRole("button", { name: "Start from this" }).click();
-    await expect(page).toHaveURL(/\/recipes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    await expect(page).toHaveURL(RECIPE_URL);
     const id = new URL(page.url()).pathname.split("/").pop()!;
     for (const [index, key] of IDS.entries()) await expect(page.getByTestId(`number-${key}`)).toHaveText(expected[index]);
 
@@ -73,5 +86,65 @@ test.describe("Start from this", () => {
         { timeout: 15_000 },
       )
       .toEqual([{ kind: "starter_copied", subject_table: "recipe", subject_id: id, payload: { slug: SLUG } }]);
+  });
+
+  test("a visitor who signs in from the starter page lands on one new recipe from it", async ({ page, context, baseURL }) => {
+    const address = newAddress("starter-next");
+    await signIn(page, address);
+    await page.goto("/equipment");
+    await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
+    await context.clearCookies();
+
+    await page.goto(`/starters/${SLUG}`);
+    const expected: string[] = [];
+    for (const id of IDS) expected.push((await page.getByTestId(`number-${id}`).textContent())!);
+    await page.getByRole("link", { name: "Sign in to start from this" }).click();
+    await expect(page).toHaveURL(/\/sign-in\?next=/);
+    await sendCodeAndVerify(page, address);
+
+    await expect(page).toHaveURL(RECIPE_URL);
+    const id = new URL(page.url()).pathname.split("/").pop()!;
+    for (const [index, key] of IDS.entries()) await expect(page.getByTestId(`number-${key}`)).toHaveText(expected[index]);
+
+    const api = await userClient(context);
+    const recipes = async () => (await api.from("recipe").select("id")).data;
+    const events = async () => (await api.from("client_event").select("subject_id").eq("kind", "starter_copied")).data;
+    await expect.poll(recipes, { timeout: 15_000 }).toEqual([{ id }]);
+    await expect.poll(events, { timeout: 15_000 }).toEqual([{ subject_id: id }]);
+
+    await page.reload();
+    await expect(page.getByTestId("number-og")).toHaveText(expected[0]);
+    await page.goto(`/starters/${SLUG}`);
+    await expect(page.getByRole("button", { name: "Start from this" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(page.url()).toBe(`${baseURL}/starters/${SLUG}`);
+    expect(await recipes()).toEqual([{ id }]);
+    expect(await events()).toEqual([{ subject_id: id }]);
+  });
+
+  test("a failed start from the marker shows one focused alert, drops the marker and does not copy on reload", async ({ page, context, baseURL }) => {
+    await signIn(page, newAddress("starter-fail"));
+    await page.addInitScript(() => {
+      if (!location.pathname.startsWith("/starters/") || sessionStorage.getItem("forced-start-failure")) return;
+      const randomUUID = crypto.randomUUID.bind(crypto);
+      crypto.randomUUID = (() => {
+        if (sessionStorage.getItem("forced-start-failure")) return randomUUID();
+        sessionStorage.setItem("forced-start-failure", "1");
+        throw new Error("forced start failure");
+      }) as typeof crypto.randomUUID;
+    });
+
+    await page.goto(`/starters/${SLUG}?start=1`);
+    const alert = page.locator("main").getByRole("alert");
+    await expect(alert).toHaveText(START_FAILED);
+    await expect(alert).toBeFocused();
+    await expect(page).toHaveURL(`${baseURL}/starters/${SLUG}`);
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Start from this" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(page.url()).toBe(`${baseURL}/starters/${SLUG}`);
+    const api = await userClient(context);
+    expect((await api.from("recipe").select("id")).data).toEqual([]);
   });
 });
