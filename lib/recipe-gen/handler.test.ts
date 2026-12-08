@@ -1,0 +1,311 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PRESET, PRESET_NAME } from "../equipment/preset";
+import { newRecipeBody } from "../recipe/body";
+import { FIXTURES, STOUT } from "./fixtures";
+import { createGenerateHandler } from "./handler";
+import { FakeModel } from "./model";
+import type { ModelSelection } from "./provider";
+
+const RECIPE_ID = "0b6f9a52-3c1e-4d7a-9e2b-5f8c1d4a7e60";
+const OTHER_ID = "7d2c4e18-9a3b-4f6e-8c1d-2b5a7e9f0c31";
+const HOUSE = newRecipeBody("House stout");
+
+type Result = { data?: unknown; error: unknown; count?: number | null };
+
+type Fake = {
+  user: object | null;
+  count: Result;
+  insert: Result;
+  equipment: Result;
+  recipes: Record<string, unknown>;
+  counts: { since: string }[];
+  inserts: Record<string, unknown>[];
+};
+
+let fake: Fake;
+let model: FakeModel;
+let generate: ReturnType<typeof vi.spyOn>;
+let selection: ModelSelection;
+
+function fakeClient() {
+  return {
+    auth: { getUser: async () => ({ data: { user: fake.user }, error: null }) },
+    from(table: string) {
+      const tables: Record<string, Result> = { equipment_profile: fake.equipment, recipe_generation: fake.count };
+      let result: Result = tables[table] ?? { data: [], error: null };
+      let id = "";
+      const chain: Record<string, unknown> = {
+        select: () => chain,
+        is: () => chain,
+        order: () => chain,
+        limit: () => chain,
+        eq: (_column: string, value: string) => ((id = value), chain),
+        gte: (_column: string, since: string) => (fake.counts.push({ since }), chain),
+        insert: (row: Record<string, unknown>) => {
+          fake.inserts.push(row);
+          result = fake.insert;
+          return chain;
+        },
+        maybeSingle: () =>
+          Promise.resolve({ data: Object.hasOwn(fake.recipes, id) ? { version: 1, body: fake.recipes[id] } : null, error: null }),
+        then: (resolve: (value: Result) => unknown, reject: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject),
+      };
+      return chain;
+    },
+  } as unknown as SupabaseClient;
+}
+
+const handler = () =>
+  createGenerateHandler({ createClient: async () => fakeClient(), selectModel: () => selection });
+
+const post = (body: unknown, contentType = "application/json") =>
+  handler()(
+    new Request("http://localhost:3000/api/recipes/generate", {
+      method: "POST",
+      headers: { "content-type": contentType },
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    }),
+  );
+
+const useModel = (fixtures: Record<string, unknown>) => {
+  model = new FakeModel(fixtures);
+  generate = vi.spyOn(model, "generate");
+  selection = { status: "ready", provider: "fake", model };
+};
+
+const expectNothingSpent = () => {
+  expect(generate).not.toHaveBeenCalled();
+  expect(fake.inserts).toEqual([]);
+};
+
+beforeEach(() => {
+  fake = {
+    user: { id: "user-1" },
+    count: { count: 0, error: null },
+    insert: { error: null },
+    equipment: { data: [{ id: "eq-1", name: PRESET_NAME, version: 1, body: PRESET }], error: null },
+    recipes: { [RECIPE_ID]: HOUSE },
+    counts: [],
+    inserts: [],
+  };
+  useModel(FIXTURES);
+});
+
+describe("POST /api/recipes/generate handler", () => {
+  it("returns the engine's draft for a dry stout and records one row", async () => {
+    const before = Date.now();
+    const res = await post({ prompt: "  a dry stout ", dryHopGPerL: 1 });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.body.fermentables).toHaveLength(3);
+    expect(Math.abs(json.numbers.og - 1.045)).toBeLessThanOrEqual(0.003);
+    expect(json.findings).toEqual([]);
+    expect(json.clone).toBe(false);
+    expect(json.retryCount).toBe(0);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate).toHaveBeenCalledWith({ prompt: "a dry stout", references: {} });
+    expect(Date.parse(fake.counts[0].since)).toBeLessThanOrEqual(before - 24 * 60 * 60 * 1000 + 1000);
+    expect(fake.inserts).toEqual([
+      {
+        prompt: "a dry stout",
+        reference_inputs: {},
+        model: "fake",
+        provider: "fake",
+        input_tokens: 0,
+        output_tokens: 0,
+        cost_usd: 0,
+        intent: STOUT,
+        validation: [{ findings: [] }],
+        retry_count: 0,
+        recipe_id: null,
+      },
+    ]);
+    expect(fake.inserts[0]).not.toHaveProperty("owner_id");
+  });
+
+  it("sends loaded own recipes to the model and stores the references as sent", async () => {
+    const references = { text: "See https://example.com/stout", recipeIds: [RECIPE_ID], ingredients: [{ id: "citra", maxG: 50 }] };
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1, references });
+    expect(res.status).toBe(200);
+    expect(generate).toHaveBeenCalledWith({
+      prompt: "a dry stout",
+      references: { text: references.text, ingredients: references.ingredients, recipes: [{ id: RECIPE_ID, body: HOUSE }] },
+    });
+    expect(fake.inserts[0].reference_inputs).toEqual(references);
+  });
+
+  it("retries once with the findings for an unresolved malt and returns the second draft as it is", async () => {
+    const res = await post({ prompt: "a stout with a misspelt malt", dryHopGPerL: 1 });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(generate).toHaveBeenCalledTimes(2);
+    const firstFindings = (fake.inserts[0].validation as { findings: { kind: string }[] }[])[0].findings;
+    expect(firstFindings.some((finding) => finding.kind === "unresolved")).toBe(true);
+    expect(generate.mock.calls[1][0]).toEqual({ prompt: "a stout with a misspelt malt", references: {}, findings: firstFindings });
+    expect(json.retryCount).toBe(1);
+    expect(json.findings).toContainEqual(expect.objectContaining({ kind: "unresolved", id: "roast-barley" }));
+    expect(fake.inserts).toHaveLength(1);
+    expect(fake.inserts[0].retry_count).toBe(1);
+    expect(fake.inserts[0].validation).toHaveLength(2);
+  });
+
+  it("retries once on an EBC target miss and returns the miss uncorrected", async () => {
+    const res = await post({ prompt: "a stout as pale as water", dryHopGPerL: 1 });
+    const json = await res.json();
+    expect(res.status).toBe(200);
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(json.retryCount).toBe(1);
+    const miss = json.findings.find((finding: { kind: string; target?: string }) => finding.kind === "target-miss" && finding.target === "ebc");
+    expect(miss).toMatchObject({ aimed: 3 });
+    expect(json.numbers.ebc).toBe(miss.computed);
+    expect(json.numbers.ebc).toBeGreaterThan(7);
+  });
+
+  it("answers not_configured without counting, calling the model or inserting", async () => {
+    selection = { status: "not_configured", reason: "provider_unset" };
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "not_configured", reason: "provider_unset" });
+    expect(fake.counts).toEqual([]);
+    expectNothingSpent();
+  });
+
+  it("answers 401 when getUser has no user", async () => {
+    fake.user = null;
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "unauthenticated" });
+    expect(fake.counts).toEqual([]);
+    expectNothingSpent();
+  });
+
+  it("answers 401 when there is no Supabase client", async () => {
+    const res = await createGenerateHandler({ createClient: async () => null, selectModel: () => selection })(
+      new Request("http://localhost:3000/api/recipes/generate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ prompt: "a dry stout", dryHopGPerL: 1 }),
+      }),
+    );
+    expect(res.status).toBe(401);
+    expectNothingSpent();
+  });
+
+  it("answers 429 daily_limit at 20 rows in the last 24 hours", async () => {
+    fake.count = { count: 20, error: null };
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: "daily_limit" });
+    expectNothingSpent();
+  });
+
+  it("proceeds at 19 rows in the last 24 hours", async () => {
+    fake.count = { count: 19, error: null };
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
+    expect(res.status).toBe(200);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(fake.inserts).toHaveLength(1);
+  });
+
+  it("answers 500 limit_unavailable when the count query fails", async () => {
+    fake.count = { count: null, error: { message: "down" } };
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "limit_unavailable" });
+    expectNothingSpent();
+  });
+
+  it.each([
+    ["a 1,001-character prompt", { prompt: "p".repeat(1001), dryHopGPerL: 1 }],
+    ["a whitespace-only prompt", { prompt: "   ", dryHopGPerL: 1 }],
+    ["a 4,001-character references.text", { prompt: "a dry stout", dryHopGPerL: 1, references: { text: "x".repeat(4001) } }],
+    ["a non-UUID recipe id", { prompt: "a dry stout", dryHopGPerL: 1, references: { recipeIds: ["recipe-1"] } }],
+    ["dryHopGPerL of 0.4", { prompt: "a dry stout", dryHopGPerL: 0.4 }],
+    ["dryHopGPerL of 21", { prompt: "a dry stout", dryHopGPerL: 21 }],
+    ["an unknown key", { prompt: "a dry stout", dryHopGPerL: 1, model: "x" }],
+    ["a non-JSON body", "{ not json"],
+  ])("answers 400 invalid_request for %s", async (_case, body) => {
+    const res = await post(body);
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect(json.error).toBe("invalid_request");
+    expect(json.problems.length).toBeGreaterThan(0);
+    expect(fake.counts).toEqual([]);
+    expectNothingSpent();
+  });
+
+  it("answers 400 invalid_request for a non-JSON content type", async () => {
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 }, "text/plain");
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("invalid_request");
+    expectNothingSpent();
+  });
+
+  it("accepts a JSON content type with a charset", async () => {
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 }, "application/json; charset=utf-8");
+    expect(res.status).toBe(200);
+  });
+
+  it("answers 400 unknown_recipe for a referenced recipe that does not load", async () => {
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1, references: { recipeIds: [RECIPE_ID, OTHER_ID] } });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "unknown_recipe", id: OTHER_ID });
+    expectNothingSpent();
+  });
+
+  it("answers 500 load_failed when the equipment does not load", async () => {
+    fake.equipment = { data: null, error: { message: "down" } };
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "load_failed" });
+    expectNothingSpent();
+  });
+
+  it("answers 502 model_failed without the thrown message and records the failure", async () => {
+    const res = await post({ prompt: "a lager", dryHopGPerL: 1 });
+    expect(res.status).toBe(502);
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({ error: "model_failed" });
+    expect(text).not.toContain("No fixture");
+    expect(fake.inserts).toHaveLength(1);
+    expect(fake.inserts[0]).toMatchObject({ prompt: "a lager", intent: null, validation: [{ error: "model_failed" }], retry_count: 0 });
+  });
+
+  it("answers 502 invalid_intent with problems, no retry and a row with a null intent", async () => {
+    useModel({ "an amount-giving model": { ...STOUT, massKg: 5 } });
+    const res = await post({ prompt: "an amount-giving model", dryHopGPerL: 1 });
+    expect(res.status).toBe(502);
+    const json = await res.json();
+    expect(json.error).toBe("invalid_intent");
+    expect(json.problems).toContainEqual(expect.objectContaining({ path: "massKg" }));
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(fake.inserts).toHaveLength(1);
+    expect(fake.inserts[0]).toMatchObject({ intent: null, retry_count: 0, validation: [{ problems: json.problems }] });
+  });
+
+  it("answers 500 record_failed with no draft when the insert fails", async () => {
+    fake.insert = { error: { message: "denied" } };
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "record_failed" });
+  });
+
+  it("flags a clone when the intent sets clone_of", async () => {
+    useModel({ "an Irish stout": { ...STOUT, clone_of: "Guinness Draught" } });
+    const json = await (await post({ prompt: "an Irish stout", dryHopGPerL: 1 })).json();
+    expect(json.clone).toBe(true);
+  });
+
+  it.each([
+    ["a Guinness clone", true],
+    ["a copycat stout", true],
+    ["a stout that tastes like coffee", true],
+    ["a stout like Guinness", true],
+    ["a beer I like", false],
+  ])("flags clone for the prompt %s as %s", async (prompt, clone) => {
+    useModel({ [prompt]: STOUT });
+    const json = await (await post({ prompt, dryHopGPerL: 1 })).json();
+    expect(json.clone).toBe(clone);
+  });
+});
