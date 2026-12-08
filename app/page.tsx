@@ -1,11 +1,17 @@
 import { ENGINE_VERSION } from "@krausenbrew/brew-calc";
 import { starters, type Starter } from "@krausenbrew/catalog";
 import Link from "next/link";
+import { listRecentBatches } from "../lib/batch/repository";
+import { pickBuildAround } from "../lib/home/build-around";
 import { RECIPES_MATCHED, WATER_SNAPSHOTS_MATCHED } from "../lib/home/proof";
+import { listOwn } from "../lib/library/repository";
 import { NBSP } from "../lib/recipe/fields";
 import { format, type FitKey } from "../lib/recipe/style-fit";
+import { listEquipment, loadLatestRecipe } from "../lib/recipe/repository";
 import { beerColour, starterAmounts, workbenchNumbers } from "../lib/recipe/workbench";
+import { createClient } from "../lib/supabase/server";
 import { getUser } from "./app-nav";
+import { Dashboard } from "./dashboard";
 import styles from "./home.module.css";
 import nav from "./nav.module.css";
 import { Workbench } from "./workbench/workbench";
@@ -58,10 +64,25 @@ function StarterCard({ starter }: { starter: Starter }) {
 }
 
 export default async function Home() {
-  if (await getUser()) {
+  const user = await getUser();
+  const supabase = user && (await createClient());
+  if (user && supabase) {
+    const [recipe, equipment, library, batches] = await Promise.all([
+      loadLatestRecipe(supabase),
+      listEquipment(supabase),
+      listOwn(supabase),
+      listRecentBatches(supabase),
+    ]);
     return (
       <main data-engine-version={ENGINE_VERSION}>
-        <h1>Krausenbrew</h1>
+        <Dashboard
+          userId={user.id}
+          recipe={recipe}
+          equipment={equipment}
+          library={library}
+          batches={batches}
+          pick={pickBuildAround(new Date())}
+        />
       </main>
     );
   }

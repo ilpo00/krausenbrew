@@ -10,10 +10,18 @@ import { starterToBody } from "../lib/recipe/starter";
 import { format } from "../lib/recipe/style-fit";
 
 const auth = vi.hoisted(() => ({ client: true, user: null as { id: string } | null }));
-vi.mock("../lib/supabase/server", () => ({
-  createClient: async () =>
-    auth.client ? { auth: { getUser: async () => ({ data: { user: auth.user } }) } } : null,
-}));
+vi.mock("../lib/supabase/server", () => {
+  const empty = { data: [], error: null };
+  const chain: Record<string, unknown> = {};
+  for (const method of ["select", "is", "order", "limit", "in", "not"]) chain[method] = () => chain;
+  chain.maybeSingle = async () => ({ data: null, error: null });
+  chain.then = (resolve: (value: typeof empty) => void) => resolve(empty);
+  return {
+    createClient: async () =>
+      auth.client ? { auth: { getUser: async () => ({ data: { user: auth.user } }) }, from: () => chain } : null,
+  };
+});
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 
 import Home from "./page";
 
@@ -56,9 +64,15 @@ describe("home page", () => {
     });
   });
 
-  it("renders today's bare markup when signed in", async () => {
+  it("renders the dashboard with a Welcome back h1 when signed in", async () => {
     auth.user = { id: "u1" };
-    expect(await render()).toBe('<main data-engine-version="0.0.0"><h1>Krausenbrew</h1></main>');
+    const html = await render();
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toMatch(/^<main data-engine-version="0.0.0">/);
+    expect(html).toMatch(/<h1[^>]*>Welcome back<\/h1>/);
+    expect(html).toContain(">Start your first recipe</h2>");
+    expect(html).toContain(">Build around</h2>");
+    expect(html).not.toContain(HERO);
   });
 
   it("shows the proof strip with the golden figures and a link to the tests", async () => {
