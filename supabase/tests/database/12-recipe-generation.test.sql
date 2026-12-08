@@ -45,10 +45,10 @@ values
   ('f0000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'B recipe', '{}');
 
 select ok((select relrowsecurity from pg_class where oid = 'public.recipe_generation'::regclass), 'recipe_generation has row level security');
-select results_eq(
-  $$select policyname::text, cmd, roles::text[] from pg_policies
-    where schemaname = 'public' and tablename = 'recipe_generation' order by policyname$$,
-  $$values ('owner_insert', 'INSERT', array['authenticated']), ('owner_select', 'SELECT', array['authenticated'])$$,
+select is(
+  (select string_agg(format('%s:%s:%s', policyname, cmd, roles::text), ',' order by policyname::text)
+     from pg_policies where schemaname = 'public' and tablename = 'recipe_generation'),
+  'owner_insert:INSERT:{authenticated},owner_select:SELECT:{authenticated}',
   'recipe_generation has exactly owner_select and owner_insert policies for authenticated'
 );
 select ok(
