@@ -22,13 +22,15 @@ import {
   type MiscLine,
 } from "../recipe/body";
 
-export const HOP_ROLES = ["bittering", "flavour", "aroma", "whirlpool", "dryHop"] as const;
+export const HOP_ROLES = ["firstWort", "boil", "hopStand", "dryHop"] as const;
 export type HopRole = (typeof HOP_ROLES)[number];
 
 export type IntentStyle = { kind: "own"; id: string } | { kind: "text"; text: string };
 export type IntentTargets = { og: number; ibu: number; ebc: number | null; batchSizeL: number };
 export type IntentFermentable = { id: string; sharePercent: number; use: FermentableUse };
-export type IntentHop = { id: string; role: HopRole; timeMin: number; bitternessPercent: number };
+export type IntentHop =
+  | { id: string; role: Exclude<HopRole, "hopStand">; timeMin: number; bitternessPercent: number }
+  | { id: string; role: "hopStand"; timeMin: number; temperatureC: number; bitternessPercent: number };
 
 export type RecipeIntent = {
   name: string;
@@ -36,6 +38,7 @@ export type RecipeIntent = {
   rationale: string;
   style: IntentStyle;
   targets: IntentTargets;
+  boilTimeMin: number;
   fermentables: IntentFermentable[];
   hops: IntentHop[];
   yeast: string;
@@ -55,6 +58,7 @@ const TOP_KEYS = [
   "rationale",
   "style",
   "targets",
+  "boilTimeMin",
   "fermentables",
   "hops",
   "yeast",
@@ -66,6 +70,7 @@ const TOP_KEYS = [
 const TARGET_KEYS = ["og", "ibu", "ebc", "batchSizeL"];
 const FERMENTABLE_KEYS = ["id", "sharePercent", "use"];
 const HOP_KEYS = ["id", "role", "timeMin", "bitternessPercent"];
+const HOP_STAND_KEYS = [...HOP_KEYS, "temperatureC"];
 const MASH_KEYS = ["temperatureC", "timeMin"];
 const FERMENTATION_KEYS = ["name", "temperatureC", "days"];
 const MISC_KEYS = ["name", "amount", "unit", "stage", "timeMin", "notes"];
@@ -75,6 +80,17 @@ const MAX_LINES = 20;
 const DESCRIPTION_MAX = 500;
 const RATIONALE_MAX = 2000;
 const SHARE_SLACK = 1;
+const BOIL_TIME_MIN = 30;
+const BOIL_TIME_MAX = 90;
+const HOP_STAND_TIME_MAX = 120;
+const HOP_STAND_TEMPERATURE_MIN_C = 60;
+const HOP_STAND_TEMPERATURE_MAX_C = 100;
+const OLD_ROLES: Record<string, string> = {
+  bittering: "boil",
+  flavour: "boil",
+  aroma: "boil, or hopStand for a flameout addition",
+  whirlpool: "hopStand",
+};
 
 type Fields = Record<string, unknown>;
 
@@ -94,8 +110,8 @@ function within(value: unknown, above: number, max: number): boolean {
   return finite(value) && value > above && value <= max;
 }
 
-function wholeMinutes(value: unknown, max: number): boolean {
-  return finite(value) && Number.isInteger(value) && value >= 1 && value <= max;
+function wholeMinutes(value: unknown, max: number, min = 1): boolean {
+  return finite(value) && Number.isInteger(value) && value >= min && value <= max;
 }
 
 const isId = (value: unknown) => text(value, 1, Infinity);
@@ -132,7 +148,7 @@ export function validateIntent(input: unknown): IntentValidation {
     key: string,
     min: number,
     max: number,
-    keys: readonly string[],
+    keys: readonly string[] | ((item: unknown) => readonly string[]),
     line: (item: Fields, path: string) => void,
   ): Fields[] | null => {
     if (!(key in fields)) return null;
@@ -141,7 +157,7 @@ export function validateIntent(input: unknown): IntentValidation {
       problem(key, `Must be a list of ${min} to ${max} lines.`);
       return null;
     }
-    const lines = value.map((item, index) => record(item, `${key}[${index}]`, keys));
+    const lines = value.map((item, index) => record(item, `${key}[${index}]`, typeof keys === "function" ? keys(item) : keys));
     lines.forEach((item, index) => item && line(item, `${key}[${index}]`));
     return lines.every((item) => item !== null) ? (lines as Fields[]) : null;
   };
@@ -185,6 +201,15 @@ export function validateIntent(input: unknown): IntentValidation {
     }
   }
 
+  field(
+    root,
+    "",
+    "boilTimeMin",
+    (value) => wholeMinutes(value, BOIL_TIME_MAX, BOIL_TIME_MIN),
+    `Must be a whole number of minutes from ${BOIL_TIME_MIN} to ${BOIL_TIME_MAX}.`,
+  );
+  const boilMax = wholeMinutes(root.boilTimeMin, BOIL_TIME_MAX, BOIL_TIME_MIN) ? (root.boilTimeMin as number) : null;
+
   if ("targets" in root) {
     const targets = record(root.targets, "targets", TARGET_KEYS);
     if (targets) {
@@ -208,22 +233,51 @@ export function validateIntent(input: unknown): IntentValidation {
     );
   }
 
-  const hops = list(root, "hops", 0, MAX_LINES, HOP_KEYS, (line, path) => {
+  const hopKeys = (item: unknown) => (isRecord(item) && item.role === "hopStand" ? HOP_STAND_KEYS : HOP_KEYS);
+  const hops = list(root, "hops", 0, MAX_LINES, hopKeys, (line, path) => {
     field(line, path, "id", isId, "Must be a hop id.");
-    field(line, path, "role", isRole, `Must be one of ${HOP_ROLES.join(", ")}.`);
+    if (typeof line.role === "string" && Object.hasOwn(OLD_ROLES, line.role)) {
+      problem(join(path, "role"), `"${line.role}" is no longer a hop role; use ${OLD_ROLES[line.role]}.`);
+    } else {
+      field(line, path, "role", isRole, `Must be one of ${HOP_ROLES.join(", ")}.`);
+    }
     if (line.role === "dryHop") {
       field(line, path, "timeMin", (value) => value === 0, "A dry hop's time must be 0.");
       field(line, path, "bitternessPercent", (value) => value === 0, "A dry hop's bitterness share must be 0.");
-    } else if (isRole(line.role)) {
-      const max = line.role === "whirlpool" ? 120 : 60;
+      return;
+    }
+    if (!isRole(line.role)) return;
+    field(line, path, "bitternessPercent", isShare, "Must be above 0 and at most 100.");
+    if (line.role === "firstWort") {
+      field(line, path, "timeMin", (value) => value === 0, "A first-wort hop's time must be 0; it is in the kettle for the whole boil.");
+    } else if (line.role === "hopStand") {
+      field(
+        line,
+        path,
+        "timeMin",
+        (value) => wholeMinutes(value, HOP_STAND_TIME_MAX),
+        `Must be a whole number of minutes from 1 to ${HOP_STAND_TIME_MAX}.`,
+      );
+      field(
+        line,
+        path,
+        "temperatureC",
+        (value) => finite(value) && value >= HOP_STAND_TEMPERATURE_MIN_C && value <= HOP_STAND_TEMPERATURE_MAX_C,
+        `Must be from ${HOP_STAND_TEMPERATURE_MIN_C} to ${HOP_STAND_TEMPERATURE_MAX_C} °C.`,
+      );
+    } else if (line.timeMin === 0) {
+      problem(join(path, "timeMin"), "A boil addition needs at least 1 min; use hopStand for a flameout addition.");
+    } else if (boilMax !== null && finite(line.timeMin) && line.timeMin > boilMax) {
+      problem(join(path, "timeMin"), `Must be at most the boil time of ${boilMax} min.`);
+    } else {
+      const max = boilMax ?? BOIL_TIME_MAX;
       field(line, path, "timeMin", (value) => wholeMinutes(value, max), `Must be a whole number of minutes from 1 to ${max}.`);
-      field(line, path, "bitternessPercent", isShare, "Must be above 0 and at most 100.");
     }
   });
-  const bittering = hops?.filter((line) => isRole(line.role) && line.role !== "dryHop") ?? [];
-  if (hops && hops.every((line) => isRole(line.role)) && bittering.length > 0 && bittering.every((line) => isShare(line.bitternessPercent))) {
+  const bitter = hops?.filter((line) => isRole(line.role) && line.role !== "dryHop") ?? [];
+  if (hops && hops.every((line) => isRole(line.role)) && bitter.length > 0 && bitter.every((line) => isShare(line.bitternessPercent))) {
     sumsTo100(
-      bittering.map((line) => line.bitternessPercent as number),
+      bitter.map((line) => line.bitternessPercent as number),
       "hops",
       "Bitterness shares",
     );

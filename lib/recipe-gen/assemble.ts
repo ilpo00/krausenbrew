@@ -20,19 +20,29 @@ export type Finding =
   | { kind: "unresolved-style"; id: string }
   | { kind: "solver-null"; solver: "og" | "colour" | "ibu" }
   | { kind: "not-computed" }
-  | { kind: "target-miss"; target: "og" | "ibu" | "ebc"; aimed: number; computed: number };
+  | { kind: "target-miss"; target: "og" | "ibu" | "ebc"; aimed: number; computed: number }
+  | { kind: "dms"; pilsPercent: number; boilTimeMin: number };
 
 export type Assembly = { body: RecipeBody; numbers: Numbers | null; findings: Finding[] };
+export type AssembleOptions = { dryHopGPerL: number };
 
 const START_KG_PER_L = 0.2;
-const DRY_HOP_G_PER_L = 3;
+const DRY_HOP_G_PER_L_MIN = 0.5;
+const DRY_HOP_G_PER_L_MAX = 20;
+const DMS_BOIL_TIME_MIN = 60;
+const DMS_PILS_PERCENT = 50;
 const TOLERANCE = { og: 0.003, ibu: 3, ebc: 4 } as const;
 
 export function assembleRecipe(
   intent: RecipeIntent,
   equipment: EquipmentBody,
+  options: AssembleOptions,
   own: OwnLibrary = { ingredients: [], styles: [] },
 ): Assembly {
+  const { dryHopGPerL } = options;
+  if (!Number.isFinite(dryHopGPerL) || dryHopGPerL < DRY_HOP_G_PER_L_MIN || dryHopGPerL > DRY_HOP_G_PER_L_MAX) {
+    throw new RangeError(`dryHopGPerL must be from ${DRY_HOP_G_PER_L_MIN} to ${DRY_HOP_G_PER_L_MAX} g/L; got ${dryHopGPerL}.`);
+  }
   const findings: Finding[] = [];
   const { targets, style } = intent;
 
@@ -46,9 +56,15 @@ export function assembleRecipe(
   const ownStyle = style.kind === "own" && own.styles.some((item) => item.id === style.id);
   if (style.kind === "own" && !ownStyle) findings.push({ kind: "unresolved-style", id: style.id });
 
-  const base = newRecipeBody(intent.name);
+  const base = { ...newRecipeBody(intent.name), boilTimeMin: intent.boilTimeMin };
   const grist = resolveAll("fermentable", intent.fermentables);
   const shareTotal = grist.reduce((sum, { entry }) => sum + entry.sharePercent, 0);
+  const intentShareTotal = intent.fermentables.reduce((sum, entry) => sum + entry.sharePercent, 0);
+  const pilsShare = grist.filter(({ source }) => /pils/i.test(source.name)).reduce((sum, { entry }) => sum + entry.sharePercent, 0);
+  const pilsPercent = (pilsShare / intentShareTotal) * 100;
+  if (intent.boilTimeMin < DMS_BOIL_TIME_MIN && pilsPercent > DMS_PILS_PERCENT) {
+    findings.push({ kind: "dms", pilsPercent, boilTimeMin: intent.boilTimeMin });
+  }
   const hopping = resolveAll("hop", intent.hops);
   const dryCount = hopping.filter(({ entry }) => entry.role === "dryHop").length;
 
@@ -63,10 +79,16 @@ export function assembleRecipe(
     })),
     hops: hopping.map(({ entry, source }, index): HopLine => {
       const line = newLine(source, `h-${index + 1}`, base.boilTimeMin) as HopLine;
-      if (entry.role === "dryHop") {
-        return { ...line, use: "dryHop", timeMin: 0, massG: (DRY_HOP_G_PER_L * targets.batchSizeL) / dryCount };
+      switch (entry.role) {
+        case "dryHop":
+          return { ...line, use: "dryHop", timeMin: 0, massG: (dryHopGPerL * targets.batchSizeL) / dryCount };
+        case "hopStand":
+          return { ...line, use: "hopStand", timeMin: entry.timeMin, temperatureC: entry.temperatureC, massG: 1 };
+        case "firstWort":
+          return { ...line, use: "firstWort", timeMin: 0, massG: 1 };
+        case "boil":
+          return { ...line, use: "boil", timeMin: entry.timeMin, massG: 1 };
       }
-      return { ...line, use: entry.role === "whirlpool" ? "hopStand" : "boil", timeMin: entry.timeMin, massG: 1 };
     }),
     yeasts: resolveAll("yeast", [{ id: intent.yeast }]).map(
       ({ source }) => newLine(source, "y-1", base.boilTimeMin) as YeastLine,

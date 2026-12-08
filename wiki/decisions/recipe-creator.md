@@ -1,7 +1,7 @@
 ---
 type: decision
 status: draft
-updated: 2026-12-07
+updated: 2026-12-08
 sources: [foundations-md]
 tags: [ai, recipe, v2]
 ---
@@ -13,6 +13,7 @@ The v2 recipe creator takes a prompt plus references (pasted text, own recipes, 
 - The model returns intent: ingredient ids with grist shares and hop roles, process, and targets (OG, IBU, EBC). The server computes amounts with the engine's solvers and every shown number with `calculateRecipe`; one retry when a target is missed ([[calc-engine-owns-the-numbers]], [[ai-pipeline-deferred]]).
 - Clones (model flag or clone wording) show a warning that the brewery's recipe is not public and the draft is an estimate; the brand never appears on public pages.
 - No URL fetching, images or video in v2.
+- Amendment (2026-12-08, #155): hop roles are the editor's uses (`firstWort`, `boil`, `hopStand` with a temperature, `dryHop`; flameout is a hop stand near 100 °C), the intent carries a required `boilTimeMin` (30 to 90), and the dry-hop rate is a brewer-set `assembleRecipe` option, never an intent field. The style guidance table for dry-hop rates is an unsourced rule of thumb, not checked against a reference, and the engine does not prove it.
 - The model is not chosen: the route answers `not_configured` until the user picks one from evaluation reports (`npm run eval:recipes`). A `FakeModel` drives tests.
 
 Open: model, provider and the monthly cost ceiling (user).

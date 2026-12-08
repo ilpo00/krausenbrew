@@ -8,6 +8,7 @@ import {
   DRY_HOP_ONLY,
   FIXTURES,
   HOP_AS_YEAST,
+  LIGHT_LAGER,
   MISSPELT_MALT,
   PALE_ALE,
   PALE_STOUT,
@@ -19,6 +20,7 @@ import { FakeModel } from "./model";
 
 const fermentableKg = (body: RecipeBody) => body.fermentables.map((line) => line.massKg);
 const hopG = (body: RecipeBody) => body.hops.map((line) => line.massG);
+const options = { dryHopGPerL: 3 };
 const kinds = (findings: { kind: string }[]) => findings.map((finding) => finding.kind);
 
 const own: OwnLibrary = {
@@ -39,7 +41,7 @@ describe("assembleRecipe", () => {
     const validation = validateIntent(await new FakeModel(FIXTURES).generate({ prompt: "a dry stout" }));
     expect(validation.ok).toBe(true);
     if (!validation.ok) return;
-    const { body, numbers, findings } = assembleRecipe(validation.intent, PRESET);
+    const { body, numbers, findings } = assembleRecipe(validation.intent, PRESET, options);
     expect(numbers).not.toBeNull();
     expect(Math.abs(numbers!.og - 1.045)).toBeLessThanOrEqual(0.003);
     expect(Math.abs(numbers!.ibu - 38)).toBeLessThanOrEqual(3);
@@ -60,11 +62,11 @@ describe("assembleRecipe", () => {
 
   it.each(Object.entries(FIXTURES))("returns a body that passes validateRecipeBody for %s", (_prompt, intent) => {
     expect(validateIntent(intent).ok).toBe(true);
-    expect(validateRecipeBody(assembleRecipe(intent, PRESET).body)).toBe(true);
+    expect(validateRecipeBody(assembleRecipe(intent, PRESET, options).body)).toBe(true);
   });
 
   it("keeps the grist shares and the bitterness shares when there is no EBC target", () => {
-    const { body, numbers } = assembleRecipe(PALE_ALE, PRESET);
+    const { body, numbers } = assembleRecipe(PALE_ALE, PRESET, { dryHopGPerL: 5 });
     const total = fermentableKg(body).reduce((sum, kg) => sum + kg, 0);
     body.fermentables.forEach((line, index) => {
       expect(Math.abs(line.massKg / total - PALE_ALE.fermentables[index].sharePercent / 100)).toBeLessThanOrEqual(1e-9);
@@ -78,7 +80,7 @@ describe("assembleRecipe", () => {
     expect(body.hops.map((line) => [line.use, line.timeMin, line.temperatureC])).toEqual([
       ["boil", 60, null],
       ["boil", 15, null],
-      ["hopStand", 20, null],
+      ["hopStand", 20, 80],
       ["dryHop", 0, null],
     ]);
     expect(body.misc).toEqual([{ id: "misc-1", ...PALE_ALE.misc[0] }]);
@@ -86,27 +88,69 @@ describe("assembleRecipe", () => {
 
   it("takes no amount from the intent: masses depend on shares, targets and equipment only", () => {
     const renamed = { ...STOUT, name: "Another name", rationale: "Different words.", description: "Other prose." };
-    const first = assembleRecipe(STOUT, PRESET).body;
-    const second = assembleRecipe(renamed, PRESET).body;
+    const first = assembleRecipe(STOUT, PRESET, options).body;
+    const second = assembleRecipe(renamed, PRESET, options).body;
     expect(fermentableKg(second)).toEqual(fermentableKg(first));
     expect(hopG(second)).toEqual(hopG(first));
 
     const lossless = { ...PRESET, lossesL: 0 };
-    const single = fermentableKg(assembleRecipe(STOUT, lossless).body);
-    const double = fermentableKg(assembleRecipe({ ...STOUT, targets: { ...STOUT.targets, batchSizeL: 46 } }, lossless).body);
+    const single = fermentableKg(assembleRecipe(STOUT, lossless, options).body);
+    const double = fermentableKg(assembleRecipe({ ...STOUT, targets: { ...STOUT.targets, batchSizeL: 46 } }, lossless, options).body);
     double.forEach((kg, index) => expect(Math.abs(kg / (2 * single[index]) - 1)).toBeLessThanOrEqual(1e-6));
+  });
 
+  it("splits the brewer's dry-hop rate times the batch size equally between the dry-hop lines", () => {
     const twoDry: RecipeIntent = {
       ...PALE_ALE,
       targets: { ...PALE_ALE.targets, batchSizeL: 20 },
       hops: [...PALE_ALE.hops, { id: "mosaic", role: "dryHop", timeMin: 0, bitternessPercent: 0 }],
     };
-    const dry = assembleRecipe(twoDry, PRESET).body.hops.filter((line) => line.use === "dryHop");
-    expect(dry.map((line) => line.massG)).toEqual([30, 30]);
+    const dryG = (dryHopGPerL: number) =>
+      assembleRecipe(twoDry, PRESET, { dryHopGPerL })
+        .body.hops.filter((line) => line.use === "dryHop")
+        .map((line) => line.massG);
+    expect(dryG(3)).toEqual([30, 30]);
+    expect(dryG(6)).toEqual([60, 60]);
+  });
+
+  it.each([0.4, 20.1, NaN])("throws a RangeError for a dry-hop rate of %s g/L", (dryHopGPerL) => {
+    expect(() => assembleRecipe(PALE_ALE, PRESET, { dryHopGPerL })).toThrow(RangeError);
+  });
+
+  it.each([0.5, 20])("accepts a dry-hop rate of %s g/L", (dryHopGPerL) => {
+    const dry = assembleRecipe(PALE_ALE, PRESET, { dryHopGPerL }).body.hops.find((line) => line.use === "dryHop");
+    expect(dry?.massG).toBeCloseTo(dryHopGPerL * PALE_ALE.targets.batchSizeL, 9);
+  });
+
+  it("writes the light lager's boil time, a first-wort line and a flameout hop stand at 100 °C", () => {
+    const { body, numbers } = assembleRecipe(LIGHT_LAGER, PRESET, options);
+    expect(body.boilTimeMin).toBe(30);
+    expect(body.hops.map((line) => [line.use, line.timeMin, line.temperatureC])).toEqual([
+      ["firstWort", 0, null],
+      ["hopStand", 10, 100],
+    ]);
+    expect(Math.abs(numbers!.ibu - LIGHT_LAGER.targets.ibu)).toBeLessThanOrEqual(3);
+  });
+
+  it("notes DMS risk for a mostly pilsner grist boiled under 60 min and still returns a valid body", () => {
+    const { body, numbers, findings } = assembleRecipe(LIGHT_LAGER, PRESET, options);
+    expect(findings).toEqual([{ kind: "dms", pilsPercent: 90, boilTimeMin: 30 }]);
+    expect(validateRecipeBody(body)).toBe(true);
+    expect(numbers).not.toBeNull();
+
+    expect(kinds(assembleRecipe({ ...LIGHT_LAGER, boilTimeMin: 60 }, PRESET, options).findings)).not.toContain("dms");
+    const halfPils: RecipeIntent = {
+      ...LIGHT_LAGER,
+      fermentables: [
+        { id: "pilsner-malt", sharePercent: 50, use: "mash" },
+        { id: "vienna-malt", sharePercent: 50, use: "mash" },
+      ],
+    };
+    expect(kinds(assembleRecipe(halfPils, PRESET, options).findings)).not.toContain("dms");
   });
 
   it("leaves out an unknown fermentable, names close matches and still computes the rest", () => {
-    const { body, numbers, findings } = assembleRecipe(MISSPELT_MALT, PRESET);
+    const { body, numbers, findings } = assembleRecipe(MISSPELT_MALT, PRESET, options);
     const unresolved = findings.filter((finding) => finding.kind === "unresolved");
     expect(unresolved).toHaveLength(1);
     expect(unresolved[0]).toMatchObject({ line: "fermentable", id: "roast-barley" });
@@ -119,7 +163,7 @@ describe("assembleRecipe", () => {
   });
 
   it("treats a hop id used as the yeast as unresolved, with yeast ids as matches", () => {
-    const { findings } = assembleRecipe(HOP_AS_YEAST, PRESET);
+    const { findings } = assembleRecipe(HOP_AS_YEAST, PRESET, options);
     const yeast = findings.find((finding) => finding.kind === "unresolved" && finding.line === "yeast");
     expect(yeast).toMatchObject({ id: "citra" });
     expect(yeast && yeast.kind === "unresolved" && yeast.matches).toEqual(expect.arrayContaining(["english-ale-dry"]));
@@ -131,42 +175,42 @@ describe("assembleRecipe", () => {
       style: { kind: "own", id: "9b7a-house-stout" },
       fermentables: [{ id: "4f1c0d2e-house-malt", sharePercent: 90, use: "mash" }, STOUT.fermentables[2]],
     };
-    const resolved = assembleRecipe(custom, PRESET, own);
+    const resolved = assembleRecipe(custom, PRESET, options, own);
     expect(resolved.body.fermentables[0].ref).toEqual({ kind: "custom", id: "4f1c0d2e-house-malt" });
     expect(resolved.body.styleId).toBe("9b7a-house-stout");
     expect(kinds(resolved.findings)).toEqual([]);
 
     const wrongKind: RecipeIntent = { ...custom, hops: [{ ...STOUT.hops[0], id: "4f1c0d2e-house-malt" }] };
-    expect(assembleRecipe(wrongKind, PRESET, own).findings).toContainEqual(
+    expect(assembleRecipe(wrongKind, PRESET, options, own).findings).toContainEqual(
       expect.objectContaining({ kind: "unresolved", line: "hop", id: "4f1c0d2e-house-malt" }),
     );
 
-    const absent = assembleRecipe({ ...custom, style: { kind: "own", id: "no-such-style" } }, PRESET, own);
+    const absent = assembleRecipe({ ...custom, style: { kind: "own", id: "no-such-style" } }, PRESET, options, own);
     expect(absent.body.styleId).toBeNull();
     expect(absent.findings).toContainEqual({ kind: "unresolved-style", id: "no-such-style" });
-    expect(assembleRecipe(custom, PRESET).findings).toContainEqual({ kind: "unresolved-style", id: "9b7a-house-stout" });
+    expect(assembleRecipe(custom, PRESET, options).findings).toContainEqual({ kind: "unresolved-style", id: "9b7a-house-stout" });
   });
 
   it("reports solver nulls for colour on one fermentable and for IBU with only a dry hop", () => {
-    const single = assembleRecipe(SINGLE_MALT, PRESET);
+    const single = assembleRecipe(SINGLE_MALT, PRESET, options);
     expect(single.findings).toContainEqual({ kind: "solver-null", solver: "colour" });
     expect(validateRecipeBody(single.body)).toBe(true);
     expect(Math.abs(single.numbers!.og - SINGLE_MALT.targets.og)).toBeLessThanOrEqual(0.003);
 
-    const dry = assembleRecipe(DRY_HOP_ONLY, PRESET);
+    const dry = assembleRecipe(DRY_HOP_ONLY, PRESET, options);
     expect(dry.findings).toContainEqual({ kind: "solver-null", solver: "ibu" });
     expect(dry.findings).toContainEqual(expect.objectContaining({ kind: "target-miss", target: "ibu", aimed: 30 }));
   });
 
   it("returns no numbers and a not-computed finding when the yeast is unresolved", () => {
-    const { numbers, findings } = assembleRecipe(HOP_AS_YEAST, PRESET);
+    const { numbers, findings } = assembleRecipe(HOP_AS_YEAST, PRESET, options);
     expect(numbers).toBeNull();
     expect(kinds(findings)).toContain("not-computed");
     expect(kinds(findings)).not.toContain("target-miss");
   });
 
   it("reports an unreachable EBC target with aimed and computed values and still returns the body", () => {
-    const { body, numbers, findings } = assembleRecipe(PALE_STOUT, PRESET);
+    const { body, numbers, findings } = assembleRecipe(PALE_STOUT, PRESET, options);
     expect(findings).toContainEqual({ kind: "solver-null", solver: "colour" });
     expect(findings).toContainEqual({ kind: "target-miss", target: "ebc", aimed: 3, computed: numbers!.ebc });
     expect(numbers!.ebc - 3).toBeGreaterThan(4);
