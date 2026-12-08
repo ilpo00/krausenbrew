@@ -673,3 +673,13 @@ class DeclaresEachTest(unittest.TestCase):
         self.assertTrue(gate.declares_test(text, "x.test.ts", "hits %s IBU"))
         self.assertTrue(gate.declares_test(text, "x.test.ts", "returns null for $a"))
         self.assertFalse(gate.declares_test(text, "x.test.ts", "missing %s"))
+
+    def test_pgtap_descriptions_are_found(self):
+        text = ("select ok(true, 'owner reads own rows');\n"
+                "select throws_ok($$ insert into t values (1) $$, '23514', null,\n  'retry_count above 1 is rejected' );\n"
+                "select is(1, 1, 'it''s quoted');\n-- 'commented out'\n")
+        sql = "supabase/tests/database/12-x.test.sql"
+        self.assertTrue(gate.declares_test(text, sql, "owner reads own rows"))
+        self.assertTrue(gate.declares_test(text, sql, "retry_count above 1 is rejected"))
+        self.assertTrue(gate.declares_test(text, sql, "it's quoted"))
+        self.assertFalse(gate.declares_test(text, sql, "commented out"))

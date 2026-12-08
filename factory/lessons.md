@@ -26,3 +26,4 @@ spec writers read it.
 - Builders write PR bodies only from files in their own job folder. (020)
 - Match parametrised test titles (it.each, test.each) in the criteria trace (021)
 - Blame root-relative load errors on branch files (022)
+- Trace pgTAP descriptions in the criteria trace (023)
