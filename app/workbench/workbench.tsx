@@ -14,8 +14,8 @@ import {
   MAX_KG,
   solveTarget,
   starterAmounts,
-  TARGET_RANGE,
   targetPosition,
+  targetRange,
   workbenchNumbers,
   type Amounts,
   type Target,
@@ -121,12 +121,16 @@ export function Workbench({ starter }: { starter: Starter }) {
       }}
     />
   );
-  const target = ({ key, label, unit }: (typeof TARGETS)[number]) => (
+  const targets = TARGETS.flatMap((item) => {
+    const range = targetRange(starter, amounts, item.key);
+    return range ? [{ ...item, range }] : [];
+  });
+  const target = ({ key, label, unit, range }: (typeof targets)[number]) => (
     <Slider
       key={key}
       id={`${id}-target-${key}`}
-      row={{ line: `target-${key}`, name: label, when: null, ...TARGET_RANGE[key] }}
-      value={targetPosition(key, numbers ? numbers[key] : TARGET_RANGE[key].min)}
+      row={{ line: `target-${key}`, name: label, when: null, ...range }}
+      value={targetPosition(range, numbers ? numbers[key] : range.min)}
       text={numbers ? shown(key, unit)(numbers[key]) : "–"}
       mounted={mounted}
       disabled={!numbers}
@@ -175,8 +179,12 @@ export function Workbench({ starter }: { starter: Starter }) {
         {numbers && <div className={styles.swatch} aria-hidden="true" style={{ background: beerColour(numbers.srm) }} />}
         {reason && <p className={styles.reason}>{reason}</p>}
       </div>
-      <h3 className={styles.group}>Targets</h3>
-      <ul className={styles.list}>{TARGETS.map(target)}</ul>
+      {targets.length > 0 && (
+        <>
+          <h3 className={styles.group}>Targets</h3>
+          <ul className={styles.list}>{targets.map(target)}</ul>
+        </>
+      )}
       <h3 className={styles.group}>Malt</h3>
       <ul className={styles.list}>{malts.map((row) => slider(row, formatKg))}</ul>
       <h3 className={styles.group}>Hops</h3>
