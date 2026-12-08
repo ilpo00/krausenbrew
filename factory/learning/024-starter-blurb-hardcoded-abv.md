@@ -1,6 +1,6 @@
 ---
 source: agent-mistake
-class: invariant-breach
+class: data
 area: [catalog, home]
 escape: starterProblems checked blurbs for text shape only, so a hand-written ABV passed H1 and surfaced only when H5 showed it next to the engine's figure
 prevention: check:packages/catalog/test/starters.test.ts
