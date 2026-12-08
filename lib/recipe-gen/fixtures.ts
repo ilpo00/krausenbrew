@@ -109,4 +109,5 @@ export const FIXTURES: Record<string, RecipeIntent> = {
   "a stout fermented with a hop": HOP_AS_YEAST,
   "a beer from malts we do not stock": UNKNOWN_MALTS,
   "a stout as pale as water": PALE_STOUT,
+  "a Guinness clone": { ...STOUT, clone_of: "Guinness Draught" },
 };
