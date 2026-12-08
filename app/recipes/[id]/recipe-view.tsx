@@ -15,7 +15,7 @@ import type { Numbers } from "../../../lib/recipe/calc";
 import { updateLine, type Line, type Source } from "../../../lib/recipe/edit";
 import type { Amount } from "../../../lib/recipe/substitute";
 import { LIMITS, NBSP, parseLimited, type LimitKey } from "../../../lib/recipe/fields";
-import { format, styleFits, type Fit, type StyleOption } from "../../../lib/recipe/style-fit";
+import { styleFits, type Fit, type StyleOption } from "../../../lib/recipe/style-fit";
 import type { EquipmentOption } from "../../../lib/recipe/repository";
 import type { WaterProfileOption } from "../../../lib/recipe/water";
 import { toDisplay } from "../../../lib/library/body";
@@ -28,6 +28,7 @@ import { SubstitutePanel, substituteButtonId, type Substituting } from "./substi
 import { FermentationSection, type FermentationActions } from "./fermentation-section";
 import { MashSection, type MashActions } from "./mash-section";
 import { MiscSection, type MiscActions } from "./misc-section";
+import { numberRows } from "./number-rows";
 import { WaterSection } from "./water-section";
 import { TEXT, moveLabel, withUnit } from "./messages";
 import styles from "./recipe-editor.module.css";
@@ -314,8 +315,6 @@ function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
   );
 }
 
-const litres = (value: number) => withUnit(value.toFixed(1), "L");
-
 function Row({ id, label, value, fit, note }: { id: string; label: string; value: string | null; fit?: Fit; note?: string }) {
   return (
     <div>
@@ -417,15 +416,9 @@ export function RecipeView(props: ViewProps) {
           Numbers
         </h2>
         <dl className={styles.numbers}>
-          <Row id="og" label="Original gravity" value={numbers && format("og", numbers.og)} fit={fits?.og} />
-          <Row id="fg" label={TEXT.fgLabel} value={numbers && format("fg", numbers.fg)} fit={fits?.fg} note={TEXT.fgNote} />
-          <Row id="abv" label="Alcohol by volume" value={numbers && withUnit(format("abv", numbers.abv), "%")} fit={fits?.abv} />
-          <Row id="ibu" label="Bitterness" value={numbers && withUnit(format("ibu", numbers.ibu), "IBU")} fit={fits?.ibu} />
-          <Row id="ebc" label="Colour" value={numbers && withUnit(format("ebc", numbers.ebc), "EBC")} fit={fits?.ebc} />
-          <Row id="pre-boil" label="Pre-boil volume" value={numbers && litres(numbers.preBoilL)} />
-          <Row id="post-boil" label="Post-boil volume" value={numbers && litres(numbers.postBoilL)} />
-          <Row id="mash" label="Mash volume" value={numbers && litres(numbers.mashL)} />
-          <Row id="sparge" label="Sparge volume" value={numbers && litres(numbers.spargeL)} />
+          {numberRows(numbers).map((row) => (
+            <Row key={row.id} id={row.id} label={row.label} value={row.value} fit={row.fit ? fits?.[row.fit] : undefined} note={row.note} />
+          ))}
         </dl>
         {!numbers && equipment.length > 0 && <p className={styles.help}>{TEXT.needMore}</p>}
       </section>

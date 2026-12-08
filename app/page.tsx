@@ -40,7 +40,9 @@ function StarterCard({ starter }: { starter: Starter }) {
     <article className={styles.starter}>
       {numbers && <div className={styles.swatch} aria-hidden="true" style={{ background: beerColour(numbers.srm) }} />}
       <p className={styles.style}>{starter.style}</p>
-      <h3>{starter.name}</h3>
+      <h3>
+        <Link href={`/starters/${starter.slug}`}>{starter.name}</Link>
+      </h3>
       <p className={styles.blurb}>{starter.blurb}</p>
       {numbers && (
         <p className={styles.stats}>
