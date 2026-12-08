@@ -663,3 +663,12 @@ class ProtectedTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DeclaresEachTest(unittest.TestCase):
+    def test_each_titles_are_found(self):
+        text = ('describe("s", () => {\n  it.each([0, 10, [1, 2]])("hits %s IBU", (t) => {});\n'
+                '  test.each`\n    a\n    ${1}\n  `("returns null for $a", () => {});\n});\n')
+        self.assertTrue(gate.declares_test(text, "x.test.ts", "hits %s IBU"))
+        self.assertTrue(gate.declares_test(text, "x.test.ts", "returns null for $a"))
+        self.assertFalse(gate.declares_test(text, "x.test.ts", "missing %s"))

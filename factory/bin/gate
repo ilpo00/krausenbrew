@@ -189,7 +189,9 @@ def declares_test(text, path, name):
     if path.endswith(".py"):
         return f"def {name}(" in text
     call = r"(?<![\w.$])(?:it|test|describe)(?:\.\w+)?\(\s*"
-    return any(re.search(call + q + re.escape(name) + q, text) for q in ("'", '"', "`"))
+    each = r"(?<![\w.$])(?:it|test|describe)(?:\.\w+)*\.each\b[\s\S]*?[)`]\s*\(\s*"
+    return any(re.search(c + q + re.escape(name) + q, text)
+               for c in (call, each) for q in ("'", '"', "`"))
 
 
 def trace_problems(spec, build, worktree):
