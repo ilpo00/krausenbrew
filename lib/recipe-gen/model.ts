@@ -10,7 +10,31 @@ export type GenerateReferences = {
 
 export type GenerateRequest = { prompt: string; references: GenerateReferences; findings?: Finding[] };
 
-export type RecipeModel = { generate(request: GenerateRequest): Promise<unknown> };
+export type ModelUsage = { inputTokens: number; outputTokens: number; costUsd: number };
+
+export type ModelReply = { output: unknown; usage: ModelUsage };
+
+export type RecipeModel = { generate(request: GenerateRequest): Promise<unknown | ModelReply> };
+
+const USAGE_KEYS = ["inputTokens", "outputTokens", "costUsd"] as const;
+
+const hasExactly = (value: unknown, keys: readonly string[]): value is Record<string, unknown> =>
+  typeof value === "object" &&
+  value !== null &&
+  Object.getPrototypeOf(value) === Object.prototype &&
+  Object.keys(value).length === keys.length &&
+  keys.every((key) => Object.hasOwn(value, key));
+
+export function unwrapReply(value: unknown): { output: unknown; usage: ModelUsage | null } {
+  if (!hasExactly(value, ["output", "usage"])) return { output: value, usage: null };
+  const { usage } = value;
+  if (!hasExactly(usage, USAGE_KEYS)) return { output: value, usage: null };
+  const valid = USAGE_KEYS.every((key) => {
+    const amount = usage[key];
+    return typeof amount === "number" && Number.isFinite(amount) && amount >= 0;
+  });
+  return valid ? { output: value.output, usage: usage as ModelUsage } : { output: value, usage: null };
+}
 
 export class FakeModel implements RecipeModel {
   private readonly fixtures: Record<string, unknown>;
