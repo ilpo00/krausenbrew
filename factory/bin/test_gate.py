@@ -605,6 +605,7 @@ class FailOnBaseUnitTest(unittest.TestCase):
         self.assertTrue(blamed("ModuleNotFoundError: No module named 'factory.bin.helper'"))
         self.assertTrue(blamed("Cannot find module '../new' imported from lib/x/a.test.ts", "lib/x/a.test.ts"))
         self.assertTrue(blamed('Failed to resolve import "@/lib/batch/format" from "app/a.test.ts"'))
+        self.assertTrue(blamed("Cannot find module '/lib/batch/format' imported from app/a.test.tsx"))
         self.assertFalse(blamed("ModuleNotFoundError: No module named 'requests'"))
         self.assertFalse(blamed("Cannot find package 'left-pad' imported from lib/a.test.ts"))
         self.assertFalse(blamed("SyntaxError: invalid syntax"))
