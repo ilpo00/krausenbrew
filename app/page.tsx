@@ -102,7 +102,7 @@ export default async function Home() {
                 Sign in
               </Link>
             </p>
-            <p className={styles.hint}>Drag a slider on the right: that is the real calculator.</p>
+            <p className={styles.hint}>Drag a slider to test the real calculator.</p>
           </div>
           <Workbench starter={starters[0]} />
         </div>

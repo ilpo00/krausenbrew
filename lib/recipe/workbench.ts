@@ -1,11 +1,43 @@
-import { ebcToSrm } from "@krausenbrew/brew-calc";
+import {
+  ebcToSrm,
+  scaleFermentablesForColour,
+  scaleFermentablesForOg,
+  scaleHopsForIbu,
+  type Equipment,
+  type Recipe,
+} from "@krausenbrew/brew-calc";
 import type { Starter } from "@krausenbrew/catalog";
 import { PRESET } from "../equipment/preset";
+import { toEngineInputs, type RecipeBody } from "./body";
 import { computeNumbers, type Numbers } from "./calc";
+import { NBSP } from "./fields";
 import { starterToBody } from "./starter";
 
 export type Amounts = Record<string, number>;
 export type WorkbenchNumbers = Numbers & { srm: number };
+export type Target = "ibu" | "og" | "ebc";
+
+export const MAX_KG = 8;
+export const MAX_G = 150;
+export const TARGET_RANGE: Record<Target, { min: number; max: number; step: number }> = {
+  ibu: { min: 0, max: 120, step: 1 },
+  og: { min: 1.02, max: 1.12, step: 0.001 },
+  ebc: { min: 2, max: 100, step: 1 },
+};
+
+const SOLVERS: Record<Target, (recipe: Recipe, equipment: Equipment, target: number) => Recipe | null> = {
+  ibu: scaleHopsForIbu,
+  og: scaleFermentablesForOg,
+  ebc: scaleFermentablesForColour,
+};
+
+const UNREACHABLE: Record<Target, string> = {
+  ibu: "No hops in this recipe can add bitterness.",
+  og: "Add some malt before setting a gravity.",
+  ebc: "This grain bill can't reach that colour.",
+};
+
+const TOO_MUCH = "That needs more of one ingredient than its slider allows.";
 
 const SRM_HEX = [
   "#FFE699", "#FFD878", "#FFCA5A", "#FFBF42", "#FBB123", "#F8A600", "#F39C00", "#EA8F00", "#E58500", "#DE7C00",
@@ -22,17 +54,56 @@ export function starterAmounts(starter: Starter): Amounts {
   ]);
 }
 
-export function workbenchNumbers(starter: Starter, amounts: Amounts): WorkbenchNumbers | null {
+function bodyWith(starter: Starter, amounts: Amounts): RecipeBody {
   const body = starterToBody(starter);
-  const numbers = computeNumbers(
-    {
-      ...body,
-      fermentables: body.fermentables.map((line) => ({ ...line, massKg: amounts[line.id] })),
-      hops: body.hops.map((line) => ({ ...line, massG: amounts[line.id] })),
-    },
-    PRESET,
-  );
+  return {
+    ...body,
+    fermentables: body.fermentables.map((line) => ({ ...line, massKg: amounts[line.id] })),
+    hops: body.hops.map((line) => ({ ...line, massG: amounts[line.id] })),
+  };
+}
+
+export function workbenchNumbers(starter: Starter, amounts: Amounts): WorkbenchNumbers | null {
+  const numbers = computeNumbers(bodyWith(starter, amounts), PRESET);
   return numbers && { ...numbers, srm: ebcToSrm(numbers.ebc) };
+}
+
+export function solveTarget(
+  starter: Starter,
+  amounts: Amounts,
+  target: Target,
+  value: number,
+): { amounts: Amounts } | { reason: string } {
+  const body = bodyWith(starter, amounts);
+  const { recipe, equipment } = toEngineInputs(body, PRESET);
+  const result = SOLVERS[target](recipe, equipment, value);
+  if (!result) return { reason: UNREACHABLE[target] };
+  const within = (mass: number, max: number) => mass >= 0 && mass <= max;
+  const fits =
+    result.fermentables.every((line) => within(line.massKg, MAX_KG)) && result.hops.every((line) => within(line.massG, MAX_G));
+  if (!fits) return { reason: TOO_MUCH };
+  return {
+    amounts: Object.fromEntries([
+      ...body.fermentables.map((line, index) => [line.id, result.fermentables[index].massKg]),
+      ...body.hops.map((line, index) => [line.id, result.hops[index].massG]),
+    ]),
+  };
+}
+
+export function targetPosition(target: Target, value: number): number {
+  const { min, max, step } = TARGET_RANGE[target];
+  const steps = Math.round((Math.min(max, Math.max(min, value)) - min) / step);
+  return Number((min + steps * step).toFixed(3));
+}
+
+export function formatKg(value: number): string {
+  const text = value.toFixed(2);
+  return `${value > 0 && Number(text) === 0 ? "<0.01" : text}${NBSP}kg`;
+}
+
+export function formatGrams(value: number): string {
+  const rounded = Math.round(value);
+  return `${value > 0 && rounded === 0 ? "<1" : rounded}${NBSP}g`;
 }
 
 export function beerColour(srm: number): string {
