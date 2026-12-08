@@ -58,6 +58,7 @@ function textProblems(where: string, item: Record<string, unknown>): string[] {
     const value = item[key];
     if (typeof value !== "string" || value.trim() === "" || value !== value.trim()) problems.push(`${where}: ${key} must be non-empty trimmed text`);
   }
+  if (typeof item.blurb === "string" && /\d/.test(item.blurb)) problems.push(`${where}: blurb states a number`);
   for (const key of ["name", "style"]) {
     const value = item[key];
     if (typeof value !== "string") continue;

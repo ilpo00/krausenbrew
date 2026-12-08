@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { failures } from "../adapters/compare";
+import { RECIPES_MATCHED } from "../../../../lib/home/proof";
 import { expectedValues, userRecipes } from "../adapters/fixtures";
 
 const TOLERANCE = 1e-9;
@@ -10,7 +11,7 @@ it("matches the 43 user recipes", () => {
   const failedIds = new Set(failed.map((f) => f.split(" ")[0]));
   console.log(`golden: ${recipes.length - failedIds.size}/${recipes.length}`);
   expect(failed).toEqual([]);
-  expect(recipes).toHaveLength(43);
+  expect(recipes).toHaveLength(RECIPES_MATCHED);
 });
 
 it("uses the live-engine FG for the lowest in-range mash step", () => {

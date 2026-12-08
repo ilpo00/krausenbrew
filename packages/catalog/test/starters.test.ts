@@ -40,6 +40,12 @@ describe("starterProblems", () => {
     expect(starterProblems(withItem((item) => (item.hops[0].id = "pilsner-malt")))).toHaveLength(1);
   });
 
+  it("rejects a blurb that states a number, which only the engine may compute", () => {
+    for (const blurb of ["Good at 4.8 %.", "About 40 IBU.", "OG 1.050, dry finish."]) {
+      expect(starterProblems(withItem((item) => (item.blurb = blurb))), blurb).toEqual(["items[0]: blurb states a number"]);
+    }
+  });
+
   it("rejects a duplicated slug and a slug that is not lowercase-hyphenated", () => {
     expect(starterProblems(withItem((item) => (item.slug = FILE.items[1].slug)))).toEqual(["slug czech-pils is used more than once"]);
     for (const slug of ["Citra-pale-ale", "citra_pale_ale", "citra--pale", "-citra", "citra pale"]) {

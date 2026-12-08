@@ -12,7 +12,7 @@ registerHooks({
 const { starters } = await import("../packages/catalog/src/index");
 const { starterToBody } = await import("../lib/recipe/starter");
 
-const PATH = "/test-pages/workbench";
+const PATH = "/";
 const starter = starters[0];
 
 function expected() {
@@ -20,11 +20,13 @@ function expected() {
   return calculateRecipe(recipe, equipment);
 }
 
-const number = (page: Page, key: string) => page.getByTestId(`number-${key}`);
+const bench = (page: Page) => page.getByRole("region", { name: starter.name });
+const number = (page: Page, key: string) => bench(page).getByTestId(`number-${key}`);
 
 async function open(page: Page) {
   await page.goto(PATH);
-  await expect(page.getByRole("button", { name: "Reset" })).toBeVisible();
+  await expect(bench(page).getByRole("button", { name: "Reset" })).toBeVisible();
+  return bench(page);
 }
 
 test("shows the engine's OG, IBU and ABV for the starter", async ({ page }) => {
@@ -36,9 +38,9 @@ test("shows the engine's OG, IBU and ABV for the starter", async ({ page }) => {
 });
 
 test("the Citra boil slider changes IBU and its output, not OG, FG or ABV", async ({ page }) => {
-  await open(page);
+  const wb = await open(page);
   const before = await Promise.all(["og", "fg", "abv", "ibu"].map((key) => number(page, key).textContent()));
-  const slider = page.getByRole("slider", { name: /Citra boil 60/ });
+  const slider = wb.getByRole("slider", { name: /Citra boil 60/ });
   await slider.fill("40");
   await expect(slider.locator("xpath=following-sibling::output")).toHaveText("40 g");
   await expect(number(page, "ibu")).not.toHaveText(before[3]!);
@@ -48,16 +50,16 @@ test("the Citra boil slider changes IBU and its output, not OG, FG or ABV", asyn
 });
 
 test("the first malt slider changes OG", async ({ page }) => {
-  await open(page);
+  const wb = await open(page);
   const og = await number(page, "og").textContent();
-  await page.getByRole("slider").first().fill("6");
+  await wb.getByRole("slider").first().fill("6");
   await expect(number(page, "og")).not.toHaveText(og!);
 });
 
 test("Reset restores every slider, output and number, and keeps focus", async ({ page }) => {
-  await open(page);
-  const sliders = page.getByRole("slider");
-  const outputs = page.locator("output");
+  const wb = await open(page);
+  const sliders = wb.getByRole("slider");
+  const outputs = wb.locator("output");
   const keys = ["og", "fg", "abv", "ibu", "ebc"];
   const values = await sliders.evaluateAll((all) => all.map((el) => (el as HTMLInputElement).value));
   const texts = await outputs.allTextContents();
@@ -68,10 +70,10 @@ test("Reset restores every slider, output and number, and keeps focus", async ({
   ]);
 
   await sliders.first().fill("6");
-  await page.getByRole("slider", { name: /Citra boil 60/ }).fill("40");
+  await wb.getByRole("slider", { name: /Citra boil 60/ }).fill("40");
   await expect(number(page, "og")).not.toHaveText(numbers[0]!);
 
-  const reset = page.getByRole("button", { name: "Reset" });
+  const reset = wb.getByRole("button", { name: "Reset" });
   await reset.click();
   expect(await sliders.evaluateAll((all) => all.map((el) => (el as HTMLInputElement).value))).toEqual(values);
   await expect(outputs).toHaveText(texts);
@@ -80,17 +82,17 @@ test("Reset restores every slider, output and number, and keeps focus", async ({
 });
 
 test("Tab reaches Reset with a focus ring and the sliders; ArrowRight adds 1 g to a hop", async ({ page }) => {
-  await open(page);
-  const reset = page.getByRole("button", { name: "Reset" });
+  const wb = await open(page);
+  const reset = wb.getByRole("button", { name: "Reset" });
   for (let i = 0; i < 20 && !(await reset.evaluate((el) => el === document.activeElement)); i++) {
     await page.keyboard.press("Tab");
   }
   await expect(reset).toBeFocused();
   expect(await reset.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("slider").first()).toBeFocused();
+  await expect(wb.getByRole("slider").first()).toBeFocused();
 
-  const hop = page.getByRole("slider", { name: /Citra boil 60/ });
+  const hop = wb.getByRole("slider", { name: /Citra boil 60/ });
   await hop.focus();
   await page.keyboard.press("ArrowRight");
   await expect(hop.locator("xpath=following-sibling::output")).toHaveText(`${starter.hops[0].massG + 1} g`);
@@ -121,8 +123,8 @@ test.describe("without JavaScript", () => {
   test("shows the starter's OG and no slider or Reset", async ({ page }) => {
     await page.goto(PATH);
     await expect(number(page, "og")).toHaveText(format("og", expected().og));
-    await expect(page.getByText("Citra pale ale")).toBeVisible();
-    const controls = page.locator('input[type="range"], button:text-is("Reset")');
+    await expect(bench(page).getByRole("heading", { name: starter.name })).toBeVisible();
+    const controls = bench(page).locator('input[type="range"], button:text-is("Reset")');
     await expect(controls).toHaveCount(starter.fermentables.length + starter.hops.length + 1);
     for (const control of await controls.all()) await expect(control).toBeHidden();
   });
