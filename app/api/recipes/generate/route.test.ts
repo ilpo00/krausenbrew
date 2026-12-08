@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const createClient = vi.fn();
 vi.mock("../../../../lib/supabase/server", () => ({ createClient: () => createClient() }));
 
+import { DEEPSEEK_TIMEOUT_MS } from "../../../../lib/recipe-gen/deepseek";
 import { PROVIDERS } from "../../../../lib/recipe-gen/provider";
-import { POST } from "./route";
+import { maxDuration, POST } from "./route";
 
 const call = () =>
   POST(
@@ -49,8 +50,12 @@ describe("POST /api/recipes/generate", () => {
     const res = await call();
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "not_configured", reason: "unknown_provider" });
-    expect(PROVIDERS).toEqual({});
+    expect(Object.keys(PROVIDERS)).toEqual(["deepseek"]);
     vi.unstubAllEnvs();
+  });
+
+  it("allows two DeepSeek calls within maxDuration", () => {
+    expect(2 * DEEPSEEK_TIMEOUT_MS).toBeLessThan(maxDuration * 1000);
   });
 
   it("gets past the provider check with the fake flag off Vercel", async () => {
