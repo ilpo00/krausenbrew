@@ -24,6 +24,9 @@ const NOOP: Actions = {
   openSubstitute: () => undefined,
   closeSubstitute: () => undefined,
   substitute: () => undefined,
+  openPackFit: () => undefined,
+  closePackFit: () => undefined,
+  fitPack: () => undefined,
 };
 
 const NBSP = " ";
@@ -108,7 +111,7 @@ describe("substitute control", () => {
   it("is on hop and fermentable lines and not on yeast lines", () => {
     const current = body();
     const html = renderToStaticMarkup(
-      <RecipeView body={current} styleOptions={[STYLE]} equipment={[{ id: "e1", name: "Brew Monk", body: PRESET }]} waterProfiles={[]} ingredients={[]} numbers={computeNumbers(current, PRESET)} adding={null} substituting={null} actions={NOOP} />,
+      <RecipeView body={current} styleOptions={[STYLE]} equipment={[{ id: "e1", name: "Brew Monk", body: PRESET }]} waterProfiles={[]} ingredients={[]} numbers={computeNumbers(current, PRESET)} adding={null} substituting={null} fitting={null} actions={NOOP} />,
     );
     expect(html.match(/>Substitute</g)).toHaveLength(4);
     expect(html).toContain(`aria-label="Substitute ${hops[0].name}"`);
@@ -119,7 +122,7 @@ describe("substitute control", () => {
   it("opens the picker for the substituting line only", () => {
     const current = body();
     const html = renderToStaticMarkup(
-      <RecipeView body={current} styleOptions={[STYLE]} equipment={[]} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={{ kind: "hops", id: "h2" }} actions={NOOP} />,
+      <RecipeView body={current} styleOptions={[STYLE]} equipment={[]} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={{ kind: "hops", id: "h2" }} fitting={null} actions={NOOP} />,
     );
     expect(html).toContain(`Search replacements for ${current.hops[1].name}`);
     expect(html).toContain("unverified");

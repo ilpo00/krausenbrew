@@ -37,6 +37,7 @@ One file per feature in `docs/features/`, moved from this file:
 - [Shopping list (#16)](docs/features/shopping-list.md): batch shopping list, copy and print
 - [Water (#15)](docs/features/water.md): water profiles and salts
 - [Substitution (#14)](docs/features/substitution.md): hop and fermentable substitution
+- [Pack fit (#156)](docs/features/pack-fit.md): fit a hop amount to quarter packs in the recipe editor
 - [Result solvers (#132)](docs/features/result-solvers.md): IBU, OG and colour solvers in `brew-calc`
 - [Recipe creator (#140)](docs/features/recipe-creator.md): recipe intent, validator, `assembleRecipe`, `FakeModel`, `POST /api/recipes/generate`, `/recipes/create` page (DeepSeek Flash adapter, off until its env vars are set on Vercel; e2e test switch)
 - [Conflict notice (#65)](docs/features/conflict-notice.md): overwritten version, Compare, Restore
