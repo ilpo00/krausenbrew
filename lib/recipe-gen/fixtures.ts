@@ -1,0 +1,87 @@
+import type { RecipeIntent } from "./intent";
+
+export const STOUT: RecipeIntent = {
+  name: "Dry stout",
+  description: "A dry, roasty Irish-style stout.",
+  rationale: "Roasted barley gives the colour and dry roast; flaked barley gives body and head.",
+  style: { kind: "text", text: "Irish dry stout" },
+  targets: { og: 1.045, ibu: 38, ebc: 70, batchSizeL: 23 },
+  fermentables: [
+    { id: "pale-ale-malt", sharePercent: 80, use: "mash" },
+    { id: "flaked-barley", sharePercent: 10, use: "mash" },
+    { id: "roasted-barley", sharePercent: 10, use: "mash" },
+  ],
+  hops: [{ id: "east-kent-goldings", role: "bittering", timeMin: 60, bitternessPercent: 100 }],
+  yeast: "english-ale-dry",
+  mashSteps: [{ temperatureC: 66, timeMin: 60 }],
+  fermentationSteps: [{ name: "Primary", temperatureC: 19, days: 14 }],
+  misc: [],
+  clone_of: null,
+};
+
+export const PALE_ALE: RecipeIntent = {
+  name: "Pale ale",
+  description: "A hoppy pale ale.",
+  rationale: "Bittering at 60 min, flavour at 15, a whirlpool and a dry hop.",
+  style: { kind: "text", text: "American pale ale" },
+  targets: { og: 1.05, ibu: 35, ebc: null, batchSizeL: 23 },
+  fermentables: [
+    { id: "pale-ale-malt", sharePercent: 85, use: "mash" },
+    { id: "munich-malt-light", sharePercent: 10, use: "mash" },
+    { id: "biscuit-malt", sharePercent: 5, use: "mash" },
+  ],
+  hops: [
+    { id: "magnum", role: "bittering", timeMin: 60, bitternessPercent: 40 },
+    { id: "cascade", role: "flavour", timeMin: 15, bitternessPercent: 25 },
+    { id: "citra", role: "whirlpool", timeMin: 20, bitternessPercent: 35 },
+    { id: "citra", role: "dryHop", timeMin: 0, bitternessPercent: 0 },
+  ],
+  yeast: "clean-american-ale-dry",
+  mashSteps: [{ temperatureC: 67, timeMin: 60 }],
+  fermentationSteps: [{ name: "Primary", temperatureC: 19, days: 10 }],
+  misc: [{ name: "Whirlfloc", amount: 1, unit: "each", stage: "boil", timeMin: 15, notes: "" }],
+  clone_of: null,
+};
+
+export const MISSPELT_MALT: RecipeIntent = {
+  ...STOUT,
+  fermentables: [
+    { id: "pale-ale-malt", sharePercent: 80, use: "mash" },
+    { id: "flaked-barley", sharePercent: 10, use: "mash" },
+    { id: "roast-barley", sharePercent: 10, use: "mash" },
+  ],
+};
+
+export const SINGLE_MALT: RecipeIntent = {
+  ...PALE_ALE,
+  name: "Single malt",
+  targets: { og: 1.048, ibu: 30, ebc: 10, batchSizeL: 23 },
+  fermentables: [{ id: "pilsner-malt", sharePercent: 100, use: "mash" }],
+};
+
+export const DRY_HOP_ONLY: RecipeIntent = {
+  ...PALE_ALE,
+  name: "Dry hop only",
+  targets: { og: 1.05, ibu: 30, ebc: null, batchSizeL: 23 },
+  hops: [{ id: "citra", role: "dryHop", timeMin: 0, bitternessPercent: 0 }],
+};
+
+export const HOP_AS_YEAST: RecipeIntent = { ...STOUT, yeast: "citra" };
+
+export const UNKNOWN_MALTS: RecipeIntent = {
+  ...STOUT,
+  fermentables: [{ id: "no-such-malt", sharePercent: 100, use: "mash" }],
+};
+
+export const PALE_STOUT: RecipeIntent = { ...STOUT, targets: { ...STOUT.targets, ebc: 3 } };
+
+export const FIXTURES: Record<string, RecipeIntent> = {
+  "a dry stout": STOUT,
+  "a hoppy pale ale": PALE_ALE,
+  "a stout with a misspelt malt": MISSPELT_MALT,
+  "a single-malt beer with a colour target": SINGLE_MALT,
+  "a bitter beer hopped only in the fermenter": DRY_HOP_ONLY,
+  "a stout fermented with a hop": HOP_AS_YEAST,
+  "a beer from malts we do not stock": UNKNOWN_MALTS,
+  "a stout as pale as water": PALE_STOUT,
+};
