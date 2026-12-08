@@ -76,6 +76,7 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { name: "Start your first recipe", level: 2 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Build around", level: 2 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Batches", level: 2 })).toHaveCount(0);
+    await expect(panel(page, "Start your first recipe").getByRole("link", { name: "Browse starter recipes" })).toHaveAttribute("href", "/starters");
 
     const api = await serverClient(context);
     await page.goto("/equipment");

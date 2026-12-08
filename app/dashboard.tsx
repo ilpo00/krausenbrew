@@ -30,6 +30,11 @@ function Continue({ userId, recipe, equipment, library }: Omit<DashboardProps, "
         </h2>
         <p className={styles.text}>Start from a blank recipe, or type in one you found.</p>
         <NewRecipeButton userId={userId} />
+        <p className={styles.links}>
+          <Link href="/starters" className={styles.link}>
+            Browse starter recipes
+          </Link>
+        </p>
       </section>
     );
   }

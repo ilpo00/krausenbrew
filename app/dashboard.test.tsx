@@ -91,7 +91,8 @@ describe("Dashboard", () => {
     expect(continuePanel).toMatch(/<button[^>]*>New recipe<\/button>/);
     expect(html).toContain(">Build around</h2>");
     expect(html).not.toContain(">Batches</h2>");
-    expect(html).not.toContain('href="/starters');
+    expect([...html.matchAll(/<a[^>]*href="(\/starters[^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => [m[1], m[2]])).toEqual([["/starters", "Browse starter recipes"]]);
+    expect(html).not.toContain("<article");
   });
 
   it("shows the no-batches line when there are recipes but no batches", () => {
