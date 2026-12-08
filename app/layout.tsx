@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Nunito_Sans } from "next/font/google";
 import type { ReactNode } from "react";
-import { AppNav } from "./app-nav";
+import { AppFooter, AppNav } from "./app-nav";
 import "./tokens.css";
 import "./base.css";
 
@@ -17,6 +17,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <AppNav />
         {children}
+        <AppFooter />
       </body>
     </html>
   );

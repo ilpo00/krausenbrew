@@ -41,6 +41,7 @@ One file per feature in `docs/features/`, moved from this file:
 - [Re-auth dialog (#83)](docs/features/re-auth.md): sign in again from the recipe editor
 - [Delete (#102)](docs/features/delete.md): recipe delete, `delete_recipe` RPC
 - [Security headers (#106)](docs/features/security-headers.md): CSP and other response headers
+- [Navigation (#131)](docs/features/navigation.md): signed-in `AppNav`, signed-out public bar and footer
 - [CI](docs/features/ci.md): change detection, which steps run, CI minutes
 - [Software factory](docs/features/software-factory.md): defect ledger, criteria trace, generated Proof
 
