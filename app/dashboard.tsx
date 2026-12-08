@@ -6,7 +6,8 @@ import type { OwnLibrary } from "../lib/library/repository";
 import { computeNumbers } from "../lib/recipe/calc";
 import type { EquipmentOption, LatestRecipe } from "../lib/recipe/repository";
 import { format } from "../lib/recipe/style-fit";
-import { litres, withUnit } from "./recipes/[id]/messages";
+import { withUnit } from "./recipes/[id]/messages";
+import { numberRows } from "./recipes/[id]/number-rows";
 import { NewRecipeButton } from "./recipes/new-recipe-button";
 import styles from "./dashboard.module.css";
 
@@ -17,6 +18,16 @@ export type DashboardProps = {
   library: OwnLibrary | null;
   batches: RecentBatches | null;
   pick: BuildAround;
+};
+
+const STRIP: Record<string, string> = {
+  og: "OG",
+  fg: "FG",
+  abv: "ABV",
+  ibu: "IBU",
+  ebc: "Colour",
+  "pre-boil": "Pre-boil",
+  "post-boil": "Post-boil",
 };
 
 const formatBrewDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
@@ -61,20 +72,14 @@ function Continue({ userId, recipe, equipment, library }: Omit<DashboardProps, "
       <p className={styles.meta}>{styleName}</p>
       {numbers ? (
         <dl className={styles.strip}>
-          {[
-            ["OG", format("og", numbers.og)],
-            ["FG", format("fg", numbers.fg)],
-            ["ABV", withUnit(format("abv", numbers.abv), "%")],
-            ["IBU", withUnit(format("ibu", numbers.ibu), "IBU")],
-            ["Colour", withUnit(format("ebc", numbers.ebc), "EBC")],
-            ["Pre-boil", litres(numbers.preBoilL)],
-            ["Post-boil", litres(numbers.postBoilL)],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
+          {numberRows(numbers).flatMap((row) =>
+            row.id in STRIP ? (
+              <div key={row.id}>
+                <dt>{STRIP[row.id]}</dt>
+                <dd>{row.value}</dd>
+              </div>
+            ) : [],
+          )}
         </dl>
       ) : (
         <p className={styles.text}>Open the recipe to see its numbers.</p>

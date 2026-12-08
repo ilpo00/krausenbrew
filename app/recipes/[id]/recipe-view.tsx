@@ -30,7 +30,7 @@ import { MashSection, type MashActions } from "./mash-section";
 import { MiscSection, type MiscActions } from "./misc-section";
 import { numberRows } from "./number-rows";
 import { WaterSection } from "./water-section";
-import { TEXT, litres, moveLabel, withUnit } from "./messages";
+import { TEXT, moveLabel, withUnit } from "./messages";
 import styles from "./recipe-editor.module.css";
 
 export type EditMode = "stage" | "now";
