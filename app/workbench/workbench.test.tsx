@@ -32,9 +32,9 @@ describe("Workbench server markup", () => {
     expect(html).toContain(`>${format("ebc", result.ebc)}${NBSP}EBC</dd>`);
 
     const inputs = tags("input");
-    expect(inputs).toHaveLength(starter.fermentables.length + starter.hops.length);
-    const malts = inputs.slice(0, starter.fermentables.length);
-    const hops = inputs.slice(starter.fermentables.length);
+    expect(inputs).toHaveLength(3 + starter.fermentables.length + starter.hops.length);
+    const malts = inputs.slice(3, 3 + starter.fermentables.length);
+    const hops = inputs.slice(3 + starter.fermentables.length);
     for (const input of malts) expect(input).toMatch(/type="range".*min="0" max="8" step="0.05"/);
     for (const input of hops) expect(input).toMatch(/type="range".*min="0" max="150" step="1"/);
     for (const input of inputs) {
@@ -58,12 +58,46 @@ describe("Workbench server markup", () => {
     expect(tags("output").every((tag) => tag.includes('aria-live="off"'))).toBe(true);
     expect(html).toMatch(/<div class="[^"]*swatch[^"]*" aria-hidden="true" style="background:#[0-9A-F]{6}"/);
     const hopLabels = tags("input")
-      .slice(starter.fermentables.length)
+      .slice(3 + starter.fermentables.length)
       .map((input) => labelText(input.match(/id="([^"]+)"/)![1]));
     expect(hopLabels).toEqual(["Citra boil 60 min", "Citra whirlpool 20 min", "Citra dry hop"]);
     expect(tags("input").every((tag) => / hidden=""/.test(tag))).toBe(true);
     expect(tags("button")).toHaveLength(1);
     expect(tags("button")[0]).toMatch(/type="button".* hidden=""/);
+  });
+
+  it("has a Targets group with IBU, OG and EBC sliders at the engine's values, hidden, and no reason line", () => {
+    const { recipe, equipment } = toEngineInputs(starterToBody(starter), PRESET);
+    const result = calculateRecipe(recipe, equipment);
+    expect(html).toMatch(/<h3 class="[^"]*">Targets<\/h3>/);
+    expect(html.indexOf(">Targets</h3>")).toBeLessThan(html.indexOf(">Malt</h3>"));
+    const targets = tags("input").slice(0, 3);
+    const expected = [
+      { label: "Target IBU", range: 'min="0" max="120" step="1"', text: `${format("ibu", result.ibu)}${NBSP}IBU` },
+      { label: "Target OG", range: 'min="1.02" max="1.12" step="0.001"', text: format("og", result.og) },
+      { label: "Target EBC", range: 'min="2" max="100" step="1"', text: `${format("ebc", result.ebc)}${NBSP}EBC` },
+    ];
+    for (const [index, { label, range, text }] of expected.entries()) {
+      const input = targets[index];
+      const id = input.match(/id="([^"]+)"/)![1];
+      expect(id).toMatch(/-target-(ibu|og|ebc)$/);
+      expect(labelText(id)).toBe(label);
+      expect(input).toContain('type="range"');
+      expect(input).toContain(range);
+      expect(input).toContain(`aria-valuetext="${text}"`);
+      expect(input).toMatch(/ hidden=""/);
+      expect(input).not.toContain("disabled");
+      expect(html).toContain(`<output for="${id}" aria-live="off">${text}</output>`);
+    }
+    expect(html.match(/aria-live="polite"/g)).toHaveLength(1);
+    for (const reason of [
+      "No hops in this recipe can add bitterness.",
+      "Add some malt before setting a gravity.",
+      "This grain bill can&#x27;t reach that colour.",
+      "That needs more of one ingredient than its slider allows.",
+    ]) {
+      expect(html).not.toContain(reason);
+    }
   });
 
   it("names no reference tool and no style guideline", () => {

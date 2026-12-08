@@ -6,7 +6,20 @@ import { PRESET } from "../../lib/equipment/preset";
 import { NBSP } from "../../lib/recipe/fields";
 import { starterToBody } from "../../lib/recipe/starter";
 import { format, type FitKey } from "../../lib/recipe/style-fit";
-import { beerColour, starterAmounts, workbenchNumbers, type Amounts } from "../../lib/recipe/workbench";
+import {
+  beerColour,
+  formatGrams,
+  formatKg,
+  MAX_G,
+  MAX_KG,
+  solveTarget,
+  starterAmounts,
+  TARGET_RANGE,
+  targetPosition,
+  workbenchNumbers,
+  type Amounts,
+  type Target,
+} from "../../lib/recipe/workbench";
 import styles from "./workbench.module.css";
 
 const USE: Record<StarterHopUse, string> = { boil: "boil", hopStand: "whirlpool", dryHop: "dry hop" };
@@ -19,16 +32,29 @@ const CELLS: { key: FitKey; label: string; unit: string | null }[] = [
   { key: "ebc", label: "EBC", unit: "EBC" },
 ];
 
+const TARGETS: { key: Target; label: string; unit: string | null }[] = [
+  { key: "ibu", label: "Target IBU", unit: "IBU" },
+  { key: "og", label: "Target OG", unit: null },
+  { key: "ebc", label: "Target EBC", unit: "EBC" },
+];
+
 const subscribe = () => () => {};
 
-const kg = (value: number) => `${value.toFixed(2)}${NBSP}kg`;
-const grams = (value: number) => `${value}${NBSP}g`;
+const shown = (key: FitKey, unit: string | null) => (value: number) => `${format(key, value)}${unit ? `${NBSP}${unit}` : ""}`;
 
-type Row = { line: string; name: string; when: string | null; max: number; step: number; text: (value: number) => string };
+type Row = { line: string; name: string; when: string | null; min: number; max: number; step: number };
 
-type SliderProps = { id: string; row: Row; value: number; mounted: boolean; onChange: (value: number) => void };
+type SliderProps = {
+  id: string;
+  row: Row;
+  value: number;
+  text: string;
+  mounted: boolean;
+  disabled?: boolean;
+  onChange: (value: number) => void;
+};
 
-function Slider({ id, row, value, mounted, onChange }: SliderProps) {
+function Slider({ id, row, value, text, mounted, disabled, onChange }: SliderProps) {
   return (
     <li className={styles.row}>
       <label htmlFor={id}>
@@ -38,16 +64,17 @@ function Slider({ id, row, value, mounted, onChange }: SliderProps) {
       <input
         type="range"
         id={id}
-        min={0}
+        min={row.min}
         max={row.max}
         step={row.step}
         value={value}
-        aria-valuetext={row.text(value)}
+        aria-valuetext={text}
         hidden={!mounted}
+        disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value))}
       />
       <output htmlFor={id} aria-live="off">
-        {row.text(value)}
+        {text}
       </output>
     </li>
   );
@@ -56,6 +83,7 @@ function Slider({ id, row, value, mounted, onChange }: SliderProps) {
 export function Workbench({ starter }: { starter: Starter }) {
   const id = useId();
   const [amounts, setAmounts] = useState<Amounts>(() => starterAmounts(starter));
+  const [reason, setReason] = useState<string | null>(null);
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
 
   const body = starterToBody(starter);
@@ -64,9 +92,9 @@ export function Workbench({ starter }: { starter: Starter }) {
     line: line.id,
     name: line.name,
     when: null,
-    max: 8,
+    min: 0,
+    max: MAX_KG,
     step: 0.05,
-    text: kg,
   }));
   const hops: Row[] = body.hops.map((line, index) => {
     const { use, timeMin } = starter.hops[index];
@@ -74,19 +102,43 @@ export function Workbench({ starter }: { starter: Starter }) {
       line: line.id,
       name: line.name,
       when: use === "dryHop" ? USE[use] : `${USE[use]} ${timeMin}${NBSP}min`,
-      max: 150,
+      min: 0,
+      max: MAX_G,
       step: 1,
-      text: grams,
     };
   });
-  const slider = (row: Row) => (
+  const slider = (row: Row, text: (value: number) => string) => (
     <Slider
       key={row.line}
       id={`${id}-${row.line}`}
       row={row}
       value={amounts[row.line]}
+      text={text(amounts[row.line])}
       mounted={mounted}
-      onChange={(value) => setAmounts((current) => ({ ...current, [row.line]: value }))}
+      onChange={(value) => {
+        setReason(null);
+        setAmounts((current) => ({ ...current, [row.line]: value }));
+      }}
+    />
+  );
+  const target = ({ key, label, unit }: (typeof TARGETS)[number]) => (
+    <Slider
+      key={key}
+      id={`${id}-target-${key}`}
+      row={{ line: `target-${key}`, name: label, when: null, ...TARGET_RANGE[key] }}
+      value={targetPosition(key, numbers ? numbers[key] : TARGET_RANGE[key].min)}
+      text={numbers ? shown(key, unit)(numbers[key]) : "–"}
+      mounted={mounted}
+      disabled={!numbers}
+      onChange={(value) => {
+        const result = solveTarget(starter, amounts, key, value);
+        if ("amounts" in result) {
+          setAmounts(result.amounts);
+          setReason(null);
+        } else {
+          setReason(result.reason);
+        }
+      }}
     />
   );
 
@@ -97,7 +149,15 @@ export function Workbench({ starter }: { starter: Starter }) {
           <p className={styles.eyebrow}>Try it · {PRESET.batchSizeL} L on a 30 L all-in-one</p>
           <h2 id={`${id}-title`}>{starter.name}</h2>
         </div>
-        <button type="button" className={styles.reset} hidden={!mounted} onClick={() => setAmounts(starterAmounts(starter))}>
+        <button
+          type="button"
+          className={styles.reset}
+          hidden={!mounted}
+          onClick={() => {
+            setReason(null);
+            setAmounts(starterAmounts(starter));
+          }}
+        >
           Reset
         </button>
       </header>
@@ -107,17 +167,20 @@ export function Workbench({ starter }: { starter: Starter }) {
             <div key={key}>
               <dt>{label}</dt>
               <dd data-testid={`number-${key}`}>
-                {numbers ? `${format(key, numbers[key])}${unit ? `${NBSP}${unit}` : ""}` : "–"}
+                {numbers ? shown(key, unit)(numbers[key]) : "–"}
               </dd>
             </div>
           ))}
         </dl>
         {numbers && <div className={styles.swatch} aria-hidden="true" style={{ background: beerColour(numbers.srm) }} />}
+        {reason && <p className={styles.reason}>{reason}</p>}
       </div>
+      <h3 className={styles.group}>Targets</h3>
+      <ul className={styles.list}>{TARGETS.map(target)}</ul>
       <h3 className={styles.group}>Malt</h3>
-      <ul className={styles.list}>{malts.map(slider)}</ul>
+      <ul className={styles.list}>{malts.map((row) => slider(row, formatKg))}</ul>
       <h3 className={styles.group}>Hops</h3>
-      <ul className={styles.list}>{hops.map(slider)}</ul>
+      <ul className={styles.list}>{hops.map((row) => slider(row, formatGrams))}</ul>
       <p className={styles.foot}>
         Yeast: {body.yeasts[0].name} · mash {starter.mashTemperatureC}
         {NBSP}°C. Numbers from the Krausenbrew calc engine, as you drag.
