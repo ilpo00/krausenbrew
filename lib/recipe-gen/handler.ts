@@ -4,7 +4,7 @@ import { listOwn } from "../library/repository";
 import { loadRecipe } from "../recipe/repository";
 import { createClient as createServerClient } from "../supabase/server";
 import { runAttempts } from "./attempts";
-import type { GenerateReferences } from "./model";
+import type { GenerateReferences, ModelUsage } from "./model";
 import { selectFromEnv, type ModelSelection } from "./provider";
 import { isCloneRequest, parseGenerateRequest } from "./request";
 
@@ -60,7 +60,7 @@ export function createGenerateHandler({
     }
     const modelReferences: GenerateReferences = recipeIds.length > 0 ? { ...rest, recipes } : rest;
 
-    const { attempts } = await runAttempts({
+    const { attempts, usage } = await runAttempts({
       model: selection.model,
       prompt,
       references: modelReferences,
@@ -71,15 +71,17 @@ export function createGenerateHandler({
     });
     const last = attempts[attempts.length - 1];
     const valid = attempts.filter((item) => "intent" in item);
+    const reported = usage.filter((entry) => entry !== null);
+    const sum = (key: keyof ModelUsage) => reported.reduce((total, entry) => total + entry[key], 0);
 
     const recorded = await supabase.from("recipe_generation").insert({
       prompt,
       reference_inputs: references,
       model: selection.provider,
       provider: selection.provider,
-      input_tokens: 0,
-      output_tokens: 0,
-      cost_usd: 0,
+      input_tokens: sum("inputTokens"),
+      output_tokens: sum("outputTokens"),
+      cost_usd: sum("costUsd"),
       intent: valid.length > 0 ? valid[valid.length - 1].intent : null,
       validation: attempts.map((item) => ("assembly" in item ? { findings: item.assembly.findings } : item)),
       retry_count: attempts.length - 1,
