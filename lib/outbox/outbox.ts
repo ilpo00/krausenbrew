@@ -221,6 +221,20 @@ export class Outbox {
     return { body: server.body, fromDraft: false };
   }
 
+  async peekDraft(table: string, id: string): Promise<{ baseVersion: number; body: unknown; dirty: boolean } | null> {
+    const key = keyOf(table, id);
+    if (this.discarded.has(key)) return null;
+    const doc = this.docs.get(key);
+    if (doc) return { baseVersion: doc.baseVersion, body: doc.body, dirty: doc.dirtySince !== null };
+    try {
+      const draft = await this.options.store.get(table, id);
+      if (!draft || draft.owner_id !== this.options.ownerId || this.discarded.has(key)) return null;
+      return { baseVersion: draft.base_version, body: draft.body, dirty: true };
+    } catch {
+      return null;
+    }
+  }
+
   async create(table: string, id: string, schemaVersion: number, body: unknown): Promise<void> {
     const key = keyOf(table, id);
     if (this.discarded.has(key)) return;
