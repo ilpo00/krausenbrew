@@ -12,7 +12,7 @@ A failed recipe, equipment or library query shows one `role="alert"` line in Con
 
 Signed out, `/` is the option A page from `docs/v2/home-page/option-a-workbench.html`, in one `<main>` that keeps `data-engine-version`:
 
-- **Hero**: eyebrow, the only `<h1>` ("Turn a recipe you found into a brew day on your system."), the brief §3 paragraph, a Sign in link to `/sign-in` styled with the bar's `primary` class from `app/nav.module.css`, the slider hint and `<Workbench starter={starters[0]} />` ([Workbench](workbench.md)). Two columns, one at 760 px and below.
+- **Hero**: eyebrow, the only `<h1>` ("Turn a recipe you found into a brew day on your system."), the brief §3 paragraph, a Sign in link to `/sign-in` styled with the bar's `primary` class from `app/nav.module.css`, the slider hint ("Drag a slider to test the real calculator.", position-neutral because the workbench sits below the text at 760 px and below) and `<Workbench starter={starters[0]} />` ([Workbench](workbench.md)). Two columns, one at 760 px and below.
 - **Proof strip** ("Why trust the numbers"): "43 / 43" real recipes and "8 / 8" water snapshots, with a link to `packages/brew-calc/test/golden` on GitHub.
 - **How it works** (`<section id="how">`, the target of the bar's `/#how` link): three steps in an `<ol>`.
 - **Starter recipes**: one `<article>` card per item in `starters` (catalogue order) with a decorative swatch (`beerColour(srm)`), the style words, the name as an `<h3>` linking to `/starters/<slug>` ([Starters](starters.md), #135), the blurb and OG, IBU, ABV and EBC from `workbenchNumbers(s, starterAmounts(s))`, formatted with `format` and `NBSP` + unit. Then the "starting points, not award recipes" note.
@@ -29,6 +29,6 @@ The page never names the reference tool, shows no BJCP name, number or range and
 - `app/dashboard.test.tsx`: the Continue strip against `calculateRecipe`, no-numbers, first-recipe, no-batches and batch-list states, at most three batches, error alerts per panel, the readings failure, no save status or `/ingredients` link, and Build around for a hop and a malt.
 - `lib/home/build-around.test.ts`: the day-of-year pick, including a leap year and a UTC date that differs from the local one. `lib/batch/repository.test.ts` and `lib/recipe/repository.test.ts`: `listRecentBatches` and `loadLatestRecipe` against a fake client.
 - `e2e/dashboard.spec.ts` (`supabase` CI job only): a new user's empty dashboard, then the Continue OG against the editor's OG cell, Open recipe, a batch with one reading, the Brew day link, and 390 px with 44 px targets.
-- `e2e/home.spec.ts`: one h1, the `/#how` link target, the server HTML has no reference tool, BJCP or style fit, every request stays on the page's origin, axe in light and dark, `/test-pages/workbench` is a 404.
+- `e2e/home.spec.ts`: one h1, the `/#how` link target, the server HTML has no reference tool, BJCP or style fit, every request stays on the page's origin, axe in light and dark, the hint at 390 px is visible and names no position (right, left, above, below), `/test-pages/workbench` is a 404.
 - `e2e/nav.spec.ts`: bar, footer, Tab order and 390 px on `/` and `/sign-in`.
 - `e2e/workbench.spec.ts`: the workbench on `/`.
