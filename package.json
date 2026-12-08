@@ -17,7 +17,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:golden": "vitest run packages/brew-calc/test/golden",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "eval:recipes": "node scripts/eval-recipes.mjs"
   },
   "dependencies": {
     "@krausenbrew/brew-calc": "0.0.0",
