@@ -15,5 +15,6 @@ export default defineConfig({
     command: `npx next start -p ${port}`,
     port,
     reuseExistingServer: !process.env.CI,
+    env: { KRAUSENBREW_TEST_PAGES: "1" },
   },
 });
