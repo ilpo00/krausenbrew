@@ -32,3 +32,43 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
+
+.wrap {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.brand {
+  margin-right: auto;
+  font-weight: var(--weight-bold);
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-button);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.primary:hover {
+  background: var(--accent-hover);
+}
+
+.primary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.footer {
+  margin-top: var(--space-7);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
