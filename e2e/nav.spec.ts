@@ -11,32 +11,31 @@ test("signed-out pages show the Site navigation and the footer, not the Main nav
   }
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(page.getByRole("heading", { level: 1, name: "Krausenbrew" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Turn a recipe you found into a brew day on your system." }),
+  ).toBeVisible();
 });
 
 test("Tab walks the bar and the footer in order with a visible focus ring", async ({ page }) => {
   await page.goto("/");
-  const expected = [
-    "Krausenbrew",
-    "Starters",
-    "Ingredients",
-    "How it works",
-    "Sign in",
-    "How it's built",
-    "Ingredient data and sources",
-    "Sign in",
-  ];
-  const seen = [];
-  for (let i = 0; i < expected.length; i++) {
-    await page.keyboard.press("Tab");
-    seen.push(
-      await page.evaluate(() => {
-        const el = document.activeElement as HTMLElement;
-        return { text: el.textContent, shadow: getComputedStyle(el).boxShadow };
-      }),
-    );
-  }
-  expect(seen.map(({ text }) => text)).toEqual(expected);
+  const bar = ["Krausenbrew", "Starters", "Ingredients", "How it works", "Sign in"];
+  const footer = ["How it's built", "Ingredient data and sources", "Sign in"];
+  const seen: { text: string | null; shadow: string }[] = [];
+  const walk = async (count: number) => {
+    for (let i = 0; i < count; i++) {
+      await page.keyboard.press("Tab");
+      seen.push(
+        await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement;
+          return { text: el.textContent, shadow: getComputedStyle(el).boxShadow };
+        }),
+      );
+    }
+  };
+  await walk(bar.length);
+  await page.locator("main").locator("a[href], button, input").filter({ visible: true }).last().focus();
+  await walk(footer.length);
+  expect(seen.map(({ text }) => text)).toEqual([...bar, ...footer]);
   for (const { shadow } of seen) expect(shadow).not.toBe("none");
 });
 
