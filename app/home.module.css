@@ -175,6 +175,18 @@
   font-size: var(--text-lg);
 }
 
+.starter h3 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+}
+
+.starter h3 a:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .blurb {
   margin: 0;
   flex: 1;
