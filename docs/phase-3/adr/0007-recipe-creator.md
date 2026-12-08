@@ -79,3 +79,12 @@ A fixed prompt set (at least 12: classic styles, two clones including a stout cl
 
 - Model and provider (the user).
 - The monthly cost ceiling value (D8, the user).
+
+## Amendment (2026-12-08, #155)
+
+§1 above is the original decision. #155 changes the intent and the assembler as follows.
+
+- **Hop roles match the editor's uses.** The intent's hop roles are `firstWort`, `boil`, `hopStand` and `dryHop`. A `boil` line runs 1 min up to the boil time; a `hopStand` line carries its own `temperatureC` (60 to 100 °C). A flameout addition left in hot wort is a hop stand at about boil temperature until chilled, so the creator writes it as a `hopStand` near 100 °C. The old roles `bittering`, `flavour`, `aroma` and `whirlpool` are rejected with the role to use instead; none is mapped silently.
+- **Boil time is part of the intent.** `boilTimeMin` (whole minutes, 30 to 90) is required; the body uses it and boil hops are capped at it. A mostly pilsner grist boiled under 60 min gets a `dms` note.
+- **The dry-hop rate is the brewer's option, not part of the intent.** `assembleRecipe(intent, equipment, { dryHopGPerL }, own)` takes the rate (0.5 to 20 g/L) from the caller; the fixed 3 g/L is gone. The model never gives it (invariant 1).
+- **Dry-hop guidance is unproven.** `lib/recipe-gen/dry-hop.ts` holds a table of ranges and defaults per style family, labelled "General guidance, not an engine result". The values are an unsourced rule of thumb, not checked against a reference; the engine does not read or prove them, and the user is to confirm or replace them (`docs/review-later.md`).

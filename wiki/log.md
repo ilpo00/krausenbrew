@@ -55,3 +55,6 @@ New [[home-page]] (draft): option A workbench hero for signed-out visitors, dash
 
 ## [2026-12-07] decision | recipe creator (v2)
 New [[recipe-creator]] (draft) from ADR 0007: prompts plus references (pasted text, own recipes, ingredients on hand), the model returns intent and the engine computes amounts and numbers, clone warning, `not_configured` until the user chooses a model from evaluation reports.
+
+## [2026-12-08] decision | recipe creator amendment (#155)
+[[recipe-creator]] amended: editor hop roles (`firstWort`, `boil`, `hopStand`, `dryHop`), `boilTimeMin` in the intent, the dry-hop rate as a brewer-set option outside the intent, and an unsourced dry-hop guidance table. ADR 0007 has a dated amendment section.
