@@ -852,12 +852,16 @@ export class Outbox {
     }
   }
 
-  private async emit(kind: EventKind, doc: Pick<Doc, "table" | "id">, payload: Record<string, unknown>): Promise<void> {
+  recordEvent(kind: EventKind, subject: DocRef | null, payload: Record<string, unknown> = {}): Promise<void> {
+    return this.emit(kind, subject, payload);
+  }
+
+  private async emit(kind: EventKind, doc: Pick<Doc, "table" | "id"> | null, payload: Record<string, unknown>): Promise<void> {
     const event: OutboxEvent = {
       id: this.uuid(),
       kind,
-      subject_table: doc.table,
-      subject_id: doc.id,
+      subject_table: doc?.table ?? null,
+      subject_id: doc?.id ?? null,
       payload,
       occurred_at: new Date(this.now()).toISOString(),
     };

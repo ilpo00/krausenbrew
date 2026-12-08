@@ -404,6 +404,24 @@ describe("error events", () => {
   });
 });
 
+describe("recordEvent", () => {
+  it("stores and sends one event with a null subject", async () => {
+    const { outbox, events } = setup();
+    await outbox.recordEvent("generation_requested", null, {});
+    await until(() => events.length === 1);
+    expect(events).toEqual([
+      expect.objectContaining({ kind: "generation_requested", subject_table: null, subject_id: null, payload: {} }),
+    ]);
+  });
+
+  it("sends the subject it is given", async () => {
+    const { outbox, events } = setup();
+    await outbox.recordEvent("generation_saved", { table: TABLE, id: ID });
+    await until(() => events.length === 1);
+    expect(events[0]).toMatchObject({ kind: "generation_saved", subject_table: TABLE, subject_id: ID, payload: {} });
+  });
+});
+
 describe("auth", () => {
   it("refreshes once on a 401 and retries the save", async () => {
     let calls = 0;

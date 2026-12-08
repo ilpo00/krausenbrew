@@ -25,7 +25,10 @@ export type EventKind =
   | "save_rejected"
   | "local_store_failed"
   | "draft_stale"
-  | "entry_session";
+  | "entry_session"
+  | "generation_requested"
+  | "generation_saved"
+  | "generation_discarded";
 
 export type OutboxEvent = {
   id: string;
