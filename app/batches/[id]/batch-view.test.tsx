@@ -1,12 +1,13 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { STATUSES } from "../../../lib/batch/body";
+import { STATUSES, validateBatchBody } from "../../../lib/batch/body";
 import { EQUIPMENT, WATER, recipe } from "../../../lib/batch/fixture";
 import { buildBatchBody } from "../../../lib/batch/snapshot";
 import type { Reading } from "../../../lib/batch/reading";
 import type { DocStatus } from "../../../lib/outbox/types";
 import { BatchView, type Actions, type ReadingEntry } from "./batch-view";
+import { CLONE_WARNING } from "../../recipes/create/messages";
 import { TEXT, rowNote } from "./messages";
 
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
@@ -244,5 +245,31 @@ describe("BatchView FG above OG", () => {
     ]);
     expect(html).not.toContain('role="alert"');
     expect(html).toContain("5.0\u00a0%");
+  });
+});
+
+describe("BatchView clone note", () => {
+  const warning = renderToStaticMarkup(<>{CLONE_WARNING}</>);
+
+  it("keeps the clone keys in the snapshot and shows the note before Details", () => {
+    const cloned = buildBatchBody({
+      recipeId: "r1",
+      recipe: { ...recipe(), clone: true, cloneOf: "Guinness Draught" },
+      equipment: EQUIPMENT,
+      waterProfiles: WATER,
+    })!;
+    expect(cloned.recipe_snapshot.recipe).toMatchObject({ clone: true, cloneOf: "Guinness Draught" });
+    expect(validateBatchBody(cloned)).toBe(true);
+    const html = renderToStaticMarkup(<BatchView body={cloned} batchId="b1" recipeId="r1" readings={[]} actions={NOOP} />);
+    expect(html).toContain(warning);
+    expect(html).toContain("Clone of Guinness Draught");
+    expect(html.indexOf(warning)).toBeLessThan(html.indexOf(">Details</h2>"));
+    expect(html.indexOf("Clone of Guinness Draught")).toBeLessThan(html.indexOf(">Details</h2>"));
+  });
+
+  it("shows no note for a recipe that is not a clone", () => {
+    const html = render("r1");
+    expect(html).not.toContain(warning);
+    expect(html).not.toContain("Clone of");
   });
 });

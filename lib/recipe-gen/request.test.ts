@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCloneRequest, parseGenerateRequest } from "./request";
+import { isCloneRequest, parseGenerateRequest, STYLE_ORIGIN_WORDS } from "./request";
 
 const RECIPE_ID = "0b6f9a52-3c1e-4d7a-9e2b-5f8c1d4a7e60";
 const valid = { prompt: "a dry stout", dryHopGPerL: 1 };
@@ -97,7 +97,26 @@ describe("isCloneRequest", () => {
     ["a beer people like a lot", false],
     ["cloned yeast", false],
     ["a dry stout", false],
+    ["tastes like Punk IPA", true],
+    ["Irish dry stout", false],
+    ["like Belgian witbier", false],
+    ["like German pils", false],
+    ["something like Belgian witbier", false],
+    ["Like English bitter but stronger", false],
+    ["like IRISH red ale", false],
+    ["a lager like Bavarian helles", false],
+    ["like Belgian witbier, or like Guinness", true],
+    ["a Belgian witbier clone", true],
+    ["tastes like Belgian witbier", true],
+    ["a stout like Irish Guinness", false],
   ])("%s → %s", (prompt, expected) => {
     expect(isCloneRequest(prompt)).toBe(expected);
+  });
+
+  it("lists style and origin words and no brand names", () => {
+    expect(STYLE_ORIGIN_WORDS).toEqual(
+      expect.arrayContaining(["Belgian", "English", "American", "German", "Czech", "Irish", "Scottish", "British", "Japanese", "Bavarian"]),
+    );
+    for (const brand of ["Guinness", "Punk", "IPA"]) expect(STYLE_ORIGIN_WORDS).not.toContain(brand);
   });
 });

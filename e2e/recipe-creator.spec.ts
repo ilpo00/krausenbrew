@@ -100,6 +100,24 @@ test.describe("signed in", () => {
     await expect.poll(kinds, { timeout: 15_000 }).toEqual(["generation_requested", "generation_saved"]);
   });
 
+  test("saves a Guinness clone and shows the clone note on the recipe page", async ({ page }) => {
+    await signIn(page, "creator-clone");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/recipes/create");
+    await prompt(page).fill("a Guinness clone");
+    await expect(page.getByText(CLONE_WARNING)).toBeVisible();
+    await page.getByRole("button", { name: "Generate" }).click();
+    await expect(page.getByRole("heading", { name: "Dry stout", level: 2 })).toBeFocused();
+    await expect(page.getByText(CLONE_WARNING)).toBeVisible();
+    await expect(page.getByText("Clone of Guinness Draught")).toBeVisible();
+    await page.getByRole("button", { name: "Save as recipe" }).click();
+    await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+    await expect(page.locator("#recipe-name")).toHaveValue("Dry stout");
+    await expect(page.getByText(CLONE_WARNING)).toBeVisible();
+    await expect(page.getByText("Clone of Guinness Draught")).toBeVisible();
+    await noOverflow(page);
+  });
+
   test("Try again keeps the prompt, focuses it and records a discard", async ({ page, context }) => {
     await signIn(page, "creator-again");
     await generateStout(page);
