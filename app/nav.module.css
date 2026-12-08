@@ -5,6 +5,8 @@
 
 .list {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
   max-width: 960px;
   margin: 0 auto;
@@ -31,11 +33,6 @@
 .link:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
-}
-
-.wrap {
-  flex-wrap: wrap;
-  align-items: center;
 }
 
 .brand {

@@ -7,7 +7,7 @@ export function PublicFooter() {
   return (
     <footer className={styles.footer}>
       <nav aria-label="Footer">
-        <ul className={`${styles.list} ${styles.wrap}`}>
+        <ul className={styles.list}>
           <li>
             <a href={REPO} className={styles.link}>
               How it&apos;s built

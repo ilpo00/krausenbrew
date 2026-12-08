@@ -14,7 +14,7 @@ export function PublicNav() {
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   return (
     <nav aria-label="Site" className={styles.nav}>
-      <ul className={`${styles.list} ${styles.wrap}`}>
+      <ul className={styles.list}>
         <li className={styles.brand}>
           <Link href="/" className={styles.link}>
             Krausenbrew

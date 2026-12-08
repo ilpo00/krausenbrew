@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -29,5 +30,10 @@ describe("main navigation", () => {
       expect(html.match(/aria-current="page"/g)).toHaveLength(1);
       expect(html).toMatch(new RegExp(`aria-current="page"[^>]*>${current}<`));
     }
+  });
+
+  it("wraps its links instead of scrolling at narrow widths", () => {
+    const css = readFileSync(new URL("./nav.module.css", import.meta.url), "utf8");
+    expect(css.match(/\.list \{([^}]*)\}/)?.[1]).toContain("flex-wrap: wrap;");
   });
 });
