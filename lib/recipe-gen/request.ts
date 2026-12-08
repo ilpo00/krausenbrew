@@ -96,6 +96,22 @@ export function parseGenerateRequest(json: unknown): RequestParse {
   };
 }
 
+export const STYLE_ORIGIN_WORDS = [
+  "Belgian",
+  "English",
+  "American",
+  "German",
+  "Czech",
+  "Irish",
+  "Scottish",
+  "British",
+  "Japanese",
+  "Bavarian",
+] as const;
+
+const STYLE_ORIGIN = new Set(STYLE_ORIGIN_WORDS.map((word) => word.toLowerCase()));
+
 export function isCloneRequest(prompt: string): boolean {
-  return /\b(clone|copycat|tastes? like)\b/i.test(prompt) || /\b[Ll]ike\s+\p{Lu}/u.test(prompt);
+  if (/\b(clone|copycat|tastes? like)\b/i.test(prompt)) return true;
+  return [...prompt.matchAll(/\b[Ll]ike\s+(\p{Lu}\p{L}*)/gu)].some(([, word]) => !STYLE_ORIGIN.has(word.toLowerCase()));
 }
