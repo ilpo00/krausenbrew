@@ -1,0 +1,105 @@
+import { calculateRecipe } from "@krausenbrew/brew-calc";
+import { fermentables, hops, starters, yeasts } from "@krausenbrew/catalog";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PRESET } from "../../../lib/equipment/preset";
+import { toEngineInputs } from "../../../lib/recipe/body";
+import { computeNumbers } from "../../../lib/recipe/calc";
+import { starterToBody } from "../../../lib/recipe/starter";
+import { numberRows } from "../../recipes/[id]/number-rows";
+
+const auth = vi.hoisted(() => ({ client: true, user: null as { id: string } | null }));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+  useRouter: () => ({ replace: () => {} }),
+}));
+vi.mock("../../../lib/supabase/server", () => ({
+  createClient: async () => (auth.client ? { auth: { getUser: async () => ({ data: { user: auth.user } }) } } : null),
+}));
+
+import StarterPage from "./page";
+
+const cases = starters.map((starter) => [starter.slug, starter] as const);
+const escape = (text: string) => renderToStaticMarkup(<>{text}</>);
+const nameOf = (items: readonly { id: string; name: string }[], id: string) => items.find((item) => item.id === id)!.name;
+
+async function render(slug: string) {
+  return renderToStaticMarkup(await StarterPage({ params: Promise.resolve({ slug }) }));
+}
+
+function amountAfter(html: string, name: string): string {
+  const match = html.match(new RegExp(`>${escape(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</span> <span[^>]*>([^<]+)<`));
+  expect(match, name).not.toBeNull();
+  return match![1];
+}
+
+beforeEach(() => {
+  auth.client = true;
+  auth.user = null;
+});
+
+describe("/starters/<slug>", () => {
+  it.each(cases)("%s: shows the name as the only h1, the style words, blurb, ingredient lines, basis line and note", async (slug, starter) => {
+    const html = await render(slug);
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(html).toMatch(new RegExp(`<h1[^>]*>${escape(starter.name)}</h1>`));
+    expect(html).toContain(escape(starter.style));
+    expect(html).toContain(`>${escape(starter.blurb)}<`);
+    for (const line of starter.fermentables) {
+      const amount = amountAfter(html, nameOf(fermentables, line.id));
+      expect(amount).toMatch(/^[\d.]+\u00a0kg$/);
+      expect(parseFloat(amount)).toBeGreaterThan(0);
+    }
+    for (const line of starter.hops) {
+      const amount = amountAfter(html, nameOf(hops, line.id));
+      expect(amount).toMatch(/^[\d.]+\u00a0g$/);
+      expect(parseFloat(amount)).toBeGreaterThan(0);
+    }
+    expect(html).toContain(`<li>${escape(nameOf(yeasts, starter.yeast))}</li>`);
+    expect(html).toContain(
+      "Numbers for a 23\u00a0L batch on the Brew Monk 30 L preset. A recipe on your own equipment may differ.",
+    );
+    expect(html).toContain("Ingredient values are typical, not yet checked against a cited source.");
+    expect(html).not.toMatch(/BJCP|style range|range-/i);
+  });
+
+  it.each(cases)("%s: shows the nine engine numbers formatted the way the recipe editor formats them", async (slug, starter) => {
+    const html = await render(slug);
+    const body = starterToBody(starter);
+    const rows = numberRows(computeNumbers(body, PRESET));
+    expect(rows.map((row) => row.id)).toEqual(["og", "fg", "abv", "ibu", "ebc", "pre-boil", "post-boil", "mash", "sparge"]);
+    for (const row of rows) {
+      expect(row.value).not.toBeNull();
+      expect(html).toContain(`<dt>${escape(row.label)}</dt><dd data-testid="number-${row.id}">${row.value}</dd>`);
+    }
+    const { recipe, equipment } = toEngineInputs(body, PRESET);
+    expect(html).toContain(`data-testid="number-og">${calculateRecipe(recipe, equipment).og.toFixed(3)}<`);
+  });
+
+  it("calls notFound for an unknown slug", async () => {
+    await expect(render("no-such-starter")).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("links a signed-out visitor to sign in with next set to the starter, and shows no Start button", async () => {
+    const html = await render("citra-pale-ale");
+    expect(html).toMatch(/<a [^>]*href="\/sign-in\?next=%2Fstarters%2Fcitra-pale-ale"[^>]*>Sign in to start from this<\/a>/);
+    expect(html).not.toContain(">Start from this</button>");
+  });
+
+  it("links to sign in when Supabase is not configured", async () => {
+    auth.client = false;
+    const html = await render("czech-pils");
+    expect(html).toMatch(/<a [^>]*href="\/sign-in\?next=%2Fstarters%2Fczech-pils"[^>]*>Sign in to start from this<\/a>/);
+    expect(html).not.toContain(">Start from this</button>");
+  });
+
+  it("shows a signed-in brewer the Start from this button and no sign-in link", async () => {
+    auth.user = { id: "u1" };
+    const html = await render("citra-pale-ale");
+    expect(html).toMatch(/<button type="button"[^>]*>Start from this<\/button>/);
+    expect(html).not.toContain("/sign-in");
+    expect(html).not.toContain("Sign in to start from this");
+  });
+});
