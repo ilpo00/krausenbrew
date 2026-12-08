@@ -43,7 +43,7 @@ describe("home page", () => {
     ["with no user", true],
     ["without Supabase", false],
   ])("signed out %s", (_, client) => {
-    it("renders the hero with Sign in and the workbench, and no starters or ingredients links", async () => {
+    it("renders the hero with Sign in and the workbench, links only to the starter pages, and no ingredients links", async () => {
       auth.client = client;
       const html = await render();
       expect(html.match(/<h1/g)).toHaveLength(1);
@@ -57,7 +57,9 @@ describe("home page", () => {
       expect(html).toContain(">Citra pale ale</h2>");
       expect(html).toContain('type="range"');
       expect(html).toContain('data-engine-version="0.0.0"');
-      expect(main(html)).not.toContain('href="/starters');
+      expect([...main(html).matchAll(/href="(\/starters[^"]*)"/g)].map((m) => m[1])).toEqual(
+        starters.map((starter) => `/starters/${starter.slug}`),
+      );
       expect(main(html)).not.toContain('href="/ingredients');
     });
   });
@@ -105,8 +107,8 @@ describe("home page", () => {
       const card = cards[index];
       const { recipe, equipment } = toEngineInputs(starterToBody(starter), PRESET);
       const result = calculateRecipe(recipe, equipment);
-      expect(card).toContain(`<h3>${starter.name}</h3>`);
-      expect(card).not.toContain("<a");
+      expect(card).toContain(`<h3><a href="/starters/${starter.slug}">${starter.name}</a></h3>`);
+      expect(card.match(/<a /g)).toHaveLength(1);
       expect(card).toContain(`>${starter.style}<`);
       expect(card).toContain(`>${starter.blurb}<`);
       expect(card).toContain(`>OG${NBSP}${format("og", result.og)}<`);
