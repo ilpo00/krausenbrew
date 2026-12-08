@@ -14,8 +14,15 @@ import { StartButton } from "./start-button";
 
 const USE: Record<StarterHopUse, string> = { boil: "Boil", hopStand: "Hop stand", dryHop: "Dry hop" };
 
-export default async function StarterPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function StarterPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ start?: string | string[] }>;
+}) {
   const { slug } = await params;
+  const { start } = await searchParams;
   const starter = starters.find((item) => item.slug === slug);
   if (!starter) notFound();
 
@@ -32,9 +39,9 @@ export default async function StarterPage({ params }: { params: Promise<{ slug: 
       <p className={styles.lede}>{starter.blurb}</p>
       <div className={styles.start}>
         {user ? (
-          <StartButton userId={user.id} starter={starter} />
+          <StartButton userId={user.id} starter={starter} autoStart={start === "1"} />
         ) : (
-          <Link href={`/sign-in?next=${encodeURIComponent(`/starters/${starter.slug}`)}`} className={`${recipes.primary} ${styles.button}`}>
+          <Link href={`/sign-in?next=${encodeURIComponent(`/starters/${starter.slug}?start=1`)}`} className={`${recipes.primary} ${styles.button}`}>
             Sign in to start from this
           </Link>
         )}
