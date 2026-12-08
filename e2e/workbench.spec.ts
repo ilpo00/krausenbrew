@@ -25,13 +25,25 @@ const number = (page: Page, key: string) => bench(page).getByTestId(`number-${ke
 const firstMalt = (page: Page) => bench(page).getByRole("slider", { name: starterToBody(starter).fermentables[0].name });
 const target = (page: Page, name: string) => bench(page).getByRole("slider", { name: `Target ${name}` });
 const live = (page: Page) => bench(page).locator('[aria-live="polite"]');
-const EBC_REASON = "This grain bill can't reach that colour.";
+const wheat = (page: Page) => bench(page).getByRole("slider", { name: "Wheat malt", exact: true });
 const parse = async (page: Page, key: string) => parseFloat((await number(page, key).textContent())!);
 
 async function open(page: Page) {
   await page.goto(PATH);
   await expect(bench(page).getByRole("button", { name: "Reset" })).toBeVisible();
   return bench(page);
+}
+
+async function landsAtEdges(page: Page, name: string, key: string, tolerance: number) {
+  const slider = target(page, name);
+  for (const edge of ["max", "min"]) {
+    const value = (await slider.getAttribute(edge))!;
+    await slider.focus();
+    await slider.fill(value);
+    await expect.poll(async () => Math.abs((await parse(page, key)) - Number(value))).toBeLessThanOrEqual(tolerance);
+    await expect(live(page).locator("p")).toHaveCount(0);
+    await expect(slider).toBeFocused();
+  }
 }
 
 test("shows the engine's OG, IBU and ABV for the starter", async ({ page }) => {
@@ -69,7 +81,7 @@ test("Reset restores every slider, output and number, and keeps focus", async ({
   const values = await sliders.evaluateAll((all) => all.map((el) => (el as HTMLInputElement).value));
   const texts = await outputs.allTextContents();
   const numbers = await Promise.all(keys.map((key) => number(page, key).textContent()));
-  expect(values.slice(3)).toEqual([
+  expect(values.slice(2)).toEqual([
     ...starter.fermentables.map((line) => String(line.massKg)),
     ...starter.hops.map((line) => String(line.massG)),
   ]);
@@ -96,7 +108,7 @@ test("Tab reaches Reset with a focus ring and the sliders; ArrowRight adds 1 g t
   expect(await reset.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
   await page.keyboard.press("Tab");
   await expect(target(page, "IBU")).toBeFocused();
-  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+  for (let i = 0; i < 2; i++) await page.keyboard.press("Tab");
   await expect(firstMalt(page)).toBeFocused();
 
   const hop = wb.getByRole("slider", { name: /Citra boil 60/ });
@@ -125,34 +137,25 @@ test("Target OG 1.060 sets the strip's OG, and a malt move carries the Target OG
   await expect(target(page, "OG")).toHaveAttribute("aria-valuetext", (await number(page, "og").textContent())!);
 });
 
-test("an unreachable Target EBC snaps back with a reason in the live region, keeps focus and clears on the next move and Reset", async ({
+test("Target IBU and OG land at their own band edges without a reason, and Reset puts the numbers back and hides Target EBC", async ({
   page,
 }) => {
   const wb = await open(page);
   const keys = ["og", "fg", "abv", "ibu", "ebc"];
   const numbers = await Promise.all(keys.map((key) => number(page, key).textContent()));
-  const ebc = target(page, "EBC");
-  await ebc.focus();
-  await ebc.fill("100");
-  await expect(live(page).getByText(EBC_REASON)).toBeVisible();
-  for (const [index, key] of keys.entries()) await expect(number(page, key)).toHaveText(numbers[index]!);
-  await expect(ebc).toHaveAttribute("aria-valuetext", numbers[4]!);
-  expect(Math.abs(Number(await ebc.inputValue()) - parseFloat(numbers[4]!))).toBeLessThanOrEqual(0.5);
-  await expect(ebc).toBeFocused();
-
-  await target(page, "IBU").fill("45");
-  await expect(wb.getByText(EBC_REASON)).toHaveCount(0);
-
-  await ebc.fill("100");
-  await expect(live(page).getByText(EBC_REASON)).toBeVisible();
+  await expect(target(page, "EBC")).toHaveCount(0);
+  await landsAtEdges(page, "IBU", "ibu", 0.5);
+  await landsAtEdges(page, "OG", "og", 0.001);
+  await wheat(page).fill("3");
+  await expect(target(page, "EBC")).toHaveCount(1);
   await wb.getByRole("button", { name: "Reset" }).click();
-  await expect(wb.getByText(EBC_REASON)).toHaveCount(0);
+  for (const [index, key] of keys.entries()) await expect(number(page, key)).toHaveText(numbers[index]!);
+  await expect(target(page, "EBC")).toHaveCount(0);
 });
 
-test("axe finds no violations with the reason line showing", async ({ page }) => {
+test("axe finds no violations after a band-edge target move", async ({ page }) => {
   await open(page);
-  await target(page, "EBC").fill("100");
-  await expect(live(page).getByText(EBC_REASON)).toBeVisible();
+  await landsAtEdges(page, "IBU", "ibu", 0.5);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
 });
@@ -166,10 +169,20 @@ test("axe finds no violations", async ({ page }) => {
 test.describe("at 390 px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("the page does not scroll horizontally, with the reason line showing too", async ({ page }) => {
+  test("Target EBC is absent at the starter's amounts, appears with 3 kg of wheat malt and lands at its band edges", async ({
+    page,
+  }) => {
     await open(page);
-    await target(page, "EBC").fill("100");
-    await expect(live(page).getByText(EBC_REASON)).toBeVisible();
+    await expect(target(page, "EBC")).toHaveCount(0);
+    await wheat(page).fill("3");
+    await expect(target(page, "EBC")).toBeVisible();
+    await landsAtEdges(page, "EBC", "ebc", 0.5);
+  });
+
+  test("the page does not scroll horizontally, with Target EBC showing too", async ({ page }) => {
+    await open(page);
+    await wheat(page).fill("3");
+    await expect(target(page, "EBC")).toBeVisible();
     const { scrollWidth, innerWidth } = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
@@ -186,10 +199,11 @@ test.describe("without JavaScript", () => {
     await expect(number(page, "og")).toHaveText(format("og", expected().og));
     await expect(bench(page).getByRole("heading", { name: starter.name })).toBeVisible();
     const controls = bench(page).locator('input[type="range"], button:text-is("Reset")');
-    await expect(controls).toHaveCount(3 + starter.fermentables.length + starter.hops.length + 1);
-    for (const name of ["IBU", "OG", "EBC"]) {
+    await expect(controls).toHaveCount(2 + starter.fermentables.length + starter.hops.length + 1);
+    for (const name of ["IBU", "OG"]) {
       await expect(bench(page).locator(`input[type="range"][id$="-target-${name.toLowerCase()}"]`)).toBeHidden();
     }
+    await expect(bench(page).locator('input[type="range"][id$="-target-ebc"]')).toHaveCount(0);
     for (const control of await controls.all()) await expect(control).toBeHidden();
   });
 });

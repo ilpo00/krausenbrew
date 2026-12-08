@@ -16,10 +16,11 @@ import { starterToBody } from "./starter";
 export type Amounts = Record<string, number>;
 export type WorkbenchNumbers = Numbers & { srm: number };
 export type Target = "ibu" | "og" | "ebc";
+export type TargetRange = { min: number; max: number; step: number };
 
 export const MAX_KG = 8;
 export const MAX_G = 150;
-export const TARGET_RANGE: Record<Target, { min: number; max: number; step: number }> = {
+export const TARGET_RANGE: Record<Target, TargetRange> = {
   ibu: { min: 0, max: 120, step: 1 },
   og: { min: 1.02, max: 1.12, step: 0.001 },
   ebc: { min: 2, max: 100, step: 1 },
@@ -90,8 +91,20 @@ export function solveTarget(
   };
 }
 
-export function targetPosition(target: Target, value: number): number {
+export function targetRange(starter: Starter, amounts: Amounts, target: Target): TargetRange | null {
   const { min, max, step } = TARGET_RANGE[target];
+  const reachable = Array.from({ length: Math.round((max - min) / step) + 1 }, (_, index) => index).filter(
+    (index) => "amounts" in solveTarget(starter, amounts, target, Number((min + index * step).toFixed(3))),
+  );
+  if (reachable.length === 0 || reachable[reachable.length - 1] - reachable[0] < 2) return null;
+  return {
+    min: Number((min + reachable[0] * step).toFixed(3)),
+    max: Number((min + reachable[reachable.length - 1] * step).toFixed(3)),
+    step,
+  };
+}
+
+export function targetPosition({ min, max, step }: TargetRange, value: number): number {
   const steps = Math.round((Math.min(max, Math.max(min, value)) - min) / step);
   return Number((min + steps * step).toFixed(3));
 }
