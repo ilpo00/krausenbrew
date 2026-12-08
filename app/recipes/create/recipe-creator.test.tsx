@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CLONE_WARNING } from "./messages";
+import { PRESET } from "../../../lib/equipment/preset";
+import { assembleRecipe } from "../../../lib/recipe-gen/assemble";
+import { STOUT } from "../../../lib/recipe-gen/fixtures";
+import { CLONE_WARNING, bodyToSave, type Draft } from "./messages";
 import { CreatorForm, INITIAL_VALUES } from "./recipe-creator";
 
 const noop = () => {};
@@ -24,5 +27,38 @@ describe("CreatorForm", () => {
     const html = form({ message: "The draft didn't pass the checks. Try again." });
     expect(html.match(/role="alert"/g)).toHaveLength(1);
     expect(html).toMatch(/<p tabindex="-1" role="alert"[^>]*>The draft didn&#x27;t pass the checks. Try again.<\/p>/);
+  });
+});
+
+describe("bodyToSave", () => {
+  const draft = (patch: Partial<Draft> = {}): Draft => ({
+    body: assembleRecipe(STOUT, PRESET, { dryHopGPerL: 1 }).body,
+    numbers: null,
+    findings: [],
+    clone: false,
+    retryCount: 0,
+    rationale: STOUT.rationale,
+    targets: STOUT.targets,
+    cloneOf: null,
+    ...patch,
+  });
+
+  it("adds the clone keys with a trimmed source to a clone draft", () => {
+    const value = draft({ clone: true, cloneOf: "  Guinness Draught " });
+    expect(bodyToSave(value)).toEqual({ ...value.body, clone: true, cloneOf: "Guinness Draught" });
+  });
+
+  it("saves a null source for a clone draft without one", () => {
+    const value = draft({ clone: true, cloneOf: null });
+    expect(bodyToSave(value)).toEqual({ ...value.body, clone: true, cloneOf: null });
+    expect(bodyToSave(draft({ clone: true, cloneOf: "  " }))).toMatchObject({ clone: true, cloneOf: null });
+  });
+
+  it("returns the body unchanged for a draft that is not a clone", () => {
+    const value = draft({ cloneOf: "Guinness Draught" });
+    const saved = bodyToSave(value);
+    expect(saved).toEqual(value.body);
+    expect(saved).not.toHaveProperty("clone");
+    expect(saved).not.toHaveProperty("cloneOf");
   });
 });
