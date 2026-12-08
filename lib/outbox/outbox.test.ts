@@ -215,6 +215,90 @@ describe("local draft", () => {
   });
 });
 
+describe("peekDraft", () => {
+  function watched(base: DraftStore) {
+    const writes: string[] = [];
+    const log =
+      <A extends unknown[]>(name: string, write: (...args: A) => Promise<void>) =>
+      async (...args: A) => {
+        writes.push(name);
+        await write(...args);
+      };
+    const store: DraftStore = {
+      ...base,
+      put: log("put", base.put),
+      remove: log("remove", base.remove),
+      putSession: log("putSession", base.putSession),
+      removeSession: log("removeSession", base.removeSession),
+      putEvent: log("putEvent", base.putEvent),
+      removeEvents: log("removeEvents", base.removeEvents),
+      putRow: log("putRow", base.putRow),
+      removeRow: log("removeRow", base.removeRow),
+    };
+    return { store, writes };
+  }
+
+  async function storedDraft() {
+    const first = setup({ handler: offline });
+    await first.outbox.open(TABLE, ID, 1, { version: 2, body: { name: "server" } });
+    await first.outbox.commit(TABLE, ID, { name: "draft" });
+    return first.store;
+  }
+
+  it("returns the stored draft as dirty when no document is in memory, and sends or writes nothing", async () => {
+    const { store, writes } = watched(await storedDraft());
+    const { outbox, transport, events } = setup({ store });
+    expect(await outbox.peekDraft(TABLE, ID)).toEqual({ baseVersion: 2, body: { name: "draft" }, dirty: true });
+    await advance(SYNC_DELAY_MS * 3);
+    expect(transport.save).not.toHaveBeenCalled();
+    expect(transport.sendEvents).not.toHaveBeenCalled();
+    expect(events).toHaveLength(0);
+    expect(writes).toEqual([]);
+    expect(outbox.status(TABLE, ID).status).toBe("synced");
+  });
+
+  it("returns the open document's base version, body and dirty flag", async () => {
+    const { store, writes } = watched(openDraftStore(USER, new IDBFactory()));
+    const { outbox, transport } = setup({ store, handler: offline });
+    await outbox.open(TABLE, ID, 1, { version: 2, body: { name: "server" } });
+    expect(await outbox.peekDraft(TABLE, ID)).toEqual({ baseVersion: 2, body: { name: "server" }, dirty: false });
+    await outbox.commit(TABLE, ID, { name: "edited" });
+    const written = writes.length;
+    const saves = vi.mocked(transport.save).mock.calls.length;
+    expect(await outbox.peekDraft(TABLE, ID)).toEqual({ baseVersion: 2, body: { name: "edited" }, dirty: true });
+    expect(writes).toHaveLength(written);
+    expect(vi.mocked(transport.save).mock.calls.length).toBe(saves);
+  });
+
+  it("returns null with no draft, another owner's draft, a throwing store or a discarded document", async () => {
+    const empty = setup();
+    expect(await empty.outbox.peekDraft(TABLE, ID)).toBeNull();
+
+    const other = await storedDraft();
+    const draft = (await other.get(TABLE, ID)) as Draft;
+    await other.put({ ...draft, owner_id: "user-2" });
+    const { store, writes } = watched(other);
+    const foreign = setup({ store });
+    expect(await foreign.outbox.peekDraft(TABLE, ID)).toBeNull();
+    expect(writes).toEqual([]);
+    expect(foreign.transport.save).not.toHaveBeenCalled();
+
+    const broken = setup({
+      store: {
+        ...openDraftStore(USER, new IDBFactory()),
+        get: async () => {
+          throw new Error("store failed");
+        },
+      },
+    });
+    expect(await broken.outbox.peekDraft(TABLE, ID)).toBeNull();
+
+    const gone = setup({ store: await storedDraft() });
+    await gone.outbox.discard(TABLE, ID);
+    expect(await gone.outbox.peekDraft(TABLE, ID)).toBeNull();
+  });
+});
+
 describe("sync timing", () => {
   it("syncs one second after the last commit", async () => {
     const { outbox, requests } = setup();

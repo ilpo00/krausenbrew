@@ -7,7 +7,7 @@ export type RecipeSummary = { id: string; name: string; updatedAt: string; style
 export type EquipmentOption = { id: string; name: string; body: EquipmentBody };
 export type LoadedRecipe = { status: "found"; version: number; body: RecipeBody } | { status: "missing" | "failed" };
 export type LatestRecipe =
-  | { status: "found"; id: string; name: string; styleId: string | null; body: RecipeBody }
+  | { status: "found"; id: string; version: number; name: string; styleId: string | null; body: RecipeBody }
   | { status: "none" }
   | { status: "failed" };
 
@@ -26,7 +26,7 @@ export async function loadRecipe(supabase: SupabaseClient, id: string): Promise<
 export async function loadLatestRecipe(supabase: SupabaseClient): Promise<LatestRecipe> {
   const { data, error } = await supabase
     .from("recipe")
-    .select("id, name, style_id, body")
+    .select("id, version, name, style_id, body")
     .is("deleted_at", null)
     .order("updated_at", { ascending: false })
     .limit(1)
@@ -34,7 +34,7 @@ export async function loadLatestRecipe(supabase: SupabaseClient): Promise<Latest
   if (error) return { status: "failed" };
   if (!data) return { status: "none" };
   if (!validateRecipeBody(data.body)) return { status: "failed" };
-  return { status: "found", id: data.id, name: data.name, styleId: data.style_id, body: withWater(data.body) };
+  return { status: "found", id: data.id, version: Number(data.version), name: data.name, styleId: data.style_id, body: withWater(data.body) };
 }
 
 export async function loadConflictRevision(supabase: SupabaseClient, id: string): Promise<{ version: number; body: unknown } | null> {

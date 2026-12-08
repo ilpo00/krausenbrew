@@ -9,13 +9,13 @@ import recipes from "../../../recipes/recipes.module.css";
 
 export const START_FAILED = "Couldn't start a recipe with this ingredient. Give it another go.";
 
-type ViewProps = { busy: boolean; failed: boolean; notice?: Ref<HTMLParagraphElement>; onStart: () => void };
+type ViewProps = { busy: boolean; failed: boolean; notice?: Ref<HTMLParagraphElement>; onStart: () => void; label?: string };
 
-export function StartIngredientButtonView({ busy, failed, notice, onStart }: ViewProps) {
+export function StartIngredientButtonView({ busy, failed, notice, onStart, label = "Start a recipe with this" }: ViewProps) {
   return (
     <div>
       <button type="button" className={recipes.primary} aria-disabled={busy ? true : undefined} onClick={onStart}>
-        Start a recipe with this
+        {label}
       </button>
       {failed && (
         <p ref={notice} tabIndex={-1} role="alert" className={recipes.notice}>
@@ -26,7 +26,7 @@ export function StartIngredientButtonView({ busy, failed, notice, onStart }: Vie
   );
 }
 
-export function StartIngredientButton({ userId, item }: { userId: string; item: CatalogItem }) {
+export function StartIngredientButton({ userId, item, label }: { userId: string; item: CatalogItem; label?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -49,5 +49,5 @@ export function StartIngredientButton({ userId, item }: { userId: string; item: 
     }
   }
 
-  return <StartIngredientButtonView busy={busy} failed={failed} notice={notice} onStart={start} />;
+  return <StartIngredientButtonView busy={busy} failed={failed} notice={notice} onStart={start} label={label} />;
 }
