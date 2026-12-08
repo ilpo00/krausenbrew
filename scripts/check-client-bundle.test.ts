@@ -14,7 +14,7 @@ it("detects a planted service_role string and passes a clean directory", () => {
   expect(findForbidden(dir)).toHaveLength(1);
 });
 
-it.each(["RECIPE_MONTHLY_COST_CEILING_USD", "ANTHROPIC_API_KEY", "@anthropic-ai/sdk"])("detects a planted %s", (needle) => {
+it.each(["RECIPE_MONTHLY_COST_CEILING_USD", "ANTHROPIC_API_KEY", "@anthropic-ai/sdk", "DEEPSEEK_API_KEY", "api.deepseek.com"])("detects a planted %s", (needle) => {
   const dir = mkdtempSync(join(tmpdir(), "bundle-"));
   writeFileSync(join(dir, "a.js"), "console.log('ok')");
   expect(findForbidden(dir)).toEqual([]);

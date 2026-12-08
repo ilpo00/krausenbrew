@@ -11,6 +11,8 @@ const FORBIDDEN = [
   "OPENAI_API_KEY",
   "GEMINI_API_KEY",
   "GOOGLE_GENERATIVE_AI_API_KEY",
+  "DEEPSEEK_API_KEY",
+  "api.deepseek.com",
   "@anthropic-ai/sdk",
   "@google/genai",
   "@google/generative-ai",
@@ -34,5 +36,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const hits = findForbidden(dir);
   for (const { file, needle } of hits) console.error(`${needle} found in ${file}`);
   if (hits.length > 0) process.exit(1);
-  console.log(`${dir}: no server-only secrets (service role, model provider, model keys or SDKs)`);
+  console.log(`${dir}: no server-only secrets (service role, model provider, model keys including DeepSeek's, or SDKs)`);
 }
