@@ -45,6 +45,21 @@ test.describe("email code", () => {
     await page.goto("/recipes");
     await expect(page).toHaveURL(/\/sign-in$/);
   });
+
+  test.describe("ignores an off-site next and lands on /recipes", () => {
+    for (const next of ["//example.com", "https%3A%2F%2Fexample.com"]) {
+      test(`next=${next}`, async ({ page, baseURL }) => {
+        const address = `next-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+        await page.goto(`/sign-in?next=${next}`);
+        await page.getByLabel("Email").fill(address);
+        await page.getByRole("button", { name: "Email me a code" }).click();
+        await page.getByLabel("6-digit code").fill(await readCode(address));
+        await page.getByRole("button", { name: "Sign in", exact: true }).click();
+        await expect(page).toHaveURL(`${baseURL}/recipes`);
+        await expect(page.getByRole("heading", { name: "Your recipes" })).toBeVisible();
+      });
+    }
+  });
 });
 
 test.describe("google", () => {
@@ -62,6 +77,17 @@ test.describe("google", () => {
 
     await page.waitForURL(/accounts\.google\.com/);
     expect(new URL(page.url()).searchParams.get("client_id")).toBe(googleClientId);
+  });
+
+  test("keeps redirect_to on /auth/callback and carries next in the kb_next cookie", async ({ page, context, baseURL }) => {
+    await page.route("https://accounts.google.com/**", (route) => route.fulfill({ status: 200, body: "google" }));
+    const authorize = page.waitForRequest((request) => request.url().includes("/auth/v1/authorize"));
+    await page.goto("/sign-in?next=/starters/citra-pale-ale?start=1");
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+
+    expect(new URL((await authorize).url()).searchParams.get("redirect_to")).toBe(`${baseURL}/auth/callback`);
+    const cookie = (await context.cookies()).find((item) => item.name === "kb_next");
+    expect(cookie).toMatchObject({ path: "/auth/callback", value: "%2Fstarters%2Fcitra-pale-ale%3Fstart%3D1", sameSite: "Lax" });
   });
 });
 

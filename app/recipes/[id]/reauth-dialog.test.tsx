@@ -111,6 +111,7 @@ describe("Google from the dialog", () => {
   it("commits the staged edit before leaving for Google", async () => {
     const order: string[] = [];
     let redirectTo = "";
+    let cookie = "";
     const gate = createEditGate();
     gate.bind({
       commit: async (body) => {
@@ -132,9 +133,16 @@ describe("Google from the dialog", () => {
         },
       },
       "https://brew.example",
-      () => gate.flush(),
+      {
+        beforeRedirect: () => gate.flush(),
+        writeCookie: (value) => {
+          order.push("cookie");
+          cookie = value;
+        },
+      },
     );
-    expect(order).toEqual(["commit Staged ale", "oauth"]);
+    expect(order).toEqual(["commit Staged ale", "cookie", "oauth"]);
+    expect(cookie).toBe("kb_next=%2Frecipes; Path=/auth/callback; Max-Age=600; SameSite=Lax; Secure");
     expect(redirectTo).toBe("https://brew.example/auth/callback");
   });
 });

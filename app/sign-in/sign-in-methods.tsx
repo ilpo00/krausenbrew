@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { nextCookie } from "../../lib/auth/next";
 import { createClient } from "../../lib/supabase/browser";
 import {
   MESSAGES,
@@ -19,8 +20,19 @@ type OAuthClient = {
   };
 };
 
-export async function startGoogle(supabase: OAuthClient, origin: string, beforeRedirect?: () => Promise<void>) {
+type GoogleOptions = { next?: string; beforeRedirect?: () => Promise<void>; writeCookie?: (cookie: string) => void };
+
+const writeDocumentCookie = (cookie: string) => {
+  document.cookie = cookie;
+};
+
+export async function startGoogle(
+  supabase: OAuthClient,
+  origin: string,
+  { next, beforeRedirect, writeCookie = writeDocumentCookie }: GoogleOptions = {},
+) {
   await beforeRedirect?.();
+  writeCookie(nextCookie(next, origin.startsWith("https:")));
   return supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${origin}/auth/callback` } });
 }
 
@@ -28,10 +40,11 @@ type Props = {
   connected: boolean;
   initialNotice: SignInNotice | null;
   beforeGoogle?: () => Promise<void>;
+  next?: string;
   onVerified: (userId: string | null) => "leave" | "restart";
 };
 
-export function SignInMethods({ connected, initialNotice, beforeGoogle, onVerified }: Props) {
+export function SignInMethods({ connected, initialNotice, beforeGoogle, next, onVerified }: Props) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -79,7 +92,7 @@ export function SignInMethods({ connected, initialNotice, beforeGoogle, onVerifi
     if (!supabase) return;
     setBusy("google");
     setNotice(null);
-    const { error } = await startGoogle(supabase, window.location.origin, beforeGoogle);
+    const { error } = await startGoogle(supabase, window.location.origin, { next, beforeRedirect: beforeGoogle });
     if (error) {
       setNotice("network");
       setBusy(null);
