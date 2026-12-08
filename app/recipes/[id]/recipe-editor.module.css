@@ -602,3 +602,22 @@
   color: var(--mute);
   border-color: var(--line);
 }
+
+.clone {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius-input);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.clone p {
+  margin: 0;
+}
+
+.clone p + p {
+  margin-top: var(--space-2);
+}

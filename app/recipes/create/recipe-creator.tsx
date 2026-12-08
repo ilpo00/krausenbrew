@@ -8,7 +8,15 @@ import { isCloneRequest } from "../../../lib/recipe-gen/request";
 import { SCHEMA_VERSION, TABLE } from "../../../lib/recipe/body";
 import recipes from "../recipes.module.css";
 import { DraftPreview } from "./draft-preview";
-import { CLONE_WARNING, NOT_SWITCHED_ON, REFERENCE_HINT, SAVE_FAILED, generateErrorMessage, type Draft } from "./messages";
+import {
+  CLONE_WARNING,
+  NOT_SWITCHED_ON,
+  REFERENCE_HINT,
+  SAVE_FAILED,
+  bodyToSave,
+  generateErrorMessage,
+  type Draft,
+} from "./messages";
 import styles from "./recipe-creator.module.css";
 
 const START_FAMILY = "pale-ipa";
@@ -250,7 +258,7 @@ export function RecipeCreator({ userId, switchedOn }: { userId: string; switched
       const outbox = getOutbox(userId);
       if (!outbox) throw new Error("not connected");
       const id = crypto.randomUUID();
-      await outbox.create(TABLE, id, SCHEMA_VERSION, draft.body);
+      await outbox.create(TABLE, id, SCHEMA_VERSION, bodyToSave(draft));
       void outbox.recordEvent("generation_saved", { table: TABLE, id }, {});
       router.push(`/recipes/${id}`);
     } catch {

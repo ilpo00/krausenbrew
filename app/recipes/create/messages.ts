@@ -16,6 +16,12 @@ export type Draft = {
   cloneOf: string | null;
 };
 
+export function bodyToSave(draft: Draft): RecipeBody {
+  if (draft.clone !== true) return draft.body;
+  const cloneOf = draft.cloneOf?.trim() ?? "";
+  return { ...draft.body, clone: true, cloneOf: cloneOf === "" ? null : cloneOf };
+}
+
 export const CLONE_WARNING =
   "Clone recipes are estimates. Breweries don't publish their recipes, so this is our interpretation from public descriptions and brewing knowledge. Brand names belong to their owners; use the recipe for your own homebrewing.";
 export const NOT_SWITCHED_ON = "The recipe creator is not switched on yet.";

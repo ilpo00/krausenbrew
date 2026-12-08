@@ -8,6 +8,7 @@ import { format } from "../../../lib/recipe/style-fit";
 import { NBSP } from "../../../lib/recipe/fields";
 import { ReadingForm, type AddReading } from "./reading-form";
 import { TEXT, rowNote } from "./messages";
+import { CLONE_WARNING } from "../../recipes/create/messages";
 import styles from "./batch.module.css";
 
 export type ReadingEntry = { reading: Reading; status: DocStatus };
@@ -149,6 +150,7 @@ function ReadingItem({ entry, dismiss }: { entry: ReadingEntry; dismiss: (id: st
 
 export function BatchView({ body, batchId, recipeId, readings, actions }: Props) {
   const sorted = [...readings].sort((a, b) => Date.parse(b.reading.measuredAt) - Date.parse(a.reading.measuredAt));
+  const { recipe } = body.recipe_snapshot;
   return (
     <>
       <p className={styles.meta}>
@@ -156,6 +158,12 @@ export function BatchView({ body, batchId, recipeId, readings, actions }: Props)
         <Link href={`/batches/${batchId}/brew-day`}>{TEXT.brewDayLink}</Link>
         <Link href={`/batches/${batchId}/shopping-list`}>{TEXT.shoppingListLink}</Link>
       </p>
+      {recipe.clone === true && (
+        <div className={styles.clone}>
+          <p>{CLONE_WARNING}</p>
+          {recipe.cloneOf && <p>{`Clone of ${recipe.cloneOf}`}</p>}
+        </div>
+      )}
       <section aria-labelledby="details-title" className={styles.group}>
         <h2 id="details-title" className={styles.subtitle}>
           Details

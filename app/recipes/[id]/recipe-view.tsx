@@ -31,6 +31,7 @@ import { MiscSection, type MiscActions } from "./misc-section";
 import { numberRows } from "./number-rows";
 import { WaterSection } from "./water-section";
 import { TEXT, moveLabel, withUnit } from "./messages";
+import { CLONE_WARNING } from "../create/messages";
 import styles from "./recipe-editor.module.css";
 
 export type EditMode = "stage" | "now";
@@ -343,6 +344,12 @@ export function RecipeView(props: ViewProps) {
 
   return (
     <>
+      {body.clone === true && (
+        <div className={styles.clone}>
+          <p>{CLONE_WARNING}</p>
+          {body.cloneOf && <p>{`Clone of ${body.cloneOf}`}</p>}
+        </div>
+      )}
       <section aria-labelledby="basics-title" className={styles.group}>
         <h2 id="basics-title" className={styles.subtitle}>
           Basics
