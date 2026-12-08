@@ -28,7 +28,7 @@ One file per feature in `docs/features/`, moved from this file:
 - [Brew day (#17)](docs/features/brew-day.md): brew-day steps, ticks, wake lock, isolation
 - [Catalogue (#11)](docs/features/catalogue.md): ingredient catalogue, validator, library
 - [Starters (#130)](docs/features/starters.md): starter recipes as catalogue data, `starterToBody`
-- [Workbench (#133)](docs/features/workbench.md): ingredient sliders on a starter, live numbers strip, env-gated test host
+- [Workbench (#133)](docs/features/workbench.md): ingredient sliders on a starter, live numbers strip, hosted on `/`
 - [Recipes (#12)](docs/features/recipes.md): recipe editor, outbox, mash steps, two tabs
 - [Misc (#68)](docs/features/misc.md): misc lines in recipe, brew day and shopping list
 - [Fermentation (#76)](docs/features/fermentation.md): fermentation steps
@@ -43,6 +43,7 @@ One file per feature in `docs/features/`, moved from this file:
 - [Delete (#102)](docs/features/delete.md): recipe delete, `delete_recipe` RPC
 - [Security headers (#106)](docs/features/security-headers.md): CSP and other response headers
 - [Navigation (#131)](docs/features/navigation.md): signed-in `AppNav`, signed-out public bar and footer
+- [Home (#134)](docs/features/home.md): public `/` for signed-out visitors, golden proof figures
 - [CI](docs/features/ci.md): change detection, which steps run, CI minutes
 - [Software factory](docs/features/software-factory.md): defect ledger, criteria trace, generated Proof
 

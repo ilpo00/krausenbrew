@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { WATER_SNAPSHOTS_MATCHED } from "../../../../lib/home/proof";
 import { calculateRecipe, calculateWater, type SaltGrams } from "../../src/index";
 import { userRecipes } from "../adapters/fixtures";
 import { toEquipment, toRecipe } from "../adapters/grainfather";
@@ -110,5 +111,6 @@ describe("water calculator snapshots", () => {
     const passed = checked.filter((id) => mismatches(id).length === 0).length;
     console.log(`water: ${passed}/${checked.length} (${ids.length - checked.length} excluded)`);
     expect(passed).toBe(checked.length);
+    expect(checked).toHaveLength(WATER_SNAPSHOTS_MATCHED);
   });
 });

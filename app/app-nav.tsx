@@ -4,7 +4,7 @@ import { NavLinks } from "./nav-links";
 import { PublicFooter } from "./public-footer";
 import { PublicNav } from "./public-nav";
 
-const getUser = cache(async () => {
+export const getUser = cache(async () => {
   const supabase = await createClient();
   return supabase ? (await supabase.auth.getUser()).data.user : null;
 });

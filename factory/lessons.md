@@ -27,3 +27,4 @@ spec writers read it.
 - Match parametrised test titles (it.each, test.each) in the criteria trace (021)
 - Blame root-relative load errors on branch files (022)
 - Trace pgTAP descriptions in the criteria trace (023)
+- Starter blurbs state no numbers (024)
