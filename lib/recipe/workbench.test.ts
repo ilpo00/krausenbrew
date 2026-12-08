@@ -15,6 +15,7 @@ import {
   starterAmounts,
   TARGET_RANGE,
   targetPosition,
+  targetRange,
   workbenchNumbers,
   type Amounts,
 } from "./workbench";
@@ -166,13 +167,57 @@ describe("solveTarget", () => {
   });
 });
 
+describe("targetRange", () => {
+  const citra = starters[0];
+  const porter = starters.find((starter) => starter.slug === "brown-porter")!;
+  const solves = (result: ReturnType<typeof solveTarget>) => "amounts" in result;
+
+  it.each(cases)("%s: each target range is null or has solvable ends with nothing solvable just past them", (_slug, starter) => {
+    const amounts = starterAmounts(starter);
+    for (const key of ["ibu", "og", "ebc"] as const) {
+      const range = targetRange(starter, amounts, key);
+      if (!range) continue;
+      const envelope = TARGET_RANGE[key];
+      expect(range.step).toBe(envelope.step);
+      expect(range.max - range.min).toBeGreaterThanOrEqual(2 * range.step - 1e-9);
+      expect(solves(solveTarget(starter, amounts, key, range.min))).toBe(true);
+      expect(solves(solveTarget(starter, amounts, key, range.max))).toBe(true);
+      const below = Number((range.min - range.step).toFixed(3));
+      const above = Number((range.max + range.step).toFixed(3));
+      if (below >= envelope.min) expect(solves(solveTarget(starter, amounts, key, below))).toBe(false);
+      if (above <= envelope.max) expect(solves(solveTarget(starter, amounts, key, above))).toBe(false);
+    }
+  });
+
+  it("hides Citra pale ale EBC and shows Citra IBU and OG and brown porter EBC at their own amounts", () => {
+    const amounts = starterAmounts(citra);
+    expect(targetRange(citra, amounts, "ebc")).toBeNull();
+    expect(targetRange(citra, amounts, "ibu")).not.toBeNull();
+    expect(targetRange(citra, amounts, "og")).not.toBeNull();
+    expect(targetRange(porter, starterAmounts(porter), "ebc")).not.toBeNull();
+  });
+
+  it("follows the amounts: Citra EBC opens up with 3 kg of wheat malt and leaves the input amounts alone", () => {
+    expect(targetRange(citra, starterAmounts(citra), "ebc")).toBeNull();
+    expect(starterToBody(citra).fermentables[1].name).toBe("Wheat malt");
+    const amounts = { ...starterAmounts(citra), "f-2": 3 };
+    const copy = { ...amounts };
+    const range = targetRange(citra, amounts, "ebc");
+    expect(range).not.toBeNull();
+    expect(range!.max - range!.min).toBeGreaterThanOrEqual(2);
+    expect(amounts).toEqual(copy);
+  });
+});
+
 describe("targetPosition", () => {
-  it("snaps an engine value onto the target slider's steps and range", () => {
-    expect(targetPosition("ebc", 9.392)).toBe(9);
-    expect(targetPosition("ibu", 37.6)).toBe(38);
-    expect(targetPosition("og", 1.0556942)).toBe(1.056);
-    expect(targetPosition("og", 1)).toBe(1.02);
-    expect(targetPosition("ebc", 140)).toBe(100);
+  it("snaps an engine value onto a given range's steps and clamps it to that range", () => {
+    expect(targetPosition({ min: 6, max: 7, step: 1 }, 5.69)).toBe(6);
+    expect(targetPosition({ min: 2, max: 100, step: 1 }, 140)).toBe(100);
+    expect(targetPosition({ min: 8, max: 9, step: 1 }, 9.392)).toBe(9);
+    expect(targetPosition({ min: 0, max: 120, step: 1 }, 37.6)).toBe(38);
+    expect(targetPosition({ min: 1.02, max: 1.101, step: 0.001 }, 1.0556942)).toBe(1.056);
+    expect(targetPosition({ min: 1.02, max: 1.101, step: 0.001 }, 1)).toBe(1.02);
+    expect(targetPosition({ min: 1.02, max: 1.101, step: 0.001 }, 1.11)).toBe(1.101);
   });
 });
 
