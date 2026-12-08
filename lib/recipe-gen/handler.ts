@@ -3,8 +3,7 @@ import { loadOrCreateProfile } from "../equipment/repository";
 import { listOwn } from "../library/repository";
 import { loadRecipe } from "../recipe/repository";
 import { createClient as createServerClient } from "../supabase/server";
-import { assembleRecipe, type Assembly, type Finding } from "./assemble";
-import { validateIntent, type IntentProblem, type RecipeIntent } from "./intent";
+import { runAttempts } from "./attempts";
 import type { GenerateReferences } from "./model";
 import { selectFromEnv, type ModelSelection } from "./provider";
 import { isCloneRequest, parseGenerateRequest } from "./request";
@@ -14,21 +13,8 @@ export type GenerateDeps = {
   selectModel?: () => ModelSelection;
 };
 
-type Attempt = { intent: RecipeIntent; assembly: Assembly } | { problems: IntentProblem[] } | { error: "model_failed" };
-
 const DAILY_LIMIT = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const RETRY_KINDS: Finding["kind"][] = ["target-miss", "unresolved", "unresolved-style"];
-
-const withBoilTime = (intent: RecipeIntent, boilTimeMin: number | undefined): RecipeIntent =>
-  boilTimeMin === undefined
-    ? intent
-    : {
-        ...intent,
-        boilTimeMin,
-        hops: intent.hops.map((hop) => (hop.role === "boil" && hop.timeMin > boilTimeMin ? { ...hop, timeMin: boilTimeMin } : hop)),
-      };
-
 const fail = (status: number, error: string, details: Record<string, unknown> = {}) => Response.json({ error, ...details }, { status });
 
 async function readJson(request: Request): Promise<{ ok: true; json: unknown } | { ok: false }> {
@@ -74,24 +60,15 @@ export function createGenerateHandler({
     }
     const modelReferences: GenerateReferences = recipeIds.length > 0 ? { ...rest, recipes } : rest;
 
-    const attempt = async (findings?: Finding[]): Promise<Attempt> => {
-      let output: unknown;
-      try {
-        output = await selection.model.generate({ prompt, references: modelReferences, ...(findings && { findings }) });
-      } catch {
-        return { error: "model_failed" };
-      }
-      const checked = validateIntent(output);
-      if (!checked.ok) return { problems: checked.problems };
-      const assembly = assembleRecipe(withBoilTime(checked.intent, boilTimeMin), profile.body, { dryHopGPerL }, own);
-      return { intent: checked.intent, assembly };
-    };
-
-    const attempts = [await attempt()];
-    const first = attempts[0];
-    if ("assembly" in first && first.assembly.findings.some((finding) => RETRY_KINDS.includes(finding.kind))) {
-      attempts.push(await attempt(first.assembly.findings));
-    }
+    const { attempts } = await runAttempts({
+      model: selection.model,
+      prompt,
+      references: modelReferences,
+      equipment: profile.body,
+      own,
+      dryHopGPerL,
+      boilTimeMin,
+    });
     const last = attempts[attempts.length - 1];
     const valid = attempts.filter((item) => "intent" in item);
 

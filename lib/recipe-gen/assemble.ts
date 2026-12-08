@@ -31,7 +31,7 @@ const DRY_HOP_G_PER_L_MIN = 0.5;
 const DRY_HOP_G_PER_L_MAX = 20;
 const DMS_BOIL_TIME_MIN = 60;
 const DMS_PILS_PERCENT = 50;
-const TOLERANCE = { og: 0.003, ibu: 3, ebc: 4 } as const;
+export const TOLERANCE = { og: 0.003, ibu: 3, ebc: 4 } as const;
 
 export function assembleRecipe(
   intent: RecipeIntent,
