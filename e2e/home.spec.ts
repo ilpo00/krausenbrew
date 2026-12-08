@@ -43,15 +43,17 @@ test("every request the signed-out page makes goes to its own origin", async ({ 
   expect(web.filter((url) => new URL(url).origin !== origin)).toEqual([]);
 });
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`axe finds no violations in ${colorScheme} mode`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme });
-    await page.goto("/");
-    await expect(page.getByRole("button", { name: "Reset" })).toBeVisible();
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations).toEqual([]);
-  });
-}
+test.describe("axe finds no violations in light and dark mode", () => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(colorScheme, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/");
+      await expect(page.getByRole("button", { name: "Reset" })).toBeVisible();
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations).toEqual([]);
+    });
+  }
+});
 
 test("the old workbench test route is gone", async ({ request }) => {
   expect((await request.get("/test-pages/workbench")).status()).toBe(404);
