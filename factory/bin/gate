@@ -188,6 +188,8 @@ def trace_rows(table):
 def declares_test(text, path, name):
     if path.endswith(".py"):
         return f"def {name}(" in text
+    if path.endswith(".sql"):
+        return re.search("'" + re.escape(name.replace("'", "''")) + r"'\s*\)", text) is not None
     call = r"(?<![\w.$])(?:it|test|describe)(?:\.\w+)?\(\s*"
     each = r"(?<![\w.$])(?:it|test|describe)(?:\.\w+)*\.each\b[\s\S]*?[)`]\s*\(\s*"
     return any(re.search(c + q + re.escape(name) + q, text)
