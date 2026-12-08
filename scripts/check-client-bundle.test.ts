@@ -13,3 +13,11 @@ it("detects a planted service_role string and passes a clean directory", () => {
   writeFileSync(join(dir, "chunks", "b.js"), "const k = 'service_role';");
   expect(findForbidden(dir)).toHaveLength(1);
 });
+
+it.each(["RECIPE_MONTHLY_COST_CEILING_USD", "ANTHROPIC_API_KEY", "@anthropic-ai/sdk"])("detects a planted %s", (needle) => {
+  const dir = mkdtempSync(join(tmpdir(), "bundle-"));
+  writeFileSync(join(dir, "a.js"), "console.log('ok')");
+  expect(findForbidden(dir)).toEqual([]);
+  writeFileSync(join(dir, "b.js"), `const k = "${needle}";`);
+  expect(findForbidden(dir)).toEqual([{ file: join(dir, "b.js"), needle }]);
+});
