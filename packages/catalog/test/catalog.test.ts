@@ -7,22 +7,34 @@ import { UNVERIFIED_BASIS_PREFIX, engineProblems, licenceRows, provenanceProblem
 const ROOT = join(import.meta.dirname, "../../..");
 const DATA_DIR = join(ROOT, "packages/catalog/data");
 const LICENCE_DOC = readFileSync(join(ROOT, "docs/phase-2/ingredient-data-sources.md"), "utf8");
-const FILES = readdirSync(DATA_DIR).filter((name) => name.endsWith(".json")).map((name) => `packages/catalog/data/${name}`);
+const DATA_FILES = readdirSync(DATA_DIR).filter((name) => name.endsWith(".json")).map((name) => `packages/catalog/data/${name}`);
+const STARTERS_FILE = "packages/catalog/data/starters.json";
+const FILES = DATA_FILES.filter((file) => file !== STARTERS_FILE);
 
 type Dataset = { schema_version: number; dataset: string; items: Record<string, unknown>[] };
-const datasets: Dataset[] = FILES.map((file) => JSON.parse(readFileSync(join(ROOT, file), "utf8")));
+const load = (file: string): Dataset => JSON.parse(readFileSync(join(ROOT, file), "utf8"));
+const allData: Dataset[] = DATA_FILES.map(load);
+const datasets: Dataset[] = FILES.map(load);
 
 describe("licence table", () => {
   it("lists every data file with a status that matches its rows", () => {
-    expect(FILES).toHaveLength(3);
-    expect(unlistedFiles(FILES, LICENCE_DOC)).toEqual([]);
-    datasets.forEach((d, index) => expect(statusProblems(FILES[index], LICENCE_DOC, d.items)).toEqual([]));
+    expect(DATA_FILES).toContain(STARTERS_FILE);
+    expect(unlistedFiles(DATA_FILES, LICENCE_DOC)).toEqual([]);
+    allData.forEach((d, index) => expect(statusProblems(DATA_FILES[index], LICENCE_DOC, d.items)).toEqual([]));
   });
 
   it("marks files with unverified rows authored-unverified, never verified", () => {
-    const statuses = licenceRows(LICENCE_DOC).filter((row) => FILES.includes(row.file));
-    expect(statuses.map((row) => row.status)).toEqual(["authored-unverified", "authored-unverified", "authored-unverified"]);
-    expect(datasets.every((d) => d.items.every((item) => item.verified === false))).toBe(true);
+    const statuses = licenceRows(LICENCE_DOC).filter((row) => DATA_FILES.includes(row.file));
+    expect(statuses.map((row) => row.file).sort()).toEqual([...DATA_FILES].sort());
+    expect(statuses.every((row) => row.status === "authored-unverified")).toBe(true);
+    expect(allData.every((d) => d.items.every((item) => item.verified === false))).toBe(true);
+  });
+
+  it("fails for a starters file with no row and passes with the committed authored-unverified row", () => {
+    const withoutStarters = LICENCE_DOC.split("\n").filter((line) => !line.includes(`\`${STARTERS_FILE}\``)).join("\n");
+    expect(unlistedFiles(DATA_FILES, withoutStarters)).toEqual([STARTERS_FILE]);
+    expect(unlistedFiles([STARTERS_FILE], LICENCE_DOC)).toEqual([]);
+    expect(licenceRows(LICENCE_DOC).find((row) => row.file === STARTERS_FILE)?.status).toBe("authored-unverified");
   });
 
   it("fails when a file claims verified but has unverified rows, or the reverse", () => {
@@ -44,6 +56,11 @@ describe("licence table", () => {
 });
 
 describe("datasets", () => {
+  it("are exactly the three ingredient files", () => {
+    expect(FILES).toHaveLength(3);
+    expect(datasets.map((d) => d.dataset).sort()).toEqual(["fermentables", "hops", "yeasts"]);
+  });
+
   it.each(datasets.map((d) => [d.dataset, d] as const))("%s has a schema version, a name and items", (_name, d) => {
     expect(d.schema_version).toBe(1);
     expect(d.items.length).toBeGreaterThan(0);

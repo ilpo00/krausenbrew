@@ -2,6 +2,8 @@
 
 Generic fermentables, hops and yeasts as JSON in `data/`, read through `src/index.ts`.
 
+`data/starters.json` holds starter recipes as inputs only (catalogue ids, amounts, hop use and time, mash temperature), checked by `starterProblems` in `src/starters.ts`; no computed number is stored in it.
+
 ## Provenance
 
 The values in `data/` were written by the project author from general brewing knowledge of typical ranges (the kind printed in homebrewing textbooks and on packs). They were not copied from, or checked against, a specific cited page, and no supplier, Grainfather, Brewtarget, brewerwall or BJCP data was used. Every row therefore carries `verified: false`, and its `basis` says so.
