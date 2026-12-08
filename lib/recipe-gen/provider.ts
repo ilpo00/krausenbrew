@@ -1,3 +1,4 @@
+import { DeepSeekModel } from "./deepseek";
 import { FIXTURES } from "./fixtures";
 import { FakeModel, type RecipeModel } from "./model";
 
@@ -7,7 +8,9 @@ export type ModelSelection =
   | { status: "ready"; provider: string; model: RecipeModel }
   | { status: "not_configured"; reason: "provider_unset" | "cost_ceiling_unset" | "unknown_provider" };
 
-export const PROVIDERS: Record<string, () => RecipeModel> = {};
+export const PROVIDERS: Record<string, () => RecipeModel> = {
+  deepseek: () => new DeepSeekModel({ apiKey: process.env.DEEPSEEK_API_KEY }),
+};
 
 export function testProviders(env: ProviderEnv): Record<string, () => RecipeModel> {
   if (env.RECIPE_MODEL_FAKE !== "1" || (env.VERCEL ?? "") !== "" || (env.VERCEL_ENV ?? "") !== "") return {};

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PRESET, PRESET_NAME } from "../equipment/preset";
 import { newRecipeBody } from "../recipe/body";
 import { FIXTURES, STOUT } from "./fixtures";
+import { DeepSeekModel } from "./deepseek";
 import { createGenerateHandler } from "./handler";
 import { FakeModel } from "./model";
 import type { ModelSelection } from "./provider";
@@ -270,6 +271,28 @@ describe("POST /api/recipes/generate handler", () => {
     expect(text).not.toContain("No fixture");
     expect(fake.inserts).toHaveLength(1);
     expect(fake.inserts[0]).toMatchObject({ prompt: "a lager", intent: null, validation: [{ error: "model_failed" }], retry_count: 0 });
+  });
+
+  it("returns a draft from a DeepSeekModel whose stubbed fetch replies with a fixture intent", async () => {
+    const fetcher = async () => Response.json({ choices: [{ message: { content: JSON.stringify(STOUT) } }] });
+    selection = { status: "ready", provider: "deepseek", model: new DeepSeekModel({ apiKey: "sk-test-key", fetch: fetcher }) };
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.body.fermentables).toHaveLength(3);
+    expect(json.numbers).not.toBeNull();
+    expect(fake.inserts[0]).toMatchObject({ provider: "deepseek", intent: STOUT });
+  });
+
+  it("answers 502 model_failed without the key when DeepSeek answers 500", async () => {
+    const fetcher = async () => new Response("sk-test-key upstream failure", { status: 500 });
+    selection = { status: "ready", provider: "deepseek", model: new DeepSeekModel({ apiKey: "sk-test-key", fetch: fetcher }) };
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
+    expect(res.status).toBe(502);
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({ error: "model_failed" });
+    expect(text).not.toContain("sk-test-key");
+    expect(fake.inserts[0]).toMatchObject({ provider: "deepseek", validation: [{ error: "model_failed" }] });
   });
 
   it("answers 502 invalid_intent with problems, no retry and a row with a null intent", async () => {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { DeepSeekModel } from "./deepseek";
 import { FIXTURES } from "./fixtures";
 import { FakeModel } from "./model";
-import { PROVIDERS, selectModel, testProviders } from "./provider";
+import { PROVIDERS, selectFromEnv, selectModel, testProviders } from "./provider";
 
 const registry = { fake: () => new FakeModel(FIXTURES) };
 
@@ -47,11 +48,24 @@ describe("selectModel", () => {
     expect(selection.model).toBeInstanceOf(FakeModel);
   });
 
-  it("is never ready with the production registry", () => {
-    expect(PROVIDERS).toEqual({});
+  it("never selects fake from the production registry", () => {
+    expect(Object.keys(PROVIDERS)).toEqual(["deepseek"]);
     expect(selectModel({ RECIPE_MODEL_PROVIDER: "fake", RECIPE_MONTHLY_COST_CEILING_USD: "50" }, PROVIDERS)).toEqual({
       status: "not_configured",
       reason: "unknown_provider",
+    });
+  });
+
+  it("is ready with deepseek and a ceiling, and not_configured without them", () => {
+    const selection = selectModel({ RECIPE_MODEL_PROVIDER: "deepseek", RECIPE_MONTHLY_COST_CEILING_USD: "10" }, PROVIDERS);
+    expect(selection.status).toBe("ready");
+    if (selection.status !== "ready") return;
+    expect(selection.provider).toBe("deepseek");
+    expect(selection.model).toBeInstanceOf(DeepSeekModel);
+    expect(selectFromEnv({ VERCEL: "1", VERCEL_ENV: "production" })).toEqual({ status: "not_configured", reason: "provider_unset" });
+    expect(selectModel({ RECIPE_MODEL_PROVIDER: "deepseek" }, PROVIDERS)).toEqual({
+      status: "not_configured",
+      reason: "cost_ceiling_unset",
     });
   });
 });

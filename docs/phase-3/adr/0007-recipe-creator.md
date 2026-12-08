@@ -77,7 +77,7 @@ A fixed prompt set (at least 12: classic styles, two clones including a stout cl
 
 ## Open
 
-- Model and provider (the user).
+- Model and provider: **decided 2026-12-08.** The user chose DeepSeek Flash (`deepseek-flash`) through DeepSeek's own API, from the benchmark findings (`research/recipe-benchmark-r2/findings.md` on branch `claude/recipe-benchmark-r2-1e389b`, commit 9383bdc). Adapter: `lib/recipe-gen/deepseek.ts` (#167).
 - The monthly cost ceiling value (D8, the user).
 
 ## Amendment (2026-12-08, #155)

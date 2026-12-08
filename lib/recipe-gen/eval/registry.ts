@@ -1,12 +1,18 @@
+import { DeepSeekModel } from "../deepseek";
 import type { RecipeModel } from "../model";
 import { createEvalFake } from "./fake";
 
-export type EvalModel = { create: () => RecipeModel; fixedClock: boolean };
+export type EvalModel = { create: () => RecipeModel; fixedClock: boolean; requiredEnv?: string[] };
 
 export type EvalArgs = { ok: true; id: string } | { ok: false; message: string };
 
 export const EVAL_MODELS: Record<string, EvalModel> = {
   fake: { create: () => createEvalFake(), fixedClock: true },
+  "deepseek-flash": {
+    create: () => new DeepSeekModel({ apiKey: process.env.DEEPSEEK_API_KEY }),
+    fixedClock: false,
+    requiredEnv: ["DEEPSEEK_API_KEY"],
+  },
 };
 
 export function parseEvalArgs(argv: string[]): EvalArgs {
