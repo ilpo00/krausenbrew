@@ -7,9 +7,22 @@ import { ingredientToBody, startFromIngredient } from "./start-ingredient";
 const LIST = { fermentable: "fermentables", hop: "hops", yeast: "yeasts" } as const;
 const cases = catalog.map((item) => [`${item.type}/${item.id}`, item] as const);
 const hop = catalog.find((item) => item.type === "hop")!;
+const fermentable = catalog.find((item) => item.type === "fermentable")!;
+const yeast = catalog.find((item) => item.type === "yeast")!;
 
-function fakeOutbox(create: () => Promise<void> = async () => {}) {
-  return { create: vi.fn(create), insertRow: vi.fn(async () => {}) };
+function fakeOutbox(create: () => Promise<void> = async () => {}, insertRow: () => Promise<void> = async () => {}) {
+  const calls: string[] = [];
+  return {
+    calls,
+    create: vi.fn(async () => {
+      calls.push("create");
+      await create();
+    }),
+    insertRow: vi.fn<(...args: unknown[]) => Promise<void>>(async () => {
+      calls.push("insertRow");
+      await insertRow();
+    }),
+  };
 }
 
 describe("ingredientToBody", () => {
@@ -58,14 +71,55 @@ describe("startFromIngredient", () => {
     expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     expect(outbox.create).toHaveBeenCalledTimes(1);
     expect(outbox.create).toHaveBeenCalledWith("recipe", id, 1, ingredientToBody(hop));
+  });
+
+  it("queues one ingredient_started row for a hop after create, waiting on the new recipe", async () => {
+    const outbox = fakeOutbox();
+    const id = await startFromIngredient(outbox, hop);
+    expect(outbox.calls).toEqual(["create", "insertRow"]);
+    const [table, rowId, row, after] = outbox.insertRow.mock.calls[0] as [string, string, Record<string, unknown>, unknown];
+    expect(table).toBe("client_event");
+    expect(rowId).not.toBe(id);
+    expect(row).toEqual({
+      kind: "ingredient_started",
+      subject_table: "recipe",
+      subject_id: id,
+      payload: { kind: "hop", id: hop.id },
+      occurred_at: expect.any(String),
+    });
+    expect(new Date(row.occurred_at as string).toISOString()).toBe(row.occurred_at);
+    expect(after).toEqual({ table: "recipe", id });
+  });
+
+  it("records a fermentable as malt", async () => {
+    const outbox = fakeOutbox();
+    const id = await startFromIngredient(outbox, fermentable);
+    expect(outbox.insertRow).toHaveBeenCalledTimes(1);
+    expect(outbox.insertRow.mock.calls[0][2]).toMatchObject({ subject_id: id, payload: { kind: "malt", id: fermentable.id } });
+  });
+
+  it("queues no event for a yeast", async () => {
+    const outbox = fakeOutbox();
+    await startFromIngredient(outbox, yeast);
+    expect(outbox.create).toHaveBeenCalledTimes(1);
     expect(outbox.insertRow).not.toHaveBeenCalled();
   });
 
-  it("rejects when create rejects", async () => {
+  it("rejects and queues no event when create rejects", async () => {
     const outbox = fakeOutbox(async () => {
       throw new Error("store failed");
     });
     await expect(startFromIngredient(outbox, hop)).rejects.toThrow("store failed");
+    expect(outbox.insertRow).not.toHaveBeenCalled();
+  });
+
+  it("still returns the new id when insertRow rejects", async () => {
+    const outbox = fakeOutbox(undefined, async () => {
+      throw new Error("row failed");
+    });
+    const id = await startFromIngredient(outbox, hop);
+    expect(outbox.create).toHaveBeenCalledWith("recipe", id, 1, ingredientToBody(hop));
+    expect(outbox.insertRow).toHaveBeenCalledTimes(1);
   });
 
   it("rejects when there is no outbox", async () => {

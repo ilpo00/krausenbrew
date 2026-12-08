@@ -16,9 +16,24 @@ export function ingredientToBody(item: CatalogItem): RecipeBody {
   return { ...body, yeasts: [newLine(item, "y-1", body.boilTimeMin) as YeastLine] };
 }
 
-export async function startFromIngredient(outbox: Pick<Outbox, "create"> | null, item: CatalogItem): Promise<string> {
+export async function startFromIngredient(outbox: Pick<Outbox, "create" | "insertRow"> | null, item: CatalogItem): Promise<string> {
   if (!outbox) throw new Error("not connected");
   const id = crypto.randomUUID();
   await outbox.create(TABLE, id, SCHEMA_VERSION, ingredientToBody(item));
+  if (item.type === "yeast") return id;
+  await outbox
+    .insertRow(
+      "client_event",
+      crypto.randomUUID(),
+      {
+        kind: "ingredient_started",
+        subject_table: TABLE,
+        subject_id: id,
+        payload: { kind: item.type === "hop" ? "hop" : "malt", id: item.id },
+        occurred_at: new Date().toISOString(),
+      },
+      { table: TABLE, id },
+    )
+    .catch(() => undefined);
   return id;
 }
