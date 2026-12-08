@@ -134,11 +134,11 @@ describe("handler parity with runAttempts", () => {
     expect(inserts[0].retry_count).toBe(attempts.length - 1);
   });
 
-  it("returns the same draft for a ModelReply and still records zero tokens and cost", async () => {
+  it("returns the same draft for a ModelReply and records its tokens and cost", async () => {
     const { res, inserts } = await postTo({ generate: async () => ({ output: structuredClone(STOUT), usage }) }, "a dry stout", 1);
     const plain = await postTo(new FakeModel(FIXTURES), "a dry stout", 1);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(await plain.res.json());
-    expect(inserts[0]).toMatchObject({ intent: STOUT, input_tokens: 0, output_tokens: 0, cost_usd: 0, validation: [{ findings: [] }] });
+    expect(inserts[0]).toMatchObject({ intent: STOUT, input_tokens: 900, output_tokens: 400, cost_usd: 0.006, validation: [{ findings: [] }] });
   });
 });

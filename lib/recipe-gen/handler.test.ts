@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PRESET, PRESET_NAME } from "../equipment/preset";
 import { newRecipeBody } from "../recipe/body";
-import { FIXTURES, STOUT } from "./fixtures";
+import { FIXTURES, MISSPELT_MALT, STOUT } from "./fixtures";
 import { DeepSeekModel } from "./deepseek";
 import { createGenerateHandler } from "./handler";
 import { FakeModel } from "./model";
@@ -149,6 +149,40 @@ describe("POST /api/recipes/generate handler", () => {
     expect(fake.inserts).toHaveLength(1);
     expect(fake.inserts[0].retry_count).toBe(1);
     expect(fake.inserts[0].validation).toHaveLength(2);
+  });
+
+  it("records the summed usage of both calls of a retry", async () => {
+    const replies = [
+      { output: structuredClone(MISSPELT_MALT), usage: { inputTokens: 900, outputTokens: 400, costUsd: 0.006 } },
+      { output: structuredClone(STOUT), usage: { inputTokens: 1200, outputTokens: 450, costUsd: 0.0071 } },
+    ];
+    selection = { status: "ready", provider: "deepseek", model: { generate: async () => replies.shift() } };
+    const res = await post({ prompt: "a stout with a misspelt malt", dryHopGPerL: 1 });
+    expect(res.status).toBe(200);
+    expect(fake.inserts).toHaveLength(1);
+    expect(fake.inserts[0]).toMatchObject({ input_tokens: 2100, output_tokens: 850, retry_count: 1, intent: STOUT });
+    expect(fake.inserts[0].cost_usd).toBeCloseTo(0.0131, 10);
+  });
+
+  it("records zero tokens and cost for a model that reports no usage", async () => {
+    selection = { status: "ready", provider: "deepseek", model: { generate: async () => structuredClone(STOUT) } };
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
+    expect(res.status).toBe(200);
+    expect(fake.inserts[0]).toMatchObject({ input_tokens: 0, output_tokens: 0, cost_usd: 0 });
+  });
+
+  it("records only the first call's usage when the retry call throws", async () => {
+    const replies: (() => unknown)[] = [
+      () => ({ output: structuredClone(MISSPELT_MALT), usage: { inputTokens: 900, outputTokens: 400, costUsd: 0.006 } }),
+      () => {
+        throw new Error("upstream down");
+      },
+    ];
+    selection = { status: "ready", provider: "deepseek", model: { generate: async () => replies.shift()!() } };
+    const res = await post({ prompt: "a stout with a misspelt malt", dryHopGPerL: 1 });
+    expect(res.status).toBe(502);
+    expect(fake.inserts).toHaveLength(1);
+    expect(fake.inserts[0]).toMatchObject({ input_tokens: 900, output_tokens: 400, cost_usd: 0.006, retry_count: 1 });
   });
 
   it("retries once on an EBC target miss and returns the miss uncorrected", async () => {
