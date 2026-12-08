@@ -2,7 +2,21 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const FORBIDDEN = ["service_role", "SUPABASE_SERVICE_ROLE_KEY"];
+const FORBIDDEN = [
+  "service_role",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "RECIPE_MODEL_PROVIDER",
+  "RECIPE_MONTHLY_COST_CEILING_USD",
+  "ANTHROPIC_API_KEY",
+  "OPENAI_API_KEY",
+  "GEMINI_API_KEY",
+  "GOOGLE_GENERATIVE_AI_API_KEY",
+  "@anthropic-ai/sdk",
+  "@google/genai",
+  "@google/generative-ai",
+  "@ai-sdk/",
+  "node_modules/openai/",
+];
 
 export function findForbidden(dir) {
   const hits = [];
@@ -20,5 +34,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const hits = findForbidden(dir);
   for (const { file, needle } of hits) console.error(`${needle} found in ${file}`);
   if (hits.length > 0) process.exit(1);
-  console.log(`${dir}: no service-role strings`);
+  console.log(`${dir}: no server-only secrets (service role, model provider, model keys or SDKs)`);
 }
