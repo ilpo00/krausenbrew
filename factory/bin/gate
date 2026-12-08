@@ -342,6 +342,8 @@ def blames_branch(error, test, others):
             spec = os.path.normpath(os.path.join(os.path.dirname(test), spec))
         elif spec.startswith("@/"):
             spec = spec[2:]
+        elif spec.startswith("/"):
+            spec = spec[1:]
         if re.sub(r"(/index)?\.[^./]+$", "", spec) in stems or spec in stems:
             return True
     return False

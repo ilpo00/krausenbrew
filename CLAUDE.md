@@ -36,6 +36,7 @@ One file per feature in `docs/features/`, moved from this file:
 - [Water (#15)](docs/features/water.md): water profiles and salts
 - [Substitution (#14)](docs/features/substitution.md): hop and fermentable substitution
 - [Result solvers (#132)](docs/features/result-solvers.md): IBU, OG and colour solvers in `brew-calc`
+- [Recipe creator (#140)](docs/features/recipe-creator.md): recipe intent, validator, `assembleRecipe`, `FakeModel`
 - [Conflict notice (#65)](docs/features/conflict-notice.md): overwritten version, Compare, Restore
 - [Re-auth dialog (#83)](docs/features/re-auth.md): sign in again from the recipe editor
 - [Delete (#102)](docs/features/delete.md): recipe delete, `delete_recipe` RPC

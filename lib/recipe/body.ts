@@ -214,7 +214,7 @@ export function miscStageHasTime(stage: MiscStage): boolean {
   return stage === "mash" || stage === "boil";
 }
 
-function validMiscLine(line: unknown): line is MiscLine {
+export function validMiscLine(line: unknown): line is MiscLine {
   return (
     isRecord(line) &&
     typeof line.id === "string" &&
@@ -247,7 +247,7 @@ function validMisc(value: unknown): boolean {
   );
 }
 
-function validFermentationStep(step: unknown): step is FermentationStep {
+export function validFermentationStep(step: unknown): step is FermentationStep {
   return (
     isRecord(step) &&
     typeof step.id === "string" &&
@@ -274,7 +274,7 @@ function validFermentationSteps(value: unknown): boolean {
   );
 }
 
-function validMashStep(step: unknown): step is MashStepLine {
+export function validMashStep(step: unknown): step is MashStepLine {
   return (
     isRecord(step) &&
     typeof step.id === "string" &&
