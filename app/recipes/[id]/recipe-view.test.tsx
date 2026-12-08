@@ -23,7 +23,7 @@ const OWN: OwnIngredient[] = [
   { id: "c-yeast", name: "House yeast", kind: "yeast", body: { attenuation: 0.78 } },
 ];
 
-const NOOP: Actions = { edit: () => undefined, mash: { add: () => undefined, remove: () => undefined, move: () => undefined }, misc: { add: () => undefined, remove: () => undefined }, fermentation: { add: () => undefined, remove: () => undefined, move: () => undefined }, openAdd: () => undefined, closeAdd: () => undefined, pick: () => undefined, remove: () => undefined, move: () => undefined, openSubstitute: () => undefined, closeSubstitute: () => undefined, substitute: () => undefined };
+const NOOP: Actions = { edit: () => undefined, mash: { add: () => undefined, remove: () => undefined, move: () => undefined }, misc: { add: () => undefined, remove: () => undefined }, fermentation: { add: () => undefined, remove: () => undefined, move: () => undefined }, openAdd: () => undefined, closeAdd: () => undefined, pick: () => undefined, remove: () => undefined, move: () => undefined, openSubstitute: () => undefined, closeSubstitute: () => undefined, substitute: () => undefined, openPackFit: () => undefined, closePackFit: () => undefined, fitPack: () => undefined };
 const EQUIPMENT = [{ id: "e1", name: "Brew Monk 30 L", body: PRESET }];
 
 function catalogue() {
@@ -63,6 +63,7 @@ function render(current: RecipeBody, adding: "hops" | null = null, styles: Style
       numbers={computeNumbers(current, PRESET)}
       adding={adding}
       substituting={substituting}
+      fitting={null}
       actions={NOOP}
     />,
   );
@@ -259,7 +260,7 @@ describe("form", () => {
     }
     for (const slug of ["basics", "numbers", "water", "fermentables", "hops", "yeasts"]) expect(html).toContain(`aria-labelledby="${slug}-title"`);
     const none = renderToStaticMarkup(
-      <RecipeView body={newRecipeBody("x")} styleOptions={[]} equipment={[]} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={null} actions={NOOP} />,
+      <RecipeView body={newRecipeBody("x")} styleOptions={[]} equipment={[]} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={null} fitting={null} actions={NOOP} />,
     );
     expect(none).toContain(TEXT.noEquipment);
     expect(none).toContain('href="/equipment"');
@@ -270,7 +271,7 @@ describe("form", () => {
     const html = render(body());
     expect(html).not.toContain(TEXT.noStyles);
     const none = renderToStaticMarkup(
-      <RecipeView body={body()} styleOptions={[]} equipment={EQUIPMENT} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={null} actions={NOOP} />,
+      <RecipeView body={body()} styleOptions={[]} equipment={EQUIPMENT} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={null} fitting={null} actions={NOOP} />,
     );
     expect(none).toContain(TEXT.noStyles);
     expect(none).toContain('href="/library"');
@@ -336,5 +337,19 @@ describe("clone note", () => {
       expect(html).not.toContain(warning);
       expect(html).not.toContain("Clone of");
     }
+  });
+});
+
+describe("fit to packs control", () => {
+  it("is on hop lines with an amount and not on empty hops, fermentables or yeast", () => {
+    const current = updateLine(body(), "hops", "h1", { massG: 180 });
+    const { hop } = catalogue();
+    const html = render(addLine(current, "hops", { ...hop, id: "h0", massG: 0 } as Line));
+    expect(html).toContain(`aria-label="Fit ${hop.name} to packs"`);
+    expect(html).toContain('id="h1-pack-fit"');
+    expect(html).not.toContain('id="h0-pack-fit"');
+    expect(html).not.toContain('id="f1-pack-fit"');
+    expect(html).not.toContain('id="y1-pack-fit"');
+    expect(html.match(/>Fit to packs</g)).toHaveLength(1);
   });
 });

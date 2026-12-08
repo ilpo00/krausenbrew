@@ -19,7 +19,7 @@ import { validConflict, type ConflictVersion, type Names } from "../../../lib/re
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { deleteRecipe, listBatchIds } from "../../../lib/recipe/delete";
 import { substitute } from "../../../lib/recipe/substitute";
-import { addLine, lineKindOf, moveLine, newLine, removeLine, type Source } from "../../../lib/recipe/edit";
+import { addLine, lineKindOf, moveLine, newLine, removeLine, updateLine, type Source } from "../../../lib/recipe/edit";
 import type { StyleOption } from "../../../lib/recipe/style-fit";
 import { loadRecipe, type EquipmentOption } from "../../../lib/recipe/repository";
 import type { WaterProfileOption } from "../../../lib/recipe/water";
@@ -40,6 +40,7 @@ import { REAUTH_CLOSED, reauthReducer } from "./reauth-state";
 import { RecipeView, addButtonId, firstFieldId, type Actions, type EditMode } from "./recipe-view";
 import type { Substituting } from "./substitute-panel";
 import { substituteButtonId } from "./substitute-panel";
+import { packFitButtonId } from "./pack-fit-panel";
 import { BatchSection, type BrewResult } from "./batch-section";
 import { SaveStatus } from "./save-status";
 import styles from "./recipe-editor.module.css";
@@ -67,6 +68,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const [localStoreFailed, setLocalStoreFailed] = useState(false);
   const [adding, setAdding] = useState<LineKind | null>(null);
   const [substituting, setSubstituting] = useState<Substituting | null>(null);
+  const [fitting, setFitting] = useState<string | null>(null);
   const [lockState, setLockState] = useState<LockState>("acquiring");
   const [asked, setAsked] = useState(0);
   const [slow, setSlow] = useState(false);
@@ -136,6 +138,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         needsFresh.current = true;
         setAdding(null);
         setSubstituting(null);
+        setFitting(null);
         setConflictOpen(false);
         setPrevious(null);
         deleteFlow.current?.lost();
@@ -318,6 +321,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       },
       openAdd: (kind) => {
         setSubstituting(null);
+        setFitting(null);
         setAdding(kind);
       },
       closeAdd: (kind) => {
@@ -334,6 +338,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       },
       openSubstitute: (kind, id) => {
         setAdding(null);
+        setFitting(null);
         setSubstituting({ kind, id });
       },
       closeSubstitute: (id) => {
@@ -350,8 +355,23 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         setSubstituting(null);
         focusRef.current = substituteButtonId(applied ? newId : id);
       },
+      openPackFit: (id) => {
+        setAdding(null);
+        setSubstituting(null);
+        setFitting(id);
+      },
+      closePackFit: (id) => {
+        setFitting(null);
+        focusRef.current = packFitButtonId(id);
+      },
+      fitPack: (id, massG) => {
+        if (edit((latest) => updateLine(latest, "hops", id, { massG }), "now")) setFieldsKey((key) => key + 1);
+        setFitting(null);
+        focusRef.current = packFitButtonId(id);
+      },
       remove: (kind, id) => {
         setSubstituting(null);
+        setFitting(null);
         if (edit((latest) => removeLine(latest, kind, id), "now")) focusRef.current = addButtonId(kind);
       },
       move: (kind, id, offset, button) => {
@@ -480,6 +500,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
           numbers={numbers}
           adding={adding}
           substituting={substituting}
+          fitting={fitting}
           actions={actions}
         />
       </ReadOnlyFrame>

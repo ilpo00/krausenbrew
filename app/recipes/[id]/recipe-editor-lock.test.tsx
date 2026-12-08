@@ -27,6 +27,9 @@ const NOOP: Actions = {
   openSubstitute: () => undefined,
   closeSubstitute: () => undefined,
   substitute: () => undefined,
+  openPackFit: () => undefined,
+  closePackFit: () => undefined,
+  fitPack: () => undefined,
 };
 
 const renamed = (name: string) => (current: RecipeBody) => ({ ...current, name });
@@ -46,6 +49,7 @@ function frame(writable: boolean) {
           numbers={computeNumbers(body, PRESET)}
           adding={null}
           substituting={null}
+          fitting={null}
           actions={NOOP}
         />
       </ReadOnlyFrame>

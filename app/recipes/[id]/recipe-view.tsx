@@ -25,6 +25,7 @@ import { AddPanel } from "./add-panel";
 import { Field } from "./field";
 import { Select } from "./select";
 import { SubstitutePanel, substituteButtonId, type Substituting } from "./substitute-panel";
+import { PackFitPanel, packFitButtonId } from "./pack-fit-panel";
 import { FermentationSection, type FermentationActions } from "./fermentation-section";
 import { MashSection, type MashActions } from "./mash-section";
 import { MiscSection, type MiscActions } from "./misc-section";
@@ -49,6 +50,9 @@ export type Actions = {
   openSubstitute: (kind: "fermentables" | "hops", id: string) => void;
   closeSubstitute: (id: string) => void;
   substitute: (kind: "fermentables" | "hops", id: string, source: Source, amount: Amount) => void;
+  openPackFit: (id: string) => void;
+  closePackFit: (id: string) => void;
+  fitPack: (id: string, massG: number) => void;
 };
 
 export type ViewProps = {
@@ -60,6 +64,7 @@ export type ViewProps = {
   numbers: Numbers | null;
   adding: LineKind | null;
   substituting: Substituting | null;
+  fitting: string | null;
   actions: Actions;
 };
 
@@ -251,6 +256,17 @@ function LineItem({
             {TEXT.substitute}
           </button>
         )}
+        {kind === "hops" && (line as HopLine).massG > 0 && (
+          <button
+            type="button"
+            id={packFitButtonId(line.id)}
+            className={styles.secondary}
+            aria-label={`Fit ${line.name} to packs`}
+            onClick={() => actions.openPackFit(line.id)}
+          >
+            {TEXT.packFit}
+          </button>
+        )}
       </div>
       {panel}
     </li>
@@ -258,7 +274,7 @@ function LineItem({
 }
 
 function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
-  const { body, ingredients, adding, substituting, actions, equipment, styleOptions } = props;
+  const { body, ingredients, adding, substituting, fitting, actions, equipment, styleOptions } = props;
   const equipmentBody = equipment.find((profile) => profile.id === body.equipmentProfileId)?.body ?? null;
   const style = styleOptions.find((option) => option.id === body.styleId);
   const { title, add, type } = SECTION[kind];
@@ -289,6 +305,14 @@ function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
                     ingredients={ingredients.filter((item) => item.kind === type)}
                     onAccept={(source, amount) => actions.substitute(kind, line.id, source, amount)}
                     onCancel={() => actions.closeSubstitute(line.id)}
+                  />
+                ) : fitting === line.id && kind === "hops" ? (
+                  <PackFitPanel
+                    line={line as HopLine}
+                    body={body}
+                    equipment={equipmentBody}
+                    onAccept={(massG) => actions.fitPack(line.id, massG)}
+                    onCancel={() => actions.closePackFit(line.id)}
                   />
                 ) : null
               }
