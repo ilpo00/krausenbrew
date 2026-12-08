@@ -6,6 +6,9 @@ export type LoadedBatch =
   | { status: "found"; version: number; recipeId: string | null; body: BatchBody }
   | { status: "missing" | "failed" };
 
+export type RecentBatch = { id: string; brewDate: string | null; body: BatchBody; latestGravity: number | null };
+export type RecentBatches = { batches: RecentBatch[]; readingsLoaded: boolean };
+
 export type BatchSummary = { id: string; status: BatchStatus; brewDate: string | null; createdAt: string };
 
 export async function loadBatch(supabase: SupabaseClient, id: string): Promise<LoadedBatch> {
@@ -40,4 +43,38 @@ export async function listBatchesForRecipe(supabase: SupabaseClient, recipeId: s
     .order("created_at", { ascending: false });
   if (error) return null;
   return data.map((row) => ({ id: row.id, status: row.status, brewDate: row.brew_date, createdAt: row.created_at }));
+}
+
+export async function listRecentBatches(supabase: SupabaseClient): Promise<RecentBatches | null> {
+  const { data, error } = await supabase
+    .from("batch")
+    .select("id, brew_date, body")
+    .is("deleted_at", null)
+    .order("brew_date", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(3);
+  if (error) return null;
+  const rows = data.filter((row) => validateBatchBody(row.body));
+  if (rows.length === 0) return { batches: [], readingsLoaded: true };
+  const readings = await supabase
+    .from("reading")
+    .select("id, batch_id, measured_at, gravity_sg")
+    .in("batch_id", rows.map((row) => row.id))
+    .not("gravity_sg", "is", null);
+  const latest = new Map<string, Reading>();
+  for (const row of readings.error ? [] : readings.data) {
+    const reading = toReading(row, row.id);
+    const current = latest.get(row.batch_id);
+    if (!reading || reading.gravitySg === null) continue;
+    if (!current || Date.parse(reading.measuredAt) > Date.parse(current.measuredAt)) latest.set(row.batch_id, reading);
+  }
+  return {
+    batches: rows.map((row) => ({
+      id: row.id,
+      brewDate: row.brew_date,
+      body: row.body,
+      latestGravity: latest.get(row.id)?.gravitySg ?? null,
+    })),
+    readingsLoaded: !readings.error,
+  };
 }

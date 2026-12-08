@@ -1,0 +1,143 @@
+import { createClient } from "@supabase/supabase-js";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { newWater, type RecipeBody } from "../lib/recipe/body";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const mailpit = process.env.SUPABASE_MAILPIT_URL;
+
+const NAME = "Dashboard ale with a deliberately long name that has to wrap on a phone";
+
+async function readCode(address: string): Promise<string> {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const list = await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`);
+    const { messages } = (await list.json()) as { messages: { ID: string }[] };
+    if (messages.length > 0) {
+      const message = await fetch(`${mailpit}/api/v1/message/${messages[0].ID}`);
+      const { Text } = (await message.json()) as { Text: string };
+      const match = Text.match(/\b(\d{6})\b/);
+      if (match) return match[1];
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`No sign-in code arrived for ${address}`);
+}
+
+async function signIn(page: Page, tag: string) {
+  const address = `${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(address);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await page.getByLabel("6-digit code").fill(await readCode(address));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/recipes$/);
+}
+
+async function serverClient(context: BrowserContext) {
+  const cookies = (await context.cookies()).filter((cookie) => /-auth-token(\.\d+)?$/.test(cookie.name));
+  const joined = cookies
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((cookie) => decodeURIComponent(cookie.value))
+    .join("");
+  const raw = joined.startsWith("base64-") ? Buffer.from(joined.slice(7), "base64url").toString() : joined;
+  const { access_token: token } = JSON.parse(raw) as { access_token: string };
+  return createClient(url!, anonKey!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+}
+
+function recipeBody(equipmentId: string): RecipeBody {
+  return {
+    name: NAME,
+    styleId: null,
+    equipmentProfileId: equipmentId,
+    batchSizeL: 23,
+    boilTimeMin: 60,
+    fermentables: [{ id: "f0", name: "Pale malt", massKg: 5, potentialPpg: 37, colourLovibond: 2, use: "mash", fermentable: true }],
+    hops: [{ id: "h0", name: "Pellet hop", form: "pellet", massG: 30, alphaAcidPercent: 6, use: "boil", timeMin: 60, temperatureC: null }],
+    yeasts: [{ id: "y0", name: "Dry yeast", attenuation: 0.75 }],
+    water: newWater(),
+  };
+}
+
+const panel = (page: Page, name: string) => page.locator("main section").filter({ has: page.getByRole("heading", { name, level: 2 }) });
+const stripValue = (page: Page, name: string, label: string) => panel(page, name).locator(`dt:text-is("${label}") + dd`);
+
+test.describe("signed in", () => {
+  test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
+  test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
+
+  test("shows the dashboard for a new user, then the latest recipe and batch, and fits 390 px", async ({ page, context }) => {
+    await signIn(page, "dashboard");
+
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back");
+    await expect(page.getByRole("heading", { name: "Start your first recipe", level: 2 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Build around", level: 2 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Batches", level: 2 })).toHaveCount(0);
+    await expect(panel(page, "Start your first recipe").getByRole("link", { name: "Browse starter recipes" })).toHaveAttribute("href", "/starters");
+
+    const api = await serverClient(context);
+    await page.goto("/equipment");
+    await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
+    const equipment = await api.from("equipment_profile").select("id").single();
+    const body = recipeBody(equipment.data!.id as string);
+    const recipeId = crypto.randomUUID();
+    const created = await api
+      .from("recipe")
+      .insert({ id: recipeId, name: body.name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, body });
+    expect(created.error).toBeNull();
+
+    await page.goto(`/recipes/${recipeId}`);
+    await expect(page.locator("#recipe-name")).toHaveValue(NAME);
+    const editorOg = (await page.getByTestId("number-og").textContent())!;
+    expect(editorOg).toMatch(/^1\.\d{3}$/);
+
+    await page.goto("/");
+    await expect(panel(page, "Continue").getByRole("heading", { name: NAME, level: 3 })).toBeVisible();
+    await expect(stripValue(page, "Continue", "OG")).toHaveText(editorOg);
+    await expect(panel(page, "Batches")).toContainText("No batches yet. Open a recipe and choose Brew this.");
+    await panel(page, "Continue").getByRole("link", { name: "Open recipe" }).click();
+    await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
+    await expect(page.locator("#recipe-name")).toHaveValue(NAME);
+
+    await page.getByRole("button", { name: "Brew this" }).click();
+    await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/);
+    const batchId = page.url().split("/").pop()!;
+    await expect(page.getByRole("heading", { name: NAME, level: 1 })).toBeFocused();
+    await page.locator("#reading-kind").selectOption("og");
+    await page.locator("#reading-gravity").fill("1.049");
+    await page.getByRole("button", { name: "Add reading" }).click();
+    await expect.poll(async () => (await api.from("reading").select("gravity_sg").eq("batch_id", batchId)).data?.length).toBe(1);
+
+    await page.goto("/");
+    const batches = panel(page, "Batches");
+    await expect(batches.getByRole("heading", { name: NAME, level: 3 })).toBeVisible();
+    await expect(stripValue(page, "Batches", "Expected OG")).toHaveText(editorOg);
+    await expect(stripValue(page, "Batches", "Latest gravity")).toHaveText("1.049");
+    await expect(stripValue(page, "Batches", "Brew date")).not.toHaveText("");
+    await expect(batches.getByRole("link", { name: "Batch log" })).toHaveAttribute("href", `/batches/${batchId}`);
+    await expect(batches.getByRole("link", { name: "Shopping list" })).toHaveAttribute("href", `/batches/${batchId}/shopping-list`);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    const targets = page.locator("main section").locator("a, button");
+    expect(await targets.allTextContents()).toEqual([
+      "Open recipe",
+      "All recipes",
+      "Batch log",
+      "Brew day",
+      "Shopping list",
+      expect.stringMatching(/^Start a recipe with /),
+    ]);
+    for (const target of await targets.all()) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await page.locator("main header").getByRole("button", { name: "New recipe" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+    await batches.getByRole("link", { name: "Brew day" }).click();
+    await expect(page).toHaveURL(new RegExp(`/batches/${batchId}/brew-day$`));
+    await expect(page.getByRole("heading", { name: new RegExp(`Brew day checklist: ${NAME}`), level: 1 })).toBeVisible();
+  });
+});
