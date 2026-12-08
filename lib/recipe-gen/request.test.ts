@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { isCloneRequest, parseGenerateRequest } from "./request";
+
+const RECIPE_ID = "0b6f9a52-3c1e-4d7a-9e2b-5f8c1d4a7e60";
+const valid = { prompt: "a dry stout", dryHopGPerL: 1 };
+const paths = (input: unknown) => {
+  const parsed = parseGenerateRequest(input);
+  return parsed.ok ? [] : parsed.problems.map((problem) => problem.path);
+};
+
+describe("parseGenerateRequest", () => {
+  it("accepts a prompt and rate, trims the prompt and defaults references to an empty object", () => {
+    expect(parseGenerateRequest({ ...valid, prompt: "  a dry stout \n" })).toEqual({
+      ok: true,
+      request: { prompt: "a dry stout", dryHopGPerL: 1, references: {} },
+    });
+  });
+
+  it("accepts every reference kind at its limits", () => {
+    const references = {
+      text: "x".repeat(4000),
+      recipeIds: Array(5).fill(RECIPE_ID),
+      ingredients: [{ id: "c".repeat(100), maxG: 100_000 }, ...Array(19).fill({ id: "citra" })],
+    };
+    expect(parseGenerateRequest({ ...valid, prompt: "p".repeat(1000), dryHopGPerL: 20, references })).toEqual({
+      ok: true,
+      request: { prompt: "p".repeat(1000), dryHopGPerL: 20, references },
+    });
+    expect(parseGenerateRequest({ ...valid, dryHopGPerL: 0.5 }).ok).toBe(true);
+  });
+
+  it.each([
+    ["a 1,001-character prompt", { ...valid, prompt: "p".repeat(1001) }, "prompt"],
+    ["a whitespace-only prompt", { ...valid, prompt: " \n\t " }, "prompt"],
+    ["a missing prompt", { dryHopGPerL: 1 }, "prompt"],
+    ["a numeric prompt", { ...valid, prompt: 5 }, "prompt"],
+    ["dryHopGPerL of 0.4", { ...valid, dryHopGPerL: 0.4 }, "dryHopGPerL"],
+    ["dryHopGPerL of 21", { ...valid, dryHopGPerL: 21 }, "dryHopGPerL"],
+    ["a missing dryHopGPerL", { prompt: "a dry stout" }, "dryHopGPerL"],
+    ["a string dryHopGPerL", { ...valid, dryHopGPerL: "1" }, "dryHopGPerL"],
+    ["an unknown top-level key", { ...valid, model: "x" }, "model"],
+    ["references that are a list", { ...valid, references: [] }, "references"],
+    ["an unknown references key", { ...valid, references: { urls: [] } }, "references.urls"],
+    ["a 4,001-character references.text", { ...valid, references: { text: "x".repeat(4001) } }, "references.text"],
+    ["a non-UUID recipe id", { ...valid, references: { recipeIds: ["not-a-uuid"] } }, "references.recipeIds[0]"],
+    ["six recipe ids", { ...valid, references: { recipeIds: Array(6).fill(RECIPE_ID) } }, "references.recipeIds"],
+    ["21 ingredients", { ...valid, references: { ingredients: Array(21).fill({ id: "citra" }) } }, "references.ingredients"],
+    ["an empty ingredient id", { ...valid, references: { ingredients: [{ id: "" }] } }, "references.ingredients[0].id"],
+    ["a 101-character ingredient id", { ...valid, references: { ingredients: [{ id: "c".repeat(101) }] } }, "references.ingredients[0].id"],
+    ["a zero maxG", { ...valid, references: { ingredients: [{ id: "citra", maxG: 0 }] } }, "references.ingredients[0].maxG"],
+    ["a maxG above 100,000", { ...valid, references: { ingredients: [{ id: "citra", maxG: 100_001 }] } }, "references.ingredients[0].maxG"],
+    ["an unknown ingredient key", { ...valid, references: { ingredients: [{ id: "citra", g: 5 }] } }, "references.ingredients[0].g"],
+    ["an ingredient that is not an object", { ...valid, references: { ingredients: ["citra"] } }, "references.ingredients[0]"],
+  ])("rejects %s", (_case, input, path) => {
+    expect(paths(input)).toContain(path);
+  });
+
+  it("rejects references over 16,000 UTF-8 bytes", () => {
+    const references = { text: "€".repeat(4000), ingredients: Array(20).fill({ id: "€".repeat(100), maxG: 1 }) };
+    expect(paths({ ...valid, references })).toEqual(["references"]);
+  });
+
+  it.each([null, "a dry stout", 5, []])("rejects a body of %j without throwing", (input) => {
+    expect(paths(input)).toEqual([""]);
+  });
+});
+
+describe("isCloneRequest", () => {
+  it.each([
+    ["a Guinness clone", true],
+    ["a CLONE of my favourite", true],
+    ["a copycat stout", true],
+    ["something that tastes like coffee", true],
+    ["make it taste like toast", true],
+    ["a stout like Guinness", true],
+    ["Like Guinness but drier", true],
+    ["a beer I like", false],
+    ["a beer people like a lot", false],
+    ["cloned yeast", false],
+    ["a dry stout", false],
+  ])("%s → %s", (prompt, expected) => {
+    expect(isCloneRequest(prompt)).toBe(expected);
+  });
+});
