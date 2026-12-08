@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { toEngineEquipment } from "../equipment/body";
 import { PRESET } from "../equipment/preset";
 import {
+  CLONE_OF_MAX,
   DEFAULT_MASH_STEP_ID,
   DEFAULT_MASH_TEMPERATURE_C,
   FERMENTATION_DAYS_MAX,
@@ -337,5 +338,24 @@ describe("fermentation steps validation", () => {
     expect(valid(step({ days: 0 }))).toBe(false);
     expect(valid(step({ days: FERMENTATION_DAYS_MAX + 1 }))).toBe(false);
     expect(valid(step({ days: 1.5 }))).toBe(false);
+  });
+});
+
+describe("clone keys", () => {
+  it("accepts a body without the keys, with a clone source and with a null one", () => {
+    expect(validateRecipeBody(newRecipeBody("x"))).toBe(true);
+    expect(validateRecipeBody({ ...newRecipeBody("x"), clone: true, cloneOf: "Guinness Draught" })).toBe(true);
+    expect(validateRecipeBody({ ...newRecipeBody("x"), clone: true, cloneOf: null })).toBe(true);
+    expect(validateRecipeBody({ ...newRecipeBody("x"), clone: true, cloneOf: "a".repeat(CLONE_OF_MAX) })).toBe(true);
+  });
+
+  it.each([
+    ["clone as a string", { clone: "yes" }],
+    ["cloneOf as a number", { clone: true, cloneOf: 5 }],
+    ["an empty cloneOf", { clone: true, cloneOf: "" }],
+    ["an untrimmed cloneOf", { clone: true, cloneOf: " Guinness" }],
+    ["a 101-character cloneOf", { clone: true, cloneOf: "a".repeat(CLONE_OF_MAX + 1) }],
+  ])("rejects %s", (_, patch) => {
+    expect(validateRecipeBody({ ...newRecipeBody("x"), ...patch })).toBe(false);
   });
 });
