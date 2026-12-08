@@ -119,8 +119,8 @@ test.describe("signed in", () => {
     await page.goto("/recipes/create");
     await prompt(page).fill("a dry stout");
     await page.getByRole("button", { name: "Generate" }).click();
-    await expect(page.getByRole("alert")).toHaveText("The recipe creator is not switched on yet.");
-    await expect(page.getByRole("alert")).toBeFocused();
+    await expect(page.locator("main").getByRole("alert")).toHaveText("The recipe creator is not switched on yet.");
+    await expect(page.locator("main").getByRole("alert")).toBeFocused();
     await expect(prompt(page)).toBeDisabled();
     await expect(page.getByRole("button", { name: "Generate" })).toHaveAttribute("aria-disabled", "true");
     await noViolations(page);
