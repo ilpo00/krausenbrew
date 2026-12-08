@@ -54,6 +54,12 @@
   box-shadow: var(--focus-ring);
 }
 
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

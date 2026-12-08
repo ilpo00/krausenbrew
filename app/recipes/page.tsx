@@ -23,6 +23,9 @@ export default async function RecipesPage() {
         <RecipesHeading />
         <div className={styles.actions}>
           <NewRecipeButton userId={user.id} />
+          <Link href="/recipes/create" className={`${styles.signOut} ${styles.linkButton}`}>
+            Create with a prompt
+          </Link>
           <SignOutButton />
         </div>
       </header>

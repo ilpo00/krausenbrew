@@ -1,0 +1,138 @@
+import AxeBuilder from "@axe-core/playwright";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const mailpit = process.env.SUPABASE_MAILPIT_URL;
+
+const CLONE_WARNING = "Clone recipes are estimates.";
+const NUMBERS = ["og", "fg", "abv", "ibu", "ebc"];
+
+async function readCode(address: string): Promise<string> {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const list = await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`);
+    const { messages } = (await list.json()) as { messages: { ID: string }[] };
+    if (messages.length > 0) {
+      const message = await fetch(`${mailpit}/api/v1/message/${messages[0].ID}`);
+      const { Text } = (await message.json()) as { Text: string };
+      const match = Text.match(/\b(\d{6})\b/);
+      if (match) return match[1];
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`No sign-in code arrived for ${address}`);
+}
+
+async function signIn(page: Page, tag: string) {
+  const address = `${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(address);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await page.getByLabel("6-digit code").fill(await readCode(address));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/recipes$/);
+}
+
+async function serverClient(context: BrowserContext) {
+  const cookies = (await context.cookies()).filter((cookie) => /-auth-token(\.\d+)?$/.test(cookie.name));
+  const joined = cookies
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((cookie) => decodeURIComponent(cookie.value))
+    .join("");
+  const raw = joined.startsWith("base64-") ? Buffer.from(joined.slice(7), "base64url").toString() : joined;
+  const { access_token: token } = JSON.parse(raw) as { access_token: string };
+  return createClient(url!, anonKey!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+}
+
+const prompt = (page: Page) => page.getByLabel("What do you want to brew?");
+
+const noOverflow = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+const noViolations = async (page: Page) => expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+async function generateStout(page: Page) {
+  await page.goto("/recipes/create");
+  await prompt(page).fill("a dry stout");
+  await page.getByRole("button", { name: "Generate" }).click();
+  await expect(page.getByRole("heading", { name: "Dry stout", level: 2 })).toBeFocused();
+}
+
+test("redirects to sign-in when signed out", async ({ page }) => {
+  await page.goto("/recipes/create");
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test.describe("signed in", () => {
+  test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
+  test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
+
+  test("links from /recipes and shows the clone warning before Generate only for a clone prompt", async ({ page }) => {
+    await signIn(page, "creator-link");
+    await page.getByRole("link", { name: "Create with a prompt" }).click();
+    await expect(page).toHaveURL(/\/recipes\/create$/);
+    await noViolations(page);
+    await prompt(page).fill("a Guinness clone");
+    await expect(page.getByText(CLONE_WARNING)).toBeVisible();
+    await prompt(page).fill("a dry stout");
+    await expect(page.getByText(CLONE_WARNING)).toHaveCount(0);
+  });
+
+  test("generates a stout, saves it and opens the editor with the preview's numbers", async ({ page, context }) => {
+    await signIn(page, "creator-save");
+    await page.goto("/equipment");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await generateStout(page);
+    await noViolations(page);
+    const preview: Record<string, string> = {};
+    for (const id of NUMBERS) preview[id] = (await page.getByTestId(`draft-number-${id}`).textContent())!;
+    await page.getByRole("button", { name: "Save as recipe" }).click();
+    await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+    await expect(page.locator("#recipe-name")).toHaveValue("Dry stout");
+    for (const id of NUMBERS) await expect(page.getByTestId(`number-${id}`)).toHaveText(preview[id]);
+
+    const api = await serverClient(context);
+    const kinds = async () => ((await api.from("client_event").select("kind").like("kind", "generation_%")).data ?? []).map((row) => row.kind).sort();
+    await expect.poll(kinds, { timeout: 15_000 }).toEqual(["generation_requested", "generation_saved"]);
+  });
+
+  test("Try again keeps the prompt, focuses it and records a discard", async ({ page, context }) => {
+    await signIn(page, "creator-again");
+    await generateStout(page);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(prompt(page)).toHaveValue("a dry stout");
+    await expect(prompt(page)).toBeFocused();
+    const api = await serverClient(context);
+    const kinds = async () => ((await api.from("client_event").select("kind").like("kind", "generation_%")).data ?? []).map((row) => row.kind).sort();
+    await expect.poll(kinds, { timeout: 15_000 }).toEqual(["generation_discarded", "generation_requested"]);
+  });
+
+  test("disables the form when the route answers not_configured", async ({ page }) => {
+    await signIn(page, "creator-off");
+    await page.route("**/api/recipes/generate", (route) =>
+      route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "not_configured", reason: "provider_unset" }) }),
+    );
+    await page.goto("/recipes/create");
+    await prompt(page).fill("a dry stout");
+    await page.getByRole("button", { name: "Generate" }).click();
+    await expect(page.getByRole("alert")).toHaveText("The recipe creator is not switched on yet.");
+    await expect(page.getByRole("alert")).toBeFocused();
+    await expect(prompt(page)).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Generate" })).toHaveAttribute("aria-disabled", "true");
+    await noViolations(page);
+  });
+
+  test("has no horizontal overflow at 390 px in the form and the preview", async ({ page }) => {
+    await signIn(page, "creator-narrow");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/recipes/create");
+    await expect(prompt(page)).toBeVisible();
+    await noOverflow(page);
+    await generateStout(page);
+    await noOverflow(page);
+  });
+});
