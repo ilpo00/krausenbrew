@@ -11,6 +11,7 @@ import { addLine, moveLine, newLine, removeLine, searchSources, updateLine, type
 import type { OwnIngredient } from "../../../lib/library/repository";
 import type { StyleBody } from "../../../lib/library/style";
 import { styleFit, type StyleOption } from "../../../lib/recipe/style-fit";
+import { CLONE_WARNING } from "../create/messages";
 import { TEXT, statusView } from "./messages";
 import { RecipeView, type Actions } from "./recipe-view";
 import type { Substituting } from "./substitute-panel";
@@ -307,5 +308,33 @@ describe("mash steps in the view", () => {
     expect(fgOf(at(66))).not.toBe(fgOf(at(70)));
     expect(second).toContain(">Mash steps</h2>");
     expect(second).toContain(TEXT.fgNote);
+  });
+});
+
+describe("clone note", () => {
+  const warning = renderToStaticMarkup(<>{CLONE_WARNING}</>);
+
+  it("shows the warning and the source before Basics for a clone", () => {
+    const html = render({ ...body(), clone: true, cloneOf: "Guinness Draught" });
+    expect(html).toContain(warning);
+    expect(html).toContain("Clone of Guinness Draught");
+    expect(html.indexOf(warning)).toBeLessThan(html.indexOf(">Basics</h2>"));
+    expect(html.indexOf("Clone of Guinness Draught")).toBeLessThan(html.indexOf(">Basics</h2>"));
+    const note = html.slice(0, html.indexOf("<section"));
+    expect(note).not.toMatch(/role="(status|alert)"|<button|<details/);
+  });
+
+  it("shows the warning without a source when cloneOf is null", () => {
+    const html = render({ ...body(), clone: true, cloneOf: null });
+    expect(html).toContain(warning);
+    expect(html).not.toContain("Clone of");
+  });
+
+  it("shows nothing without clone, or with clone false", () => {
+    for (const current of [body(), { ...body(), clone: false, cloneOf: "Guinness Draught" }]) {
+      const html = render(current);
+      expect(html).not.toContain(warning);
+      expect(html).not.toContain("Clone of");
+    }
   });
 });
