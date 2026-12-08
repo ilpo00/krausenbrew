@@ -55,6 +55,25 @@ describe("parseGenerateRequest", () => {
     expect(paths(input)).toContain(path);
   });
 
+  it.each([30, 60, 90])("accepts a boilTimeMin of %s and carries it", (boilTimeMin) => {
+    expect(parseGenerateRequest({ ...valid, boilTimeMin })).toEqual({
+      ok: true,
+      request: { prompt: "a dry stout", dryHopGPerL: 1, boilTimeMin, references: {} },
+    });
+  });
+
+  it("leaves boilTimeMin out of the request when it is absent", () => {
+    const parsed = parseGenerateRequest(valid);
+    expect(parsed.ok && "boilTimeMin" in parsed.request).toBe(false);
+  });
+
+  it.each([29, 91, 45.5, "60", null])("rejects a boilTimeMin of %j with a problem at boilTimeMin", (boilTimeMin) => {
+    expect(parseGenerateRequest({ ...valid, boilTimeMin })).toEqual({
+      ok: false,
+      problems: [{ path: "boilTimeMin", message: "Must be whole minutes from 30 to 90." }],
+    });
+  });
+
   it("rejects references over 16,000 UTF-8 bytes", () => {
     const references = { text: "€".repeat(4000), ingredients: Array(20).fill({ id: "€".repeat(100), maxG: 1 }) };
     expect(paths({ ...valid, references })).toEqual(["references"]);
