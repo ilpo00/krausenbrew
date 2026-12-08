@@ -6,7 +6,7 @@ import { createClient as createServerClient } from "../supabase/server";
 import { assembleRecipe, type Assembly, type Finding } from "./assemble";
 import { validateIntent, type IntentProblem, type RecipeIntent } from "./intent";
 import type { GenerateReferences } from "./model";
-import { PROVIDERS, selectModel as selectFromEnv, type ModelSelection } from "./provider";
+import { selectFromEnv, type ModelSelection } from "./provider";
 import { isCloneRequest, parseGenerateRequest } from "./request";
 
 export type GenerateDeps = {
@@ -19,6 +19,15 @@ type Attempt = { intent: RecipeIntent; assembly: Assembly } | { problems: Intent
 const DAILY_LIMIT = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_KINDS: Finding["kind"][] = ["target-miss", "unresolved", "unresolved-style"];
+
+const withBoilTime = (intent: RecipeIntent, boilTimeMin: number | undefined): RecipeIntent =>
+  boilTimeMin === undefined
+    ? intent
+    : {
+        ...intent,
+        boilTimeMin,
+        hops: intent.hops.map((hop) => (hop.role === "boil" && hop.timeMin > boilTimeMin ? { ...hop, timeMin: boilTimeMin } : hop)),
+      };
 
 const fail = (status: number, error: string, details: Record<string, unknown> = {}) => Response.json({ error, ...details }, { status });
 
@@ -33,7 +42,7 @@ async function readJson(request: Request): Promise<{ ok: true; json: unknown } |
 
 export function createGenerateHandler({
   createClient = createServerClient,
-  selectModel = () => selectFromEnv(process.env, PROVIDERS),
+  selectModel = () => selectFromEnv(process.env),
 }: GenerateDeps = {}) {
   return async (request: Request): Promise<Response> => {
     const supabase = await createClient();
@@ -44,7 +53,7 @@ export function createGenerateHandler({
     if (!read.ok) return fail(400, "invalid_request", { problems: [{ path: "", message: "Must be a JSON body." }] });
     const parsed = parseGenerateRequest(read.json);
     if (!parsed.ok) return fail(400, "invalid_request", { problems: parsed.problems });
-    const { prompt, dryHopGPerL, references } = parsed.request;
+    const { prompt, dryHopGPerL, boilTimeMin, references } = parsed.request;
 
     const selection = selectModel();
     if (selection.status !== "ready") return fail(503, "not_configured", { reason: selection.reason });
@@ -74,7 +83,8 @@ export function createGenerateHandler({
       }
       const checked = validateIntent(output);
       if (!checked.ok) return { problems: checked.problems };
-      return { intent: checked.intent, assembly: assembleRecipe(checked.intent, profile.body, { dryHopGPerL }, own) };
+      const assembly = assembleRecipe(withBoilTime(checked.intent, boilTimeMin), profile.body, { dryHopGPerL }, own);
+      return { intent: checked.intent, assembly };
     };
 
     const attempts = [await attempt()];
@@ -103,7 +113,8 @@ export function createGenerateHandler({
     if ("error" in last) return fail(502, "model_failed");
     if ("problems" in last) return fail(502, "invalid_intent", { problems: last.problems });
     const { body, numbers, findings } = last.assembly;
-    const clone = last.intent.clone_of !== null || isCloneRequest(prompt);
-    return Response.json({ body, numbers, findings, clone, retryCount: attempts.length - 1 });
+    const { rationale, targets, clone_of: cloneOf } = last.intent;
+    const clone = cloneOf !== null || isCloneRequest(prompt);
+    return Response.json({ body, numbers, findings, clone, retryCount: attempts.length - 1, rationale, targets, cloneOf });
   };
 }

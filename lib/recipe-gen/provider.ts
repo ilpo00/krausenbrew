@@ -1,4 +1,5 @@
-import type { RecipeModel } from "./model";
+import { FIXTURES } from "./fixtures";
+import { FakeModel, type RecipeModel } from "./model";
 
 export type ProviderEnv = Record<string, string | undefined>;
 
@@ -7,6 +8,13 @@ export type ModelSelection =
   | { status: "not_configured"; reason: "provider_unset" | "cost_ceiling_unset" | "unknown_provider" };
 
 export const PROVIDERS: Record<string, () => RecipeModel> = {};
+
+export function testProviders(env: ProviderEnv): Record<string, () => RecipeModel> {
+  if (env.RECIPE_MODEL_FAKE !== "1" || (env.VERCEL ?? "") !== "" || (env.VERCEL_ENV ?? "") !== "") return {};
+  return { fake: () => new FakeModel(FIXTURES) };
+}
+
+export const selectFromEnv = (env: ProviderEnv): ModelSelection => selectModel(env, { ...PROVIDERS, ...testProviders(env) });
 
 export function selectModel(env: ProviderEnv, providers: Record<string, () => RecipeModel>): ModelSelection {
   const provider = env.RECIPE_MODEL_PROVIDER ?? "";

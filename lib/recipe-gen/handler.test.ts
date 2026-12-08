@@ -291,6 +291,42 @@ describe("POST /api/recipes/generate handler", () => {
     expect(await res.json()).toEqual({ error: "record_failed" });
   });
 
+  it("applies the brewer's 30-min boil to the body and lowers the 60-min boil hop, keeping the model's intent in the row", async () => {
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1, boilTimeMin: 30 });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.body.boilTimeMin).toBe(30);
+    expect(json.body.hops).toHaveLength(1);
+    expect(json.body.hops[0]).toMatchObject({ use: "boil", timeMin: 30 });
+    expect(fake.inserts[0].intent).toEqual(STOUT);
+    expect((fake.inserts[0].intent as { boilTimeMin: number }).boilTimeMin).toBe(60);
+  });
+
+  it("solves the IBU with the lowered hop time, so the 30-min boil still lands within 3 IBU of the target", async () => {
+    const json = await (await post({ prompt: "a dry stout", dryHopGPerL: 1, boilTimeMin: 30 })).json();
+    expect(json.findings).toEqual([]);
+    expect(Math.abs(json.numbers.ibu - STOUT.targets.ibu)).toBeLessThanOrEqual(3);
+    const full = await (await post({ prompt: "a dry stout", dryHopGPerL: 1 })).json();
+    expect(json.body.hops[0].massG).toBeGreaterThan(full.body.hops[0].massG);
+  });
+
+  it("keeps the model's 60-min boil without boilTimeMin", async () => {
+    const json = await (await post({ prompt: "a dry stout", dryHopGPerL: 1 })).json();
+    expect(json.body.boilTimeMin).toBe(60);
+    expect(json.body.hops[0]).toMatchObject({ use: "boil", timeMin: 60 });
+  });
+
+  it("answers with the intent's rationale, targets and a null cloneOf for the stout", async () => {
+    const json = await (await post({ prompt: "a dry stout", dryHopGPerL: 1 })).json();
+    expect(json).toMatchObject({ rationale: STOUT.rationale, targets: STOUT.targets, cloneOf: null });
+  });
+
+  it("answers with the intent's clone_of as cloneOf", async () => {
+    useModel({ "an Irish stout": { ...STOUT, clone_of: "Guinness Draught" } });
+    const json = await (await post({ prompt: "an Irish stout", dryHopGPerL: 1 })).json();
+    expect(json).toMatchObject({ rationale: STOUT.rationale, targets: STOUT.targets, cloneOf: "Guinness Draught" });
+  });
+
   it("flags a clone when the intent sets clone_of", async () => {
     useModel({ "an Irish stout": { ...STOUT, clone_of: "Guinness Draught" } });
     const json = await (await post({ prompt: "an Irish stout", dryHopGPerL: 1 })).json();

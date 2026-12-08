@@ -1,6 +1,6 @@
 export type IngredientReference = { id: string; maxG?: number };
 export type RequestReferences = { text?: string; recipeIds?: string[]; ingredients?: IngredientReference[] };
-export type ParsedRequest = { prompt: string; dryHopGPerL: number; references: RequestReferences };
+export type ParsedRequest = { prompt: string; dryHopGPerL: number; boilTimeMin?: number; references: RequestReferences };
 export type RequestProblem = { path: string; message: string };
 export type RequestParse = { ok: true; request: ParsedRequest } | { ok: false; problems: RequestProblem[] };
 
@@ -13,6 +13,8 @@ const MAX_G = 100_000;
 const REFERENCES_MAX_BYTES = 16_000;
 const DRY_HOP_G_PER_L_MIN = 0.5;
 const DRY_HOP_G_PER_L_MAX = 20;
+const BOIL_TIME_MIN = 30;
+const BOIL_TIME_MAX = 90;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Fields = Record<string, unknown>;
@@ -28,14 +30,18 @@ export function parseGenerateRequest(json: unknown): RequestParse {
   };
 
   if (!isRecord(json)) return { ok: false, problems: [{ path: "", message: "Must be an object." }] };
-  keys(json, "", ["prompt", "dryHopGPerL", "references"]);
+  keys(json, "", ["prompt", "dryHopGPerL", "boilTimeMin", "references"]);
 
-  const { prompt, dryHopGPerL } = json;
+  const { prompt, dryHopGPerL, boilTimeMin } = json;
   if (typeof prompt !== "string" || prompt.length > PROMPT_MAX || prompt.trim() === "") {
     problem("prompt", `Must be text of 1 to ${PROMPT_MAX} characters.`);
   }
   if (!finite(dryHopGPerL) || dryHopGPerL < DRY_HOP_G_PER_L_MIN || dryHopGPerL > DRY_HOP_G_PER_L_MAX) {
     problem("dryHopGPerL", `Must be a number from ${DRY_HOP_G_PER_L_MIN} to ${DRY_HOP_G_PER_L_MAX}.`);
+  }
+  const wholeBoil = typeof boilTimeMin === "number" && Number.isInteger(boilTimeMin);
+  if (boilTimeMin !== undefined && !(wholeBoil && boilTimeMin >= BOIL_TIME_MIN && boilTimeMin <= BOIL_TIME_MAX)) {
+    problem("boilTimeMin", `Must be whole minutes from ${BOIL_TIME_MIN} to ${BOIL_TIME_MAX}.`);
   }
 
   const references = json.references ?? {};
@@ -81,7 +87,12 @@ export function parseGenerateRequest(json: unknown): RequestParse {
   }
   return {
     ok: true,
-    request: { prompt: (prompt as string).trim(), dryHopGPerL: dryHopGPerL as number, references: references as RequestReferences },
+    request: {
+      prompt: (prompt as string).trim(),
+      dryHopGPerL: dryHopGPerL as number,
+      ...(boilTimeMin !== undefined && { boilTimeMin: boilTimeMin as number }),
+      references: references as RequestReferences,
+    },
   };
 }
 
