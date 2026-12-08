@@ -16,7 +16,7 @@ The project is also a portfolio piece about **how** the work is done. Every phas
 
 Stack (accepted ADRs in `docs/phase-3/adr/`): Next.js App Router on Vercel, Supabase (Postgres + RLS + Auth), calc engine as a zero-dependency TypeScript package compiled by Next (`transpilePackages`), GitHub Issues + Project board.
 
-Commands: `npm test` (unit + golden, no secrets), `npm run test:golden`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:e2e` (after `build`). `factory/checks.sh` runs all of them. CI has two required jobs, `checks` and `supabase` (pgTAP, integration and signed-in e2e).
+Commands: `npm test` (unit + golden, no secrets), `npm run test:golden`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:e2e` (after `build`). `factory/checks.sh` runs all of them. `npm run eval:recipes -- --model fake` rewrites the recipe creator evaluation report (`npm test` fails when it is stale). CI has two required jobs, `checks` and `supabase` (pgTAP, integration and signed-in e2e).
 
 ## Features
 
