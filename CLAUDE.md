@@ -27,7 +27,7 @@ One file per feature in `docs/features/`, moved from this file:
 - [Batch (#18)](docs/features/batch.md): batch page, readings, one writer per browser
 - [Brew day (#17)](docs/features/brew-day.md): brew-day steps, ticks, wake lock, isolation
 - [Catalogue (#11)](docs/features/catalogue.md): ingredient catalogue, validator, library
-- [Starters (#130)](docs/features/starters.md): starter recipes as catalogue data, `starterToBody`
+- [Starters (#130, #135)](docs/features/starters.md): starter recipes as catalogue data, `starterToBody`, pages, Start from this
 - [Workbench (#133)](docs/features/workbench.md): ingredient sliders on a starter, live numbers strip, hosted on `/`
 - [Recipes (#12)](docs/features/recipes.md): recipe editor, outbox, mash steps, two tabs
 - [Misc (#68)](docs/features/misc.md): misc lines in recipe, brew day and shopping list
