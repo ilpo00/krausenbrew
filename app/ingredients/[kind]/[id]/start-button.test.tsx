@@ -18,4 +18,13 @@ describe("Start a recipe with this button", () => {
     expect(html).toMatch(/<button type="button"[^>]*aria-disabled="true"[^>]*>Start a recipe with this<\/button>/);
     expect(html).not.toContain('role="alert"');
   });
+
+  it("renders the label it is given, and Start a recipe with this without one", () => {
+    expect(renderToStaticMarkup(<StartIngredientButtonView busy={false} failed={false} onStart={noop} />)).toMatch(
+      /<button type="button"[^>]*>Start a recipe with this<\/button>/,
+    );
+    expect(renderToStaticMarkup(<StartIngredientButtonView busy={false} failed={false} onStart={noop} label="Start a recipe with Citra" />)).toMatch(
+      /<button type="button"[^>]*>Start a recipe with Citra<\/button>/,
+    );
+  });
 });

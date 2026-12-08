@@ -108,6 +108,11 @@
   margin: 0;
 }
 
+.start button {
+  white-space: normal;
+  text-align: start;
+}
+
 .link {
   display: inline-flex;
   align-items: center;

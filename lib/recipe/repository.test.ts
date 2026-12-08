@@ -16,15 +16,15 @@ describe("loadLatestRecipe", () => {
     const steps: unknown[][] = [];
     const { water, ...withoutWater } = recipe();
     expect(water).toBeDefined();
-    const loaded = await loadLatestRecipe(fakeClient({ data: { id: "r1", name: "Pale ale", style_id: "s1", body: withoutWater }, error: null }, steps));
+    const loaded = await loadLatestRecipe(fakeClient({ data: { id: "r1", version: 4, name: "Pale ale", style_id: "s1", body: withoutWater }, error: null }, steps));
     expect(steps).toEqual([
       ["from", "recipe"],
-      ["select", "id, name, style_id, body"],
+      ["select", "id, version, name, style_id, body"],
       ["is", "deleted_at", null],
       ["order", "updated_at", { ascending: false }],
       ["limit", 1],
     ]);
-    expect(loaded).toMatchObject({ status: "found", id: "r1", name: "Pale ale", styleId: "s1" });
+    expect(loaded).toMatchObject({ status: "found", id: "r1", version: 4, name: "Pale ale", styleId: "s1" });
     expect(loaded.status === "found" && loaded.body.water).toBeDefined();
   });
 

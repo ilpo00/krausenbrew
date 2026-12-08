@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
@@ -7,6 +8,16 @@ const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const mailpit = process.env.SUPABASE_MAILPIT_URL;
 
 const NAME = "Dashboard ale with a deliberately long name that has to wrap on a phone";
+const UUID = /\/recipes\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+const REJECTED_KIND = {
+  code: "23514",
+  message: 'new row for relation "client_event" violates check constraint "client_event_kind_known"',
+};
+
+const catalogue = (file: string) =>
+  (JSON.parse(readFileSync(new URL(`../packages/catalog/data/${file}`, import.meta.url), "utf8")) as { items: { id: string; name: string }[] }).items;
+const hops = catalogue("hops.json");
+const fermentables = catalogue("fermentables.json");
 
 async function readCode(address: string): Promise<string> {
   for (let attempt = 0; attempt < 30; attempt++) {
@@ -59,6 +70,29 @@ function recipeBody(equipmentId: string): RecipeBody {
     yeasts: [{ id: "y0", name: "Dry yeast", attenuation: 0.75 }],
     water: newWater(),
   };
+}
+
+async function seedRecipe(page: Page, context: BrowserContext, tag: string) {
+  await signIn(page, tag);
+  const api = await serverClient(context);
+  await page.goto("/equipment");
+  await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
+  const equipment = await api.from("equipment_profile").select("id").single();
+  const body = recipeBody(equipment.data!.id as string);
+  const recipeId = crypto.randomUUID();
+  const created = await api
+    .from("recipe")
+    .insert({ id: recipeId, name: body.name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, body });
+  expect(created.error).toBeNull();
+  return { api, recipeId };
+}
+
+async function buildAroundPick(page: Page) {
+  const build = panel(page, "Build around");
+  const name = (await build.getByRole("heading", { level: 3 }).textContent())!;
+  const hop = (await build.getByText("Hop", { exact: true }).count()) > 0;
+  const id = (hop ? hops : fermentables).find((item) => item.name === name)!.id;
+  return { name, payload: { kind: hop ? "hop" : "malt", id } };
 }
 
 const panel = (page: Page, name: string) => page.locator("main section").filter({ has: page.getByRole("heading", { name, level: 2 }) });
@@ -139,5 +173,76 @@ test.describe("signed in", () => {
     await batches.getByRole("link", { name: "Brew day" }).click();
     await expect(page).toHaveURL(new RegExp(`/batches/${batchId}/brew-day$`));
     await expect(page.getByRole("heading", { name: new RegExp(`Brew day checklist: ${NAME}`), level: 1 })).toBeVisible();
+  });
+
+  test("queues home_continue from Open recipe and ingredient_started from Build around", async ({ page, context }) => {
+    const { api, recipeId } = await seedRecipe(page, context, "dashboard-events");
+    const events = (kind: string) =>
+      expect.poll(async () => (await api.from("client_event").select("kind, subject_table, subject_id, payload").eq("kind", kind)).data, {
+        timeout: 15_000,
+      });
+
+    await page.goto("/");
+    await panel(page, "Continue").getByRole("link", { name: "Open recipe" }).click();
+    await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
+    await events("home_continue").toEqual([{ kind: "home_continue", subject_table: "recipe", subject_id: recipeId, payload: { target: "recipe" } }]);
+
+    await page.goto("/");
+    const pick = await buildAroundPick(page);
+    await panel(page, "Build around").getByRole("button", { name: `Start a recipe with ${pick.name}` }).click();
+    await expect(page).toHaveURL(UUID);
+    const startedId = page.url().match(UUID)![1];
+    expect(startedId).not.toBe(recipeId);
+    await expect(page.locator("#recipe-name")).toHaveValue(`${pick.name} recipe`);
+    await events("ingredient_started").toEqual([{ kind: "ingredient_started", subject_table: "recipe", subject_id: startedId, payload: pick.payload }]);
+  });
+
+  test("opens and starts recipes when the server rejects the new event kinds", async ({ page, context }) => {
+    const { api, recipeId } = await seedRecipe(page, context, "dashboard-rejected");
+    let rejected = 0;
+    await page.route("**/rest/v1/client_event*", (route) => {
+      rejected += 1;
+      return route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify(REJECTED_KIND) });
+    });
+
+    await page.goto("/");
+    await panel(page, "Continue").getByRole("link", { name: "Open recipe" }).click();
+    await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
+    await expect(page.locator("#recipe-name")).toHaveValue(NAME);
+    await expect.poll(() => rejected).toBeGreaterThan(0);
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+
+    await page.goto("/");
+    const pick = await buildAroundPick(page);
+    await panel(page, "Build around").getByRole("button", { name: `Start a recipe with ${pick.name}` }).click();
+    await expect(page).toHaveURL(UUID);
+    const startedId = page.url().match(UUID)![1];
+    await expect(page.locator("#recipe-name")).toHaveValue(`${pick.name} recipe`);
+    await expect.poll(async () => (await api.from("recipe").select("id").eq("id", startedId)).data?.length, { timeout: 15_000 }).toBe(1);
+    await expect.poll(() => rejected).toBeGreaterThan(1);
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+    await page.goto("/");
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+    expect((await api.from("client_event").select("id").in("kind", ["home_continue", "ingredient_started"])).data).toEqual([]);
+  });
+
+  test("shows the unsynced local name of the latest recipe in Continue", async ({ page, context }) => {
+    const { api, recipeId } = await seedRecipe(page, context, "dashboard-draft");
+    await page.goto(`/recipes/${recipeId}`);
+    await expect(page.locator("#recipe-name")).toHaveValue(NAME);
+    await expect(page.getByTestId("save-status")).toHaveText("Saved");
+
+    await page.route("**/rest/v1/rpc/save_document*", (route) => route.abort());
+    await page.locator("#recipe-name").fill("Renamed on this computer");
+    await page.locator("#recipe-name").blur();
+    await expect(page.getByTestId("save-status")).not.toHaveText("Saved");
+
+    await page.goto("/");
+    const continuePanel = panel(page, "Continue");
+    await expect(continuePanel.getByRole("heading", { level: 3 })).toHaveText("Renamed on this computer");
+    expect((await api.from("recipe").select("name").eq("id", recipeId).single()).data?.name).toBe(NAME);
+    await continuePanel.getByRole("link", { name: "Open recipe" }).click();
+    await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
+    await expect(page.locator("#recipe-name")).toHaveValue("Renamed on this computer");
   });
 });

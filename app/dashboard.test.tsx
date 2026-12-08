@@ -8,17 +8,25 @@ import { buildBatchBody } from "../lib/batch/snapshot";
 import { pickBuildAround } from "../lib/home/build-around";
 import { lovibondToEbc, oneDecimal } from "../lib/library/colour";
 import type { OwnLibrary } from "../lib/library/repository";
-import { toEngineInputs } from "../lib/recipe/body";
+import { toEngineInputs, type RecipeBody } from "../lib/recipe/body";
 import type { LatestRecipe } from "../lib/recipe/repository";
 import { format } from "../lib/recipe/style-fit";
+import { ContinueRecipeView } from "./continue-recipe";
 import { Dashboard, type DashboardProps } from "./dashboard";
 import { withUnit } from "./recipes/[id]/messages";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 
 const STYLE_BODY = { ogMin: 1.044, ogMax: 1.056, fgMin: 1.008, fgMax: 1.014, ibuMin: 20, ibuMax: 40, srmMin: 3, srmMax: 7, abvMin: 4.5, abvMax: 5.5 };
-const LIBRARY: OwnLibrary = { ingredients: [], styles: [{ id: "s1", name: "Session pale", body: STYLE_BODY }] };
-const FOUND: LatestRecipe = { status: "found", id: "r1", name: "Pale ale", styleId: "s1", body: recipe() };
+const LIBRARY: OwnLibrary = {
+  ingredients: [],
+  styles: [
+    { id: "s1", name: "Session pale", body: STYLE_BODY },
+    { id: "s2", name: "Strong pale", body: STYLE_BODY },
+  ],
+};
+const FOUND: Extract<LatestRecipe, { status: "found" }> = { status: "found", id: "r1", version: 3, name: "Pale ale", styleId: "s1", body: recipe() };
+const SMALL = { id: "e2", name: "Small kit", body: { ...EQUIPMENT[0].body, efficiency: 0.6 } };
 const HOP = pickBuildAround(new Date("2026-01-01T00:00:00Z"));
 const MALT = pickBuildAround(new Date("2026-01-21T00:00:00Z"));
 
@@ -36,6 +44,7 @@ function render(props: Partial<DashboardProps> = {}) {
   return html.replaceAll("&#x27;", "'").replaceAll("&quot;", '"');
 }
 
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const section = (html: string, id: string) => {
   const start = html.indexOf(`aria-labelledby="${id}"`);
   return start < 0 ? "" : html.slice(start, html.indexOf("</section>", start));
@@ -169,7 +178,9 @@ describe("Dashboard", () => {
     expect(panel).toContain(`>${hops[0].description}</p>`);
     expect(value(panel, "Alpha acid")).toBe(withUnit(oneDecimal(hops[0].alphaAcidPercent), "%"));
     expect(panel).toContain("Typical value, not yet checked against a cited source.");
-    expect(panel).toMatch(new RegExp(`<a[^>]*href="/recipes"[^>]*>Start a recipe with ${hops[0].name}</a>`));
+    expect(panel).toMatch(new RegExp(`<button type="button"[^>]*>Start a recipe with ${escape(hops[0].name)}</button>`));
+    expect(panel).not.toContain('href="/recipes"');
+    expect(panel).not.toContain("<a");
   });
 
   it("builds around a malt with its colour in EBC", () => {
@@ -177,6 +188,39 @@ describe("Dashboard", () => {
     expect(panel).toContain(`>${fermentables[0].name}</h3>`);
     expect(panel).toContain(">Malt</p>");
     expect(value(panel, "Colour")).toBe(withUnit(oneDecimal(lovibondToEbc(fermentables[0].colourLovibond)), "EBC"));
-    expect(panel).toMatch(new RegExp(`<a[^>]*href="/recipes"[^>]*>Start a recipe with ${fermentables[0].name}</a>`));
+    expect(panel).toMatch(new RegExp(`<button type="button"[^>]*>Start a recipe with ${escape(fermentables[0].name)}</button>`));
+    expect(panel).not.toContain('href="/recipes"');
+    expect(panel).not.toContain("<a");
+  });
+});
+
+describe("Continue view", () => {
+  const view = (local: RecipeBody | null) =>
+    renderToStaticMarkup(<ContinueRecipeView recipe={FOUND} local={local} equipment={[...EQUIPMENT, SMALL]} styles={LIBRARY.styles} />).replaceAll("&#x27;", "'");
+
+  it("shows the local body's name, style and numbers when it is given", () => {
+    const local: RecipeBody = { ...recipe(), name: "Pale ale, renamed", styleId: "s2", equipmentProfileId: "e2", batchSizeL: 19 };
+    const html = view(local);
+    const { recipe: inputs, equipment } = toEngineInputs(local, SMALL.body);
+    const result = calculateRecipe(inputs, equipment);
+    expect(result.og).not.toBe(calculateRecipe(toEngineInputs(recipe(), EQUIPMENT[0].body).recipe, EQUIPMENT[0].body).og);
+    expect(html).toContain(">Pale ale, renamed</h3>");
+    expect(html).toContain(">Strong pale</p>");
+    expect(html).not.toContain(">Pale ale</h3>");
+    expect(value(html, "OG")).toBe(format("og", result.og));
+    expect(value(html, "IBU")).toBe(withUnit(format("ibu", result.ibu), "IBU"));
+    expect(value(html, "Colour")).toBe(withUnit(format("ebc", result.ebc), "EBC"));
+    expect(value(html, "Pre-boil")).toBe(withUnit(result.volumes.preBoilL.toFixed(1), "L"));
+    expect(html).toMatch(/<a[^>]*href="\/recipes\/r1"[^>]*>Open recipe<\/a>/);
+    expect(html).not.toMatch(/Saved|Saving|role="status"/);
+  });
+
+  it("shows the server row without a local body", () => {
+    const html = view(null);
+    const { recipe: inputs, equipment } = toEngineInputs(recipe(), EQUIPMENT[0].body);
+    expect(html).toContain(">Pale ale</h3>");
+    expect(html).toContain(">Session pale</p>");
+    expect(value(html, "OG")).toBe(format("og", calculateRecipe(inputs, equipment).og));
+    expect(html).toMatch(/<a[^>]*href="\/recipes\/r1"[^>]*>Open recipe<\/a>/);
   });
 });

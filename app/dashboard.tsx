@@ -3,11 +3,11 @@ import type { RecentBatches } from "../lib/batch/repository";
 import type { BuildAround } from "../lib/home/build-around";
 import { lovibondToEbc, oneDecimal } from "../lib/library/colour";
 import type { OwnLibrary } from "../lib/library/repository";
-import { computeNumbers } from "../lib/recipe/calc";
 import type { EquipmentOption, LatestRecipe } from "../lib/recipe/repository";
 import { format } from "../lib/recipe/style-fit";
+import { ContinueRecipe } from "./continue-recipe";
+import { StartIngredientButton } from "./ingredients/[kind]/[id]/start-button";
 import { withUnit } from "./recipes/[id]/messages";
-import { numberRows } from "./recipes/[id]/number-rows";
 import { NewRecipeButton } from "./recipes/new-recipe-button";
 import styles from "./dashboard.module.css";
 
@@ -18,16 +18,6 @@ export type DashboardProps = {
   library: OwnLibrary | null;
   batches: RecentBatches | null;
   pick: BuildAround;
-};
-
-const STRIP: Record<string, string> = {
-  og: "OG",
-  fg: "FG",
-  abv: "ABV",
-  ibu: "IBU",
-  ebc: "Colour",
-  "pre-boil": "Pre-boil",
-  "post-boil": "Post-boil",
 };
 
 const formatBrewDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
@@ -61,39 +51,7 @@ function Continue({ userId, recipe, equipment, library }: Omit<DashboardProps, "
       </section>
     );
   }
-  const styleName = library.styles.find((style) => style.id === recipe.styleId)?.name ?? "No style";
-  const numbers = computeNumbers(recipe.body, equipment.find((profile) => profile.id === recipe.body.equipmentProfileId)?.body ?? null);
-  return (
-    <section className={styles.panel} aria-labelledby="continue-title">
-      <h2 id="continue-title" className={styles.title}>
-        Continue
-      </h2>
-      <h3 className={styles.name}>{recipe.name}</h3>
-      <p className={styles.meta}>{styleName}</p>
-      {numbers ? (
-        <dl className={styles.strip}>
-          {numberRows(numbers).flatMap((row) =>
-            row.id in STRIP ? (
-              <div key={row.id}>
-                <dt>{STRIP[row.id]}</dt>
-                <dd>{row.value}</dd>
-              </div>
-            ) : [],
-          )}
-        </dl>
-      ) : (
-        <p className={styles.text}>Open the recipe to see its numbers.</p>
-      )}
-      <p className={styles.links}>
-        <Link href={`/recipes/${recipe.id}`} className={styles.link}>
-          Open recipe
-        </Link>
-        <Link href="/recipes" className={styles.link}>
-          All recipes
-        </Link>
-      </p>
-    </section>
-  );
+  return <ContinueRecipe userId={userId} recipe={recipe} equipment={equipment} styles={library.styles} />;
 }
 
 function Batches({ batches }: { batches: RecentBatches | null }) {
@@ -154,7 +112,7 @@ function Batches({ batches }: { batches: RecentBatches | null }) {
   );
 }
 
-function BuildAroundPanel({ pick }: { pick: BuildAround }) {
+function BuildAroundPanel({ userId, pick }: { userId: string; pick: BuildAround }) {
   const hop = pick.type === "hop";
   return (
     <section className={styles.panel} aria-labelledby="build-around-title">
@@ -171,11 +129,9 @@ function BuildAroundPanel({ pick }: { pick: BuildAround }) {
         </div>
       </dl>
       {!pick.verified && <p className={styles.meta}>Typical value, not yet checked against a cited source.</p>}
-      <p className={styles.links}>
-        <Link href="/recipes" className={styles.link}>
-          Start a recipe with {pick.name}
-        </Link>
-      </p>
+      <div className={styles.start}>
+        <StartIngredientButton userId={userId} item={pick} label={`Start a recipe with ${pick.name}`} />
+      </div>
     </section>
   );
 }
@@ -191,7 +147,7 @@ export function Dashboard(props: DashboardProps) {
       <div className={styles.panels}>
         <Continue userId={props.userId} recipe={props.recipe} equipment={props.equipment} library={props.library} />
         {showBatches && <Batches batches={props.batches} />}
-        <BuildAroundPanel pick={props.pick} />
+        <BuildAroundPanel userId={props.userId} pick={props.pick} />
       </div>
     </div>
   );
