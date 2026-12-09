@@ -20,4 +20,4 @@ The lock, outbox, conflict, delete and re-auth code is untouched. Nothing is edi
 
 ## Result
 
-`npm run perf`, median of 3: LCP 945 ms (was 2868), CLS 0, TBT 63 ms. See [baseline.md](baseline.md).
+`npm run perf`, median of 3: LCP 920 ms (was 2868), CLS 0, TBT 35 ms. See [baseline.md](baseline.md).

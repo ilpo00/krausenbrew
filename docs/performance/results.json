@@ -66,12 +66,12 @@
     "runs": 3,
     "skipped": false,
     "reason": null,
-    "lcp": 945.1370999999999,
+    "lcp": 920.1519000000001,
     "cls": 0,
-    "tbt": 62.5,
+    "tbt": 34.5,
     "inp": null,
-    "totalBytes": 330024,
-    "jsBytes": 267717,
+    "totalBytes": 330033,
+    "jsBytes": 267723,
     "requests": 29
   },
   {

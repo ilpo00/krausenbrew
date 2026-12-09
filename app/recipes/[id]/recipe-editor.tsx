@@ -493,7 +493,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         }} />}
       <ReadOnlyFrame writable={live}>
         <RecipeView
-          key={fieldsKey}
+          key={`${fieldsKey}-${live}`}
           body={shown}
           styleOptions={styleOptions}
           equipment={equipment}
