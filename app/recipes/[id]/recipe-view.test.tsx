@@ -1,5 +1,5 @@
 import { calculateRecipe } from "@krausenbrew/brew-calc";
-import { fermentables, hops, yeasts } from "@krausenbrew/catalog";
+import { fermentables, hops, starters, yeasts } from "@krausenbrew/catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { toEngineEquipment } from "../../../lib/equipment/body";
@@ -12,6 +12,11 @@ import type { OwnIngredient } from "../../../lib/library/repository";
 import type { StyleBody } from "../../../lib/library/style";
 import { styleFit, type StyleOption } from "../../../lib/recipe/style-fit";
 import { CLONE_WARNING } from "../create/messages";
+import { scaleBodyToBatch } from "../../../lib/recipe/scale";
+import { starterToBody } from "../../../lib/recipe/starter";
+import { BATCH_INPUT_ID, IDLE, commitBatchSize, isNoteShown, isQuestionOpen, keepAsIs, scaleIngredients, type BatchScaleState } from "./batch-scale";
+import { BatchScaleNote, BatchScaleQuestion } from "./batch-scale-panel";
+import { ReadOnlyFrame } from "./lock-notice";
 import { TEXT, statusView } from "./messages";
 import { RecipeView, type Actions } from "./recipe-view";
 import type { Substituting } from "./substitute-panel";
@@ -351,5 +356,105 @@ describe("fit to packs control", () => {
     expect(html).not.toContain('id="f1-pack-fit"');
     expect(html).not.toContain('id="y1-pack-fit"');
     expect(html.match(/>Fit to packs</g)).toHaveLength(1);
+  });
+});
+
+describe("batch size scale question", () => {
+  const citra = () => starterToBody(starters.find((starter) => starter.slug === "citra-pale-ale")!);
+  const OLD = citra();
+
+  function session(initial: BatchScaleState = IDLE) {
+    let current = OLD;
+    const edits: RecipeBody[] = [];
+    let focused = 0;
+    const edit = (update: (body: RecipeBody) => RecipeBody) => {
+      current = update(current);
+      edits.push(current);
+    };
+    const focus = () => void focused++;
+    return { edits, edit, focus, focused: () => focused, state: initial };
+  }
+
+  const text = (html: string) => html.replace(/<[^>]*>/g, " ");
+
+  it("opens only when a changed size is committed, and changes no amounts yet", () => {
+    const s = session();
+    expect(commitBatchSize(IDLE, 23, 23, OLD, s.edit)).toBe(IDLE);
+    expect(s.edits).toHaveLength(1);
+    const staged = { ...OLD, batchSizeL: 20 };
+    const state = commitBatchSize(IDLE, 23, 20, staged, s.edit);
+    expect(s.edits).toHaveLength(1);
+    expect(isQuestionOpen(state, staged)).toBe(true);
+    expect(isQuestionOpen(IDLE, OLD)).toBe(false);
+    const html = renderToStaticMarkup(<BatchScaleQuestion onScale={() => undefined} onKeep={() => undefined} />);
+    expect(html).toContain("Scale ingredients to the new size?");
+    expect(text(html)).toContain("Scale ingredients");
+    expect(text(html)).toContain("Keep as is");
+    expect(render(OLD)).not.toContain("Scale ingredients to the new size?");
+  });
+
+  it("scales in one edit equal to scaleBodyToBatch and closes", () => {
+    const s = session();
+    const staged = { ...OLD, batchSizeL: 20 };
+    const open = commitBatchSize(IDLE, 23, 20, staged, s.edit);
+    const next = scaleIngredients(open, s.edit, s.focus);
+    expect(s.edits).toHaveLength(1);
+    expect(s.edits[0]).toEqual(scaleBodyToBatch(OLD, 20));
+    expect(next).toEqual(IDLE);
+    expect(isNoteShown(next, s.edits[0])).toBe(false);
+  });
+
+  it("keeps as is: only the size changes, one status note, OG differs", () => {
+    const s = session();
+    const staged = { ...OLD, batchSizeL: 20 };
+    const open = commitBatchSize(IDLE, 23, 20, staged, s.edit);
+    const next = keepAsIs(open, s.edit, s.focus);
+    expect(s.edits).toEqual([{ ...OLD, batchSizeL: 20 }]);
+    expect(next.pending).toBeNull();
+    expect(isQuestionOpen(next, s.edits[0])).toBe(false);
+    const html = renderToStaticMarkup(<BatchScaleNote shown={isNoteShown(next, s.edits[0])} />);
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    expect(html).toContain("Batch size changed. The ingredients are the same, so the beer is different.");
+    expect(computeNumbers(s.edits[0], PRESET)!.og).not.toBe(computeNumbers(OLD, PRESET)!.og);
+    const again = commitBatchSize(next, 20, 18, { ...s.edits[0], batchSizeL: 18 }, s.edit);
+    expect(isNoteShown(again, { ...s.edits[0], batchSizeL: 18 })).toBe(false);
+  });
+
+  it("treats Escape as Keep as is and another edit as dismissal", () => {
+    const keep: string[] = [];
+    const element = BatchScaleQuestion({ onScale: () => keep.push("scale"), onKeep: () => keep.push("keep") });
+    let prevented = false;
+    element.props.onKeyDown({ key: "Enter", preventDefault: () => (prevented = true) });
+    expect(keep).toEqual([]);
+    element.props.onKeyDown({ key: "Escape", preventDefault: () => (prevented = true) });
+    expect(keep).toEqual(["keep"]);
+    expect(prevented).toBe(true);
+
+    const s = session();
+    const staged = { ...OLD, batchSizeL: 20 };
+    const open = commitBatchSize(IDLE, 23, 20, staged, s.edit);
+    const elsewhere = { ...staged, name: "Renamed" };
+    expect(isQuestionOpen(open, elsewhere)).toBe(false);
+    expect(isNoteShown(open, elsewhere)).toBe(true);
+  });
+
+  it("moves focus to the batch size input when the question closes", () => {
+    const first = session();
+    const open = commitBatchSize(IDLE, 23, 20, { ...OLD, batchSizeL: 20 }, first.edit);
+    scaleIngredients(open, first.edit, first.focus);
+    expect(first.focused()).toBe(1);
+    keepAsIs(open, first.edit, first.focus);
+    expect(first.focused()).toBe(2);
+    expect(render(OLD)).toContain(`id="${BATCH_INPUT_ID}"`);
+  });
+
+  it("never shows the question in a read-only recipe", () => {
+    const html = renderToStaticMarkup(
+      <ReadOnlyFrame writable={false}>
+        <BatchScaleQuestion onScale={() => undefined} onKeep={() => undefined} />
+      </ReadOnlyFrame>,
+    );
+    expect(html).toContain("<fieldset disabled");
+    expect(render(OLD)).not.toContain("Scale ingredients to the new size?");
   });
 });
