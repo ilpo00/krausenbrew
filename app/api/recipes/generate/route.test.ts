@@ -64,10 +64,9 @@ describe("POST /api/recipes/generate", () => {
     vi.stubEnv("RECIPE_MONTHLY_COST_CEILING_USD", "1");
     vi.stubEnv("VERCEL", "");
     vi.stubEnv("VERCEL_ENV", "");
-    const counted = { select: () => ({ gte: async () => ({ count: 20, error: null }) }) };
     createClient.mockResolvedValue({
       auth: { getUser: async () => ({ data: { user: { id: "user-1" } }, error: null }) },
-      from: () => counted,
+      rpc: async () => ({ data: null, error: null }),
     });
     const res = await call();
     expect(res.status).toBe(429);

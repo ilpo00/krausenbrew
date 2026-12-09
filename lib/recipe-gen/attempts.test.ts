@@ -15,25 +15,21 @@ const run = (model: RecipeModel, prompt: string, dryHopGPerL = 1) =>
 function fakeClient(inserts: Record<string, unknown>[]) {
   return {
     auth: { getUser: async () => ({ data: { user: { id: "user-1" } }, error: null }) },
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      if (name === "complete_generation") inserts.push(args);
+      return { data: name === "reserve_generation" ? "slot-1" : true, error: null };
+    },
     from(table: string) {
-      let result: unknown =
+      const result: unknown =
         table === "equipment_profile"
           ? { data: [{ id: "eq-1", name: PRESET_NAME, version: 1, body: PRESET }], error: null }
-          : table === "recipe_generation"
-            ? { count: 0, error: null }
-            : { data: [], error: null };
+          : { data: [], error: null };
       const chain: Record<string, unknown> = {
         select: () => chain,
         is: () => chain,
         order: () => chain,
         limit: () => chain,
         eq: () => chain,
-        gte: () => chain,
-        insert: (row: Record<string, unknown>) => {
-          inserts.push(row);
-          result = { error: null };
-          return chain;
-        },
         then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject),
       };
       return chain;
@@ -158,8 +154,8 @@ describe("handler parity with runAttempts", () => {
       JSON.parse(JSON.stringify({ ...last.assembly, retryCount: attempts.length - 1 })),
     );
     expect(inserts).toHaveLength(1);
-    expect(inserts[0].validation).toEqual(attempts.map((item) => ("assembly" in item ? { findings: item.assembly.findings } : item)));
-    expect(inserts[0].retry_count).toBe(attempts.length - 1);
+    expect(inserts[0].p_validation).toEqual(attempts.map((item) => ("assembly" in item ? { findings: item.assembly.findings } : item)));
+    expect(inserts[0].p_retry_count).toBe(attempts.length - 1);
   });
 
   it("returns the same draft for a ModelReply and records its tokens and cost", async () => {
@@ -167,6 +163,6 @@ describe("handler parity with runAttempts", () => {
     const plain = await postTo(new FakeModel(FIXTURES), "a dry stout", 1);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(await plain.res.json());
-    expect(inserts[0]).toMatchObject({ intent: STOUT, input_tokens: 900, output_tokens: 400, cost_usd: 0.006, validation: [{ findings: [] }] });
+    expect(inserts[0]).toMatchObject({ p_intent: STOUT, p_input_tokens: 900, p_output_tokens: 400, p_cost_usd: 0.006, p_validation: [{ findings: [] }] });
   });
 });

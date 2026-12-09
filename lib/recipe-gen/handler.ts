@@ -13,8 +13,6 @@ export type GenerateDeps = {
   selectModel?: () => ModelSelection;
 };
 
-const DAILY_LIMIT = 20;
-const DAY_MS = 24 * 60 * 60 * 1000;
 const fail = (status: number, error: string, details: Record<string, unknown> = {}) => Response.json({ error, ...details }, { status });
 
 async function readJson(request: Request): Promise<{ ok: true; json: unknown } | { ok: false }> {
@@ -44,18 +42,22 @@ export function createGenerateHandler({
     const selection = selectModel();
     if (selection.status !== "ready") return fail(503, "not_configured", { reason: selection.reason });
 
-    const since = new Date(Date.now() - DAY_MS).toISOString();
-    const counted = await supabase.from("recipe_generation").select("id", { count: "exact", head: true }).gte("created_at", since);
-    if (counted.error || counted.count === null) return fail(500, "limit_unavailable");
-    if (counted.count >= DAILY_LIMIT) return fail(429, "daily_limit");
+    const reserved = await supabase.rpc("reserve_generation", { p_prompt: prompt, p_reference_inputs: references });
+    if (reserved.error) return fail(500, "limit_unavailable");
+    if (reserved.data === null) return fail(429, "daily_limit");
+    const slot: string = reserved.data;
+    const releaseAndFail = async (status: number, error: string, details: Record<string, unknown> = {}) => {
+      await supabase.rpc("release_generation", { p_id: slot });
+      return fail(status, error, details);
+    };
 
     const [profile, own] = await Promise.all([loadOrCreateProfile(supabase), listOwn(supabase)]);
-    if (!profile || !own) return fail(500, "load_failed");
+    if (!profile || !own) return releaseAndFail(500, "load_failed");
     const { recipeIds = [], ...rest } = references;
     const recipes: NonNullable<GenerateReferences["recipes"]> = [];
     for (const id of recipeIds) {
       const loaded = await loadRecipe(supabase, id);
-      if (loaded.status !== "found") return fail(400, "unknown_recipe", { id });
+      if (loaded.status !== "found") return releaseAndFail(400, "unknown_recipe", { id });
       recipes.push({ id, body: loaded.body });
     }
     const modelReferences: GenerateReferences = recipeIds.length > 0 ? { ...rest, recipes } : rest;
@@ -74,20 +76,18 @@ export function createGenerateHandler({
     const reported = usage.filter((entry) => entry !== null);
     const sum = (key: keyof ModelUsage) => reported.reduce((total, entry) => total + entry[key], 0);
 
-    const recorded = await supabase.from("recipe_generation").insert({
-      prompt,
-      reference_inputs: references,
-      model: selection.provider,
-      provider: selection.provider,
-      input_tokens: sum("inputTokens"),
-      output_tokens: sum("outputTokens"),
-      cost_usd: sum("costUsd"),
-      intent: valid.length > 0 ? valid[valid.length - 1].intent : null,
-      validation: attempts.map((item) => ("assembly" in item ? { findings: item.assembly.findings } : item)),
-      retry_count: attempts.length - 1,
-      recipe_id: null,
+    const completed = await supabase.rpc("complete_generation", {
+      p_id: slot,
+      p_model: selection.provider,
+      p_provider: selection.provider,
+      p_input_tokens: sum("inputTokens"),
+      p_output_tokens: sum("outputTokens"),
+      p_cost_usd: sum("costUsd"),
+      p_intent: valid.length > 0 ? valid[valid.length - 1].intent : null,
+      p_validation: attempts.map((item) => ("assembly" in item ? { findings: item.assembly.findings } : item)),
+      p_retry_count: attempts.length - 1,
     });
-    if (recorded.error) return fail(500, "record_failed");
+    if (completed.error || completed.data !== true) return fail(500, "record_failed");
 
     if ("error" in last) return fail(502, last.error);
     if ("problems" in last) return fail(502, "invalid_intent", { problems: last.problems });
