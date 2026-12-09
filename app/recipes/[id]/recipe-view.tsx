@@ -379,6 +379,14 @@ export function RecipeView(props: ViewProps) {
           {body.cloneOf && <p>{`Clone of ${body.cloneOf}`}</p>}
         </div>
       )}
+      {body.notes !== undefined && body.notes !== "" && (
+        <section aria-labelledby="notes-title" className={styles.group}>
+          <h2 id="notes-title" className={styles.subtitle}>
+            Notes
+          </h2>
+          <p className={styles.notes}>{body.notes}</p>
+        </section>
+      )}
       <section aria-labelledby="basics-title" className={styles.group}>
         <h2 id="basics-title" className={styles.subtitle}>
           Basics
