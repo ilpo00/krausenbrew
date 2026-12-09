@@ -47,6 +47,30 @@ describe("insertRow", () => {
   });
 });
 
+describe("sendEvents", () => {
+  const events = [{ id: "e1" }] as never;
+
+  it("upserts the events and ignores duplicates", async () => {
+    const { supabase, from, upsert } = client({ error: null, status: 201 });
+    await supabaseTransport(supabase).sendEvents(events, signal);
+    expect(from).toHaveBeenCalledWith("client_event");
+    expect(upsert).toHaveBeenCalledWith(events, { onConflict: "id", ignoreDuplicates: true });
+  });
+
+  it("resolves without throwing when the row cap rejects the batch with 23514", async () => {
+    const { supabase } = client({ error: { message: "row cap of 20000 reached on client_event", code: "23514" }, status: 400 });
+    await expect(supabaseTransport(supabase).sendEvents(events, signal)).resolves.toBeUndefined();
+  });
+
+  it("still throws a TransportError for a 500 and a network failure", async () => {
+    for (const [status, failure] of [[500, "server"], [0, "network"]] as const) {
+      const failing = client({ error: { message: "x" }, status });
+      await expect(supabaseTransport(failing.supabase).sendEvents(events, signal)).rejects.toMatchObject({ failure });
+      await expect(supabaseTransport(failing.supabase).sendEvents(events, signal)).rejects.toBeInstanceOf(TransportError);
+    }
+  });
+});
+
 describe("keepRevision", () => {
   function rpc(result: { data?: unknown; error: { message: string; code?: string } | null; status: number }) {
     const call = vi.fn(() => ({ abortSignal: async () => result }));
