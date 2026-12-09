@@ -322,6 +322,20 @@ def ledger_summary(entries, problems, warnings):
             f"{plural(len(problems), 'problem')}, {plural(len(warnings), 'warning')}")
 
 
+def review_later_duplicates(worktree):
+    """Problems for row numbers that appear on more than one line of docs/review-later.md."""
+    path = Path(worktree) / "docs" / "review-later.md"
+    if not path.exists():
+        return []
+    lines_by_number = {}
+    for n, line in enumerate(path.read_text().splitlines(), 1):
+        if m := re.match(r"\|\s*(\d+)\s*\|", line):
+            lines_by_number.setdefault(int(m.group(1)), []).append(n)
+    return [f"review-later.md: row number {number} appears on lines "
+            + ", ".join(map(str, lines[:-1])) + f" and {lines[-1]}"
+            for number, lines in lines_by_number.items() if len(lines) > 1]
+
+
 def test_kind(path):
     """The runner kind of a test file path, or None when it is not a test file."""
     if re.fullmatch(r"(app|lib|scripts|packages/[^/]+/test)/.+\.test\.tsx?", path):
@@ -603,10 +617,12 @@ def gate(job_id, merge):
     fix_summary, fix_problems = defect_fix(job.get("pr"), worktree)
     entries, ledger_problems, ledger_warnings = ledger_check(worktree)
     ledger = fix_problems + ledger_problems
+    review_later = review_later_duplicates(worktree)
     port = choose_port()
     code, log, seconds = run_checks(worktree, port)
     base_results, base_problems = fail_on_base(worktree, read("build.md"))
     verdict = ("PASS" if code == 0 and not protected and not problems and not ledger and not base_problems
+               and not review_later
                else "FAIL")
     name = "merge-checks" if merge else "checks"
     (round_dir / f"{name}.log").write_text(log)
@@ -619,6 +635,8 @@ def gate(job_id, merge):
         fail_on_base_summary(base_results, base_problems),
         fix_summary,
         ledger_summary(entries, ledger_problems, ledger_warnings),
+        f"Review-later row numbers: {len(review_later)} duplicate{'s' if len(review_later) != 1 else ''}"
+        if review_later else "Review-later row numbers: no duplicates",
         *size_summary(size),
         f"Commit {commit[:7]}" + (", synced with the latest main before merging" if merge else ""),
     ]
@@ -632,6 +650,8 @@ def gate(job_id, merge):
         + "\n\n## Ledger\n"
         + ("\n".join([f"- {p}" for p in ledger] + [f"- Warning: {w}" for w in ledger_warnings])
            if ledger or ledger_warnings else "No problems or warnings.")
+        + "\n\n## Review-later row numbers\n"
+        + ("\n".join(f"- {p}" for p in review_later) if review_later else "No problems.")
         + f"\n\n## checks.sh\nExit {code} in {seconds}s. Last {TAIL} lines of {name}.log:\n\n```\n{tail}\n```\n"
     )
     update_pr_size(job.get("pr"), size)
@@ -639,7 +659,8 @@ def gate(job_id, merge):
           + (f", protected paths changed: {', '.join(protected)}" if protected else "")
           + (f", criteria trace: {'; '.join(problems)}" if problems else "")
           + (f", fail on base: {'; '.join(base_problems)}" if base_problems else "")
-          + (f", ledger: {'; '.join(ledger)}" if ledger else "") + ")")
+          + (f", ledger: {'; '.join(ledger)}" if ledger else "")
+          + (f", review-later: {'; '.join(review_later)}" if review_later else "") + ")")
     sys.exit(0 if verdict == "PASS" else 1)
 
 
