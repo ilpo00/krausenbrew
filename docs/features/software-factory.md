@@ -3,6 +3,7 @@
 Defects are recorded in `factory/learning/` with `factory/bin/learn`, and `factory/lessons.md` is generated from them. The gate fails a job whose spec's `AC<n>` criteria are not each traced to an existing test in `build.md`'s `## Criteria trace` table, and `factory/bin/proof` generates the PR's Proof block, which `job advance <id> review` writes into the PR body.
 
 `docs/review-later.md` row numbers are unique. The gate fails the verdict when two rows share a number and names the number and its lines in `checks.md` (`## Review-later row numbers`); it never renumbers. Builders number new rows last, after merging `origin/main`. `protected_paths` semantics are unchanged.
+Before `checks.sh`, the gate runs `npm ci --prefer-offline --no-audit --no-fund` in the worktree. When it fails with `ENOTEMPTY`, or leaves a partial `node_modules` (no `node_modules/.package-lock.json`), the gate removes `node_modules` and retries once; `checks.md` records the retry and its outcome, and a failed final install is `GATE: FAIL` without running `checks.sh`. The gate also warns in `checks.md` when the port it hands to `checks.sh` already answers (a server may be reused); the verdict is unchanged. A stale server on Playwright's default port 3000 is not detected.
 
 `e2e/signed-out-sweep.spec.ts` runs axe and a 390 px no-horizontal-overflow check on every public route, and fails when an `app/**/page.tsx` route is in neither its public list nor its redirects-to-sign-in list.
 ## Verifier (#116, slice 1)

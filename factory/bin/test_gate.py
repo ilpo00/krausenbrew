@@ -66,6 +66,109 @@ def lines(n, word="x"):
     return "".join(f"{word}{i}\n" for i in range(n))
 
 
+class InstallRetryTest(unittest.TestCase):
+    ENOTEMPTY = "npm error ENOTEMPTY: directory not empty, rmdir 'node_modules/x'"
+
+    def test_enotempty_failure_retries(self):
+        self.assertTrue(gate.install_needs_retry(1, self.ENOTEMPTY, False))
+
+    def test_partial_node_modules_failure_retries(self):
+        self.assertTrue(gate.install_needs_retry(1, "npm error network", True))
+
+    def test_other_failure_and_success_do_not_retry(self):
+        self.assertFalse(gate.install_needs_retry(1, "npm error network", False))
+        self.assertFalse(gate.install_needs_retry(0, "", False))
+        self.assertFalse(gate.install_needs_retry(0, self.ENOTEMPTY, True))
+
+    def run_install(self, results, complete=True):
+        with tempfile.TemporaryDirectory() as d:
+            modules = Path(d) / "node_modules"
+            modules.mkdir()
+            if complete:
+                (modules / ".package-lock.json").write_text("{}")
+            calls = []
+
+            def fake(args, **kw):
+                calls.append(args)
+                code, out = results[len(calls) - 1]
+                return subprocess.CompletedProcess(args, code, out, "")
+
+            with mock.patch.object(gate.subprocess, "run", side_effect=fake):
+                result = gate.run_install(d)
+            return result, calls, modules.exists()
+
+    def test_retry_after_enotempty_passes(self):
+        (code, log, retry), calls, exists = self.run_install([(1, self.ENOTEMPTY), (0, "ok")])
+        self.assertEqual((code, retry), (0, ("ENOTEMPTY", True)))
+        self.assertEqual(len(calls), 2)
+        self.assertFalse(exists)
+        self.assertIn("retrying once", log)
+
+    def test_second_enotempty_is_not_retried_again(self):
+        (code, _, retry), calls, _ = self.run_install([(1, self.ENOTEMPTY), (1, self.ENOTEMPTY)])
+        self.assertNotEqual(code, 0)
+        self.assertEqual(retry, ("ENOTEMPTY", False))
+        self.assertEqual(len(calls), 2)
+
+    def test_other_failure_with_complete_node_modules_keeps_it(self):
+        (code, _, retry), calls, exists = self.run_install([(1, "npm error network")])
+        self.assertEqual((code, retry), (1, None))
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(exists)
+
+
+class StaleServerTest(unittest.TestCase):
+    def test_warning_names_the_port_when_in_use(self):
+        self.assertIn("port 4000", gate.stale_server_warning(4000, in_use=lambda p: True))
+
+    def test_none_when_free(self):
+        self.assertIsNone(gate.stale_server_warning(4000, in_use=lambda p: False))
+
+
+class InstallGateTest(unittest.TestCase):
+    def run_gate(self, install, stale=None):
+        with tempfile.TemporaryDirectory() as d:
+            factory = Path(d)
+            job_dir = factory / "jobs" / "001-x"
+            (job_dir / "round-1").mkdir(parents=True)
+            (job_dir / "job.json").write_text(json.dumps({"worktree": d, "round": 1}))
+            with mock.patch.object(gate, "FACTORY", factory), \
+                    mock.patch.object(gate, "git", return_value="abc1234\n"), \
+                    mock.patch.object(gate, "protected_changes", return_value=[]), \
+                    mock.patch.object(gate, "branch_size", return_value=1), \
+                    mock.patch.object(gate, "choose_port", return_value=4000), \
+                    mock.patch.object(gate, "stale_server_warning", return_value=stale), \
+                    mock.patch.object(gate, "run_install", return_value=install), \
+                    mock.patch.object(gate, "run_checks", return_value=(0, "log\n", 1)) as checks, \
+                    mock.patch.object(gate, "fail_on_base", return_value=([], [])):
+                with self.assertRaises(SystemExit) as ctx:
+                    gate.gate("001-x", merge=False)
+            return (ctx.exception.code, (job_dir / "round-1" / "checks.md").read_text(),
+                    (job_dir / "round-1" / "checks.log").read_text(), checks)
+
+    def test_retry_passed_is_recorded(self):
+        code, md, log, checks = self.run_gate((0, "install log\n", ("ENOTEMPTY", True)))
+        self.assertEqual(code, 0)
+        self.assertIn("- Install retried once after ENOTEMPTY: second attempt passed\n", md)
+        self.assertTrue(log.startswith("install log\n"))
+        checks.assert_called_once()
+
+    def test_retry_failed_fails_the_gate_without_checks(self):
+        code, md, log, checks = self.run_gate((1, "install log\n", ("ENOTEMPTY", False)))
+        self.assertEqual(code, 1)
+        self.assertTrue(md.startswith("GATE: FAIL\n"))
+        self.assertIn("- Install retried once after ENOTEMPTY: second attempt failed\n", md)
+        self.assertIn("install log", log)
+        checks.assert_not_called()
+
+    def test_stale_server_warns_and_still_passes(self):
+        warning = "Warning: a server already serves port 4000 and may be reused (for example Playwright's reuseExistingServer)"
+        code, md, _, _ = self.run_gate((0, "i\n", None), stale=warning)
+        self.assertEqual(code, 0)
+        self.assertTrue(md.startswith("GATE: PASS\n"))
+        self.assertIn(f"- {warning}\n", md)
+
+
 class SizeTest(unittest.TestCase):
     def branch(self, d, files):
         sh(d, "git", "init", "-q", "-b", "main")
@@ -150,6 +253,8 @@ class VerdictTest(unittest.TestCase):
                     mock.patch.object(gate, "protected_changes", return_value=protected), \
                     mock.patch.object(gate, "branch_size", return_value=900), \
                     mock.patch.object(gate, "choose_port", return_value=4000), \
+                    mock.patch.object(gate, "run_install", return_value=(0, "install\n", None)), \
+                    mock.patch.object(gate, "stale_server_warning", return_value=None), \
                     mock.patch.object(gate, "run_checks", return_value=(code, "log\n", 1)), \
                     mock.patch.object(gate, "fail_on_base", return_value=([], [])), \
                     mock.patch.object(gate.subprocess, "run", return_value=failed) as run:
@@ -201,6 +306,8 @@ class TraceGateTest(unittest.TestCase):
                     mock.patch.object(gate, "protected_changes", return_value=[]), \
                     mock.patch.object(gate, "branch_size", return_value=10), \
                     mock.patch.object(gate, "choose_port", return_value=4000), \
+                    mock.patch.object(gate, "run_install", return_value=(0, "install\n", None)), \
+                    mock.patch.object(gate, "stale_server_warning", return_value=None), \
                     mock.patch.object(gate, "run_checks", return_value=(code, "log\n", 1)), \
                     mock.patch.object(gate, "fail_on_base", return_value=([], [])), \
                     mock.patch.object(gate.subprocess, "run") as run:
@@ -337,6 +444,8 @@ class LedgerGateTest(unittest.TestCase):
 
             with mock.patch.object(gate, "FACTORY", factory), \
                     mock.patch.object(gate, "choose_port", return_value=4000), \
+                    mock.patch.object(gate, "run_install", return_value=(0, "install\n", None)), \
+                    mock.patch.object(gate, "stale_server_warning", return_value=None), \
                     mock.patch.object(gate, "run_checks", return_value=(0, "log\n", 1)), \
                     mock.patch.object(gate.subprocess, "run", side_effect=fake):
                 with self.assertRaises(SystemExit) as ctx:
@@ -481,6 +590,8 @@ class FailOnBaseGateTest(unittest.TestCase):
             out = io.StringIO()
             with mock.patch.object(gate, "FACTORY", factory), \
                     mock.patch.object(gate, "choose_port", return_value=4000), \
+                    mock.patch.object(gate, "run_install", return_value=(0, "install\n", None)), \
+                    mock.patch.object(gate, "stale_server_warning", return_value=None), \
                     mock.patch.object(gate, "run_checks", return_value=(0, "log\n", 1)), \
                     mock.patch.object(gate.tempfile, "mkdtemp", side_effect=record), \
                     contextlib.redirect_stdout(out):
