@@ -7,6 +7,7 @@ const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const mailpit = process.env.SUPABASE_MAILPIT_URL;
 
 const CLONE_WARNING = "Clone recipes are estimates.";
+const RATIONALE = "Roasted barley gives the colour and dry roast; flaked barley gives body and head.";
 const NUMBERS = ["og", "fg", "abv", "ibu", "ebc"];
 
 async function readCode(address: string): Promise<string> {
@@ -115,6 +116,8 @@ test.describe("signed in", () => {
     await expect(page.locator("#recipe-name")).toHaveValue("Dry stout");
     await expect(page.getByText(CLONE_WARNING)).toBeVisible();
     await expect(page.getByText("Clone of Guinness Draught")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Notes", level: 2 })).toBeVisible();
+    await expect(page.getByText(RATIONALE)).toBeVisible();
     await noOverflow(page);
   });
 

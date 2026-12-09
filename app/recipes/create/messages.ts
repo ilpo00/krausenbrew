@@ -17,9 +17,11 @@ export type Draft = {
 };
 
 export function bodyToSave(draft: Draft): RecipeBody {
-  if (draft.clone !== true) return draft.body;
+  const notes = draft.rationale.trim();
+  const base = notes === "" ? draft.body : { ...draft.body, notes };
+  if (draft.clone !== true) return base;
   const cloneOf = draft.cloneOf?.trim() ?? "";
-  return { ...draft.body, clone: true, cloneOf: cloneOf === "" ? null : cloneOf };
+  return { ...base, clone: true, cloneOf: cloneOf === "" ? null : cloneOf };
 }
 
 export const CLONE_WARNING =

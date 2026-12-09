@@ -458,3 +458,26 @@ describe("batch size scale question", () => {
     expect(render(OLD)).not.toContain("Scale ingredients to the new size?");
   });
 });
+
+describe("notes block", () => {
+  it("shows the Notes heading and text before Basics", () => {
+    const html = render({ ...body(), notes: "Because it is dry." });
+    expect(html).toContain(">Notes</h2>");
+    expect(html).toContain("Because it is dry.");
+    expect(html.indexOf(">Notes</h2>")).toBeLessThan(html.indexOf(">Basics</h2>"));
+  });
+
+  it("shows no block without notes or with empty notes", () => {
+    for (const current of [body(), { ...body(), notes: "" }]) {
+      const html = render(current);
+      expect(html).not.toContain(">Notes</h2>");
+      expect(html).not.toContain("notes-title");
+    }
+  });
+
+  it("renders markup in a note as literal text", () => {
+    const html = render({ ...body(), notes: "<b>x</b>" });
+    expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
+    expect(html).not.toContain("<b>");
+  });
+});
