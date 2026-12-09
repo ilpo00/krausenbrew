@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/water", label: "Water" },
   { href: "/library", label: "Library" },
   { href: "/starters", label: "Starters" },
+  { href: "/serving", label: "Serving" },
 ] as const;
 
 export function NavLinks() {

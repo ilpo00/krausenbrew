@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 import { NavLinks } from "./nav-links";
 
 describe("main navigation", () => {
-  it("links the five pages in order and marks the current one", () => {
+  it("links the six pages in order and marks the current one", () => {
     for (const [path, current] of [
       ["/recipes", "Recipes"],
       ["/recipes/abc", "Recipes"],
@@ -17,6 +17,7 @@ describe("main navigation", () => {
       ["/library", "Library"],
       ["/starters", "Starters"],
       ["/starters/x", "Starters"],
+      ["/serving", "Serving"],
     ] as const) {
       pathname.current = path;
       const html = renderToStaticMarkup(<NavLinks />);
@@ -26,6 +27,7 @@ describe("main navigation", () => {
         "Water /water",
         "Library /library",
         "Starters /starters",
+        "Serving /serving",
       ]);
       expect(html.match(/aria-current="page"/g)).toHaveLength(1);
       expect(html).toMatch(new RegExp(`aria-current="page"[^>]*>${current}<`));
