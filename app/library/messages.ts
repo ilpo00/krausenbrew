@@ -59,6 +59,7 @@ export const MESSAGES = {
   newStyleTitle: "New style",
   newStyleHelp: "Set the ranges a beer in this style should land in.",
   addIngredient: "Add ingredient",
+  cancel: "Cancel",
   addStyle: "Add style",
   adding: "Adding…",
   minLabel: "Min",

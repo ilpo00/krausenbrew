@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import type { LineKind } from "../../../lib/recipe/body";
 import { searchSources, type Source } from "../../../lib/recipe/edit";
 import type { OwnIngredient } from "../../../lib/library/repository";
+import { IngredientForm } from "../../library/ingredient-form";
 import styles from "./recipe-editor.module.css";
 
 const MAX_RESULTS = 20;
@@ -19,14 +20,61 @@ type Props = {
   onCancel: () => void;
 };
 
-export function AddPanel({ kind, title, label, idPrefix, type, ingredients, onPick, onCancel }: Props) {
+type ViewProps = Props & {
+  query: string;
+  adding: boolean;
+  inputRef?: Ref<HTMLInputElement>;
+  onQuery: (query: string) => void;
+  onAdding: (adding: boolean) => void;
+  onCreated: (item: OwnIngredient) => void;
+};
+
+export function AddPanel(props: Props) {
   const [query, setQuery] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [created, setCreated] = useState<OwnIngredient[]>([]);
   const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!adding) input.current?.focus();
+  }, [adding]);
+
+  return (
+    <AddPanelView
+      {...props}
+      ingredients={[...props.ingredients, ...created]}
+      query={query}
+      adding={adding}
+      inputRef={input}
+      onQuery={setQuery}
+      onAdding={setAdding}
+      onCreated={(item) => {
+        setCreated((current) => [...current, item]);
+        props.onPick(item);
+      }}
+    />
+  );
+}
+
+export function AddPanelView({
+  kind,
+  title,
+  label,
+  idPrefix,
+  type,
+  ingredients,
+  query,
+  adding,
+  inputRef,
+  onQuery,
+  onAdding,
+  onCreated,
+  onPick,
+  onCancel,
+}: ViewProps) {
   const matches = searchSources(type, ingredients, query);
   const shown = matches.slice(0, MAX_RESULTS);
   const id = `${idPrefix ?? kind}-search`;
-
-  useEffect(() => input.current?.focus(), []);
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === "Escape") {
@@ -35,6 +83,23 @@ export function AddPanel({ kind, title, label, idPrefix, type, ingredients, onPi
     }
   }
 
+  if (adding) {
+    return (
+      <IngredientForm
+        fixedKind={type}
+        initialName={query.trim()}
+        onCreated={onCreated}
+        onCancel={() => onAdding(false)}
+      />
+    );
+  }
+
+  const addOwn = query.trim() !== "" && (
+    <button type="button" className={styles.secondary} onClick={() => onAdding(true)}>
+      Add it as your own ingredient
+    </button>
+  );
+
   return (
     <div role="group" aria-labelledby={`${id}-label`} className={styles.panel} onKeyDown={onKeyDown}>
       <label id={`${id}-label`} htmlFor={id} className={styles.label}>
@@ -42,13 +107,13 @@ export function AddPanel({ kind, title, label, idPrefix, type, ingredients, onPi
       </label>
       <input
         id={id}
-        ref={input}
+        ref={inputRef}
         type="search"
         name={id}
         autoComplete="off"
         className={styles.input}
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => onQuery(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter" && query.trim() !== "" && shown.length > 0) {
             event.preventDefault();
@@ -79,6 +144,7 @@ export function AddPanel({ kind, title, label, idPrefix, type, ingredients, onPi
           );
         })}
       </ul>
+      {addOwn}
       <button type="button" className={styles.secondary} onClick={onCancel}>
         Cancel
       </button>
