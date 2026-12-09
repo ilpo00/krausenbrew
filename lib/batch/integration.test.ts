@@ -8,7 +8,9 @@ import { SCHEMA_VERSION as RECIPE_SCHEMA_VERSION, TABLE as RECIPE_TABLE } from "
 import { SCHEMA_VERSION, TABLE } from "./body";
 import { EQUIPMENT, WATER, recipe } from "./fixture";
 import { manualReadingRow, TABLE as READING_TABLE } from "./reading";
+import { listFinishedBatches, listRecentBatches, loadBatch } from "./repository";
 import { buildBatchBody } from "./snapshot";
+import { archiveBatch, finishBatch } from "./status";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -98,5 +100,58 @@ describe.skipIf(!url || !anonKey || !mailpit)("batch and readings through the ou
 
     await outbox.commit(TABLE, batchId, { ...body, ticked: ["mash-water", "mash"] });
     await until(async () => ((await supabase.from(TABLE).select("body").eq("id", batchId).single()).data?.body.ticked ?? []).length === 2, "the ticks");
+  });
+});
+
+describe.skipIf(!url || !anonKey || !mailpit)("batch status and archive against the database", () => {
+  it("keeps finished and archived batches out of the recent list and loadable by id", { timeout: 120_000 }, async () => {
+    const supabase = createClient(url!, anonKey!, { auth: { persistSession: false, autoRefreshToken: false } });
+    const address = `batch-finish-${Date.now()}@example.com`;
+    expect((await supabase.auth.signInWithOtp({ email: address })).error).toBeNull();
+    const verified = await supabase.auth.verifyOtp({ email: address, token: await readCode(address), type: "email" });
+    expect(verified.error).toBeNull();
+    const userId = verified.data.user!.id;
+    const outbox = new Outbox({ ownerId: userId, store: openDraftStore(userId, new IDBFactory()), transport: supabaseTransport(supabase) });
+
+    const recipeId = crypto.randomUUID();
+    const source = recipe();
+    await outbox.create(RECIPE_TABLE, recipeId, RECIPE_SCHEMA_VERSION, { ...source, equipmentProfileId: null, styleId: null });
+    await until(() => outbox.status(RECIPE_TABLE, recipeId).status === "synced", "the recipe");
+
+    const body = buildBatchBody({ recipeId, recipe: source, equipment: EQUIPMENT, waterProfiles: WATER })!;
+    const legacy = crypto.randomUUID();
+    const done = crypto.randomUUID();
+    const archived = crypto.randomUUID();
+    const doneArchived = crypto.randomUUID();
+    const bodies = {
+      [legacy]: body,
+      [done]: finishBatch({ ...body, status: "brewing" }),
+      [archived]: archiveBatch(body),
+      [doneArchived]: archiveBatch(finishBatch(body)),
+    };
+    for (const [id, batchBody] of Object.entries(bodies)) {
+      await outbox.create(TABLE, id, SCHEMA_VERSION, batchBody);
+      await until(() => outbox.status(TABLE, id).status === "synced", `batch ${id}`);
+    }
+
+    const stored = await supabase.from(TABLE).select("id, status").in("id", [done, doneArchived, archived, legacy]);
+    expect(Object.fromEntries((stored.data ?? []).map((row) => [row.id, row.status]))).toEqual({
+      [legacy]: "planned",
+      [done]: "done",
+      [archived]: "planned",
+      [doneArchived]: "done",
+    });
+    expect("archived" in body).toBe(false);
+
+    const recent = await listRecentBatches(supabase);
+    expect(recent?.batches.map((batch) => batch.id)).toEqual([legacy]);
+    const finished = await listFinishedBatches(supabase);
+    expect(finished?.map((batch) => batch.id)).toEqual([done]);
+    expect(await loadBatch(supabase, archived)).toMatchObject({ status: "found", body: { archived: true, status: "planned" } });
+    expect(await loadBatch(supabase, doneArchived)).toMatchObject({ status: "found", body: { archived: true, status: "done" } });
+
+    await outbox.commit(TABLE, legacy, finishBatch(body));
+    await until(async () => ((await listFinishedBatches(supabase)) ?? []).length === 2, "the finished batch");
+    expect((await listRecentBatches(supabase))?.batches).toEqual([]);
   });
 });

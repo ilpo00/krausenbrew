@@ -12,6 +12,16 @@ export const MAX_TICKED = 200;
 
 export const STATUSES = ["planned", "brewing", "fermenting", "done"] as const;
 export type BatchStatus = (typeof STATUSES)[number];
+export type OpenStatus = Exclude<BatchStatus, "done">;
+
+export const OPEN_STATUSES: readonly OpenStatus[] = ["planned", "brewing", "fermenting"];
+
+export const STATUS_LABELS: Record<BatchStatus, string> = {
+  planned: "Planned",
+  brewing: "Brewing",
+  fermenting: "Fermenting",
+  done: "Finished",
+};
 
 export type EquipmentSnapshot = { id: string; name: string; body: EquipmentBody };
 
@@ -32,6 +42,8 @@ export type BatchBody = {
   recipe_snapshot: RecipeSnapshot;
   calc_snapshot: CalcSnapshot;
   ticked?: string[];
+  archived?: boolean;
+  finishedFrom?: OpenStatus;
 };
 
 const NUMBER_KEYS = ["og", "fg", "abv", "ibu", "ebc", "preBoilL", "postBoilL", "mashL", "spargeL"] as const;
@@ -80,6 +92,8 @@ export function validateBatchBody(input: unknown): input is BatchBody {
     if (!Array.isArray(input.ticked) || input.ticked.length > MAX_TICKED) return false;
     if (!input.ticked.every((id) => typeof id === "string")) return false;
   }
+  if (input.archived !== undefined && typeof input.archived !== "boolean") return false;
+  if (input.finishedFrom !== undefined && !(OPEN_STATUSES as readonly unknown[]).includes(input.finishedFrom)) return false;
   return validRecipeSnapshot(input.recipe_snapshot) && validCalcSnapshot(input.calc_snapshot);
 }
 

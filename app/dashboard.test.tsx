@@ -108,7 +108,7 @@ describe("Dashboard", () => {
     expect(section(render(), "batches-title")).toContain(">No batches yet. Open a recipe and choose Brew this.</p>");
   });
 
-  it("lists batches with brew date, expected OG, latest gravity and links, and no status", () => {
+  it("lists batches with status, brew date, expected OG, latest gravity and links", () => {
     const batches = [batch("b1", "2026-12-04", 1.012), batch("b2", null, null, "A very long batch name")];
     const panel = section(render({ batches: { batches, readingsLoaded: true } }), "batches-title");
     const items = panel.split("<li").slice(1);
@@ -125,7 +125,29 @@ describe("Dashboard", () => {
       expect(items[index]).toMatch(new RegExp(`<a[^>]*href="/batches/${id}/brew-day"[^>]*>Brew day</a>`));
       expect(items[index]).toMatch(new RegExp(`<a[^>]*href="/batches/${id}/shopping-list"[^>]*>Shopping list</a>`));
     }
-    expect(panel).not.toMatch(/planned|brewing|fermenting|done/i);
+    expect(value(items[0], "Status")).toBe("Planned");
+    expect(value(items[1], "Status")).toBe("Planned");
+  });
+
+  it("shows each batch's own status label", () => {
+    const brewing = batch("b1", null, null);
+    const fermenting = batch("b2", null, null);
+    const batches = [
+      { ...brewing, body: { ...brewing.body, status: "brewing" as const } },
+      { ...fermenting, body: { ...fermenting.body, status: "fermenting" as const } },
+    ];
+    const items = section(render({ batches: { batches, readingsLoaded: true } }), "batches-title").split("<li").slice(1);
+    expect([value(items[0], "Status"), value(items[1], "Status")]).toEqual(["Brewing", "Fermenting"]);
+  });
+
+  it.each([
+    ["no batches", NO_BATCHES],
+    ["batches", { batches: [batch("b1", null, null)], readingsLoaded: true }],
+    ["a failed batch query", null],
+  ])("links to the finished batches page with %s", (_name, batches) => {
+    const panel = section(render({ batches }), "batches-title");
+    expect(panel).toMatch(/<a[^>]*href="\/batches\/finished"[^>]*>Finished batches<\/a>/);
+    expect(panel.match(/href="\/batches\/finished"/g)).toHaveLength(1);
   });
 
   it("shows at most three batches", () => {
