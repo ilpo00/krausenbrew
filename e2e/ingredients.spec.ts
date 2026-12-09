@@ -23,7 +23,7 @@ test("the ingredient page links a signed-out visitor to sign in with next set", 
   await page.goto(DETAIL);
   await expect(page.getByRole("link", { name: "Sign in to start a recipe" })).toHaveAttribute(
     "href",
-    "/sign-in?next=%2Fingredients%2Fhop%2Fcascade",
+    "/sign-in?next=%2Fingredients%2Fhop%2Fcascade%3Fstart%3D1",
   );
   await expect(page.getByRole("button", { name: "Start a recipe with this" })).toHaveCount(0);
 });

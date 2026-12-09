@@ -22,7 +22,7 @@ import {
 } from "../../lib/recipe/workbench";
 import styles from "./workbench.module.css";
 
-const USE: Record<StarterHopUse, string> = { boil: "boil", hopStand: "whirlpool", dryHop: "dry hop" };
+const USE: Record<StarterHopUse, string> = { boil: "boil", hopStand: "Whirlpool", dryHop: "dry hop" };
 
 const CELLS: { key: FitKey; label: string; unit: string | null }[] = [
   { key: "og", label: "OG", unit: null },

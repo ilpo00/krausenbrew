@@ -81,7 +81,7 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
   for (const item of timed) steps.push(item.step);
   for (const line of recipe.hops.filter((hop) => hop.use === "hopStand")) {
     const at = line.temperatureC === null ? "" : ` at ${amount(line.temperatureC, "°C", 0)}`;
-    steps.push(hopStep(line, `Hop stand: ${hopText(line)} for ${amount(line.timeMin, "min", 0)}${at}`, []));
+    steps.push(hopStep(line, `Whirlpool: ${hopText(line)} for ${amount(line.timeMin, "min", 0)}${at}`, []));
   }
 
   for (const line of misc("whirlpool")) steps.push(miscStep(line, ""));

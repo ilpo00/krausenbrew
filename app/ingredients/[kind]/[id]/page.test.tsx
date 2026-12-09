@@ -23,8 +23,8 @@ const cases = catalog.map((item) => [`${item.type}/${item.id}`, item] as const);
 const escape = (text: string) => renderToStaticMarkup(<>{text}</>);
 const percent = (value: number) => `${round(value * 100, 1)}${NBSP}%`;
 
-async function render(kind: string, id: string) {
-  return renderToStaticMarkup(await IngredientPage({ params: Promise.resolve({ kind, id }) }));
+async function render(kind: string, id: string, search: { start?: string } = {}) {
+  return renderToStaticMarkup(await IngredientPage({ params: Promise.resolve({ kind, id }), searchParams: Promise.resolve(search) }));
 }
 
 function expected(item: CatalogItem): Record<string, string> {
@@ -120,14 +120,14 @@ describe("/ingredients/<kind>/<id>", () => {
 
   it("links a signed-out visitor to sign in with next set to the page, and shows no start button", async () => {
     const html = await render("hop", "cascade");
-    expect(html).toMatch(/<a [^>]*href="\/sign-in\?next=%2Fingredients%2Fhop%2Fcascade"[^>]*>Sign in to start a recipe<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/sign-in\?next=%2Fingredients%2Fhop%2Fcascade%3Fstart%3D1"[^>]*>Sign in to start a recipe<\/a>/);
     expect(html).not.toContain("Start a recipe with this");
   });
 
   it("links to sign in when Supabase is not configured", async () => {
     auth.client = false;
     const html = await render("yeast", "clean-american-ale-dry");
-    expect(html).toMatch(/<a [^>]*href="\/sign-in\?next=%2Fingredients%2Fyeast%2Fclean-american-ale-dry"[^>]*>Sign in to start a recipe<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/sign-in\?next=%2Fingredients%2Fyeast%2Fclean-american-ale-dry%3Fstart%3D1"[^>]*>Sign in to start a recipe<\/a>/);
     expect(html).not.toContain("Start a recipe with this");
   });
 

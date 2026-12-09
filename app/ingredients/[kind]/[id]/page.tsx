@@ -50,8 +50,15 @@ function uses(starter: Starter, item: CatalogItem): boolean {
   return starter.yeast === item.id;
 }
 
-export default async function IngredientPage({ params }: { params: Promise<{ kind: string; id: string }> }) {
+export default async function IngredientPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ kind: string; id: string }>;
+  searchParams: Promise<{ start?: string | string[] }>;
+}) {
   const { kind, id } = await params;
+  const { start } = await searchParams;
   const item = catalog.find((entry) => entry.type === kind && entry.id === id);
   if (!item) notFound();
 
@@ -68,9 +75,9 @@ export default async function IngredientPage({ params }: { params: Promise<{ kin
       <p className={styles.lede}>{item.description}</p>
       <div className={styles.start}>
         {user ? (
-          <StartIngredientButton userId={user.id} item={item} />
+          <StartIngredientButton userId={user.id} item={item} autoStart={start === "1"} />
         ) : (
-          <Link href={`/sign-in?next=${encodeURIComponent(path)}`} className={`${recipes.primary} ${styles.button}`}>
+          <Link href={`/sign-in?next=${encodeURIComponent(`${path}?start=1`)}`} className={`${recipes.primary} ${styles.button}`}>
             Sign in to start a recipe
           </Link>
         )}

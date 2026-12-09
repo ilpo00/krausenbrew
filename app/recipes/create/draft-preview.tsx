@@ -12,7 +12,7 @@ const USE_LABEL: Record<HopLine["use"], string> = {
   mash: "Mash",
   firstWort: "First wort",
   boil: "Boil",
-  hopStand: "Hop stand",
+  hopStand: "Whirlpool",
   dryHop: "Dry hop",
 };
 

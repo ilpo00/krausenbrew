@@ -106,4 +106,19 @@ describe("/starters/<slug>", () => {
     expect(html).not.toContain("/sign-in");
     expect(html).not.toContain("Sign in to start from this");
   });
+
+  it.each(cases)("%s: shows the mash temperature and boil time and no fermentation row", async (slug, starter) => {
+    const html = await render(slug);
+    expect(html).toContain(`<dt>Mash temperature</dt><dd data-testid="process-mash-temperature">${starter.mashTemperatureC}\u00a0°C</dd>`);
+    expect(html).toContain('<dt>Boil time</dt><dd data-testid="process-boil-time">60\u00a0min</dd>');
+    expect(html).not.toContain("Fermentation");
+    expect(html).not.toContain("process-fermentation");
+  });
+
+  it("shows hop stand lines as Whirlpool and never Hop stand", async () => {
+    const stand = starters.find((starter) => starter.hops.some((hop) => hop.use === "hopStand"))!;
+    const html = await render(stand.slug);
+    expect(html).toContain(`Whirlpool ${stand.hops.find((hop) => hop.use === "hopStand")!.timeMin}\u00a0min`);
+    for (const starter of starters) expect(await render(starter.slug)).not.toContain("Hop stand");
+  });
 });

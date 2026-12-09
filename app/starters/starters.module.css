@@ -151,3 +151,21 @@
   font-size: var(--text-sm);
   color: var(--mute);
 }
+
+.cardNumbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  margin: var(--space-3) 0 0;
+}
+
+.cardNumbers dt {
+  font-size: var(--text-xs);
+  color: var(--mute);
+}
+
+.cardNumbers dd {
+  margin: 0;
+  font-family: var(--font-num);
+  font-feature-settings: var(--num-features);
+}

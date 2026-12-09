@@ -1,6 +1,10 @@
 import { starters } from "@krausenbrew/catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { PRESET } from "../../lib/equipment/preset";
+import { computeNumbers } from "../../lib/recipe/calc";
+import { starterToBody } from "../../lib/recipe/starter";
+import { numberRows } from "../recipes/[id]/number-rows";
 import StartersPage from "./page";
 
 const escape = (text: string) => renderToStaticMarkup(<>{text}</>);
@@ -19,11 +23,20 @@ describe("/starters", () => {
     }
   });
 
-  it("shows no numbers", () => {
-    expect(html).not.toContain("number-");
-    const text = starters
-      .reduce((rest, starter) => rest.replace(escape(starter.blurb), ""), html)
-      .replace(/<[^>]*>/g, " ");
-    expect(text).not.toMatch(/\d/);
+  it("shows each starter's OG, IBU and ABV as the starter page computes them", () => {
+    const cards = html.split("<li ").slice(1);
+    expect(cards).toHaveLength(starters.length);
+    starters.forEach((starter, index) => {
+      const rows = numberRows(computeNumbers(starterToBody(starter), PRESET));
+      for (const id of ["og", "ibu", "abv"]) {
+        const value = rows.find((row) => row.id === id)!.value;
+        expect(value).not.toBeNull();
+        expect(cards[index]).toContain(`data-testid="card-${id}">${value}<`);
+      }
+    });
+  });
+
+  it("keeps the blurbs free of numbers", () => {
+    for (const starter of starters) expect(starter.blurb).not.toMatch(/\d/);
   });
 });

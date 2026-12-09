@@ -84,4 +84,12 @@ describe("DraftPreview", () => {
     expect(markup).not.toContain(escape(CLONE_WARNING));
     expect(markup).not.toContain("Clone of");
   });
+
+  it("labels a hopStand hop Whirlpool and never Hop stand", () => {
+    const base = draft();
+    const body = { ...base.body, hops: base.body.hops.map((hop, index) => (index === 0 ? { ...hop, use: "hopStand" as const, timeMin: 20, temperatureC: 80 } : hop)) };
+    const markup = html({ ...base, body });
+    expect(markup).toContain("Whirlpool, 20");
+    expect(markup).not.toContain("Hop stand");
+  });
 });
