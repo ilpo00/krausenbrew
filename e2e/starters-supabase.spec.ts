@@ -66,8 +66,6 @@ test.describe("Start from this", () => {
 
   test("copies the starter into a new recipe with the same numbers and records a starter_copied event", async ({ page, context }) => {
     await signIn(page, newAddress("starter-copy"));
-    await page.goto("/equipment");
-    await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
 
     await page.goto(`/starters/${SLUG}`);
     const expected: string[] = [];
@@ -80,6 +78,9 @@ test.describe("Start from this", () => {
     for (const [index, key] of IDS.entries()) await expect(page.getByTestId(`number-${key}`)).toHaveText(expected[index]);
 
     const api = await userClient(context);
+    for (const key of ["og", "ibu", "ebc"]) await expect(page.getByTestId(`number-${key}`)).not.toHaveText("–");
+    await expect(page.getByText("Set up your equipment to see the numbers.")).toHaveCount(0);
+    expect((await api.from("equipment_profile").select("name")).data).toEqual([{ name: "Brew Monk 30 L" }]);
     await expect
       .poll(
         async () => (await api.from("client_event").select("kind, subject_table, subject_id, payload").eq("kind", "starter_copied")).data,
@@ -94,6 +95,7 @@ test.describe("Start from this", () => {
     await page.goto("/equipment");
     await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
     await context.clearCookies();
+    await page.waitForTimeout(1100);
 
     await page.goto(`/starters/${SLUG}`);
     const expected: string[] = [];

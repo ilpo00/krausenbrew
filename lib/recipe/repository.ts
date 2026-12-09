@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { validateBody, validName, type EquipmentBody } from "../equipment/body";
+import { loadOrCreateProfile } from "../equipment/repository";
 import type { OwnLibrary } from "../library/repository";
 import { validateRecipeBody, withWater, type RecipeBody } from "./body";
 
@@ -77,4 +78,11 @@ export async function listEquipment(supabase: SupabaseClient): Promise<Equipment
     const checked = validateBody(row.body);
     return checked.ok && validName(row.name) ? [{ id: row.id, name: row.name, body: checked.body }] : [];
   });
+}
+
+export async function listEquipmentOrCreate(supabase: SupabaseClient): Promise<EquipmentOption[] | null> {
+  const listed = await listEquipment(supabase);
+  if (listed === null || listed.length > 0) return listed;
+  const created = await loadOrCreateProfile(supabase);
+  return created ? [{ id: created.id, name: created.name, body: created.body }] : [];
 }

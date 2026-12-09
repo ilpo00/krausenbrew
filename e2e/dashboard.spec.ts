@@ -113,6 +113,8 @@ test.describe("signed in", () => {
     await expect(panel(page, "Start your first recipe").getByRole("link", { name: "Browse starter recipes" })).toHaveAttribute("href", "/starters");
 
     const api = await serverClient(context);
+    expect((await api.from("equipment_profile").select("name")).data).toEqual([{ name: "Brew Monk 30 L" }]);
+
     await page.goto("/equipment");
     await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
     const equipment = await api.from("equipment_profile").select("id").single();
