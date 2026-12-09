@@ -62,8 +62,9 @@ export function mount<P, R>(component: (props: P) => R, props: P) {
       effects = [];
       return component(props);
     },
-    flushEffects() {
+    flushEffects(options?: { always?: boolean }) {
       effects.forEach((effect, index) => {
+        if (options?.always && effect.deps) return;
         const before = previous.get(index);
         const same = effect.deps && before && effect.deps.every((dep, at) => Object.is(dep, before[at]));
         previous.set(index, effect.deps);
