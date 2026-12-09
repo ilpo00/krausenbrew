@@ -119,7 +119,7 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(grep '^ANON_KEY=' supabase.env | cut -d= -f2-)"
             echo "SUPABASE_MAILPIT_URL=http://127.0.0.1:54324"
           } >> "$GITHUB_ENV"
-      - run: npx vitest run lib/equipment lib/library lib/outbox lib/batch
+      - run: npx vitest run lib/equipment lib/library lib/outbox lib/batch lib/recipe-gen
         if: steps.changes.outputs.supabase == 'true'
       - run: npm run build
         if: steps.changes.outputs.supabase == 'true'
