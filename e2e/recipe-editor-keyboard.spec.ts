@@ -97,6 +97,7 @@ test.describe("recipe editor keyboard only", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
     const id = page.url().split("/").pop()!;
+    await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Untitled recipe");
 
     await tabTo(page, "#recipe-name");

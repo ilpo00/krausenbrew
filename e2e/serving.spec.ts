@@ -85,6 +85,7 @@ async function finishAndTap(page: Page, api: Api, name: string, styleId: string,
     .insert({ id: recipeId, name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, style_id: styleId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${recipeId}`);
+  await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(name);
   await page.getByRole("button", { name: "Brew this" }).click();
   await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/);

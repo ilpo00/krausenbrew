@@ -67,6 +67,7 @@ async function openSyncedRecipe(page: Page, context: BrowserContext, address: st
   await page.goto("/recipes");
   await page.getByRole("button", { name: "New recipe" }).click();
   await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+  await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue("Untitled recipe");
   const id = page.url().split("/").pop()!;
   const name = async () => (await api.from("recipe").select("name").eq("id", id).maybeSingle()).data?.name;

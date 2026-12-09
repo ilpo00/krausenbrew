@@ -72,6 +72,7 @@ async function seedRecipe(page: Page, context: BrowserContext) {
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(body.name);
   return { api, recipeId: id };
 }
@@ -160,6 +161,7 @@ test.describe("signed in", () => {
     await expect(page.getByRole("listitem").filter({ hasText: /OG/ })).toHaveCount(2);
 
     await page.goto(`/recipes/${recipeId}`);
+    await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Batch log ale");
     const before = (await page.getByTestId("number-og").textContent())!;
     await page.locator("#f0-mass").fill("8");
