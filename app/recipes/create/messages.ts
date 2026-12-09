@@ -27,14 +27,19 @@ export function bodyToSave(draft: Draft): RecipeBody {
 export const CLONE_WARNING =
   "Clone recipes are estimates. Breweries don't publish their recipes, so this is our interpretation from public descriptions and brewing knowledge. Brand names belong to their owners; use the recipe for your own homebrewing.";
 export const NOT_SWITCHED_ON = "The recipe creator is not switched on yet.";
+export const PROMPT_NOTICE =
+  "Your description is sent to DeepSeek, an AI model provider, to write the draft. Don't include personal details.";
 export const REFERENCE_HINT = "Pasted links are kept as plain text; Krausenbrew never opens them.";
 export const SAVE_FAILED = "Couldn't save the draft. Give it another go.";
 export const GENERIC_ERROR = "Something went wrong. Give it another go.";
 
+const UNUSABLE_DRAFT = "The creator couldn't write a usable draft. Rephrase your description and try again.";
+
 const MESSAGES: Record<string, string> = {
   daily_limit: "You've reached today's limit of 20 drafts. Try again tomorrow.",
-  model_failed: "The creator couldn't write a draft. Try again.",
-  invalid_intent: "The draft didn't pass the checks. Try again.",
+  model_timeout: "The creator took too long to write a draft. Try again.",
+  model_failed: UNUSABLE_DRAFT,
+  invalid_intent: UNUSABLE_DRAFT,
   unauthenticated: "Your session has ended. Sign in again, then generate.",
   not_configured: NOT_SWITCHED_ON,
 };

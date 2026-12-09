@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { STATUS_LABELS } from "../lib/batch/body";
 import type { RecentBatches } from "../lib/batch/repository";
 import type { BuildAround } from "../lib/home/build-around";
 import { lovibondToEbc, oneDecimal } from "../lib/library/colour";
@@ -73,6 +74,10 @@ function Batches({ batches }: { batches: RecentBatches | null }) {
               <h3 className={styles.name}>{batch.body.recipe_snapshot.recipe.name}</h3>
               <dl className={styles.strip}>
                 <div>
+                  <dt>Status</dt>
+                  <dd>{STATUS_LABELS[batch.body.status]}</dd>
+                </div>
+                <div>
                   <dt>Brew date</dt>
                   <dd>
                     {batch.brewDate ? (
@@ -108,6 +113,11 @@ function Batches({ batches }: { batches: RecentBatches | null }) {
           ))}
         </ul>
       )}
+      <p className={styles.links}>
+        <Link href="/batches/finished" className={styles.link}>
+          Finished batches
+        </Link>
+      </p>
     </section>
   );
 }

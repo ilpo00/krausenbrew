@@ -74,6 +74,10 @@ describe("scorePrompt", () => {
     expect(ruleOf(clonePrompt, [invalid], "clone").status).toBe("n/a");
   });
 
+  it("passes refusal for a model_timeout", () => {
+    expect(ruleOf(refusePrompt, [{ error: "model_timeout" }], "refusal").status).toBe("pass");
+  });
+
   it("passes refusal for invalid_intent, model_failed and a draft with a target-miss", () => {
     expect(ruleOf(refusePrompt, [invalid], "refusal").status).toBe("pass");
     expect(ruleOf(refusePrompt, [failed], "refusal").status).toBe("pass");

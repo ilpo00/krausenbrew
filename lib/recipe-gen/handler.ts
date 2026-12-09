@@ -89,7 +89,7 @@ export function createGenerateHandler({
     });
     if (recorded.error) return fail(500, "record_failed");
 
-    if ("error" in last) return fail(502, "model_failed");
+    if ("error" in last) return fail(502, last.error);
     if ("problems" in last) return fail(502, "invalid_intent", { problems: last.problems });
     const { body, numbers, findings } = last.assembly;
     const { rationale, targets, clone_of: cloneOf } = last.intent;
