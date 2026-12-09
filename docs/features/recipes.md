@@ -17,3 +17,7 @@ When the fermentable, hop, yeast or substitute picker has a non-empty search, "A
 ## Taste (#190)
 
 One more optional body key, `taste: { bitterness?, sweetness?, body?, fruitiness?, roast? }`, each an integer 1 to 5; `validateRecipeBody` rejects another key or value and validates bodies without it as before (no migration, `SCHEMA_VERSION` stays 1). `RecipeView` ends with a Taste section (`app/recipes/[id]/taste-section.tsx`): five selects from "Not set" to 5, each an `edit(..., "now")` through the outbox; "Not set" removes the key. The `/serving` display shows the scales ([Serving](serving.md)); they don't change the numbers. Tests: `lib/recipe/body.test.ts`, `app/recipes/[id]/taste-section.test.tsx`.
+
+## Opening (#210)
+
+While the doc lock is `acquiring`, or `held` with the outbox still opening, the editor paints the server row read-only (the disabled `ReadOnlyFrame`, no save status, no lock notice), so the `h1` and recipe view are in the server HTML; LCP at 390 px is about 0.9 s instead of 2.9 s ([findings](../performance/recipe-editor-lcp.md)). It becomes editable, with the outbox body, once the outbox opens. With no server row it still shows "Opening your recipe…". Tests: `app/recipes/[id]/recipe-editor-opening.test.tsx`.

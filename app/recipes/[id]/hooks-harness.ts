@@ -5,7 +5,8 @@ let cursor = 0;
 let effects: Effect[] = [];
 let active = false;
 
-type Real = Pick<typeof import("react"), "useState" | "useRef" | "useEffect">;
+type Real = Pick<typeof import("react"), "useState" | "useRef" | "useEffect"> &
+  Partial<Pick<typeof import("react"), "useMemo" | "useCallback" | "useReducer">>;
 
 export const hooks = {
   useState<T>(initial: T | (() => T)) {
@@ -28,6 +29,13 @@ export const hooks = {
 
 export function hooksOver(real: Real) {
   return {
+    useMemo: ((factory: () => unknown, deps: unknown[]) => (active ? factory() : real.useMemo!(factory, deps))) as typeof import("react").useMemo,
+    useCallback: ((callback: unknown, deps: unknown[]) => (active ? callback : real.useCallback!(callback as () => void, deps))) as typeof import("react").useCallback,
+    useReducer: ((reducer: (state: unknown, action: unknown) => unknown, initial: unknown) => {
+      if (!active) return real.useReducer!(reducer, initial);
+      const [state, set] = hooks.useState<unknown>(initial);
+      return [state, (action: unknown) => set((current: unknown) => reducer(current, action))];
+    }) as typeof import("react").useReducer,
     useState: ((initial: unknown) => (active ? hooks.useState(initial) : real.useState(initial))) as Real["useState"],
     useRef: ((initial: unknown) => (active ? hooks.useRef(initial) : real.useRef(initial))) as Real["useRef"],
     useEffect: ((run: () => void, deps?: unknown[]) => (active ? hooks.useEffect(run, deps) : real.useEffect(run, deps))) as Real["useEffect"],

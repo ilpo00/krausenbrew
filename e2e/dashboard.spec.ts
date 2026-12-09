@@ -126,6 +126,7 @@ test.describe("signed in", () => {
     expect(created.error).toBeNull();
 
     await page.goto(`/recipes/${recipeId}`);
+    await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue(NAME);
     const editorOg = (await page.getByTestId("number-og").textContent())!;
     expect(editorOg).toMatch(/^1\.\d{3}$/);
@@ -136,6 +137,7 @@ test.describe("signed in", () => {
     await expect(panel(page, "Batches")).toContainText("No batches yet. Open a recipe and choose Brew this.");
     await panel(page, "Continue").getByRole("link", { name: "Open recipe" }).click();
     await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
+    await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue(NAME);
 
     await page.getByRole("button", { name: "Brew this" }).click();
@@ -196,6 +198,7 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(UUID);
     const startedId = page.url().match(UUID)![1];
     expect(startedId).not.toBe(recipeId);
+    await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue(`${pick.name} recipe`);
     await events("ingredient_started").toEqual([{ kind: "ingredient_started", subject_table: "recipe", subject_id: startedId, payload: pick.payload }]);
   });
@@ -211,6 +214,7 @@ test.describe("signed in", () => {
     await page.goto("/");
     await panel(page, "Continue").getByRole("link", { name: "Open recipe" }).click();
     await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
+    await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue(NAME);
     await expect.poll(() => rejected).toBeGreaterThan(0);
     await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
@@ -220,6 +224,7 @@ test.describe("signed in", () => {
     await panel(page, "Build around").getByRole("button", { name: `Start a recipe with ${pick.name}` }).click();
     await expect(page).toHaveURL(UUID);
     const startedId = page.url().match(UUID)![1];
+    await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue(`${pick.name} recipe`);
     await expect.poll(async () => (await api.from("recipe").select("id").eq("id", startedId)).data?.length, { timeout: 15_000 }).toBe(1);
     await expect.poll(() => rejected).toBeGreaterThan(1);
@@ -232,6 +237,7 @@ test.describe("signed in", () => {
   test("shows the unsynced local name of the latest recipe in Continue", async ({ page, context }) => {
     const { api, recipeId } = await seedRecipe(page, context, "dashboard-draft");
     await page.goto(`/recipes/${recipeId}`);
+    await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue(NAME);
     await expect(page.getByTestId("save-status")).toHaveText("Saved");
 
@@ -246,6 +252,7 @@ test.describe("signed in", () => {
     expect((await api.from("recipe").select("name").eq("id", recipeId).single()).data?.name).toBe(NAME);
     await continuePanel.getByRole("link", { name: "Open recipe" }).click();
     await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
+    await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Renamed on this computer");
   });
 });

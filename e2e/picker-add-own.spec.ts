@@ -63,6 +63,7 @@ async function seed(page: Page, context: BrowserContext) {
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: equipmentId, style_id: null, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(body.name);
 }
 

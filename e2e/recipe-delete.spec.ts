@@ -100,6 +100,7 @@ async function brewThis(page: Page, api: Api, name: string): Promise<string> {
 
 async function openRecipePage(page: Page, id: string, name: string) {
   await page.goto(`/recipes/${id}`);
+  await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(name);
 }
 
@@ -146,10 +147,12 @@ test.describe("signed in", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/recipes");
     await page.getByRole("link", { name: "Doomed ale", exact: true }).click();
+    await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Doomed ale");
     await page.locator(`a[href="/batches/${first}"]`).click();
     await expect(page).toHaveURL(new RegExp(`/batches/${first}$`));
     await page.getByRole("link", { name: "Open the recipe" }).click();
+    await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Doomed ale");
 
     const copy = (await api.from("batch").select("body").eq("id", first).single()).data!.body;
