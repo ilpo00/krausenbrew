@@ -250,14 +250,17 @@ test.describe("signed in", () => {
     await signIn(page, "dashboard-profile");
     const api = await serverClient(context);
     expect((await api.from("equipment_profile").select("id")).data).toEqual([]);
-    const body = { ...recipeBody(""), equipmentProfileId: null };
-    const created = await api.from("recipe").insert({ id: crypto.randomUUID(), name: body.name, schema_version: 1, equipment_profile_id: null, body });
-    expect(created.error).toBeNull();
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back");
-    await expect(stripValue(page, "Continue", "OG")).toHaveText(/^1\.\d{3}$/);
-    expect((await api.from("equipment_profile").select("name")).data).toEqual([{ name: "Brew Monk 30 L" }]);
+    const profiles = await api.from("equipment_profile").select("id, name");
+    expect(profiles.data).toEqual([{ id: expect.any(String), name: "Brew Monk 30 L" }]);
+    const body = recipeBody(profiles.data![0].id);
+    const created = await api
+      .from("recipe")
+      .insert({ id: crypto.randomUUID(), name: body.name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, body });
+    expect(created.error).toBeNull();
     await page.reload();
+    await expect(stripValue(page, "Continue", "OG")).toHaveText(/^1\.\d{3}$/);
     expect((await api.from("equipment_profile").select("id")).data).toHaveLength(1);
   });
 });

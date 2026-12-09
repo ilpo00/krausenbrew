@@ -83,6 +83,6 @@ export async function listEquipment(supabase: SupabaseClient): Promise<Equipment
 export async function listEquipmentOrCreate(supabase: SupabaseClient): Promise<EquipmentOption[] | null> {
   const listed = await listEquipment(supabase);
   if (listed === null || listed.length > 0) return listed;
-  await loadOrCreateProfile(supabase);
-  return listEquipment(supabase);
+  const created = await loadOrCreateProfile(supabase);
+  return created ? [{ id: created.id, name: created.name, body: created.body }] : [];
 }

@@ -9,17 +9,19 @@ import { NBSP } from "../lib/recipe/fields";
 import { starterToBody } from "../lib/recipe/starter";
 import { format } from "../lib/recipe/style-fit";
 
-const auth = vi.hoisted(() => ({ client: true, user: null as { id: string } | null }));
+const auth = vi.hoisted(() => ({ client: true, user: null as { id: string } | null, inserts: [] as string[] }));
 vi.mock("../lib/supabase/server", () => {
   const empty = { data: [], error: null };
   const chain: Record<string, unknown> = {};
-  for (const method of ["select", "is", "order", "limit", "in", "not", "insert"]) chain[method] = () => chain;
+  for (const method of ["select", "is", "order", "limit", "in", "not"]) chain[method] = () => chain;
+  let table = "";
+  chain.insert = () => (auth.inserts.push(table), chain);
   chain.single = async () => ({ data: null, error: { message: "x" } });
   chain.maybeSingle = async () => ({ data: null, error: null });
   chain.then = (resolve: (value: typeof empty) => void) => resolve(empty);
   return {
     createClient: async () =>
-      auth.client ? { auth: { getUser: async () => ({ data: { user: auth.user } }) }, from: () => chain } : null,
+      auth.client ? { auth: { getUser: async () => ({ data: { user: auth.user } }) }, from: (name: string) => ((table = name), chain) } : null,
   };
 });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
@@ -38,6 +40,7 @@ describe("home page", () => {
   beforeEach(() => {
     auth.client = true;
     auth.user = null;
+    auth.inserts = [];
   });
 
   describe.each([
@@ -69,6 +72,7 @@ describe("home page", () => {
   it("renders the dashboard with a Welcome back h1 when signed in", async () => {
     auth.user = { id: "u1" };
     const html = await render();
+    expect(auth.inserts).toEqual(["equipment_profile"]);
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toMatch(/^<main data-engine-version="0.0.0">/);
     expect(html).toMatch(/<h1[^>]*>Welcome back<\/h1>/);

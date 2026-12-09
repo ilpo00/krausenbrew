@@ -246,8 +246,17 @@ test.describe("signed in", () => {
 
     await page.getByRole("button", { name: "New recipe" }).click();
     await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
-    for (const key of ["og", "ibu", "ebc"]) await expect(page.getByTestId(`number-${key}`)).not.toHaveText("–");
     await expect(page.getByText("Set up your equipment to see the numbers.")).toHaveCount(0);
+    await expect(page.getByText("Add a fermentable and a yeast to see the numbers.")).toBeVisible();
+    await page.locator("#fermentables-add").click();
+    await page.locator("#fermentables-search").fill("pilsner");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("5");
+    await page.keyboard.press("Tab");
+    await page.locator("#yeasts-add").click();
+    await page.locator("#yeasts-search").fill("a");
+    await page.keyboard.press("Enter");
+    for (const key of ["og", "ibu", "ebc"]) await expect(page.getByTestId(`number-${key}`)).not.toHaveText("–");
     const rows = await api.from("equipment_profile").select("name, preset_key");
     expect(rows.data).toEqual([{ name: "Brew Monk 30 L", preset_key: expect.any(String) }]);
 
