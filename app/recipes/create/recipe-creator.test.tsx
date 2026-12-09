@@ -4,7 +4,7 @@ import { PRESET } from "../../../lib/equipment/preset";
 import { assembleRecipe } from "../../../lib/recipe-gen/assemble";
 import { validateRecipeBody } from "../../../lib/recipe/body";
 import { STOUT } from "../../../lib/recipe-gen/fixtures";
-import { CLONE_WARNING, bodyToSave, type Draft } from "./messages";
+import { CLONE_WARNING, PROMPT_NOTICE, bodyToSave, generateErrorMessage, type Draft } from "./messages";
 import { CreatorForm, INITIAL_VALUES } from "./recipe-creator";
 
 const noop = () => {};
@@ -28,6 +28,36 @@ describe("CreatorForm", () => {
     const html = form({ message: "The draft didn't pass the checks. Try again." });
     expect(html.match(/role="alert"/g)).toHaveLength(1);
     expect(html).toMatch(/<p tabindex="-1" role="alert"[^>]*>The draft didn&#x27;t pass the checks. Try again.<\/p>/);
+  });
+});
+
+describe("CreatorForm notice", () => {
+  const NOTICE = "Your description is sent to DeepSeek, an AI model provider, to write the draft. Don't include personal details.";
+
+  it.each([false, true])("shows the notice before the Generate button when off is %s", (off) => {
+    expect(PROMPT_NOTICE).toBe(NOTICE);
+    const html = form({ off });
+    expect(html).toContain(escape(NOTICE));
+    expect(html.indexOf(escape(NOTICE))).toBeLessThan(html.indexOf('<button type="submit"'));
+  });
+
+  it("keeps the notice outside the alert and free of buttons", () => {
+    const html = form({ message: "The creator took too long to write a draft. Try again." });
+    expect(html.match(/role="alert"/g)).toHaveLength(1);
+    expect(html).toMatch(/<p tabindex="-1" role="alert"[^>]*>The creator took too long to write a draft. Try again.<\/p>/);
+    expect(html).toMatch(/<p class="[^"]*">Your description is sent[^<]*<\/p>/);
+  });
+
+  it.each([
+    ["model_timeout", "The creator took too long to write a draft. Try again."],
+    ["model_failed", "The creator couldn't write a usable draft. Rephrase your description and try again."],
+    ["invalid_intent", "The creator couldn't write a usable draft. Rephrase your description and try again."],
+    ["not_configured", "The recipe creator is not switched on yet."],
+  ])("renders the %s response as the alert", (error, text) => {
+    const html = form({ message: generateErrorMessage({ error }), off: error === "not_configured" });
+    expect(html).toContain(escape(text));
+    expect(html.match(/role="alert"/g)).toHaveLength(1);
+    if (error === "not_configured") expect(html).toContain("disabled");
   });
 });
 

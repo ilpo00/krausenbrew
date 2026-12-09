@@ -147,6 +147,22 @@ test.describe("signed in", () => {
     await noViolations(page);
   });
 
+  test("shows the notice before Generate and a timeout message at 390 px", async ({ page }) => {
+    await signIn(page, "creator-timeout");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route("**/api/recipes/generate", (route) =>
+      route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "model_timeout" }) }),
+    );
+    await page.goto("/recipes/create");
+    const notice = page.getByText("Your description is sent to DeepSeek, an AI model provider, to write the draft. Don't include personal details.");
+    await expect(notice).toBeVisible();
+    await prompt(page).fill("a dry stout");
+    await page.getByRole("button", { name: "Generate" }).click();
+    await expect(page.locator("main").getByRole("alert")).toHaveText("The creator took too long to write a draft. Try again.");
+    await noOverflow(page);
+    await noViolations(page);
+  });
+
   test("has no horizontal overflow at 390 px in the form and the preview", async ({ page }) => {
     await signIn(page, "creator-narrow");
     await page.setViewportSize({ width: 390, height: 844 });

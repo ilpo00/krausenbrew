@@ -4,7 +4,7 @@ import { PRESET, PRESET_NAME } from "../equipment/preset";
 import { runAttempts } from "./attempts";
 import { FIXTURES, MISSPELT_MALT, STOUT } from "./fixtures";
 import { createGenerateHandler } from "./handler";
-import { FakeModel, type RecipeModel } from "./model";
+import { FakeModel, ModelTimeoutError, type RecipeModel } from "./model";
 
 const OWN = { ingredients: [], styles: [] };
 const usage = { inputTokens: 900, outputTokens: 400, costUsd: 0.006 };
@@ -94,6 +94,34 @@ describe("runAttempts", () => {
     const { attempts, usage: used } = await run(new FakeModel({}), "unknown");
     expect(attempts).toEqual([{ error: "model_failed" }]);
     expect(used).toEqual([null]);
+  });
+
+  it("returns model_timeout with no retry when the first call times out", async () => {
+    const generate = vi.fn(async () => {
+      throw new ModelTimeoutError();
+    });
+    const { attempts, usage: used } = await run({ generate }, "a stout");
+    expect(attempts).toEqual([{ error: "model_timeout" }]);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(used).toEqual([null]);
+  });
+
+  it("returns model_failed for a plain Error", async () => {
+    const { attempts } = await run({ generate: async () => Promise.reject(new Error("boom")) }, "a stout");
+    expect(attempts).toEqual([{ error: "model_failed" }]);
+  });
+
+  it("ends on model_timeout when the retry call times out", async () => {
+    let calls = 0;
+    const model: RecipeModel = {
+      generate: async () => {
+        if (calls++ === 0) return structuredClone(MISSPELT_MALT);
+        throw new ModelTimeoutError();
+      },
+    };
+    const { attempts } = await run(model, "a stout with a misspelt malt");
+    expect(attempts).toHaveLength(2);
+    expect(attempts[1]).toEqual({ error: "model_timeout" });
   });
 
   it("unwraps a ModelReply and reports its usage per call", async () => {

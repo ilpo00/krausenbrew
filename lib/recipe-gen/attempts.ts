@@ -2,9 +2,9 @@ import type { EquipmentBody } from "../equipment/body";
 import type { OwnLibrary } from "../library/repository";
 import { assembleRecipe, type Assembly, type Finding } from "./assemble";
 import { validateIntent, type IntentProblem, type RecipeIntent } from "./intent";
-import { unwrapReply, type GenerateReferences, type ModelUsage, type RecipeModel } from "./model";
+import { ModelTimeoutError, unwrapReply, type GenerateReferences, type ModelUsage, type RecipeModel } from "./model";
 
-export type Attempt = { intent: RecipeIntent; assembly: Assembly } | { problems: IntentProblem[] } | { error: "model_failed" };
+export type Attempt = { intent: RecipeIntent; assembly: Assembly } | { problems: IntentProblem[] } | { error: "model_failed" | "model_timeout" };
 
 export type AttemptsInput = {
   model: RecipeModel;
@@ -44,9 +44,9 @@ export async function runAttempts({
       const reply = unwrapReply(await model.generate({ prompt, references, ...(findings && { findings }) }));
       output = reply.output;
       usage.push(reply.usage);
-    } catch {
+    } catch (error) {
       usage.push(null);
-      return { error: "model_failed" };
+      return { error: error instanceof ModelTimeoutError ? "model_timeout" : "model_failed" };
     }
     const checked = validateIntent(output);
     if (!checked.ok) return { problems: checked.problems };

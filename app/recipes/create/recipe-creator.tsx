@@ -11,6 +11,7 @@ import { DraftPreview } from "./draft-preview";
 import {
   CLONE_WARNING,
   NOT_SWITCHED_ON,
+  PROMPT_NOTICE,
   REFERENCE_HINT,
   SAVE_FAILED,
   bodyToSave,
@@ -145,6 +146,7 @@ export function CreatorForm({ values, onChange, onGenerate, busy, off, message, 
           </p>
         </div>
       </div>
+      <p className={styles.help}>{PROMPT_NOTICE}</p>
       <div className={styles.actions}>
         <button type="submit" className={recipes.primary} aria-disabled={busy || off ? true : undefined}>
           {busy ? "Generating…" : "Generate"}
