@@ -245,4 +245,19 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
     await expect(page.locator("#recipe-name")).toHaveValue("Renamed on this computer");
   });
+
+  test("creates the default equipment profile for a new user without visiting Equipment", async ({ page, context }) => {
+    await signIn(page, "dashboard-profile");
+    const api = await serverClient(context);
+    expect((await api.from("equipment_profile").select("id")).data).toEqual([]);
+    const body = { ...recipeBody(""), equipmentProfileId: null };
+    const created = await api.from("recipe").insert({ id: crypto.randomUUID(), name: body.name, schema_version: 1, equipment_profile_id: null, body });
+    expect(created.error).toBeNull();
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back");
+    await expect(stripValue(page, "Continue", "OG")).toHaveText(/^1\.\d{3}$/);
+    expect((await api.from("equipment_profile").select("name")).data).toEqual([{ name: "Brew Monk 30 L" }]);
+    await page.reload();
+    expect((await api.from("equipment_profile").select("id")).data).toHaveLength(1);
+  });
 });

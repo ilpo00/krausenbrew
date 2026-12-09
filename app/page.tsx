@@ -7,7 +7,7 @@ import { RECIPES_MATCHED, WATER_SNAPSHOTS_MATCHED } from "../lib/home/proof";
 import { listOwn } from "../lib/library/repository";
 import { NBSP } from "../lib/recipe/fields";
 import { format, type FitKey } from "../lib/recipe/style-fit";
-import { listEquipment, loadLatestRecipe } from "../lib/recipe/repository";
+import { listEquipmentOrCreate, loadLatestRecipe } from "../lib/recipe/repository";
 import { beerColour, starterAmounts, workbenchNumbers } from "../lib/recipe/workbench";
 import { createClient } from "../lib/supabase/server";
 import { getUser } from "./app-nav";
@@ -69,7 +69,7 @@ export default async function Home() {
   if (user && supabase) {
     const [recipe, equipment, library, batches] = await Promise.all([
       loadLatestRecipe(supabase),
-      listEquipment(supabase),
+      listEquipmentOrCreate(supabase),
       listOwn(supabase),
       listRecentBatches(supabase),
     ]);

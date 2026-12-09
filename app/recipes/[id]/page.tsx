@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { listBatchesForRecipe } from "../../../lib/batch/repository";
 import { listOwn } from "../../../lib/library/repository";
 import { conflictFromRevision } from "../../../lib/recipe/compare";
-import { listEquipment, loadConflictRevision, loadRecipe } from "../../../lib/recipe/repository";
+import { listEquipmentOrCreate, loadConflictRevision, loadRecipe } from "../../../lib/recipe/repository";
 import { listWaterProfiles } from "../../../lib/water/repository";
 import { createClient } from "../../../lib/supabase/server";
 import { TEXT } from "./messages";
@@ -17,7 +17,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
 
   const [recipe, equipment, library, waterProfiles, batches, revision] = await Promise.all([
     loadRecipe(supabase, id),
-    listEquipment(supabase),
+    listEquipmentOrCreate(supabase),
     listOwn(supabase),
     listWaterProfiles(supabase),
     listBatchesForRecipe(supabase, id),
