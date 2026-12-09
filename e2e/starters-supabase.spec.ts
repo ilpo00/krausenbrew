@@ -16,8 +16,10 @@ async function messageIds(address: string): Promise<string[]> {
   return messages.map((message) => message.ID);
 }
 
-async function readCode(address: string, seen: string[]): Promise<string> {
-  for (let attempt = 0; attempt < 30; attempt++) {
+async function readCode(address: string, seen: string[], totalMs = 45_000): Promise<string> {
+  const deadline = Date.now() + totalMs;
+  let delay = 250;
+  while (Date.now() < deadline) {
     const id = (await messageIds(address)).find((candidate) => !seen.includes(candidate));
     if (id) {
       const message = await fetch(`${mailpit}/api/v1/message/${id}`);
@@ -25,9 +27,10 @@ async function readCode(address: string, seen: string[]): Promise<string> {
       const match = Text.match(/\b(\d{6})\b/);
       if (match) return match[1];
     }
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, Math.min(delay, Math.max(0, deadline - Date.now()))));
+    delay = Math.min(delay * 2, 2000);
   }
-  throw new Error(`No sign-in code arrived for ${address}`);
+  throw new Error(`No sign-in code arrived for ${address} in the Mailpit mailbox at ${mailpit} within ${totalMs} ms`);
 }
 
 const newAddress = (tag: string) => `${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
@@ -63,6 +66,16 @@ async function userClient(context: BrowserContext) {
 test.describe("Start from this", () => {
   test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
   test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
+
+  test("readCode names the address and the Mailpit URL when no code arrives", async () => {
+    const address = newAddress("no-code");
+    const started = Date.now();
+    const failure = await readCode(address, [], 1500).catch((error: Error) => error);
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as Error).message).toContain(address);
+    expect((failure as Error).message).toContain(mailpit!);
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
 
   test("copies the starter into a new recipe with the same numbers and records a starter_copied event", async ({ page, context }) => {
     await signIn(page, newAddress("starter-copy"));

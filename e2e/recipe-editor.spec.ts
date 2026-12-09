@@ -226,19 +226,19 @@ test.describe("signed in", () => {
     expect(await active()).toBe("fermentables-add");
 
     await page.keyboard.press("Enter");
-    expect(await active()).toBe("fermentables-search");
+    await expect(page.locator("#fermentables-search")).toBeFocused();
     await page.keyboard.type("pilsner");
     await page.keyboard.press("Enter");
     await expect(page.locator("#fermentables-title + ul > li")).toHaveCount(1);
-    expect(await active()).toMatch(/-mass$/);
+    await expect(page.locator(":focus")).toHaveAttribute("id", /-mass$/);
 
     await page.keyboard.type("5");
     await page.keyboard.press("Enter");
-    expect(await active()).toBe("fermentables-search");
+    await expect(page.locator("#fermentables-search")).toBeFocused();
     await page.keyboard.type("pale");
     await page.keyboard.press("Enter");
     await expect(page.locator("#fermentables-title + ul > li")).toHaveCount(2);
-    expect(await active()).toMatch(/-mass$/);
+    await expect(page.locator(":focus")).toHaveAttribute("id", /-mass$/);
 
     const names = await page.locator("#fermentables-title + ul > li strong").allTextContents();
     const moveUp = page.getByRole("button", { name: `Move ${names[1]} up` });
