@@ -31,3 +31,5 @@ Recorded per page: LCP, CLS, TBT, INP (null when Lighthouse has none; a page loa
 ## Not covered
 
 Brew day on a slow device, API latency (including the live recipe model), INP from real interactions, enforcement of budgets in CI.
+
+[docs/resource-optimisation.md](../resource-optimisation.md) (#173) quotes these page weights in a cost and headroom table.
