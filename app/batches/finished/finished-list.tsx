@@ -43,6 +43,9 @@ export function FinishedList({ batches }: { batches: RecentBatch[] | null }) {
           ))}
         </ul>
       )}
+      <Link href="/batches/archived" className={styles.link}>
+        Archived batches
+      </Link>
       <Link href="/" className={styles.link}>
         Back to the dashboard
       </Link>

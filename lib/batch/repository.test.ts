@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { EQUIPMENT, WATER, recipe } from "./fixture";
-import { listFinishedBatches, listRecentBatches } from "./repository";
+import { listArchivedBatches, listFinishedBatches, listRecentBatches } from "./repository";
 import { buildBatchBody } from "./snapshot";
 
 type Result = { data: unknown; error: unknown };
@@ -133,5 +133,59 @@ describe("listFinishedBatches", () => {
   it("returns an empty list when there are none and null when the query fails", async () => {
     expect(await listFinishedBatches(fakeClient({ batch: { data: [], error: null } }, []))).toEqual([]);
     expect(await listFinishedBatches(fakeClient({ batch: { data: null, error: { message: "x" } } }, []))).toBeNull();
+  });
+});
+
+describe("listArchivedBatches", () => {
+  const readings = [
+    { id: "x1", batch_id: "b1", measured_at: "2026-12-05T10:00:00Z", gravity_sg: 1.04, role: "og" },
+    { id: "x2", batch_id: "b1", measured_at: "2026-12-06T10:00:00Z", gravity_sg: 1.05, role: "og" },
+    { id: "x3", batch_id: "b1", measured_at: "2026-12-07T10:00:00Z", gravity_sg: 1.012, role: "fg" },
+    { id: "x4", batch_id: "b1", measured_at: "2026-12-08T10:00:00Z", gravity_sg: 1.02, role: null },
+  ];
+  const rows = batchRows.map((row) => ({ ...row, version: 3 }));
+
+  it("asks for live batches whose body is archived, newest brew date first, capped at 100, dropping invalid bodies", async () => {
+    const calls: Call[] = [];
+    const client = fakeClient({ batch: { data: rows, error: null }, reading: { data: readings, error: null } }, calls);
+    const result = await listArchivedBatches(client);
+    expect(calls[0]).toEqual({
+      table: "batch",
+      steps: [
+        ["select", "id, version, brew_date, body"],
+        ["eq", "body->>archived", "true"],
+        ["is", "deleted_at", null],
+        ["order", "brew_date", { ascending: false, nullsFirst: false }],
+        ["order", "created_at", { ascending: false }],
+        ["limit", 100],
+      ],
+    });
+    expect(result?.batches.map((batch) => batch.id)).toEqual(["b1", "b2"]);
+    expect(result?.batches[0]).toMatchObject({ version: 3, brewDate: "2026-12-04" });
+  });
+
+  it("attaches the latest accepted OG and FG reading of each batch, and null when absent", async () => {
+    const client = fakeClient({ batch: { data: rows, error: null }, reading: { data: readings, error: null } }, []);
+    const result = await listArchivedBatches(client);
+    expect(result?.readingsLoaded).toBe(true);
+    expect(result?.batches.map(({ id, og, fg }) => ({ id, og, fg }))).toEqual([
+      { id: "b1", og: 1.05, fg: 1.012 },
+      { id: "b2", og: null, fg: null },
+    ]);
+  });
+
+  it("returns null when the batch query fails", async () => {
+    const client = fakeClient({ batch: { data: null, error: { message: "boom" } }, reading: { data: [], error: null } }, []);
+    expect(await listArchivedBatches(client)).toBeNull();
+  });
+
+  it("keeps the rows with no gravity when the reading query fails", async () => {
+    const client = fakeClient({ batch: { data: rows, error: null }, reading: { data: null, error: { message: "boom" } } }, []);
+    const result = await listArchivedBatches(client);
+    expect(result?.readingsLoaded).toBe(false);
+    expect(result?.batches.map(({ og, fg }) => ({ og, fg }))).toEqual([
+      { og: null, fg: null },
+      { og: null, fg: null },
+    ]);
   });
 });

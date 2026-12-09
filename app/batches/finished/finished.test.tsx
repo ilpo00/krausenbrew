@@ -43,4 +43,12 @@ describe("FinishedList", () => {
     expect(html).toContain("Couldn't load your finished batches.");
     expect(html).not.toContain("No finished batches yet.");
   });
+
+  it.each([
+    ["a list", () => [finished("b1", "2026-12-04", "Pale ale")]],
+    ["an empty list", () => []],
+    ["a failed load", () => null],
+  ])("links to the archived list for %s", (_name, batches) => {
+    expect(render(batches())).toMatch(/<a href="\/batches\/archived"[^>]*>Archived batches<\/a>/);
+  });
 });
