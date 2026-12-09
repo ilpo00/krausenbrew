@@ -22,6 +22,7 @@ const NOOP: Actions = {
   reopen: () => undefined,
   archive: () => undefined,
   restore: () => undefined,
+  tap: { put: async () => true, takeOff: async () => true },
 };
 const body = () => buildBatchBody({ recipeId: "r1", recipe: recipe(), equipment: EQUIPMENT, waterProfiles: WATER })!;
 
@@ -30,7 +31,7 @@ function page(writable: boolean) {
     <>
       {!writable && <LockNotice progress="idle" hasBatch onTakeOver={() => undefined} />}
       <ReadOnlyFrame writable={writable}>
-        <BatchView body={body()} batchId="b1" recipeId="r1" readings={[]} actions={NOOP} />
+        <BatchView body={body()} batchId="b1" recipeId="r1" tapSlot={null} readings={[]} actions={NOOP} />
       </ReadOnlyFrame>
     </>,
   );

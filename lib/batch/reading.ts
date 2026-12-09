@@ -42,3 +42,10 @@ export function latestByRole(readings: readonly Reading[]): Record<ReadingRole, 
   }
   return latest;
 }
+
+export function measuredGravities(readings: readonly Reading[]): { og: number; fg: number } | null {
+  const latest = latestByRole(readings);
+  const og = latest.og?.gravitySg ?? null;
+  const fg = latest.fg?.gravitySg ?? null;
+  return og !== null && fg !== null && fg <= og ? { og, fg } : null;
+}

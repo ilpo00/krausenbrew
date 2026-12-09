@@ -2,13 +2,15 @@ import Link from "next/link";
 import { abv } from "@krausenbrew/brew-calc";
 import { OPEN_STATUSES, STATUS_LABELS, type BatchBody, type OpenStatus } from "../../../lib/batch/body";
 import { openPicker } from "../../../lib/batch/date-fields";
-import { latestByRole, type Reading, type ReadingRole } from "../../../lib/batch/reading";
+import { latestByRole, measuredGravities, type Reading, type ReadingRole } from "../../../lib/batch/reading";
 import type { DocStatus } from "../../../lib/outbox/types";
 import { format } from "../../../lib/recipe/style-fit";
 import { NBSP } from "../../../lib/recipe/fields";
+import type { TapSlot } from "../../../lib/tap/repository";
 import { ReadingForm, type AddReading } from "./reading-form";
 import { TEXT, rowNote } from "./messages";
 import type { StatusActions } from "./status-actions";
+import { TapSection, type TapActions } from "./tap-section";
 import { CLONE_WARNING } from "../../recipes/create/messages";
 import styles from "./batch.module.css";
 
@@ -20,9 +22,17 @@ export type Actions = StatusActions & {
   flushNotes: () => void;
   addReading: AddReading;
   dismiss: (id: string) => void;
+  tap: TapActions;
 };
 
-type Props = { body: BatchBody; batchId: string; recipeId: string | null; readings: ReadingEntry[]; actions: Actions };
+type Props = {
+  body: BatchBody;
+  batchId: string;
+  recipeId: string | null;
+  tapSlot: TapSlot | null;
+  readings: ReadingEntry[];
+  actions: Actions;
+};
 
 const KIND_LABEL: Record<ReadingRole, string> = { og: "OG", fg: "FG" };
 
@@ -100,6 +110,7 @@ function NumbersTable({ body, readings }: { body: BatchBody; readings: Reading[]
   const measured = (role: ReadingRole) => (latest[role]?.gravitySg != null ? sg(latest[role].gravitySg) : TEXT.notMeasured);
   const og = latest.og?.gravitySg ?? null;
   const fg = latest.fg?.gravitySg ?? null;
+  const pair = measuredGravities(readings);
   return (
     <section aria-labelledby="numbers-title" className={styles.group}>
       <h2 id="numbers-title" className={styles.subtitle}>
@@ -130,7 +141,7 @@ function NumbersTable({ body, readings }: { body: BatchBody; readings: Reading[]
             <tr>
               <th scope="row">Alcohol by volume</th>
               <td>{`${format("abv", numbers.abv)}${NBSP}%`}</td>
-              <td>{og !== null && fg !== null && fg <= og ? `${format("abv", abv(og, fg))}${NBSP}%` : <Missing />}</td>
+              <td>{pair ? `${format("abv", abv(pair.og, pair.fg))}${NBSP}%` : <Missing />}</td>
             </tr>
             <tr>
               <th scope="row">Bitterness</th>
@@ -204,7 +215,7 @@ function ReadingItem({ entry, dismiss }: { entry: ReadingEntry; dismiss: (id: st
   );
 }
 
-export function BatchView({ body, batchId, recipeId, readings, actions }: Props) {
+export function BatchView({ body, batchId, recipeId, tapSlot, readings, actions }: Props) {
   const sorted = [...readings].sort((a, b) => Date.parse(b.reading.measuredAt) - Date.parse(a.reading.measuredAt));
   const { recipe } = body.recipe_snapshot;
   return (
@@ -221,6 +232,7 @@ export function BatchView({ body, batchId, recipeId, readings, actions }: Props)
         </div>
       )}
       <StatusSection body={body} actions={actions} />
+      {body.status === "done" && <TapSection initialSlot={tapSlot} actions={actions.tap} />}
       <section aria-labelledby="details-title" className={styles.group}>
         <h2 id="details-title" className={styles.subtitle}>
           Details
