@@ -1,11 +1,11 @@
+import { hooksOver, mount, unmount } from "./hooks-harness";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OwnIngredient } from "../../../lib/library/repository";
 import { IngredientForm } from "../../library/ingredient-form";
 import { AddPanel, AddPanelView } from "./add-panel";
-import { mount, unmount } from "./hooks-harness";
 
-vi.mock("react", async (original) => ({ ...(await original<typeof import("react")>()), ...(await import("./hooks-harness")).hooksOver(await original<typeof import("react")>()) }));
+vi.mock("react", async (original) => ({ ...(await original<typeof import("react")>()), ...hooksOver(await original<typeof import("react")>()) }));
 
 afterEach(unmount);
 

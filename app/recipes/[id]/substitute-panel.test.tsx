@@ -1,3 +1,4 @@
+import { hooksOver, mount, unmount } from "./hooks-harness";
 import { fermentables, hops, yeasts } from "@krausenbrew/catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,12 +11,11 @@ import type { StyleOption } from "../../../lib/recipe/style-fit";
 import { TEXT } from "./messages";
 import { RecipeView, type Actions } from "./recipe-view";
 import { AddPanel } from "./add-panel";
-import { mount, unmount } from "./hooks-harness";
 import { SubstitutePanel, SubstitutePreview } from "./substitute-panel";
 
 vi.mock("react", async (original) => {
   const real = await original<typeof import("react")>();
-  return { ...real, ...(await import("./hooks-harness")).hooksOver(real) };
+  return { ...real, ...hooksOver(real) };
 });
 
 afterEach(unmount);
