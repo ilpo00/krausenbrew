@@ -73,4 +73,20 @@ describe("POST /api/recipes/generate", () => {
     expect(await res.json()).toEqual({ error: "daily_limit" });
     vi.unstubAllEnvs();
   });
+
+  it("answers 503 global_limit, not 429, when the reservation signals the monthly limit", async () => {
+    vi.stubEnv("RECIPE_MODEL_FAKE", "1");
+    vi.stubEnv("RECIPE_MODEL_PROVIDER", "fake");
+    vi.stubEnv("RECIPE_MONTHLY_COST_CEILING_USD", "1");
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("VERCEL_ENV", "");
+    createClient.mockResolvedValue({
+      auth: { getUser: async () => ({ data: { user: { id: "user-1" } }, error: null }) },
+      rpc: async () => ({ data: null, error: { message: "global_limit" } }),
+    });
+    const res = await call();
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "global_limit" });
+    vi.unstubAllEnvs();
+  });
 });

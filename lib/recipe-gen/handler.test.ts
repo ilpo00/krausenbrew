@@ -249,6 +249,16 @@ describe("POST /api/recipes/generate handler", () => {
     expectNothingSpent();
   });
 
+  it("answers 503 global_limit without loading the profile, calling the model or touching the row when the month is at its limit", async () => {
+    fake.reserve = { data: null, error: { message: "global_limit" } };
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "global_limit" });
+    expect(fake.tables).toEqual([]);
+    expect(fake.released).toEqual([]);
+    expectNothingSpent();
+  });
+
   it("answers 500 limit_unavailable when the reservation fails", async () => {
     fake.reserve = { data: null, error: { message: "down" } };
     const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
