@@ -6,10 +6,9 @@ import { lovibondToEbc, oneDecimal } from "../lib/library/colour";
 import type { OwnLibrary } from "../lib/library/repository";
 import type { EquipmentOption, LatestRecipe } from "../lib/recipe/repository";
 import { format } from "../lib/recipe/style-fit";
-import { ContinueRecipe } from "./continue-recipe";
-import { StartIngredientButton } from "./ingredients/[kind]/[id]/start-button";
+import { LazyContinueRecipe, LazyNewRecipeButton } from "./dashboard-lazy";
+import { LazyStartIngredientButton } from "./ingredients/[kind]/[id]/start-button-lazy";
 import { withUnit } from "./recipes/[id]/messages";
-import { NewRecipeButton } from "./recipes/new-recipe-button";
 import styles from "./dashboard.module.css";
 
 export type DashboardProps = {
@@ -31,7 +30,7 @@ function Continue({ userId, recipe, equipment, library }: Omit<DashboardProps, "
           Start your first recipe
         </h2>
         <p className={styles.text}>Start from a blank recipe, or type in one you found.</p>
-        <NewRecipeButton userId={userId} />
+        <LazyNewRecipeButton userId={userId} />
         <p className={styles.links}>
           <Link href="/starters" className={styles.link}>
             Browse starter recipes
@@ -52,7 +51,7 @@ function Continue({ userId, recipe, equipment, library }: Omit<DashboardProps, "
       </section>
     );
   }
-  return <ContinueRecipe userId={userId} recipe={recipe} equipment={equipment} styles={library.styles} />;
+  return <LazyContinueRecipe userId={userId} recipe={recipe} equipment={equipment} styles={library.styles} />;
 }
 
 function Batches({ batches }: { batches: RecentBatches | null }) {
@@ -140,7 +139,7 @@ function BuildAroundPanel({ userId, pick }: { userId: string; pick: BuildAround 
       </dl>
       {!pick.verified && <p className={styles.meta}>Typical value, not yet checked against a cited source.</p>}
       <div className={styles.start}>
-        <StartIngredientButton userId={userId} item={pick} label={`Start a recipe with ${pick.name}`} />
+        <LazyStartIngredientButton userId={userId} item={pick} label={`Start a recipe with ${pick.name}`} />
       </div>
     </section>
   );
@@ -152,7 +151,7 @@ export function Dashboard(props: DashboardProps) {
     <div className={styles.page}>
       <header className={styles.header}>
         <h1 className={styles.heading}>Welcome back</h1>
-        <NewRecipeButton userId={props.userId} />
+        <LazyNewRecipeButton userId={props.userId} />
       </header>
       <div className={styles.panels}>
         <Continue userId={props.userId} recipe={props.recipe} equipment={props.equipment} library={props.library} />

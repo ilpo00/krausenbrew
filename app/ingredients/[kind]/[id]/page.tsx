@@ -7,7 +7,7 @@ import { withUnit } from "../../../library/messages";
 import recipes from "../../../recipes/recipes.module.css";
 import styles from "../../../starters/starters.module.css";
 import own from "../../ingredients.module.css";
-import { StartIngredientButton } from "./start-button";
+import { LazyStartIngredientButton } from "./start-button-lazy";
 
 const KIND: Record<IngredientType, string> = { hop: "Hop", fermentable: "Fermentable", yeast: "Yeast" };
 const SOURCES = "https://github.com/ilpo00/krausenbrew/blob/main/docs/phase-2/ingredient-data-sources.md#8-bundled-datasets";
@@ -75,7 +75,7 @@ export default async function IngredientPage({
       <p className={styles.lede}>{item.description}</p>
       <div className={styles.start}>
         {user ? (
-          <StartIngredientButton userId={user.id} item={item} autoStart={start === "1"} />
+          <LazyStartIngredientButton userId={user.id} item={item} autoStart={start === "1"} />
         ) : (
           <Link href={`/sign-in?next=${encodeURIComponent(`${path}?start=1`)}`} className={`${recipes.primary} ${styles.button}`}>
             Sign in to start a recipe

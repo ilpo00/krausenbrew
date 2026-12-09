@@ -11,7 +11,7 @@ import { numberRows } from "../../recipes/[id]/number-rows";
 import recipes from "../../recipes/recipes.module.css";
 import styles from "../starters.module.css";
 import { Process } from "./process";
-import { StartButton } from "./start-button";
+import { LazyStartButton } from "./start-button-lazy";
 
 const USE: Record<StarterHopUse, string> = { boil: "Boil", hopStand: "Whirlpool", dryHop: "Dry hop" };
 
@@ -40,7 +40,7 @@ export default async function StarterPage({
       <p className={styles.lede}>{starter.blurb}</p>
       <div className={styles.start}>
         {user ? (
-          <StartButton userId={user.id} starter={starter} autoStart={start === "1"} />
+          <LazyStartButton userId={user.id} starter={starter} autoStart={start === "1"} />
         ) : (
           <Link href={`/sign-in?next=${encodeURIComponent(`/starters/${starter.slug}?start=1`)}`} className={`${recipes.primary} ${styles.button}`}>
             Sign in to start from this

@@ -16,6 +16,11 @@ import { Dashboard, type DashboardProps } from "./dashboard";
 import { withUnit } from "./recipes/[id]/messages";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
+vi.mock("./dashboard-lazy", async () => {
+  const { ContinueRecipe } = await import("./continue-recipe");
+  const { NewRecipeButton } = await import("./recipes/new-recipe-button");
+  return { LazyContinueRecipe: ContinueRecipe, LazyNewRecipeButton: NewRecipeButton };
+});
 
 const STYLE_BODY = { ogMin: 1.044, ogMax: 1.056, fgMin: 1.008, fgMax: 1.014, ibuMin: 20, ibuMax: 40, srmMin: 3, srmMax: 7, abvMin: 4.5, abvMax: 5.5 };
 const LIBRARY: OwnLibrary = {

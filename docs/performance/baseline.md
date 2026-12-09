@@ -23,9 +23,9 @@ Nothing here was measured against production or the hosted database.
 
 | page | template | LCP ms | CLS | TBT ms | INP ms | total KB | JS KB | requests |
 |---|---|---|---|---|---|---|---|---|
-| home | / | 908 | 0.001 | 23 | - | 292 | 238 | 22 |
-| ingredients | /ingredients | 905 | 0.000 | 28 | - | 224 | 143 | 39 |
-| starter | /starters/citra-pale-ale | 906 | 0.000 | 22 | - | 285 | 228 | 26 |
+| home | / | 908 | 0.001 | 39 | - | 216 | 161 | 21 |
+| ingredients | /ingredients | 906 | 0.000 | 25 | - | 224 | 143 | 39 |
+| starter | /starters/citra-pale-ale | 910 | 0.000 | 39 | - | 203 | 146 | 23 |
 | recipe list | /recipes | 919 | 0.000 | 26 | - | 280 | 222 | 27 |
 | recipe editor | /recipes/:id | 920 | 0.000 | 35 | - | 322 | 261 | 29 |
 | batch | /batches/:id | 957 | 0.000 | 65 | - | 297 | 239 | 29 |
@@ -37,15 +37,19 @@ The recipe editor row was re-measured on 2026-12-09 at commit `9614085` plus the
 
 All seven pages were measured. Nothing is listed as not measured.
 
+### Update for #211 (JavaScript trim)
+
+The home, ingredients and starter rows and their budgets were re-measured on the #211 branch (same environment as above, 3 runs, median); the table above holds the new numbers. The other four rows (recipe list, recipe editor, batch, dashboard) keep the original baseline values and were not re-measured for the record. The #211 run of those pages, for reference: recipe list 222 KB JS, recipe editor 261, batch 239 (unchanged); dashboard 256 KB JS against 238 (+18 KB, 6 more requests): the dashboard now loads its three client components as separate lazy chunks. Before and after for the three pages is in [bundles.md](bundles.md). The old numbers for those three were: home 238 JS KB (292 total), ingredients 143 (224), starter 228 (285).
+
 ## Proposed budgets
 
 Baseline x 1.2, rounded up (CLS to 3 decimals, everything else to whole units). **Budgets are not enforced yet**: nothing in CI, `npm test` or the gate reads them.
 
 | page | LCP ms | CLS | TBT ms | total KB | JS KB | requests |
 |---|---|---|---|---|---|---|
-| home | 1090 | 0.002 | 28 | 351 | 285 | 27 |
-| ingredients | 1087 | 0 | 34 | 269 | 172 | 47 |
-| starter | 1087 | 0 | 27 | 342 | 274 | 32 |
+| home | 1090 | 0.002 | 47 | 259 | 194 | 26 |
+| ingredients | 1087 | 0 | 30 | 269 | 172 | 47 |
+| starter | 1093 | 0 | 47 | 244 | 176 | 28 |
 | recipe list | 1103 | 0 | 31 | 336 | 267 | 33 |
 | recipe editor | 1105 | 0 | 42 | 387 | 314 | 35 |
 | batch | 1149 | 0 | 78 | 356 | 287 | 35 |

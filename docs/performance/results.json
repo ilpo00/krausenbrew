@@ -6,13 +6,13 @@
     "runs": 3,
     "skipped": false,
     "reason": null,
-    "lcp": 907.9922999999999,
+    "lcp": 907.9187,
     "cls": 0.001306211588999487,
-    "tbt": 23,
+    "tbt": 39,
     "inp": null,
-    "totalBytes": 299362,
-    "jsBytes": 243590,
-    "requests": 22
+    "totalBytes": 220753,
+    "jsBytes": 165005,
+    "requests": 21
   },
   {
     "name": "ingredients",
@@ -21,12 +21,12 @@
     "runs": 3,
     "skipped": false,
     "reason": null,
-    "lcp": 905.3596,
+    "lcp": 905.6025,
     "cls": 0,
-    "tbt": 28,
+    "tbt": 24.5,
     "inp": null,
-    "totalBytes": 229255,
-    "jsBytes": 146582,
+    "totalBytes": 229251,
+    "jsBytes": 146589,
     "requests": 39
   },
   {
@@ -36,13 +36,13 @@
     "runs": 3,
     "skipped": false,
     "reason": null,
-    "lcp": 905.7293999999999,
+    "lcp": 910.3748,
     "cls": 0,
-    "tbt": 22,
+    "tbt": 39,
     "inp": null,
-    "totalBytes": 291918,
-    "jsBytes": 233563,
-    "requests": 26
+    "totalBytes": 207891,
+    "jsBytes": 149634,
+    "requests": 23
   },
   {
     "name": "recipe list",
