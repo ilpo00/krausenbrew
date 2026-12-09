@@ -24,6 +24,10 @@ Recorded per page: LCP, CLS, TBT, INP (null when Lighthouse has none; a page loa
 
 [docs/performance/baseline.md](../performance/baseline.md) holds the baseline numbers, proposed budgets (baseline x 1.2, not enforced) and findings. To refresh it, run the two commands above on a quiet machine, copy the table into the doc with the date, commit sha and environment, and recompute the budgets with `budgets()` from `scripts/perf-lib.mjs`. [docs/performance/query-plans.md](../performance/query-plans.md) has `EXPLAIN` plans from a seeded local stack.
 
+## JavaScript on public pages (#211)
+
+[docs/performance/bundles.md](../performance/bundles.md) lists what the shared and per-page chunks hold and the before and after JS KB for `/`, `/starters/citra-pale-ale` and `/ingredients`. Next loads every client module a route imports statically, rendered or not, so client components used only when signed in are loaded with `next/dynamic` (`app/dashboard-lazy.tsx`, `start-button-lazy.tsx` in the starter and ingredient folders). `scripts/perf.test.ts` checks the recorded limits in `results.json`: `/` 179 KB, a starter 171 KB, `/ingredients` 143 KB (a recorded shortfall: it is all shared framework code).
+
 ## Not covered
 
 Brew day on a slow device, API latency (including the live recipe model), INP from real interactions, enforcement of budgets in CI.
