@@ -167,6 +167,7 @@ test.describe("signed in", () => {
       "Batch log",
       "Brew day",
       "Shopping list",
+      "Finished batches",
       expect.stringMatching(/^Start a recipe with /),
     ]);
     for (const target of await targets.all()) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
