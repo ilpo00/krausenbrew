@@ -60,4 +60,4 @@ The recipe list, recipe editor and batch pages were re-measured and are unchange
 
 ## Behaviour
 
-The signed-in start buttons render `ssr: false`. While their chunk loads they show the same label, `aria-disabled`, so they are never a dead enabled control; the layout slot is the same size. `ContinueRecipe` and `NewRecipeButton` keep server rendering.
+The signed-in start buttons import their handler after mount. While their chunk loads they show the same label, `aria-disabled`, so they are never a dead enabled control; the layout slot is the same size. `ContinueRecipe` and `NewRecipeButton` keep server rendering.
