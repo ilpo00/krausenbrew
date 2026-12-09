@@ -17,6 +17,7 @@ import { isDeleted, type DocStatus } from "../../../lib/outbox/types";
 import { TABLE, validateRecipeBody, withFermentationSteps, withMashSteps, withMisc, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
 import { validConflict, type ConflictVersion, type Names } from "../../../lib/recipe/compare";
 import { computeNumbers } from "../../../lib/recipe/calc";
+import { canRedo, canUndo, clear, createHistory, jump, record, redo, stepLabel, undo, type History, type Move } from "../../../lib/recipe/history";
 import { deleteRecipe, listBatchIds } from "../../../lib/recipe/delete";
 import { substitute } from "../../../lib/recipe/substitute";
 import { addLine, lineKindOf, moveLine, newLine, removeLine, updateLine, type Source } from "../../../lib/recipe/edit";
@@ -29,6 +30,7 @@ import { ConflictNotice, RestoredNotice, type ConflictDeps, type RestoreState } 
 import { DELETE_BUTTON_ID, DeleteDialog, DeleteRecipeButton } from "./delete-dialog";
 import { OPENING, createDeleteFlow, type DeleteFlow, type DeleteState } from "./delete-flow";
 import { createEditGate } from "./edit-gate";
+import { EditHistory, HISTORY_HEADING_ID, HISTORY_REDO_ID, HISTORY_UNDO_ID, historyStepId } from "./edit-history";
 import { openRecipe } from "./open-recipe";
 import { LOCK_NOTICE_ID, LockNotice, ReadOnlyFrame } from "./lock-notice";
 import { TEXT, statusView, type StatusView } from "./messages";
@@ -82,22 +84,32 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const [reauth, dispatchReauth] = useReducer(reauthReducer, REAUTH_CLOSED);
   const [deleted, setDeleted] = useState(false);
   const [deletion, setDeletion] = useState<DeleteState | null>(null);
+  const [history, setHistoryState] = useState<History>(clear);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const router = useRouter();
   const deleteFlow = useRef<DeleteFlow | null>(null);
   const outboxRef = useRef<Outbox | null>(null);
   const lockRef = useRef<DocLock | null>(null);
   const focusRef = useRef<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const historyRef = useRef(history);
+  const applying = useRef(false);
   const committing = useRef(0);
   const needsFresh = useRef(false);
   const initial = useRef({ server, equipment });
   const [gate] = useState(createEditGate);
   const writable = isWritable(lockState);
 
+  const setHistory = useCallback((next: History) => {
+    historyRef.current = next;
+    setHistoryState(next);
+  }, []);
+
   const onStatus = useCallback(
     (next: DocStatus) => {
       if (isDeleted(next)) {
         gate.lock();
+        setHistory(clear());
         setDeleted(true);
         return;
       }
@@ -107,12 +119,13 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       dispatchReauth({ type: "status", status: next.status, writable: gate.writable() });
       setView(unsent && next.status === "synced" ? statusView({ ...next, status: "pending" }) : statusView(next));
     },
-    [gate, recipeId],
+    [gate, recipeId, setHistory],
   );
 
   useEffect(() => {
     gate.bind({
       commit: async (next) => {
+        if (!applying.current) setHistory(record(historyRef.current, next));
         const outbox = outboxRef.current;
         if (!outbox) return;
         committing.current += 1;
@@ -125,7 +138,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       },
       release: async () => (await outboxRef.current?.release(TABLE, recipeId)) ?? true,
     });
-  }, [gate, onStatus, recipeId]);
+  }, [gate, onStatus, recipeId, setHistory]);
 
   useEffect(() => {
     const lock = createDocLock(TABLE, recipeId, { onYield: () => gate.yieldEdits() });
@@ -134,6 +147,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     const unsubscribe = lock.subscribe((next) => {
       if (next === "blocked") {
         gate.lock();
+        setHistory(clear());
         dispatchReauth({ type: "lost" });
         needsFresh.current = true;
         setAdding(null);
@@ -166,7 +180,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       lock.release();
       lockRef.current = null;
     };
-  }, [recipeId, gate]);
+  }, [recipeId, gate, setHistory]);
 
   useEffect(() => {
     if (asked === 0) return;
@@ -200,6 +214,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         needsFresh.current = false;
         const loaded = withFermentationSteps(withMisc(withMashSteps(withWater(result.body))));
         gate.open(loaded);
+        setHistory(createHistory(loaded));
         setBody(loaded);
         onStatus(outbox.status(TABLE, recipeId));
         setPhase("ready");
@@ -209,6 +224,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         if (loaded.equipmentProfileId === null && profiles.length > 0) {
           const next = { ...loaded, equipmentProfileId: profiles[0].id };
           gate.open(next);
+          setHistory(createHistory(next));
           setBody(next);
           void outbox.commit(TABLE, recipeId, next);
         }
@@ -219,8 +235,9 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       unsubscribe();
       unbind();
       void gate.flush();
+      setHistory(clear());
     };
-  }, [writable, userId, recipeId, onStatus, gate]);
+  }, [writable, userId, recipeId, onStatus, gate, setHistory]);
 
   useEffect(() => {
     const id = focusRef.current;
@@ -296,6 +313,31 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     setFieldsKey((key) => key + 1);
     focusRef.current = "recipe-heading";
   };
+
+  const applyMove = (pick: (current: History) => Move | null, focusAfter: (next: History) => string) => {
+    void gate.flush();
+    const move = pick(historyRef.current);
+    if (!move) return;
+    let applied = false;
+    applying.current = true;
+    try {
+      applied = edit(() => move.target, "now");
+    } finally {
+      applying.current = false;
+    }
+    if (!applied) return;
+    setHistory(move.history);
+    setAdding(null);
+    setSubstituting(null);
+    setFitting(null);
+    setFieldsKey((key) => key + 1);
+    focusRef.current = focusAfter(move.history);
+  };
+
+  const onUndo = () => applyMove(undo, (next) => (canUndo(next) ? HISTORY_UNDO_ID : HISTORY_HEADING_ID));
+  const onRedo = () => applyMove(redo, (next) => (canRedo(next) ? HISTORY_REDO_ID : HISTORY_HEADING_ID));
+  const onJump = (id: number) =>
+    applyMove((current) => jump(current, id), (next) => (next.steps.some((item) => item.id === id) ? historyStepId(id) : HISTORY_HEADING_ID));
 
   const moveFocus = useCallback((id: string) => {
     focusRef.current = id;
@@ -463,7 +505,9 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const names: Names = {
     style: (id) => (id === null ? "None" : (styleOptions.find((style) => style.id === id)?.name ?? id)),
     equipment: (id) => (id === null ? "None" : (equipment.find((profile) => profile.id === id)?.name ?? id)),
+    waterProfile: (id) => (id === null ? "None" : (waterProfiles.find((profile) => profile.id === id)?.name ?? id)),
   };
+  const entries = [...history.steps].reverse().map((item) => ({ id: item.id, label: stepLabel(item, names) }));
   const equipmentBody = equipment.find((profile) => profile.id === shown.equipmentProfileId)?.body ?? null;
   const numbers = computeNumbers(shown, equipmentBody);
 
@@ -481,6 +525,17 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
           />
         )}
       </header>
+      <EditHistory
+        entries={entries}
+        writable={live}
+        canUndo={canUndo(history)}
+        canRedo={canRedo(history)}
+        open={historyOpen}
+        onToggle={setHistoryOpen}
+        onUndo={onUndo}
+        onRedo={onRedo}
+        onJump={onJump}
+      />
       {!live && !interim && (
         <LockNotice progress={progress} hasRecipe onTakeOver={takeOver} />
       )}

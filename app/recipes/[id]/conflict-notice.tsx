@@ -1,4 +1,4 @@
-import { compareBodies, hasDifferences, normalise, type CompareKind, type Comparison, type Names } from "../../../lib/recipe/compare";
+import { SECTIONS, compareBodies, hasDifferences, normalise, type Comparison, type Names } from "../../../lib/recipe/compare";
 import type { RecipeBody } from "../../../lib/recipe/body";
 import { TEXT } from "./messages";
 import type { EditMode } from "./recipe-view";
@@ -71,13 +71,6 @@ export function createConflictActions({ edit, other, open, restoreState, setRest
   };
 }
 
-const SECTIONS: { kind: CompareKind; label: string }[] = [
-  { kind: "fermentables", label: "Fermentable" },
-  { kind: "hops", label: "Hop" },
-  { kind: "yeasts", label: "Yeast" },
-  { kind: "misc", label: "Misc" },
-];
-
 type Row = { key: string; item: string; yours: string; other: string; marker: string };
 
 function rowsOf(comparison: Comparison): Row[] {
@@ -88,6 +81,15 @@ function rowsOf(comparison: Comparison): Row[] {
     other: setting.other,
     marker: TEXT.conflictChanged,
   }));
+  for (const change of comparison.water) {
+    rows.push({
+      key: `water-${change.field}`,
+      item: `Water: ${change.field}`,
+      yours: change.yours,
+      other: change.other,
+      marker: TEXT.conflictChanged,
+    });
+  }
   for (const { kind, label } of SECTIONS) {
     for (const line of comparison.lines[kind]) {
       const item = `${label}: ${line.label}`;

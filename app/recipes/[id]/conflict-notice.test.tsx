@@ -18,7 +18,11 @@ import { TEXT } from "./messages";
 
 const yours = newRecipeBody("My ale");
 const other: RecipeBody = { ...newRecipeBody("Their ale"), batchSizeL: 20 };
-const names = { style: (id: string | null) => id ?? "None", equipment: (id: string | null) => id ?? "None" };
+const names = {
+  style: (id: string | null) => id ?? "None",
+  equipment: (id: string | null) => id ?? "None",
+  waterProfile: (id: string | null) => id ?? "None",
+};
 const unescape = (html: string) => html.replaceAll("&#x27;", "'");
 
 function harness(open = false, applies = true, kept = true, restoreState: RestoreState = "idle") {
@@ -89,6 +93,21 @@ describe("conflict notice", () => {
     const html = renderToStaticMarkup(<ConflictNotice yours={yours} other={extra} names={names} deps={harness(true).deps} />);
     expect(html).toContain(TEXT.conflictOnlyOther);
     expect(html).toContain(TEXT.conflictAbsent);
+  });
+
+  it("lists a water salt, a mash step and a fermentation step difference and no longer says they are not compared", () => {
+    const withExtras: RecipeBody = {
+      ...other,
+      water: { ...other.water, mashSalts: { ...other.water.mashSalts, gypsum: 2.5 } },
+      mashSteps: [{ id: "mash-step-1", temperatureC: 66, timeMin: null }, { id: "m2", temperatureC: 72, timeMin: 15 }],
+      fermentationSteps: [{ id: "f1", name: "Primary", temperatureC: 19, days: 10 }],
+    };
+    const html = unescape(renderToStaticMarkup(<ConflictNotice yours={yours} other={withExtras} names={names} deps={harness(true).deps} />));
+    expect(html).toContain("Water: Mash gypsum");
+    expect(html).toContain("Mash step: 72\u00a0°C, 15\u00a0min");
+    expect(html).toContain("Fermentation step: Primary, 19\u00a0°C, 10\u00a0days");
+    expect(html).toContain(TEXT.conflictNotCompared);
+    expect(TEXT.conflictNotCompared).not.toMatch(/salts|mash|fermentation/i);
   });
 
   it("opens the region and moves focus into it, then Escape closes it and focuses Compare", () => {
