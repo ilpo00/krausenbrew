@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_NOTES_LENGTH, MAX_TICKED, STATUSES, validDate, validateBatchBody } from "./body";
+import { MAX_NOTES_LENGTH, MAX_TICKED, STATUSES, STATUS_LABELS, validDate, validateBatchBody } from "./body";
 import { EQUIPMENT, WATER, recipe } from "./fixture";
 import { buildBatchBody } from "./snapshot";
 
@@ -28,6 +28,23 @@ describe("validateBatchBody", () => {
     ["non-finite number", { ...valid(), calc_snapshot: { ...valid().calc_snapshot, numbers: { ...valid().calc_snapshot.numbers, og: Infinity } } }],
   ])("rejects %s", (_name, input) => {
     expect(validateBatchBody(input)).toBe(false);
+  });
+
+  it("accepts a body with and without archived and finishedFrom, and rejects bad values", () => {
+    expect(validateBatchBody(valid())).toBe(true);
+    expect(validateBatchBody({ ...valid(), archived: true })).toBe(true);
+    expect(validateBatchBody({ ...valid(), archived: false })).toBe(true);
+    for (const finishedFrom of ["planned", "brewing", "fermenting"]) {
+      expect(validateBatchBody({ ...valid(), status: "done", finishedFrom })).toBe(true);
+    }
+    expect(validateBatchBody({ ...valid(), archived: "yes" })).toBe(false);
+    expect(validateBatchBody({ ...valid(), archived: null })).toBe(false);
+    expect(validateBatchBody({ ...valid(), finishedFrom: "done" })).toBe(false);
+    expect(validateBatchBody({ ...valid(), finishedFrom: "boiling" })).toBe(false);
+  });
+
+  it("labels every status, with done shown as Finished", () => {
+    expect(STATUS_LABELS).toEqual({ planned: "Planned", brewing: "Brewing", fermenting: "Fermenting", done: "Finished" });
   });
 
   it("accepts ticked step ids, an empty list and a missing field", () => {

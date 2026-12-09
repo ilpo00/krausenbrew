@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { EQUIPMENT, WATER, recipe } from "./fixture";
-import { listRecentBatches } from "./repository";
+import { listFinishedBatches, listRecentBatches } from "./repository";
 import { buildBatchBody } from "./snapshot";
 
 type Result = { data: unknown; error: unknown };
@@ -15,7 +15,7 @@ function fakeClient(tables: Record<string, Result>, calls: Call[]) {
       const chain: Record<string, unknown> = {
         then: (resolve: (value: Result) => void) => resolve(tables[table]),
       };
-      for (const method of ["select", "is", "order", "limit", "in", "not"]) {
+      for (const method of ["select", "is", "order", "limit", "in", "not", "neq", "eq", "or"]) {
         chain[method] = (...args: unknown[]) => (call.steps.push([method, ...args]), chain);
       }
       return chain;
@@ -55,6 +55,8 @@ describe("listRecentBatches", () => {
         table: "batch",
         steps: [
           ["select", "id, brew_date, body"],
+          ["neq", "status", "done"],
+          ["or", "body->>archived.is.null,body->>archived.neq.true"],
           ["is", "deleted_at", null],
           ["order", "brew_date", { ascending: false, nullsFirst: false }],
           ["order", "created_at", { ascending: false }],
@@ -100,5 +102,36 @@ describe("listRecentBatches", () => {
     const calls: Call[] = [];
     expect(await listRecentBatches(fakeClient({ batch: { data: [], error: null } }, calls))).toEqual({ batches: [], readingsLoaded: true });
     expect(calls.map((call) => call.table)).toEqual(["batch"]);
+  });
+});
+
+describe("listFinishedBatches", () => {
+  it("asks for non-deleted, non-archived done batches by brew date, nulls last, then newest, capped at 100", async () => {
+    const calls: Call[] = [];
+    const client = fakeClient({ batch: { data: batchRows, error: null } }, calls);
+    const result = await listFinishedBatches(client);
+    expect(calls).toEqual([
+      {
+        table: "batch",
+        steps: [
+          ["select", "id, brew_date, body"],
+          ["eq", "status", "done"],
+          ["or", "body->>archived.is.null,body->>archived.neq.true"],
+          ["is", "deleted_at", null],
+          ["order", "brew_date", { ascending: false, nullsFirst: false }],
+          ["order", "created_at", { ascending: false }],
+          ["limit", 100],
+        ],
+      },
+    ]);
+    expect(result).toEqual([
+      { id: "b1", brewDate: "2026-12-04", body: BODY, latestGravity: null },
+      { id: "b2", brewDate: null, body: BODY, latestGravity: null },
+    ]);
+  });
+
+  it("returns an empty list when there are none and null when the query fails", async () => {
+    expect(await listFinishedBatches(fakeClient({ batch: { data: [], error: null } }, []))).toEqual([]);
+    expect(await listFinishedBatches(fakeClient({ batch: { data: null, error: { message: "x" } } }, []))).toBeNull();
   });
 });
