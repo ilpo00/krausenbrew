@@ -48,6 +48,7 @@ One file per feature in `docs/features/`, moved from this file:
 - [Navigation (#131)](docs/features/navigation.md): signed-in `AppNav`, signed-out public bar and footer
 - [Home (#134)](docs/features/home.md): public `/` for signed-out visitors, signed-in dashboard (#137), golden proof figures
 - [Performance (#172)](docs/features/performance.md): `npm run perf` Lighthouse baseline at 390 px, on demand only
+- [Resource optimisation (#173)](docs/resource-optimisation.md): cost and headroom table, ranked follow-up issues
 - [CI](docs/features/ci.md): change detection, which steps run, CI minutes
 - [Software factory](docs/features/software-factory.md): defect ledger, criteria trace, generated Proof
 
