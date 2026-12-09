@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { calculateRecipe } from "../packages/brew-calc/src/index";
 import { toEngineEquipment } from "../lib/equipment/body";
 import { PRESET } from "../lib/equipment/preset";
@@ -48,6 +49,20 @@ async function signIn(page: Page, tag: string) {
   await expect(page).toHaveURL(/\/recipes$/);
 }
 
+async function serverClient(context: BrowserContext) {
+  const cookies = (await context.cookies()).filter((cookie) => /-auth-token(\.\d+)?$/.test(cookie.name));
+  const joined = cookies
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((cookie) => decodeURIComponent(cookie.value))
+    .join("");
+  const raw = joined.startsWith("base64-") ? Buffer.from(joined.slice(7), "base64url").toString() : joined;
+  const { access_token: token } = JSON.parse(raw) as { access_token: string };
+  return createClient(url!, anonKey!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+}
+
 const field = (page: Page, name: string) => page.locator(`[data-field="${name}"]`);
 
 test("redirects to sign-in when signed out", async ({ page }) => {
@@ -59,8 +74,25 @@ test.describe("signed in", () => {
   test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
   test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
 
-  test("creates the preset profile once, then edits, saves and resets it", async ({ page }) => {
+  test("creates the preset profile once, then edits, saves and resets it", async ({ page, context }) => {
     await signIn(page, "equipment");
+    const api = await serverClient(context);
+    expect((await api.from("equipment_profile").select("id")).data).toEqual([]);
+    await page.getByRole("button", { name: "New recipe" }).click();
+    await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+    await expect(page.getByText("Set up your equipment to see the numbers.")).toHaveCount(0);
+    await expect(page.getByText("Add a fermentable and a yeast to see the numbers.")).toBeVisible();
+    await page.locator("#fermentables-add").click();
+    await page.locator("#fermentables-search").fill("pilsner");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("5");
+    await page.keyboard.press("Tab");
+    await page.locator("#yeasts-add").click();
+    await page.locator("#yeasts-search").fill("a");
+    await page.keyboard.press("Enter");
+    for (const key of ["og", "ibu", "ebc"]) await expect(page.getByTestId(`number-${key}`)).not.toHaveText("–");
+    expect((await api.from("equipment_profile").select("name")).data).toEqual([{ name: "Brew Monk 30 L" }]);
+
     await page.goto("/equipment");
     await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
     for (const [name, value] of Object.entries(PRESET_TEXT)) {
@@ -74,6 +106,7 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { name: "Mash" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Boil and transfer" })).toBeVisible();
     await expect(page.getByText("Not saved yet")).toHaveCount(0);
+    expect((await api.from("equipment_profile").select("id")).data).toHaveLength(1);
 
     await page.reload();
     await expect(page.locator("#boilOffLPerHour")).toHaveValue("3.6");
