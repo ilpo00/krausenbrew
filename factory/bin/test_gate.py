@@ -404,6 +404,36 @@ class LedgerGateTest(unittest.TestCase):
         self.assertNotIn("Warning", checks)
         self.assertIn("## Ledger\nNo problems or warnings.\n", checks)
 
+    def test_duplicate_review_later_number_fails(self):
+        table = "| # | Call |\n|---|---|\n| 1 | a |\n| 2 | b |\n| 2 | c |\n"
+        code, checks, _ = self.run_gate({"docs/review-later.md": table})
+        self.assertEqual(code, 1)
+        self.assertTrue(checks.startswith("GATE: FAIL\n"))
+        self.assertIn("- Review-later row numbers: 1 duplicate\n", checks)
+        self.assertIn("## Review-later row numbers\n- review-later.md: row number 2 appears on lines 4 and 5\n", checks)
+
+    def test_unique_or_missing_review_later_passes(self):
+        code, checks, _ = self.run_gate({"docs/review-later.md": "| 1 | a |\n| 2 | b |\n"})
+        self.assertEqual(code, 0)
+        self.assertIn("- Review-later row numbers: no duplicates\n", checks)
+        self.assertIn("## Review-later row numbers\nNo problems.\n", checks)
+        code, checks, _ = self.run_gate({})
+        self.assertEqual(code, 0)
+        self.assertIn("## Review-later row numbers\nNo problems.\n", checks)
+
+
+class ReviewLaterDuplicatesTest(unittest.TestCase):
+    def test_lists_each_duplicate_once_with_all_lines(self):
+        text = ("# Review later\n\nProse | 3 | here\n| # | Call |\n|---|---|\n"
+                "| 3 | a |\n|  4 | b | 3 | x |\n| 3 | c |\n| 3 | d |\n| 4 | e |\n| 5 | 5 |\n")
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "docs").mkdir()
+            (Path(d) / "docs" / "review-later.md").write_text(text)
+            self.assertEqual(gate.review_later_duplicates(d), [
+                "review-later.md: row number 3 appears on lines 6, 8 and 9",
+                "review-later.md: row number 4 appears on lines 7 and 10",
+            ])
+
 
 PASSING = "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_one(self):\n        self.assertTrue(True)\n"
 CALC_TEST = ("import unittest\n\nimport calc\n\n\nclass T(unittest.TestCase):\n"
