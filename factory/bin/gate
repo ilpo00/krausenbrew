@@ -23,7 +23,17 @@ key, because config.json is itself protected and stays unchanged.
 
 checks.sh gets a PORT: the gate's own PORT when set (it exits 2 at once if that
 port is invalid or in use), otherwise a free localhost port picked per run. The
-port is recorded in the checks file and as the first line of the log.
+port is recorded in the checks file and as the first line of the log. If that
+port already answers when the gate picks it up, the checks file warns that a
+server may be reused (for example by Playwright's reuseExistingServer); the
+verdict is unchanged.
+
+Before checks.sh the gate runs `npm ci --prefer-offline --no-audit --no-fund` in
+the worktree. When it fails with ENOTEMPTY, or leaves a partial node_modules (no
+node_modules/.package-lock.json), the gate removes node_modules and retries
+once; the checks file records the retry and its outcome. When the final install
+fails the verdict is FAIL and checks.sh is not run. The install log is the head
+of the checks log.
 
 The checks file also records the branch's size: added plus deleted lines from
 `git diff --numstat`, without lockfiles and generated files. Over SIZE_BUDGET it
@@ -595,6 +605,48 @@ def choose_port():
     return port
 
 
+NPM_CI = ["npm", "ci", "--prefer-offline", "--no-audit", "--no-fund"]
+
+
+def install_needs_retry(code, output, node_modules_partial):
+    return code != 0 and ("ENOTEMPTY" in output or node_modules_partial)
+
+
+def npm_ci(worktree):
+    res = subprocess.run(NPM_CI, cwd=worktree, capture_output=True, text=True)
+    return res.returncode, res.stdout + res.stderr
+
+
+def run_install(worktree):
+    modules = Path(worktree) / "node_modules"
+    code, log = npm_ci(worktree)
+    partial = modules.exists() and not (modules / ".package-lock.json").exists()
+    if not install_needs_retry(code, log, partial):
+        return code, f"$ {' '.join(NPM_CI)}\n{log}", None
+    reason = "ENOTEMPTY" if "ENOTEMPTY" in log else "partial node_modules"
+    shutil.rmtree(modules, ignore_errors=True)
+    if modules.exists():
+        subprocess.run(["rm", "-rf", str(modules)])
+    code2, log2 = npm_ci(worktree)
+    log = (f"$ {' '.join(NPM_CI)}\n{log}\nInstall failed ({reason}); removed node_modules, retrying once\n"
+           f"$ {' '.join(NPM_CI)}\n{log2}")
+    return code2, log, (reason, code2 == 0)
+
+
+def install_summary(code, retry):
+    if retry:
+        reason, passed = retry
+        return f"Install retried once after {reason}: second attempt {'passed' if passed else 'failed'}"
+    return "Install: ok" if code == 0 else f"Install failed with exit {code}"
+
+
+def stale_server_warning(port, in_use=port_in_use):
+    if in_use(port):
+        return (f"Warning: a server already serves port {port} and may be reused "
+                "(for example Playwright's reuseExistingServer)")
+    return None
+
+
 def run_checks(worktree, port):
     start = time.monotonic()
     res = subprocess.run(["bash", str(CHECKS)], cwd=worktree, capture_output=True, text=True,
@@ -619,7 +671,13 @@ def gate(job_id, merge):
     ledger = fix_problems + ledger_problems
     review_later = review_later_duplicates(worktree)
     port = choose_port()
-    code, log, seconds = run_checks(worktree, port)
+    stale = stale_server_warning(port)
+    install_code, install_log, retry = run_install(worktree)
+    if install_code == 0:
+        code, log, seconds = run_checks(worktree, port)
+        log = install_log + "\n" + log
+    else:
+        code, log, seconds = install_code, install_log + "\nchecks.sh not run: install failed\n", 0
     base_results, base_problems = fail_on_base(worktree, read("build.md"))
     verdict = ("PASS" if code == 0 and not protected and not problems and not ledger and not base_problems
                and not review_later
@@ -629,7 +687,10 @@ def gate(job_id, merge):
     tail = "\n".join(log.rstrip().splitlines()[-TAIL:])
     summary = [
         f"Port {port} (PORT passed to checks.sh)",
-        f"checks.sh {'passed' if code == 0 else f'failed with exit {code}'} in {seconds}s",
+        *([stale] if stale else []),
+        install_summary(install_code, retry),
+        f"checks.sh {'passed' if code == 0 else f'failed with exit {code}'} in {seconds}s"
+        if install_code == 0 else "checks.sh not run: install failed",
         f"Protected paths: {'changed: ' + ', '.join(protected) if protected else 'none changed'}",
         trace_summary(ids, problems),
         fail_on_base_summary(base_results, base_problems),
