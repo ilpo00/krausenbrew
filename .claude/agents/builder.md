@@ -102,6 +102,9 @@ command you ran and its result, or what the page showed.
   files at `job advance <id> review`. Update **What changed** and **How to
   verify** with `gh pr edit` on every round. Once the PR exists, just push; the
   PR updates itself. Never mark the PR ready and never merge it.
+- When the job adds rows to `docs/review-later.md`, number them last: at the
+  end of the job, after merging the latest `origin/main`, use the next number
+  after the highest on `origin/main`. The gate fails duplicate row numbers.
 
 ## Write build.md
 
