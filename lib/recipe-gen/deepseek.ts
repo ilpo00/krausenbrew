@@ -23,7 +23,7 @@ import {
 } from "../recipe/body";
 import type { Finding } from "./assemble";
 import { HOP_ROLES } from "./intent";
-import type { GenerateRequest, ModelReply, RecipeModel } from "./model";
+import { ModelTimeoutError, type GenerateRequest, type ModelReply, type RecipeModel } from "./model";
 
 export const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 export const DEEPSEEK_MODEL = "deepseek-flash";
@@ -124,7 +124,8 @@ export class DeepSeekModel implements RecipeModel {
         }),
         signal: AbortSignal.timeout(this.timeoutMs),
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.name === "TimeoutError") throw new ModelTimeoutError();
       throw new Error("DeepSeek request failed.");
     }
     if (!response.ok) throw new Error(`DeepSeek answered ${response.status}.`);

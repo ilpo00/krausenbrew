@@ -39,13 +39,28 @@ describe("findingText", () => {
 describe("generateErrorMessage", () => {
   it.each([
     ["daily_limit", "You've reached today's limit of 20 drafts. Try again tomorrow."],
-    ["model_failed", "The creator couldn't write a draft. Try again."],
-    ["invalid_intent", "The draft didn't pass the checks. Try again."],
+    ["model_timeout", "The creator took too long to write a draft. Try again."],
+    ["model_failed", "The creator couldn't write a usable draft. Rephrase your description and try again."],
+    ["invalid_intent", "The creator couldn't write a usable draft. Rephrase your description and try again."],
     ["unauthenticated", "Your session has ended. Sign in again, then generate."],
     ["not_configured", "The recipe creator is not switched on yet."],
     ["load_failed", GENERIC_ERROR],
   ])("maps %s to its message", (error, message) => {
     expect(generateErrorMessage({ error })).toBe(message);
+  });
+
+  it("gives invalid_intent the unusable-draft text even with problems", () => {
+    expect(generateErrorMessage({ error: "invalid_intent", problems: [{ path: "targets.og", message: "Too high." }] })).toBe(
+      generateErrorMessage({ error: "model_failed" }),
+    );
+  });
+
+  it("gives every failure a retry hint except not_configured", () => {
+    for (const error of ["model_timeout", "model_failed", "invalid_intent"]) {
+      expect(generateErrorMessage({ error }).toLowerCase()).toContain("try again");
+    }
+    expect(generateErrorMessage({ error: "not_configured" })).toBe("The recipe creator is not switched on yet.");
+    expect(generateErrorMessage({ error: "not_configured" }).toLowerCase()).not.toContain("try again");
   });
 
   it("lists each invalid_request problem with its path", () => {

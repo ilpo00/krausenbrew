@@ -36,6 +36,13 @@ export function unwrapReply(value: unknown): { output: unknown; usage: ModelUsag
   return valid ? { output: value.output, usage: usage as ModelUsage } : { output: value, usage: null };
 }
 
+export class ModelTimeoutError extends Error {
+  constructor() {
+    super("DeepSeek request timed out.");
+    this.name = "ModelTimeoutError";
+  }
+}
+
 export class FakeModel implements RecipeModel {
   private readonly fixtures: Record<string, unknown>;
 

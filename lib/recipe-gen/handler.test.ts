@@ -318,6 +318,19 @@ describe("POST /api/recipes/generate handler", () => {
     expect(fake.inserts[0]).toMatchObject({ provider: "deepseek", intent: STOUT });
   });
 
+  it("answers 502 model_timeout with no draft and records it", async () => {
+    const fetcher = async () => {
+      throw new DOMException("timed out", "TimeoutError");
+    };
+    selection = { status: "ready", provider: "deepseek", model: new DeepSeekModel({ apiKey: "sk-test-key", fetch: fetcher }) };
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
+    expect(res.status).toBe(502);
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({ error: "model_timeout" });
+    expect(text).not.toContain("sk-test-key");
+    expect(fake.inserts[0]).toMatchObject({ intent: null, validation: [{ error: "model_timeout" }] });
+  });
+
   it("answers 502 model_failed without the key when DeepSeek answers 500", async () => {
     const fetcher = async () => new Response("sk-test-key upstream failure", { status: 500 });
     selection = { status: "ready", provider: "deepseek", model: new DeepSeekModel({ apiKey: "sk-test-key", fetch: fetcher }) };

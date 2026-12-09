@@ -6,6 +6,7 @@ import { runAttempts } from "./attempts";
 import { buildSystemPrompt, DEEPSEEK_TIMEOUT_MS, DEEPSEEK_URL, DeepSeekModel } from "./deepseek";
 import { STOUT } from "./fixtures";
 import { HOP_ROLES } from "./intent";
+import { ModelTimeoutError } from "./model";
 
 const KEY = "sk-test-0123456789abcdef";
 const SECRET_BODY = "planted-response-body-text";
@@ -149,6 +150,25 @@ describe("DeepSeekModel failures", () => {
     for (const method of consoles) expect(method).not.toHaveBeenCalled();
   });
 
+  it("throws the timeout kind for a TimeoutError abort and a plain error for other failures", async () => {
+    const timeout = new DeepSeekModel({ apiKey: KEY, fetch: async () => Promise.reject(new DOMException(`${KEY} ${SECRET_BODY}`, "TimeoutError")) });
+    const error = await timeout.generate(request).catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(ModelTimeoutError);
+    expect((error as Error).message).not.toContain(KEY);
+    expect((error as Error).message).not.toContain(SECRET_BODY);
+    const cases = [
+      async () => Promise.reject(new Error("network")),
+      async () => new Response(SECRET_BODY, { status: 500 }),
+      async () => new Response("<html>", { status: 200 }),
+      async () => Response.json({}),
+    ];
+    for (const fetcher of cases) {
+      const other = await new DeepSeekModel({ apiKey: KEY, fetch: fetcher }).generate(request).catch((reason: unknown) => reason);
+      expect(other).toBeInstanceOf(Error);
+      expect(other).not.toBeInstanceOf(ModelTimeoutError);
+    }
+  });
+
   it("names the status of a non-2xx answer", async () => {
     const model = new DeepSeekModel({ apiKey: KEY, fetch: async () => new Response(SECRET_BODY, { status: 503 }) });
     await expect(model.generate(request)).rejects.toThrow("DeepSeek answered 503.");
@@ -160,6 +180,19 @@ describe("DeepSeekModel failures", () => {
 });
 
 describe("DeepSeekModel in runAttempts", () => {
+  it("turns a timeout into model_timeout", async () => {
+    const model = new DeepSeekModel({ apiKey: KEY, fetch: hangUntilAborted, timeoutMs: 5 });
+    const { attempts } = await runAttempts({
+      model,
+      prompt: "a dry stout",
+      references: {},
+      equipment: PRESET,
+      own: { ingredients: [], styles: [] },
+      dryHopGPerL: 1,
+    });
+    expect(attempts).toEqual([{ error: "model_timeout" }]);
+  });
+
   it("turns a failed call into model_failed", async () => {
     const model = new DeepSeekModel({ apiKey: KEY, fetch: async () => new Response(SECRET_BODY, { status: 500 }) });
     const { attempts, usage } = await runAttempts({
