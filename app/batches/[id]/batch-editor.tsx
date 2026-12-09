@@ -9,7 +9,9 @@ import type { Outbox } from "../../../lib/outbox/outbox";
 import type { DocStatus } from "../../../lib/outbox/types";
 import { LockNotice, ReadOnlyFrame } from "../../../lib/batch/lock-notice";
 import { useBatchDocument } from "../../../lib/batch/use-batch-document";
+import { createClient } from "../../../lib/supabase/browser";
 import { getSupabaseEnv } from "../../../lib/supabase/env";
+import { putOnTap, takeOffTap, type TapSlot } from "../../../lib/tap/repository";
 import { SaveStatus } from "../../recipes/[id]/save-status";
 import { TEXT as RECIPE_TEXT, type StatusView } from "../../recipes/[id]/messages";
 import { BatchView, type Actions, type ReadingEntry } from "./batch-view";
@@ -24,12 +26,13 @@ type Props = {
   batchId: string;
   server: { version: number; body: BatchBody; recipeId: string | null } | null;
   readings: Reading[];
+  tapSlot: TapSlot | null;
 };
 
 const SAVING: StatusView = { text: TEXT.saving, signIn: false };
 const SAVED: StatusView = { text: "Saved", signIn: false };
 
-export function BatchEditor({ userId, batchId, server, readings: serverReadings }: Props) {
+export function BatchEditor({ userId, batchId, server, readings: serverReadings, tapSlot }: Props) {
   const [readings, setReadings] = useState<ReadingEntry[]>(() => serverReadings.map((reading) => ({ reading, status: SYNCED })));
   const [announcement, setAnnouncement] = useState("");
   const focusRef = useRef<string | null>(null);
@@ -90,6 +93,16 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
       reopen: () => change().reopen(),
       archive: () => change().archive(),
       restore: () => change().restore(),
+      tap: {
+        put: async (slot) => {
+          const client = createClient();
+          return client !== null && (await putOnTap(client, batchId, slot)).ok;
+        },
+        takeOff: async (slot) => {
+          const client = createClient();
+          return client !== null && (await takeOffTap(client, slot)).ok;
+        },
+      },
       setBrewDate: (value) => edit((current) => ({ ...current, brewDate: value }), "now"),
       stageNotes: (text) => edit((current) => ({ ...current, notes: text }), "stage"),
       flushNotes: () => flush(),
@@ -157,7 +170,7 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
       )}
       {!writable && <LockNotice progress={progress} hasBatch onTakeOver={takeOver} />}
       <ReadOnlyFrame writable={writable}>
-        <BatchView body={body} batchId={batchId} recipeId={recipeId} readings={readings} actions={actions} />
+        <BatchView body={body} batchId={batchId} recipeId={recipeId} tapSlot={tapSlot} readings={readings} actions={actions} />
       </ReadOnlyFrame>
     </>
   );
