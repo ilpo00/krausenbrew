@@ -4,7 +4,7 @@ Recipes (#12): `/recipes` lists the owner's recipes and starts new ones (New rec
 
 ## Default equipment profile (#182)
 
-`/recipes/[id]` loads equipment with `listEquipmentOrCreate` (`lib/recipe/repository.ts`): `listEquipment`, and only when that returns an empty list, `loadOrCreateProfile` (`lib/equipment/repository.ts`) and a second list. A new user's first recipe therefore has numbers without visiting Equipment. A failed list returns `null` and inserts nothing; a failed create returns the empty list and the page keeps the "Set up your equipment" message. The concurrent first-load race in `loadOrCreateProfile` is unchanged.
+`/recipes/[id]` loads equipment with `listEquipmentOrCreate` (`lib/recipe/repository.ts`): `listEquipment`, and only when that returns an empty list, `loadOrCreateProfile` (`lib/equipment/repository.ts`) and returns the created profile (a second list would be deduplicated by Next's per-render fetch memoization and come back empty). A new user's first recipe therefore has numbers without visiting Equipment. A failed list returns `null` and inserts nothing; a failed create returns the empty list and the page keeps the "Set up your equipment" message. The concurrent first-load race in `loadOrCreateProfile` is unchanged.
 
 ## Batch size change (#183)
 
