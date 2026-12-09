@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { abv } from "@krausenbrew/brew-calc";
-import type { BatchBody } from "../../../lib/batch/body";
+import { OPEN_STATUSES, STATUS_LABELS, type BatchBody, type OpenStatus } from "../../../lib/batch/body";
 import { openPicker } from "../../../lib/batch/date-fields";
 import { latestByRole, type Reading, type ReadingRole } from "../../../lib/batch/reading";
 import type { DocStatus } from "../../../lib/outbox/types";
@@ -8,12 +8,13 @@ import { format } from "../../../lib/recipe/style-fit";
 import { NBSP } from "../../../lib/recipe/fields";
 import { ReadingForm, type AddReading } from "./reading-form";
 import { TEXT, rowNote } from "./messages";
+import type { StatusActions } from "./status-actions";
 import { CLONE_WARNING } from "../../recipes/create/messages";
 import styles from "./batch.module.css";
 
 export type ReadingEntry = { reading: Reading; status: DocStatus };
 
-export type Actions = {
+export type Actions = StatusActions & {
   setBrewDate: (value: string | null) => void;
   stageNotes: (text: string) => void;
   flushNotes: () => void;
@@ -28,6 +29,61 @@ const KIND_LABEL: Record<ReadingRole, string> = { og: "OG", fg: "FG" };
 const formatWhen = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
 const sg = (value: number) => `${value.toFixed(3)}${NBSP}SG`;
+
+export function StatusSection({ body, actions }: { body: BatchBody; actions: StatusActions }) {
+  const finished = body.status === "done";
+  const archived = body.archived === true;
+  return (
+    <section aria-labelledby="status-title" className={styles.group}>
+      <h2 id="status-title" className={styles.subtitle}>
+        {TEXT.statusTitle}
+      </h2>
+      <p className={styles.statusLabel} id="batch-status-label">
+        {STATUS_LABELS[body.status]}
+      </p>
+      {!finished && (
+        <div className={styles.field}>
+          <label htmlFor="batch-status" className={styles.label}>
+            {TEXT.statusLabel}
+          </label>
+          <select
+            id="batch-status"
+            className={styles.select}
+            value={body.status}
+            onChange={(event) => actions.setStatus(event.target.value as OpenStatus)}
+          >
+            {OPEN_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {STATUS_LABELS[status]}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {archived && <p className={styles.help}>{TEXT.archivedNote}</p>}
+      <div className={styles.buttons}>
+        {finished ? (
+          <button type="button" className={`${styles.button} ${styles.quiet}`} onClick={actions.reopen}>
+            {TEXT.reopen}
+          </button>
+        ) : (
+          <button type="button" className={styles.button} onClick={actions.finish}>
+            {TEXT.finish}
+          </button>
+        )}
+        {archived ? (
+          <button type="button" className={`${styles.button} ${styles.quiet}`} onClick={actions.restore}>
+            {TEXT.restore}
+          </button>
+        ) : (
+          <button type="button" className={`${styles.button} ${styles.quiet}`} onClick={actions.archive}>
+            {TEXT.archive}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
 
 function Missing() {
   return (
@@ -164,6 +220,7 @@ export function BatchView({ body, batchId, recipeId, readings, actions }: Props)
           {recipe.cloneOf && <p>{`Clone of ${recipe.cloneOf}`}</p>}
         </div>
       )}
+      <StatusSection body={body} actions={actions} />
       <section aria-labelledby="details-title" className={styles.group}>
         <h2 id="details-title" className={styles.subtitle}>
           Details
