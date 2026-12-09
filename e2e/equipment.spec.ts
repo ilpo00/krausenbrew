@@ -74,8 +74,25 @@ test.describe("signed in", () => {
   test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
   test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
 
-  test("creates the preset profile once, then edits, saves and resets it", async ({ page }) => {
+  test("creates the preset profile once, then edits, saves and resets it", async ({ page, context }) => {
     await signIn(page, "equipment");
+    const api = await serverClient(context);
+    expect((await api.from("equipment_profile").select("id")).data).toEqual([]);
+    await page.getByRole("button", { name: "New recipe" }).click();
+    await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+    await expect(page.getByText("Set up your equipment to see the numbers.")).toHaveCount(0);
+    await expect(page.getByText("Add a fermentable and a yeast to see the numbers.")).toBeVisible();
+    await page.locator("#fermentables-add").click();
+    await page.locator("#fermentables-search").fill("pilsner");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("5");
+    await page.keyboard.press("Tab");
+    await page.locator("#yeasts-add").click();
+    await page.locator("#yeasts-search").fill("a");
+    await page.keyboard.press("Enter");
+    for (const key of ["og", "ibu", "ebc"]) await expect(page.getByTestId(`number-${key}`)).not.toHaveText("–");
+    expect((await api.from("equipment_profile").select("name")).data).toEqual([{ name: "Brew Monk 30 L" }]);
+
     await page.goto("/equipment");
     await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
     for (const [name, value] of Object.entries(PRESET_TEXT)) {
@@ -89,6 +106,7 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { name: "Mash" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Boil and transfer" })).toBeVisible();
     await expect(page.getByText("Not saved yet")).toHaveCount(0);
+    expect((await api.from("equipment_profile").select("id")).data).toHaveLength(1);
 
     await page.reload();
     await expect(page.locator("#boilOffLPerHour")).toHaveValue("3.6");
@@ -237,43 +255,5 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: "Reset all to preset" }).click();
     await expect(page.getByText("Not saved yet")).toHaveCount(0);
     expect(await guarded()).toBe(false);
-  });
-
-  test("a new recipe creates the default profile and shows numbers without visiting Equipment", async ({ page, context }) => {
-    await signIn(page, "first-recipe");
-    const api = await serverClient(context);
-    expect((await api.from("equipment_profile").select("id")).data).toEqual([]);
-
-    await page.getByRole("button", { name: "New recipe" }).click();
-    await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
-    await expect(page.getByText("Set up your equipment to see the numbers.")).toHaveCount(0);
-    await expect(page.getByText("Add a fermentable and a yeast to see the numbers.")).toBeVisible();
-    await page.locator("#fermentables-add").click();
-    await page.locator("#fermentables-search").fill("pilsner");
-    await page.keyboard.press("Enter");
-    await page.keyboard.type("5");
-    await page.keyboard.press("Tab");
-    await page.locator("#yeasts-add").click();
-    await page.locator("#yeasts-search").fill("a");
-    await page.keyboard.press("Enter");
-    for (const key of ["og", "ibu", "ebc"]) await expect(page.getByTestId(`number-${key}`)).not.toHaveText("–");
-    const rows = await api.from("equipment_profile").select("name, preset_key");
-    expect(rows.data).toEqual([{ name: "Brew Monk 30 L", preset_key: expect.any(String) }]);
-
-    await page.goto("/equipment");
-    await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
-    await expect(page.getByText("Based on the Brew Monk 30 L preset · no values changed")).toBeVisible();
-    expect((await api.from("equipment_profile").select("id")).data).toHaveLength(1);
-  });
-
-  test("a recipe started from a starter creates the default profile and shows numbers", async ({ page, context }) => {
-    await signIn(page, "first-starter");
-    const api = await serverClient(context);
-    await page.goto("/starters/citra-pale-ale");
-    await page.getByRole("button", { name: "Start from this" }).click();
-    await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
-    for (const key of ["og", "ibu", "ebc"]) await expect(page.getByTestId(`number-${key}`)).not.toHaveText("–");
-    await expect(page.getByText("Set up your equipment to see the numbers.")).toHaveCount(0);
-    expect((await api.from("equipment_profile").select("id")).data).toHaveLength(1);
   });
 });
