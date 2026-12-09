@@ -1,44 +1,55 @@
-# v3 plan (draft, 2026-12-09)
+# v3 plan (updated 2026-12-09)
 
-Built from [simulated user testing](../v2/user-testing/findings.md): three personas, the public pages, Aino's full lifecycle on a phone, and Mikko's and Laura's editor and creator paths. It is a draft for the user to cut, not a commitment.
+Built from [simulated user testing](../v2/user-testing/findings.md) (three personas, public pages, Aino's full lifecycle, Mikko's and Laura's editor and creator paths), then revised after waves A to C, the security audit and the performance baseline landed. A draft for the user to cut, not a commitment.
 
-## What the testing says
+## Where v2 ended
 
-The calculation and the data model held up: starters, batches, readings and the single-writer tab guard all worked, and nothing was broken. The weakness is the first hour:
+Done and merged since the testing:
 
-1. **First run.** A new recipe has no numbers until the user finds Equipment (#182). The editor is one long form with water, salts and misc above the ingredients, and the style picker is empty.
-2. **The recipe changes under the user.** Batch size does not scale ingredients, so a 20 L batch is a different beer (#183).
-3. **Catalogue reach.** 58 ingredients, 20 hops, no search on the public list, and the picker dead-ends on a missing hop (#184).
-4. **Lifecycle ends early.** A batch can't be finished, and starters have no fermentation plan (#185).
-5. **Creator trust.** The rationale is lost on save, leftover hops have no field, and there is no notice that prompts leave the app (#186, #188).
-6. **Public pages undersell the product.** Starters hide mash and boil, ingredient pages show alpha acids only (#187).
+| Finding | Fix | PR |
+|---|---|---|
+| New recipe shows no numbers until Equipment is visited | Default equipment profile created on first load | #191 |
+| Batch size changes the beer | Ask to scale ingredients (scale or keep) | #192 |
+| Picker dead-ends on a missing ingredient | "Add it as your own ingredient" | #193 |
+| Creator rationale lost on save | Kept as a recipe note | #194 |
+| Batch can't be finished | Finish and archive; Archived list with Restore | #195, #208 |
+| Creator failures say nothing | Notice where the prompt goes, specific failure messages | #196 |
+| Public starter pages undersell the product | Numbers, mash/boil rows, one wording for whirlpool | #197 |
+| (new) a display for the taps | Now serving: taps 1 and 2, `/serving` iPad view, taste scales | #207 |
+| Security audit (#171) | Atomic daily slot, global monthly counter, token cap, size and row caps | #203, #204, #206 |
+| Performance (#172, #173) | Lighthouse baseline, editor LCP 2.9 s to 0.9 s, 25-35% less JS on public pages, cost and headroom doc | #209, #212, #213, #214 |
+| Factory | Gate rule for `e2e/verify/`, duplicate review-later numbers fail the gate, UX sweep (axe, 390 px), flaky e2e waits | #215, #216, #219, #220 |
+
+## What is still open
+
+1. **Open-beta blockers (need you).** Sign-in abuse limits and the email sender are not pinned (#201). The global monthly generation limit is unset (row 190). No sign-up gating decision. The model notice wording is mine, not yours. Hosted production has never been driven signed in by anyone but you.
+2. **Catalogue reach (wave D).** Still 58 ingredients, 20 hops, no search on `/ingredients`, crystal malts in °L. More hops and malts need licence entries first (invariant 3); no agent can shortcut that.
+3. **Targets in the editor.** The IBU, OG and colour solvers exist in `brew-calc` but the sliders live only on the workbench and starters; an own recipe has no "fit to target".
+4. **Now serving, second slice.** Tags, a batch-level taste override, keg number, a light theme and public URLs were left out of slice 1.
+5. **Brew day.** No timers (review-later row 49), no fermentation plan on starters, one hop line per addition in the shopping list.
+6. **Recipe history (#105)** and the **water probe research (#24)** are unscheduled.
+7. **Performance follow-ups.** Brew-day on a slow device, API latency including the real model, `/ingredients` stuck at 143 KB of shared JavaScript, the signed-in dashboard grew 238 to 256 KB, budgets are not enforced anywhere.
+8. **Factory.** Verifier stage, preview run and planted-defect test (rest of #116); signed-in checks in the UX sweep (ledger 002); the gate surviving a corrupted worktree (#218); agent reviews are still paused.
 
 ## Proposed order
 
-| Wave | Work | Issues |
+| Wave | Work | Needs |
 |---|---|---|
-| A: first-hour fixes | Default equipment profile, empty-picker link, creator notice and failure messages, public page consistency | #182, #184 (link part), #187, #188 |
-| B: honest numbers | Decide scale-to-batch; keep the creator rationale | #183, #186 |
-| C: lifecycle | Batch status and finish; fermentation plan on starters | #185 |
-| D: reach | More hops and malts with licence entries; custom-ingredient flow; search on `/ingredients`; target sliders in the editor (solvers exist) | new issues once licences are checked |
-| E: only if asked | In-app timers for brewers with no controller (review-later row 49); recipe history (#105) | #105 |
-
-Waves A and B are small enough for the factory as they stand. C needs a migration (user's OK, as always). D needs the data-licence work first (invariant 3), which no agent can shortcut.
-
-## Before v3, in this order (the user's)
-
-1. Security testing, #171.
-2. Performance testing, #172.
-3. Resource optimisation, #173.
-4. Factory self-improvement, #174, with #116 and #124.
+| F: open beta | #201 limits pinned, global limit chosen, sign-up gating, notice wording, production signed-in check | You |
+| D: reach | Licence entries, then more hops and malts; `/ingredients` search and °L to EBC; target sliders in the editor | Licence work first |
+| G: serving and brew day | Now serving slice 2; fermentation plan on starters; per-addition shopping list | One migration at most |
+| E: only if asked | Timers; recipe history (#105) | Your call |
+| H: factory | Verifier stage; signed-in UX sweep; un-pause reviews at ship | Your call on un-pausing |
 
 ## Decisions for the user
 
-- Scale-to-batch: scale automatically, ask, or only warn (#183).
-- Wording of the third-party model notice (#188).
-- Whether v3 includes timers at all (wave E).
-- Whether the starters' "typical values, not yet checked against a cited source" line stays on every public page.
+- Is the next goal open beta (wave F) or catalogue reach (wave D)?
+- Global monthly generation limit, sign-up gating, and who writes the model notice.
+- Timers in v3 or not; recipe history or not.
+- Does "typical values, not yet checked against a cited source" stay on every public page?
+- Delete the production "(delete me)" test data (recipe, batches, water profile, custom malt)?
+- When to un-pause agent reviews.
 
-## Not covered by the testing
+## Not covered
 
-Hosted production (signed-in checks stay with the user), the real model's output quality (the benchmark session owns it), custom malt, water salts and hop substitution on the editor, the clone warning, and a second device for the outbox. Each has e2e coverage; none was driven by hand.
+Hosted production signed in (stays with you), the real model's output quality (the benchmark session owns it), the second device for the outbox, hop substitution and water salts by hand.
