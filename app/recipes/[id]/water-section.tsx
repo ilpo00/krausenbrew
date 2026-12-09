@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { SaltGrams, WaterResult, WaterTargets } from "@krausenbrew/brew-calc";
-import { SALTS, type RecipeBody } from "../../../lib/recipe/body";
+import { SALTS, SALT_LABEL, type RecipeBody } from "../../../lib/recipe/body";
 import type { Numbers } from "../../../lib/recipe/calc";
 import { LIMITS, parseLimited } from "../../../lib/recipe/fields";
 import { computeWater, type WaterProfileOption } from "../../../lib/recipe/water";
@@ -12,15 +12,6 @@ import styles from "./recipe-editor.module.css";
 
 type Stage = "mash" | "sparge";
 type Edit = (update: (body: RecipeBody) => RecipeBody, mode: EditMode) => void;
-
-const SALT_LABEL: Record<keyof SaltGrams, string> = {
-  gypsum: "Gypsum",
-  calciumChloride: "Calcium chloride",
-  epsomSalt: "Epsom salt",
-  canningSalt: "Canning salt",
-  bakingSoda: "Baking soda",
-  slakedLime: "Slaked lime",
-};
 
 const STAGES: { stage: Stage; title: string; salts: "mashSalts" | "spargeSalts" }[] = [
   { stage: "mash", title: "Mash", salts: "mashSalts" },

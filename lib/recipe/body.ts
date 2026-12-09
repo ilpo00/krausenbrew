@@ -57,6 +57,15 @@ export type LineKind = "fermentables" | "hops" | "yeasts";
 export const SALTS = ["gypsum", "calciumChloride", "epsomSalt", "canningSalt", "bakingSoda", "slakedLime"] as const satisfies readonly (keyof SaltGrams)[];
 export const MAX_SALT_GRAMS = 1000;
 
+export const SALT_LABEL: Record<(typeof SALTS)[number], string> = {
+  gypsum: "Gypsum",
+  calciumChloride: "Calcium chloride",
+  epsomSalt: "Epsom salt",
+  canningSalt: "Canning salt",
+  bakingSoda: "Baking soda",
+  slakedLime: "Slaked lime",
+};
+
 export type WaterSelection = {
   sourceProfileId: string | null;
   targetProfileId: string | null;
