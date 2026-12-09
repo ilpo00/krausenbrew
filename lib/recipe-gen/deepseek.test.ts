@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PRESET } from "../equipment/preset";
 import type { Finding } from "./assemble";
 import { runAttempts } from "./attempts";
-import { buildSystemPrompt, DEEPSEEK_TIMEOUT_MS, DEEPSEEK_URL, DeepSeekModel } from "./deepseek";
+import { buildSystemPrompt, DEEPSEEK_MAX_TOKENS, DEEPSEEK_TIMEOUT_MS, DEEPSEEK_URL, DeepSeekModel } from "./deepseek";
 import { STOUT } from "./fixtures";
 import { HOP_ROLES } from "./intent";
 import { ModelTimeoutError } from "./model";
@@ -41,12 +41,19 @@ describe("DeepSeekModel request", () => {
     expect(url).toBe(DEEPSEEK_URL);
     expect(init.method).toBe("POST");
     expect(init.headers).toEqual({ Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" });
-    expect(Object.keys(body).sort()).toEqual(["messages", "model", "response_format", "stream"]);
+    expect(Object.keys(body).sort()).toEqual(["max_tokens", "messages", "model", "response_format", "stream"]);
     expect(body.model).toBe("deepseek-flash");
     expect(body.response_format).toEqual({ type: "json_object" });
     expect(body.stream).toBe(false);
     expect(body).not.toHaveProperty("temperature");
     expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("sends max_tokens equal to the exported constant of 8192", async () => {
+    const fetcher = stubFetch(async () => reply(JSON.stringify(STOUT)));
+    await new DeepSeekModel({ apiKey: KEY, fetch: fetcher }).generate(request);
+    expect(DEEPSEEK_MAX_TOKENS).toBe(8192);
+    expect(sent(fetcher).body.max_tokens).toBe(DEEPSEEK_MAX_TOKENS);
   });
 
   it("sends one system and one user message carrying the prompt and references", async () => {
@@ -180,6 +187,24 @@ describe("DeepSeekModel failures", () => {
 });
 
 describe("DeepSeekModel in runAttempts", () => {
+  it("ends a reply cut short by max_tokens as model_failed after one call", async () => {
+    const cut = JSON.stringify(STOUT).slice(0, 200);
+    const fetcher = stubFetch(async () => reply(cut));
+    const model = new DeepSeekModel({ apiKey: KEY, fetch: fetcher });
+    await expect(model.generate(request)).rejects.toThrow("DeepSeek content is not JSON.");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const { attempts } = await runAttempts({
+      model,
+      prompt: "a dry stout",
+      references: {},
+      equipment: PRESET,
+      own: { ingredients: [], styles: [] },
+      dryHopGPerL: 1,
+    });
+    expect(attempts).toEqual([{ error: "model_failed" }]);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
   it("turns a timeout into model_timeout", async () => {
     const model = new DeepSeekModel({ apiKey: KEY, fetch: hangUntilAborted, timeoutMs: 5 });
     const { attempts } = await runAttempts({

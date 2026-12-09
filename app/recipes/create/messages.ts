@@ -37,6 +37,7 @@ const UNUSABLE_DRAFT = "The creator couldn't write a usable draft. Rephrase your
 
 const MESSAGES: Record<string, string> = {
   daily_limit: "You've reached today's limit of 20 drafts. Try again tomorrow.",
+  global_limit: "The recipe creator has reached its monthly limit. Try again later.",
   model_timeout: "The creator took too long to write a draft. Try again.",
   model_failed: UNUSABLE_DRAFT,
   invalid_intent: UNUSABLE_DRAFT,

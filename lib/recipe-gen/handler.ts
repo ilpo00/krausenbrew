@@ -43,6 +43,7 @@ export function createGenerateHandler({
     if (selection.status !== "ready") return fail(503, "not_configured", { reason: selection.reason });
 
     const reserved = await supabase.rpc("reserve_generation", { p_prompt: prompt, p_reference_inputs: references });
+    if (reserved.error?.message === "global_limit") return fail(503, "global_limit");
     if (reserved.error) return fail(500, "limit_unavailable");
     if (reserved.data === null) return fail(429, "daily_limit");
     const slot: string = reserved.data;

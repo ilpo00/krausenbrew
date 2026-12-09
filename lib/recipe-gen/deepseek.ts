@@ -28,6 +28,7 @@ import { ModelTimeoutError, type GenerateRequest, type ModelReply, type RecipeMo
 export const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 export const DEEPSEEK_MODEL = "deepseek-flash";
 export const DEEPSEEK_TIMEOUT_MS = 60_000;
+export const DEEPSEEK_MAX_TOKENS = 8192;
 // Peak list price, https://api-docs.deepseek.com/quick_start/pricing
 export const DEEPSEEK_PRICE_USD_PER_MTOK = { input: 0.3, output: 1.2 };
 
@@ -121,6 +122,7 @@ export class DeepSeekModel implements RecipeModel {
           ],
           response_format: { type: "json_object" },
           stream: false,
+          max_tokens: DEEPSEEK_MAX_TOKENS,
         }),
         signal: AbortSignal.timeout(this.timeoutMs),
       });
