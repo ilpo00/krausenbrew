@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import Link from "next/link";
 import type { FermentableUse, HopForm, HopUse } from "@krausenbrew/brew-calc";
 import {
@@ -22,6 +23,8 @@ import { toDisplay } from "../../../lib/library/body";
 import { lovibondToEbc, oneDecimal } from "../../../lib/library/colour";
 import type { OwnIngredient } from "../../../lib/library/repository";
 import { AddPanel } from "./add-panel";
+import { BatchScaleNote, BatchScaleQuestion } from "./batch-scale-panel";
+import { BATCH_INPUT_ID, IDLE, commitBatchSize, focusBatchInput, isNoteShown, isQuestionOpen, keepAsIs, scaleIngredients } from "./batch-scale";
 import { Field } from "./field";
 import { Select } from "./select";
 import { SubstitutePanel, substituteButtonId, type Substituting } from "./substitute-panel";
@@ -364,6 +367,8 @@ export function RecipeView(props: ViewProps) {
   const { body, styleOptions, equipment, numbers, actions } = props;
   const fits = styleFits(numbers, styleOptions.find((style) => style.id === body.styleId)?.body);
   const anyUnverified = [...body.fermentables, ...body.hops, ...body.yeasts].some((line) => line.verified === false);
+  const [scale, setScale] = useState(IDLE);
+  const baseline = useRef<number | null>(null);
   const setBasic = (patch: Partial<RecipeBody>, mode: EditMode) => actions.edit((current) => ({ ...current, ...patch }), mode);
 
   return (
@@ -412,13 +417,20 @@ export function RecipeView(props: ViewProps) {
             />
           )}
           <Field
-            id="recipe-batch"
+            id={BATCH_INPUT_ID}
             label="Batch size"
             unit={LIMITS.batchSizeL.unit}
             initial={String(body.batchSizeL)}
             parse={(text) => parseLimited(text, "batchSizeL")}
-            onStage={(batchSizeL) => setBasic({ batchSizeL }, "stage")}
-            onCommit={(batchSizeL) => setBasic({ batchSizeL }, "now")}
+            onStage={(batchSizeL) => {
+              baseline.current ??= body.batchSizeL;
+              setBasic({ batchSizeL }, "stage");
+            }}
+            onCommit={(batchSizeL) => {
+              const base = baseline.current ?? body.batchSizeL;
+              baseline.current = null;
+              setScale(commitBatchSize(scale, base, batchSizeL, body, actions.edit));
+            }}
           />
           <Field
             id="recipe-boil"
@@ -430,6 +442,13 @@ export function RecipeView(props: ViewProps) {
             onCommit={(boilTimeMin) => setBasic({ boilTimeMin }, "now")}
           />
         </div>
+        {isQuestionOpen(scale, body) && (
+          <BatchScaleQuestion
+            onScale={() => setScale(scaleIngredients(scale, actions.edit, focusBatchInput))}
+            onKeep={() => setScale(keepAsIs(scale, actions.edit, focusBatchInput))}
+          />
+        )}
+        <BatchScaleNote shown={isNoteShown(scale, body)} />
         {styleOptions.length === 0 && (
           <p className={styles.notice}>
             {TEXT.noStyles} <Link href="/library">{TEXT.noStylesLink}</Link>

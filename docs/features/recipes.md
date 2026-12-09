@@ -5,3 +5,7 @@ Recipes (#12): `/recipes` lists the owner's recipes and starts new ones (New rec
 ## Default equipment profile (#182)
 
 `/recipes/[id]` loads equipment with `listEquipmentOrCreate` (`lib/recipe/repository.ts`): `listEquipment`, and only when that returns an empty list, `loadOrCreateProfile` (`lib/equipment/repository.ts`) and a second list. A new user's first recipe therefore has numbers without visiting Equipment. A failed list returns `null` and inserts nothing; a failed create returns the empty list and the page keeps the "Set up your equipment" message. The concurrent first-load race in `loadOrCreateProfile` is unchanged.
+
+## Batch size change (#183)
+
+Committing a different batch size (blur or Enter) opens an inline question, "Scale ingredients to the new size?", in the Basics section. Scale ingredients applies `scaleBodyToBatch` (`lib/recipe/scale.ts`: every fermentable, hop and misc amount times new/old, capped at its limit, not rounded) as one `edit(..., "now")`, so it is one save and one undo step. Keep as is changes only the size and shows the note "Batch size changed. The ingredients are the same, so the beer is different." Escape, or another edit elsewhere without choosing, counts as Keep as is. Focus returns to the batch size input when the question closes. State transitions live in `app/recipes/[id]/batch-scale.ts`; the size before typing is remembered from the first staged keystroke. Tests: `lib/recipe/scale.test.ts`, `app/recipes/[id]/recipe-view.test.tsx` ("batch size scale question").
