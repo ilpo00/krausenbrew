@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { validateBatchBody, type BatchBody, type BatchStatus } from "./body";
-import { toReading, type Reading } from "./reading";
+import { latestByRole, toReading, type Reading } from "./reading";
 
 export type LoadedBatch =
   | { status: "found"; version: number; recipeId: string | null; body: BatchBody }
@@ -8,6 +8,9 @@ export type LoadedBatch =
 
 export type RecentBatch = { id: string; brewDate: string | null; body: BatchBody; latestGravity: number | null };
 export type RecentBatches = { batches: RecentBatch[]; readingsLoaded: boolean };
+
+export type ArchivedBatch = { id: string; version: number; brewDate: string | null; body: BatchBody; og: number | null; fg: number | null };
+export type ArchivedBatches = { batches: ArchivedBatch[]; readingsLoaded: boolean };
 
 export type BatchSummary = { id: string; status: BatchStatus; brewDate: string | null; createdAt: string };
 
@@ -97,6 +100,44 @@ export async function listRecentBatches(supabase: SupabaseClient): Promise<Recen
       body: row.body,
       latestGravity: latest.get(row.id)?.gravitySg ?? null,
     })),
+    readingsLoaded: !readings.error,
+  };
+}
+
+export async function listArchivedBatches(supabase: SupabaseClient): Promise<ArchivedBatches | null> {
+  const { data, error } = await supabase
+    .from("batch")
+    .select("id, version, brew_date, body")
+    .eq("body->>archived", "true")
+    .is("deleted_at", null)
+    .order("brew_date", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(FINISHED_LIMIT);
+  if (error) return null;
+  const rows = data.flatMap((row) => (validateBatchBody(row.body) ? [{ ...row, body: row.body }] : []));
+  if (rows.length === 0) return { batches: [], readingsLoaded: true };
+  const readings = await supabase
+    .from("reading")
+    .select("id, batch_id, measured_at, gravity_sg, role")
+    .in("batch_id", rows.map((row) => row.id))
+    .not("gravity_sg", "is", null);
+  const byBatch = new Map<string, Reading[]>();
+  for (const row of readings.error ? [] : readings.data) {
+    const reading = toReading(row, row.id);
+    if (reading) byBatch.set(row.batch_id, [...(byBatch.get(row.batch_id) ?? []), reading]);
+  }
+  return {
+    batches: rows.map((row) => {
+      const latest = latestByRole(byBatch.get(row.id) ?? []);
+      return {
+        id: row.id,
+        version: Number(row.version),
+        brewDate: row.brew_date,
+        body: row.body,
+        og: latest.og?.gravitySg ?? null,
+        fg: latest.fg?.gravitySg ?? null,
+      };
+    }),
     readingsLoaded: !readings.error,
   };
 }
