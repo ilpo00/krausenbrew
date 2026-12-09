@@ -10,9 +10,10 @@ import { getUser } from "../../app-nav";
 import { numberRows } from "../../recipes/[id]/number-rows";
 import recipes from "../../recipes/recipes.module.css";
 import styles from "../starters.module.css";
+import { Process } from "./process";
 import { StartButton } from "./start-button";
 
-const USE: Record<StarterHopUse, string> = { boil: "Boil", hopStand: "Hop stand", dryHop: "Dry hop" };
+const USE: Record<StarterHopUse, string> = { boil: "Boil", hopStand: "Whirlpool", dryHop: "Dry hop" };
 
 export default async function StarterPage({
   params,
@@ -79,6 +80,13 @@ export default async function StarterPage({
           <li className={styles.line}>{body.yeasts[0].name}</li>
         </ul>
         <p className={styles.note}>Ingredient values are typical, not yet checked against a cited source.</p>
+      </section>
+
+      <section aria-labelledby="process-title" className={styles.section}>
+        <h2 id="process-title" className={styles.subtitle}>
+          Process
+        </h2>
+        <Process body={body} />
       </section>
 
       <section aria-labelledby="numbers-title" className={styles.section}>

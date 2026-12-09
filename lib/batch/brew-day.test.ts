@@ -80,7 +80,7 @@ describe("generateSteps", () => {
     expect(steps[1].details).toEqual([`Mash hop: Mash hop 5${NB}g`]);
     expect(steps[4].title).toBe(`First wort hops: First wort 10${NB}g`);
     expect(steps[6].title).toBe(`Add Bittering 25.5${NB}g at 60${NB}min`);
-    expect(steps[8].title).toBe(`Hop stand: Whirlpool 50${NB}g for 20${NB}min at 80${NB}°C`);
+    expect(steps[8].title).toBe(`Whirlpool: Whirlpool 50${NB}g for 20${NB}min at 80${NB}°C`);
     expect(steps[12].title).toBe(`Dry hop: Dry hop 40${NB}g`);
   });
 

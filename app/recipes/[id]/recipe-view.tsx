@@ -78,7 +78,7 @@ const USE_LABEL: Record<FermentableUse | HopUse, string> = {
   late: "Late addition",
   firstWort: "First wort",
   boil: "Boil",
-  hopStand: "Hop stand",
+  hopStand: "Whirlpool",
   dryHop: "Dry hop",
 };
 

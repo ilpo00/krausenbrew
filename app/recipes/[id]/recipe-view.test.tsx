@@ -481,3 +481,13 @@ describe("notes block", () => {
     expect(html).not.toContain("<b>");
   });
 });
+
+describe("hop use label", () => {
+  it("labels a hopStand hop Whirlpool and never Hop stand", () => {
+    const base = body();
+    const stand = { ...base, hops: base.hops.map((hop) => ({ ...hop, use: "hopStand" as const, timeMin: 20, temperatureC: 80 })) };
+    const html = render(stand);
+    expect(html).toMatch(/<option[^>]*value="hopStand"[^>]*selected[^>]*>Whirlpool<\/option>|<option[^>]*selected[^>]*value="hopStand"[^>]*>Whirlpool<\/option>/);
+    expect(html).not.toContain("Hop stand");
+  });
+});

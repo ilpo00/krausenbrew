@@ -26,11 +26,14 @@ export function StartIngredientButtonView({ busy, failed, notice, onStart, label
   );
 }
 
-export function StartIngredientButton({ userId, item, label }: { userId: string; item: CatalogItem; label?: string }) {
+type Props = { userId: string; item: CatalogItem; label?: string; autoStart?: boolean };
+
+export function StartIngredientButton({ userId, item, label, autoStart = false }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const notice = useRef<HTMLParagraphElement>(null);
+  const autoStarted = useRef(false);
 
   useEffect(() => {
     if (failed) notice.current?.focus();
@@ -46,8 +49,15 @@ export function StartIngredientButton({ userId, item, label }: { userId: string;
     } catch {
       setFailed(true);
       setBusy(false);
+      if (autoStart) router.replace(`/ingredients/${item.type}/${item.id}`);
     }
   }
+
+  useEffect(() => {
+    if (!autoStart || autoStarted.current) return;
+    autoStarted.current = true;
+    void start();
+  });
 
   return <StartIngredientButtonView busy={busy} failed={failed} notice={notice} onStart={start} label={label} />;
 }
