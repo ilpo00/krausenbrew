@@ -447,16 +447,18 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
 
   if (deleted) return <DeletedNotice text={TEXT.notFound} className={styles.notice} />;
   if (!getSupabaseEnv()) return <p className={styles.notice}>{TEXT.notConnected}</p>;
-  if (lockState === "acquiring") return <p className={styles.notice}>{TEXT.opening}</p>;
+  const interim = readOnlyBody !== null && (lockState === "acquiring" || (writable && phase === "opening"));
+  if (lockState === "acquiring" && !interim) return <p className={styles.notice}>{TEXT.opening}</p>;
   if (writable && phase === "missing") return <p className={styles.notice}>{TEXT.notFound}</p>;
   if (writable && phase === "invalid") return <p role="alert" className={styles.notice}>{TEXT.loadFailed}</p>;
-  const shown = writable ? body : (body ?? readOnlyBody);
+  const live = writable && !interim;
+  const shown = live ? body : (body ?? readOnlyBody);
   if (!shown) {
     if (writable) return <p className={styles.notice}>{TEXT.opening}</p>;
     if (server === null) return <LockNotice progress={progress} hasRecipe={false} onTakeOver={takeOver} />;
     return <p role="alert" className={styles.notice}>{TEXT.loadFailed}</p>;
   }
-  if (writable && phase === "opening") return <p className={styles.notice}>{TEXT.opening}</p>;
+  if (live && phase === "opening") return <p className={styles.notice}>{TEXT.opening}</p>;
 
   const names: Names = {
     style: (id) => (id === null ? "None" : (styleOptions.find((style) => style.id === id)?.name ?? id)),
@@ -471,7 +473,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
           {shown.name}
         </h1>
-        {writable && (
+        {live && (
           <SaveStatus
             view={view}
             localStoreFailed={localStoreFailed}
@@ -479,17 +481,17 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
           />
         )}
       </header>
-      {!writable && (
+      {!live && !interim && (
         <LockNotice progress={progress} hasRecipe onTakeOver={takeOver} />
       )}
-      {writable && conflict && (
+      {live && conflict && (
         <ConflictNotice yours={shown} other={conflict.body} names={names} deps={conflictDeps} />
       )}
-      {writable && previous && <RestoredNotice onPutBack={putBack} onDismiss={() => {
+      {live && previous && <RestoredNotice onPutBack={putBack} onDismiss={() => {
           setPrevious(null);
           focusRef.current = "recipe-heading";
         }} />}
-      <ReadOnlyFrame writable={writable}>
+      <ReadOnlyFrame writable={live}>
         <RecipeView
           key={fieldsKey}
           body={shown}
@@ -504,8 +506,8 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
           actions={actions}
         />
       </ReadOnlyFrame>
-      <BatchSection canBrew={numbers !== null} readOnly={!writable} batches={batches} brew={brew} />
-      <DeleteRecipeButton readOnly={!writable} onOpen={openDelete} />
+      <BatchSection canBrew={numbers !== null} readOnly={!live} batches={batches} brew={brew} />
+      <DeleteRecipeButton readOnly={!live} onOpen={openDelete} />
       {deletion && (
         <DeleteDialog
           name={shown.name}
@@ -515,7 +517,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
           onRecount={() => void deleteFlow.current?.count()}
         />
       )}
-      {writable && reauth.open && (
+      {live && reauth.open && (
         <ReauthDialog
           ownerId={userId}
           opener={reauth.opener}
