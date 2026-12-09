@@ -13,7 +13,7 @@ const auth = vi.hoisted(() => ({ client: true, user: null as { id: string } | nu
 vi.mock("../lib/supabase/server", () => {
   const empty = { data: [], error: null };
   const chain: Record<string, unknown> = {};
-  for (const method of ["select", "is", "order", "limit", "in", "not"]) chain[method] = () => chain;
+  for (const method of ["select", "is", "order", "limit", "in", "not", "neq", "or"]) chain[method] = () => chain;
   let table = "";
   chain.insert = () => (auth.inserts.push(table), chain);
   chain.single = async () => ({ data: null, error: { message: "x" } });

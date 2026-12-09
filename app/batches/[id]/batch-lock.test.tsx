@@ -11,7 +11,18 @@ import { BatchView, type Actions } from "./batch-view";
 
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 
-const NOOP: Actions = { setBrewDate: () => undefined, stageNotes: () => undefined, flushNotes: () => undefined, addReading: async () => true, dismiss: () => undefined };
+const NOOP: Actions = {
+  setBrewDate: () => undefined,
+  stageNotes: () => undefined,
+  flushNotes: () => undefined,
+  addReading: async () => true,
+  dismiss: () => undefined,
+  setStatus: () => undefined,
+  finish: () => undefined,
+  reopen: () => undefined,
+  archive: () => undefined,
+  restore: () => undefined,
+};
 const body = () => buildBatchBody({ recipeId: "r1", recipe: recipe(), equipment: EQUIPMENT, waterProfiles: WATER })!;
 
 function page(writable: boolean) {
@@ -38,6 +49,16 @@ describe("read-only batch page", () => {
     expect(frame).toContain('id="reading-kind"');
     expect(frame).toContain('id="reading-gravity"');
     expect(html).not.toContain("save-status");
+  });
+
+  it("puts the status select and the finish and archive buttons inside the disabled frame", () => {
+    const frame = page(false).slice(page(false).indexOf('<fieldset disabled=""'));
+    expect(frame).toContain('id="batch-status"');
+    expect(frame).toContain(">Mark as finished</button>");
+    expect(frame).toContain(">Archive</button>");
+    const writable = page(true);
+    expect(writable).toContain('id="batch-status"');
+    expect(writable).not.toContain("<fieldset disabled");
   });
 
   it("keeps the links usable and shows no notice or disabled frame when writable", () => {

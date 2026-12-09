@@ -14,6 +14,7 @@ import { SaveStatus } from "../../recipes/[id]/save-status";
 import { TEXT as RECIPE_TEXT, type StatusView } from "../../recipes/[id]/messages";
 import { BatchView, type Actions, type ReadingEntry } from "./batch-view";
 import { TEXT, statusView } from "./messages";
+import { statusActions } from "./status-actions";
 import styles from "./batch.module.css";
 
 const SYNCED: DocStatus = { status: "synced", reason: null, localStoreFailed: false };
@@ -30,6 +31,7 @@ const SAVED: StatusView = { text: "Saved", signIn: false };
 
 export function BatchEditor({ userId, batchId, server, readings: serverReadings }: Props) {
   const [readings, setReadings] = useState<ReadingEntry[]>(() => serverReadings.map((reading) => ({ reading, status: SYNCED })));
+  const [announcement, setAnnouncement] = useState("");
   const focusRef = useRef<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -76,8 +78,18 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
     });
   });
 
-  const actions: Actions = useMemo(
-    () => ({
+  const requestFocus = useCallback((id: string) => {
+    focusRef.current = id;
+  }, []);
+
+  const actions: Actions = useMemo(() => {
+    const change = () => statusActions(edit, requestFocus, setAnnouncement);
+    return {
+      setStatus: (status) => change().setStatus(status),
+      finish: () => change().finish(),
+      reopen: () => change().reopen(),
+      archive: () => change().archive(),
+      restore: () => change().restore(),
       setBrewDate: (value) => edit((current) => ({ ...current, brewDate: value }), "now"),
       stageNotes: (text) => edit((current) => ({ ...current, notes: text }), "stage"),
       flushNotes: () => flush(),
@@ -104,9 +116,8 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
         setReadings((current) => current.filter((entry) => entry.reading.id !== id));
         focusRef.current = "readings-title";
       },
-    }),
-    [edit, flush, isWritable, batchId, userId],
-  );
+    };
+  }, [edit, flush, isWritable, requestFocus, batchId, userId]);
 
   if (deleted) return <DeletedNotice text={TEXT.notFound} className={styles.notice} />;
   if (!getSupabaseEnv()) return <p className={styles.notice}>{TEXT.notConnected}</p>;
@@ -139,6 +150,11 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings 
         </h1>
         {writable && <SaveStatus view={shown} localStoreFailed={localStoreFailed} />}
       </header>
+      {writable && (
+        <p role="status" className={styles.srOnly}>
+          {announcement}
+        </p>
+      )}
       {!writable && <LockNotice progress={progress} hasBatch onTakeOver={takeOver} />}
       <ReadOnlyFrame writable={writable}>
         <BatchView body={body} batchId={batchId} recipeId={recipeId} readings={readings} actions={actions} />

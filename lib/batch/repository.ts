@@ -45,10 +45,32 @@ export async function listBatchesForRecipe(supabase: SupabaseClient, recipeId: s
   return data.map((row) => ({ id: row.id, status: row.status, brewDate: row.brew_date, createdAt: row.created_at }));
 }
 
+export const FINISHED_LIMIT = 100;
+
+const NOT_ARCHIVED = "body->>archived.is.null,body->>archived.neq.true";
+
+export async function listFinishedBatches(supabase: SupabaseClient): Promise<RecentBatch[] | null> {
+  const { data, error } = await supabase
+    .from("batch")
+    .select("id, brew_date, body")
+    .eq("status", "done")
+    .or(NOT_ARCHIVED)
+    .is("deleted_at", null)
+    .order("brew_date", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(FINISHED_LIMIT);
+  if (error) return null;
+  return data.flatMap((row) =>
+    validateBatchBody(row.body) ? [{ id: row.id, brewDate: row.brew_date, body: row.body, latestGravity: null }] : [],
+  );
+}
+
 export async function listRecentBatches(supabase: SupabaseClient): Promise<RecentBatches | null> {
   const { data, error } = await supabase
     .from("batch")
     .select("id, brew_date, body")
+    .neq("status", "done")
+    .or(NOT_ARCHIVED)
     .is("deleted_at", null)
     .order("brew_date", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
