@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PRESET } from "../../../lib/equipment/preset";
 import { assembleRecipe } from "../../../lib/recipe-gen/assemble";
+import { validateRecipeBody } from "../../../lib/recipe/body";
 import { STOUT } from "../../../lib/recipe-gen/fixtures";
 import { CLONE_WARNING, bodyToSave, type Draft } from "./messages";
 import { CreatorForm, INITIAL_VALUES } from "./recipe-creator";
@@ -44,21 +45,38 @@ describe("bodyToSave", () => {
   });
 
   it("adds the clone keys with a trimmed source to a clone draft", () => {
-    const value = draft({ clone: true, cloneOf: "  Guinness Draught " });
+    const value = draft({ clone: true, cloneOf: "  Guinness Draught ", rationale: "" });
     expect(bodyToSave(value)).toEqual({ ...value.body, clone: true, cloneOf: "Guinness Draught" });
   });
 
   it("saves a null source for a clone draft without one", () => {
-    const value = draft({ clone: true, cloneOf: null });
+    const value = draft({ clone: true, cloneOf: null, rationale: "" });
     expect(bodyToSave(value)).toEqual({ ...value.body, clone: true, cloneOf: null });
     expect(bodyToSave(draft({ clone: true, cloneOf: "  " }))).toMatchObject({ clone: true, cloneOf: null });
   });
 
   it("returns the body unchanged for a draft that is not a clone", () => {
-    const value = draft({ cloneOf: "Guinness Draught" });
+    const value = draft({ cloneOf: "Guinness Draught", rationale: "" });
     const saved = bodyToSave(value);
     expect(saved).toEqual(value.body);
     expect(saved).not.toHaveProperty("clone");
     expect(saved).not.toHaveProperty("cloneOf");
+  });
+
+  it("keeps the trimmed rationale as notes, for clones too, without changing the draft body", () => {
+    const value = draft({ rationale: "  Because it is dry.  " });
+    const before = structuredClone(value.body);
+    expect(bodyToSave(value)).toEqual({ ...value.body, notes: "Because it is dry." });
+    expect(value.body).toEqual(before);
+    const clone = bodyToSave(draft({ clone: true, cloneOf: "Guinness Draught", rationale: " Why. " }));
+    expect(clone).toMatchObject({ notes: "Why.", clone: true, cloneOf: "Guinness Draught" });
+  });
+
+  it("saves no notes key for a blank rationale and the result validates", () => {
+    for (const rationale of ["", "   \n "]) {
+      const saved = bodyToSave(draft({ rationale }));
+      expect(saved).not.toHaveProperty("notes");
+      expect(validateRecipeBody(saved)).toBe(true);
+    }
   });
 });

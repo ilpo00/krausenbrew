@@ -35,6 +35,7 @@ export const FERMENTATION_TEMPERATURE_MAX_C = 40;
 export const FERMENTATION_DAYS_MIN = 1;
 export const FERMENTATION_DAYS_MAX = 365;
 export const CLONE_OF_MAX = 100;
+export const NOTES_MAX = 2000;
 
 export const FERMENTABLE_USES: readonly FermentableUse[] = ["mash", "extract", "steep", "late"];
 export const HOP_USES: readonly HopUse[] = ["mash", "firstWort", "boil", "hopStand", "dryHop"];
@@ -92,6 +93,7 @@ export type RecipeBody = {
   fermentationSteps?: FermentationStep[];
   clone?: boolean;
   cloneOf?: string | null;
+  notes?: string;
 };
 
 export function noSalts(): SaltGrams {
@@ -311,6 +313,7 @@ export function validateRecipeBody(input: unknown): input is RecipeBody {
   if (input.fermentationSteps !== undefined && !validFermentationSteps(input.fermentationSteps)) return false;
   if (input.clone !== undefined && typeof input.clone !== "boolean") return false;
   if (input.cloneOf !== undefined && !validCloneOf(input.cloneOf)) return false;
+  if (input.notes !== undefined && (typeof input.notes !== "string" || input.notes.length > NOTES_MAX)) return false;
   const { name, fermentables, hops, yeasts } = input;
   if (typeof name !== "string" || name.length > MAX_NAME_LENGTH) return false;
   if (!nullableString(input.styleId) || !nullableString(input.equipmentProfileId)) return false;

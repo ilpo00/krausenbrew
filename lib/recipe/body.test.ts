@@ -5,6 +5,7 @@ import { toEngineEquipment } from "../equipment/body";
 import { PRESET } from "../equipment/preset";
 import {
   CLONE_OF_MAX,
+  NOTES_MAX,
   DEFAULT_MASH_STEP_ID,
   DEFAULT_MASH_TEMPERATURE_C,
   FERMENTATION_DAYS_MAX,
@@ -357,5 +358,21 @@ describe("clone keys", () => {
     ["a 101-character cloneOf", { clone: true, cloneOf: "a".repeat(CLONE_OF_MAX + 1) }],
   ])("rejects %s", (_, patch) => {
     expect(validateRecipeBody({ ...newRecipeBody("x"), ...patch })).toBe(false);
+  });
+});
+
+describe("notes key", () => {
+  it("accepts a body without notes, with empty notes and with the longest notes", () => {
+    expect(validateRecipeBody(newRecipeBody("x"))).toBe(true);
+    expect(validateRecipeBody({ ...newRecipeBody("x"), notes: "" })).toBe(true);
+    expect(validateRecipeBody({ ...newRecipeBody("x"), notes: "a".repeat(NOTES_MAX) })).toBe(true);
+  });
+
+  it.each([
+    ["notes of 2001 characters", "a".repeat(NOTES_MAX + 1)],
+    ["notes as a number", 5],
+    ["notes as null", null],
+  ])("rejects %s", (_, notes) => {
+    expect(validateRecipeBody({ ...newRecipeBody("x"), notes })).toBe(false);
   });
 });
