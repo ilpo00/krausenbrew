@@ -22,7 +22,7 @@ Recorded per page: LCP, CLS, TBT, INP (null when Lighthouse has none; a page loa
 
 ## Baseline and budgets
 
-[docs/performance/baseline.md](../performance/baseline.md) holds the baseline numbers, proposed budgets (baseline x 1.2, not enforced) and findings. To refresh it, run the two commands above on a quiet machine, copy the table into the doc with the date, commit sha and environment, and recompute the budgets with `budgets()` from `scripts/perf-lib.mjs`. [docs/performance/query-plans.md](../performance/query-plans.md) has `EXPLAIN` plans from a seeded local stack.
+[docs/performance/baseline.md](../performance/baseline.md) holds the baseline numbers, proposed budgets (baseline x 1.2, not enforced) and findings. To refresh it, run the two commands above on a quiet machine, copy the table into the doc with the date, commit sha and environment, and recompute the budgets with `budgets()` from `scripts/perf-lib.mjs`. [docs/performance/recipe-editor-lcp.md](../performance/recipe-editor-lcp.md) records why the recipe editor's LCP was 2.9 s and the fix. [docs/performance/query-plans.md](../performance/query-plans.md) has `EXPLAIN` plans from a seeded local stack.
 
 ## Not covered
 

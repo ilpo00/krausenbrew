@@ -27,11 +27,13 @@ Nothing here was measured against production or the hosted database.
 | ingredients | /ingredients | 905 | 0.000 | 28 | - | 224 | 143 | 39 |
 | starter | /starters/citra-pale-ale | 906 | 0.000 | 22 | - | 285 | 228 | 26 |
 | recipe list | /recipes | 919 | 0.000 | 26 | - | 280 | 222 | 27 |
-| recipe editor | /recipes/:id | 2868 | 0.000 | 55 | - | 316 | 261 | 27 |
+| recipe editor | /recipes/:id | 945 | 0.000 | 63 | - | 322 | 261 | 29 |
 | batch | /batches/:id | 957 | 0.000 | 65 | - | 297 | 239 | 29 |
 | dashboard (signed in) | / | 916 | 0.000 | 28 | - | 299 | 238 | 30 |
 
 The raw summary is `results.json` next to this file. INP is `-` (null): Lighthouse reports it only for interactions, and a page-load run has none. Total and JS KB are transfer sizes; the home pages also count the `/` document.
+
+The recipe editor row was re-measured on 2026-12-09 at commit `9614085` (same environment, local Supabase) after the editor began painting the server recipe read-only while it opens; it was 2868 ms LCP before. See [recipe-editor-lcp.md](recipe-editor-lcp.md). The other rows are from the original run.
 
 All seven pages were measured. Nothing is listed as not measured.
 
@@ -45,7 +47,7 @@ Baseline x 1.2, rounded up (CLS to 3 decimals, everything else to whole units). 
 | ingredients | 1087 | 0 | 34 | 269 | 172 | 47 |
 | starter | 1087 | 0 | 27 | 342 | 274 | 32 |
 | recipe list | 1103 | 0 | 31 | 336 | 267 | 33 |
-| recipe editor | 3442 | 0 | 66 | 379 | 313 | 33 |
+| recipe editor | 1135 | 0 | 75 | 387 | 314 | 35 |
 | batch | 1149 | 0 | 78 | 356 | 287 | 35 |
 | dashboard | 1099 | 0 | 33 | 359 | 285 | 36 |
 
@@ -53,7 +55,7 @@ A CLS budget of 0 and TBT budgets under 35 ms are too tight to enforce on a lapt
 
 ## Findings (candidates for issues; none opened)
 
-- The recipe editor's LCP is 2.9 s, three times every other page. It is the only page above Lighthouse's 2.5 s "good" line. Candidate issue: find what the editor paints last and why.
+- The recipe editor's LCP was 2.9 s, three times every other page; fixed, see [recipe-editor-lcp.md](recipe-editor-lcp.md).
 - Every page ships 143 to 261 KB of JavaScript, including static public pages (`/ingredients` 143 KB, a starter 228 KB). Candidate issue: how much of the shared bundle a public page needs.
 - Variance: in a one-run trial, home TBT was 189 ms against 23 ms in the baseline's median. TBT on this machine is noisy; use the median of at least 3 runs.
 - LCP sits near 0.9 s on six pages. That is close to the floor of the simulated network (RTT plus one round trip for the document), so the throttled run says little about the server's speed.
