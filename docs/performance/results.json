@@ -66,13 +66,13 @@
     "runs": 3,
     "skipped": false,
     "reason": null,
-    "lcp": 2867.80525,
+    "lcp": 920.1519000000001,
     "cls": 0,
-    "tbt": 54.5,
+    "tbt": 34.5,
     "inp": null,
-    "totalBytes": 323827,
-    "jsBytes": 266902,
-    "requests": 27
+    "totalBytes": 330033,
+    "jsBytes": 267723,
+    "requests": 29
   },
   {
     "name": "batch",

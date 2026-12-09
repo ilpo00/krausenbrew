@@ -2,6 +2,7 @@
 
 Defects are recorded in `factory/learning/` with `factory/bin/learn`, and `factory/lessons.md` is generated from them. The gate fails a job whose spec's `AC<n>` criteria are not each traced to an existing test in `build.md`'s `## Criteria trace` table, and `factory/bin/proof` generates the PR's Proof block, which `job advance <id> review` writes into the PR body.
 
+`e2e/signed-out-sweep.spec.ts` runs axe and a 390 px no-horizontal-overflow check on every public route, and fails when an `app/**/page.tsx` route is in neither its public list nor its redirects-to-sign-in list.
 ## Verifier (#116, slice 1)
 
 `.claude/agents/verifier.md` is a black-box tester that runs on a different model (`opus`) from the builder (`sonnet`). Its inputs are `<job folder>/spec.md` and a preview URL for the branch; it never reads the diff, `git log`, `build.md`, `round-*` files, reviews, proof or the application source. It reads the `factory/learning/` entries whose `area:` tags match the job (`factory/bin/learn list --area <a>`) and turns them into extra checks. Its outputs are `e2e/verify/<job-id>.spec.ts`, one Playwright test per acceptance criterion with a title starting `AC<n>:`, and `<job folder>/verify.md` with an `| AC | Result | Evidence |` table and a last line `VERDICT: PASS` or `VERDICT: CHANGES` (CHANGES when any criterion fails or cannot be tested). It commits only that spec file, with author email `verifier@factory.invalid`.
