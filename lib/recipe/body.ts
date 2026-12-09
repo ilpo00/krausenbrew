@@ -36,6 +36,9 @@ export const FERMENTATION_DAYS_MIN = 1;
 export const FERMENTATION_DAYS_MAX = 365;
 export const CLONE_OF_MAX = 100;
 export const NOTES_MAX = 2000;
+export const TASTE_KEYS = ["bitterness", "sweetness", "body", "fruitiness", "roast"] as const;
+export const TASTE_MIN = 1;
+export const TASTE_MAX = 5;
 
 export const FERMENTABLE_USES: readonly FermentableUse[] = ["mash", "extract", "steep", "late"];
 export const HOP_USES: readonly HopUse[] = ["mash", "firstWort", "boil", "hopStand", "dryHop"];
@@ -78,6 +81,9 @@ export type MiscLine = {
 
 export type FermentationStep = { id: string; name: string; temperatureC: number; days: number };
 
+export type TasteKey = (typeof TASTE_KEYS)[number];
+export type Taste = Partial<Record<TasteKey, number>>;
+
 export type RecipeBody = {
   name: string;
   styleId: string | null;
@@ -94,6 +100,7 @@ export type RecipeBody = {
   clone?: boolean;
   cloneOf?: string | null;
   notes?: string;
+  taste?: Taste;
 };
 
 export function noSalts(): SaltGrams {
@@ -305,6 +312,16 @@ function validCloneOf(value: unknown): boolean {
   return value === null || (typeof value === "string" && value !== "" && value === value.trim() && value.length <= CLONE_OF_MAX);
 }
 
+export function validTaste(value: unknown): value is Taste {
+  return (
+    isRecord(value) &&
+    Object.entries(value).every(
+      ([key, scale]) =>
+        oneOf(TASTE_KEYS, key) && Number.isInteger(scale) && (scale as number) >= TASTE_MIN && (scale as number) <= TASTE_MAX,
+    )
+  );
+}
+
 export function validateRecipeBody(input: unknown): input is RecipeBody {
   if (!isRecord(input)) return false;
   if (input.water !== undefined && !validWater(input.water)) return false;
@@ -313,6 +330,7 @@ export function validateRecipeBody(input: unknown): input is RecipeBody {
   if (input.fermentationSteps !== undefined && !validFermentationSteps(input.fermentationSteps)) return false;
   if (input.clone !== undefined && typeof input.clone !== "boolean") return false;
   if (input.cloneOf !== undefined && !validCloneOf(input.cloneOf)) return false;
+  if (input.taste !== undefined && !validTaste(input.taste)) return false;
   if (input.notes !== undefined && (typeof input.notes !== "string" || input.notes.length > NOTES_MAX)) return false;
   const { name, fermentables, hops, yeasts } = input;
   if (typeof name !== "string" || name.length > MAX_NAME_LENGTH) return false;

@@ -42,12 +42,13 @@ const NOOP: Actions = {
   reopen: () => undefined,
   archive: () => undefined,
   restore: () => undefined,
+  tap: { put: async () => true, takeOff: async () => true },
 };
 const SYNCED: DocStatus = { status: "synced", reason: null, localStoreFailed: false };
 const body = () => buildBatchBody({ recipeId: "r1", recipe: recipe(), equipment: EQUIPMENT, waterProfiles: WATER })!;
 const entry = (reading: Reading, status: DocStatus = SYNCED): ReadingEntry => ({ reading, status });
 const render = (recipeId: string | null, readings: ReadingEntry[] = []) =>
-  renderToStaticMarkup(<BatchView body={body()} batchId="b1" recipeId={recipeId} readings={readings} actions={NOOP} />);
+  renderToStaticMarkup(<BatchView body={body()} batchId="b1" recipeId={recipeId} tapSlot={null} readings={readings} actions={NOOP} />);
 
 const bodyWithSteps = () => {
   const base = body();
@@ -69,7 +70,7 @@ const bodyWithSteps = () => {
 describe("BatchView fermentation", () => {
   it("lists the frozen steps in order, read-only", () => {
     const html = renderToStaticMarkup(
-      <BatchView body={bodyWithSteps()} batchId="b1" recipeId="r1" readings={[]} actions={NOOP} />,
+      <BatchView body={bodyWithSteps()} batchId="b1" recipeId="r1" tapSlot={null} readings={[]} actions={NOOP} />,
     );
     expect(html).toContain(">Fermentation</h2>");
     expect(html.indexOf("Primary")).toBeGreaterThan(-1);
@@ -174,8 +175,8 @@ function session(initial: BatchBody) {
     current = update(current);
   };
   const actions: Actions = { ...NOOP, ...statusActions(edit, (id) => log.focus.push(id), (said) => log.said.push(said)) };
-  const view = () => <BatchView body={current} batchId="b1" recipeId="r1" readings={[]} actions={actions} />;
-  const tree = () => BatchView({ body: current, batchId: "b1", recipeId: "r1", readings: [], actions });
+  const view = () => <BatchView body={current} batchId="b1" recipeId="r1" tapSlot={null} readings={[]} actions={actions} />;
+  const tree = () => BatchView({ body: current, batchId: "b1", recipeId: "r1", tapSlot: null, readings: [], actions });
   return {
     log,
     body: () => current,
@@ -190,7 +191,7 @@ const statusText = (html: string) => html.match(/id="batch-status-label">([^<]*)
 
 describe("BatchView status", () => {
   it("shows the status label as text and offers Planned, Brewing and Fermenting", () => {
-    const html = renderToStaticMarkup(<BatchView body={body()} batchId="b1" recipeId="r1" readings={[]} actions={NOOP} />);
+    const html = renderToStaticMarkup(<BatchView body={body()} batchId="b1" recipeId="r1" tapSlot={null} readings={[]} actions={NOOP} />);
     const section = html.slice(html.indexOf('aria-labelledby="status-title"'), html.indexOf('aria-labelledby="details-title"'));
     expect(statusText(html)).toBe("Planned");
     expect(html).toMatch(/<label[^>]*for="batch-status"[^>]*>Change status<\/label>/);
@@ -264,7 +265,7 @@ describe("BatchView status", () => {
 });
 
 describe("batch status focus", () => {
-  const editorHtml = renderToStaticMarkup(<BatchEditor userId="u" batchId="b1" server={null} readings={[]} />);
+  const editorHtml = renderToStaticMarkup(<BatchEditor userId="u" batchId="b1" server={null} readings={[]} tapSlot={null} />);
 
   it.each([["Mark as finished"], ["Reopen"], ["Archive"], ["Restore"]])("%s moves focus to the batch heading", (label) => {
     const page = session({ ...body(), status: label === "Reopen" ? "done" : "brewing", archived: label === "Restore" });
@@ -304,7 +305,7 @@ function findById(node: ReactNode, id: string): ReactElement<FieldProps> | null 
 
 describe("BatchView brew date picker", () => {
   it("opens the calendar on click and has no focus or key handler", () => {
-    const input = findById(BatchView({ body: body(), batchId: "b1", recipeId: "r1", readings: [], actions: NOOP }), "brew-date")!;
+    const input = findById(BatchView({ body: body(), batchId: "b1", recipeId: "r1", tapSlot: null, readings: [], actions: NOOP }), "brew-date")!;
     const showPicker = vi.fn();
     input.props.onClick!({ currentTarget: { showPicker } });
     expect(showPicker).toHaveBeenCalledTimes(1);
@@ -412,7 +413,7 @@ describe("BatchView clone note", () => {
     })!;
     expect(cloned.recipe_snapshot.recipe).toMatchObject({ clone: true, cloneOf: "Guinness Draught" });
     expect(validateBatchBody(cloned)).toBe(true);
-    const html = renderToStaticMarkup(<BatchView body={cloned} batchId="b1" recipeId="r1" readings={[]} actions={NOOP} />);
+    const html = renderToStaticMarkup(<BatchView body={cloned} batchId="b1" recipeId="r1" tapSlot={null} readings={[]} actions={NOOP} />);
     expect(html).toContain(warning);
     expect(html).toContain("Clone of Guinness Draught");
     expect(html.indexOf(warning)).toBeLessThan(html.indexOf(">Details</h2>"));
@@ -423,5 +424,32 @@ describe("BatchView clone note", () => {
     const html = render("r1");
     expect(html).not.toContain(warning);
     expect(html).not.toContain("Clone of");
+  });
+});
+
+describe("BatchView tap section", () => {
+  const withStatus = (status: BatchBody["status"]) => ({ ...body(), status });
+  const render = (status: BatchBody["status"], tapSlot: 1 | 2 | null = null) =>
+    renderToStaticMarkup(<BatchView body={withStatus(status)} batchId="b1" recipeId="r1" tapSlot={tapSlot} readings={[]} actions={NOOP} />);
+
+  it("offers Put on tap with a 1 and 2 choice only when the batch is Finished", () => {
+    const html = render("done");
+    expect(html).toContain(">Put on tap</button>");
+    expect([...html.slice(html.indexOf('id="tap-choice"')).matchAll(/<option[^>]*>([^<]*)<\/option>/g)].slice(0, 2).map((m) => m[1])).toEqual(["Tap 1", "Tap 2"]);
+    expect(html).not.toContain("Take off tap");
+  });
+
+  it("shows no tap controls for planned, brewing and fermenting batches", () => {
+    for (const status of ["planned", "brewing", "fermenting"] as const) {
+      const html = render(status);
+      expect(html).not.toContain("Put on tap");
+      expect(html).not.toContain("tap-choice");
+    }
+  });
+
+  it("names the tap a finished batch is on", () => {
+    const html = render("done", 1);
+    expect(html).toContain("This beer is on tap 1.");
+    expect(html).toContain(">Take off tap 1</button>");
   });
 });

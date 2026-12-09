@@ -6,6 +6,7 @@ import { PRESET } from "../equipment/preset";
 import {
   CLONE_OF_MAX,
   NOTES_MAX,
+  TASTE_KEYS,
   DEFAULT_MASH_STEP_ID,
   DEFAULT_MASH_TEMPERATURE_C,
   FERMENTATION_DAYS_MAX,
@@ -374,5 +375,32 @@ describe("notes key", () => {
     ["notes as null", null],
   ])("rejects %s", (_, notes) => {
     expect(validateRecipeBody({ ...newRecipeBody("x"), notes })).toBe(false);
+  });
+});
+
+describe("taste key", () => {
+  it("accepts a body without taste, with an empty taste and with each scale set to 1 to 5", () => {
+    expect(validateRecipeBody(newRecipeBody("x"))).toBe(true);
+    expect(validateRecipeBody({ ...newRecipeBody("x"), taste: {} })).toBe(true);
+    for (const key of TASTE_KEYS) {
+      for (const value of [1, 2, 3, 4, 5]) {
+        expect(validateRecipeBody({ ...newRecipeBody("x"), taste: { [key]: value } })).toBe(true);
+      }
+    }
+    const all = { bitterness: 1, sweetness: 2, body: 3, fruitiness: 4, roast: 5 };
+    expect(validateRecipeBody({ ...newRecipeBody("x"), taste: all })).toBe(true);
+  });
+
+  it("rejects a scale of 0, 6, 2.5 or a non-number", () => {
+    for (const value of [0, 6, 2.5, -1, "3", null, true, Number.NaN]) {
+      expect(validateRecipeBody({ ...newRecipeBody("x"), taste: { sweetness: value } })).toBe(false);
+    }
+  });
+
+  it("rejects an unknown taste key and a taste that is not an object", () => {
+    expect(validateRecipeBody({ ...newRecipeBody("x"), taste: { sourness: 3 } })).toBe(false);
+    for (const taste of [null, 3, "x", [3]]) {
+      expect(validateRecipeBody({ ...newRecipeBody("x"), taste })).toBe(false);
+    }
   });
 });
