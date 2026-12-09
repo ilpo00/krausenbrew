@@ -65,6 +65,7 @@ export function supabaseTransport(supabase: SupabaseClient): Transport {
         .from("client_event")
         .upsert(events, { onConflict: "id", ignoreDuplicates: true })
         .abortSignal(signal);
+      if (error?.code === "23514") return;
       if (error) throw asError(classify({ status, message: error.message, code: error.code }));
     },
     async insertRow({ table, id, row }, signal) {
