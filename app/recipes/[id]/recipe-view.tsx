@@ -33,6 +33,7 @@ import { FermentationSection, type FermentationActions } from "./fermentation-se
 import { MashSection, type MashActions } from "./mash-section";
 import { MiscSection, type MiscActions } from "./misc-section";
 import { numberRows } from "./number-rows";
+import { TasteSection } from "./taste-section";
 import { WaterSection } from "./water-section";
 import { TEXT, moveLabel, withUnit } from "./messages";
 import { CLONE_WARNING } from "../create/messages";
@@ -493,6 +494,8 @@ export function RecipeView(props: ViewProps) {
       <Section kind="yeasts" props={props} />
 
       <FermentationSection body={body} edit={actions.edit} actions={actions.fermentation} />
+
+      <TasteSection body={body} edit={actions.edit} />
     </>
   );
 }
