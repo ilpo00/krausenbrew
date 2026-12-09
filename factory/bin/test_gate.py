@@ -170,6 +170,13 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(self.run_gate(1, [])[0], 1)
         self.assertEqual(self.run_gate(0, ["M factory/checks.sh"])[0], 1)
 
+    def test_verify_path_hit_fails_the_gate(self):
+        code, checks, _ = self.run_gate(0, ["A e2e/verify/001-x.spec.ts"])
+        self.assertEqual(code, 1)
+        self.assertTrue(checks.startswith("GATE: FAIL\n"))
+        self.assertIn("- Protected paths: changed: A e2e/verify/001-x.spec.ts\n", checks)
+        self.assertIn("## Protected paths\n- A e2e/verify/001-x.spec.ts\n", checks)
+
 
 class TraceGateTest(unittest.TestCase):
     SPEC = ("# S\n\n## Requirements\n- AC7: not a criterion\n\n## Acceptance criteria\n"
@@ -660,6 +667,103 @@ class ProtectedTest(unittest.TestCase):
             sh(d, "git", "rm", "-q", "factory/config.json")
             sh(d, "git", "commit", "-qam", "unsafe")
             self.assertEqual(gate.protected_changes(d), ["M factory/checks.sh", "D factory/config.json"])
+
+    def repo(self, d, files=None):
+        SizeTest().branch(d, files or {"seed.txt": "seed\n"})
+        sh(d, "git", "update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def commit(self, d, files=(), remove=(), email=None, rename=None):
+        for name, text in dict(files).items():
+            Path(d, name).parent.mkdir(parents=True, exist_ok=True)
+            Path(d, name).write_text(text)
+        if rename:
+            Path(d, rename[1]).parent.mkdir(parents=True, exist_ok=True)
+            sh(d, "git", "mv", *rename)
+        for name in remove:
+            sh(d, "git", "rm", "-q", name)
+        sh(d, "git", "add", "-A")
+        sh(d, "git", "-c", f"user.email={email or 't@example.com'}", "commit", "-qm", "c")
+
+    def test_added_verify_file_is_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.repo(d)
+            self.commit(d, {"e2e/verify/x.spec.ts": "a\n"})
+            self.assertEqual(gate.protected_changes(d), ["A e2e/verify/x.spec.ts"])
+
+    def test_modified_and_deleted_verify_files_are_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.repo(d, {"e2e/verify/a.spec.ts": "a\n", "e2e/verify/b.spec.ts": "b\n"})
+            self.commit(d, {"e2e/verify/a.spec.ts": "changed\n"}, remove=["e2e/verify/b.spec.ts"])
+            self.assertEqual(gate.protected_changes(d), ["M e2e/verify/a.spec.ts", "D e2e/verify/b.spec.ts"])
+
+    def test_added_then_deleted_verify_file_is_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.repo(d)
+            self.commit(d, {"e2e/verify/x.spec.ts": "a\n"})
+            self.commit(d, remove=["e2e/verify/x.spec.ts"])
+            self.assertEqual(gate.protected_changes(d), ["A e2e/verify/x.spec.ts", "D e2e/verify/x.spec.ts"])
+
+    def test_rename_into_verify_dir_is_reported(self):
+        body = lines(20)
+        with tempfile.TemporaryDirectory() as d:
+            self.repo(d, {"e2e/old.spec.ts": body, "e2e/verify/in.spec.ts": body + "more\n"})
+            self.commit(d, rename=("e2e/old.spec.ts", "e2e/verify/new.spec.ts"))
+            self.commit(d, rename=("e2e/verify/in.spec.ts", "e2e/out.spec.ts"))
+            self.assertEqual(gate.protected_changes(d), ["R e2e/old.spec.ts -> e2e/verify/new.spec.ts",
+                                                         "R e2e/verify/in.spec.ts -> e2e/out.spec.ts"])
+
+    def test_verifier_commit_is_not_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.repo(d)
+            self.commit(d, {"e2e/verify/001-x.spec.ts": "a\n"}, email=gate.VERIFIER_EMAIL)
+            self.commit(d, {"e2e/verify/001-x.spec.ts": "b\n"}, email=gate.VERIFIER_EMAIL)
+            self.assertEqual(gate.protected_changes(d, "001-x"), [])
+            self.assertEqual(gate.protected_changes(d), ["A e2e/verify/001-x.spec.ts", "M e2e/verify/001-x.spec.ts"])
+
+    def test_exemption_is_narrow(self):
+        mine = "e2e/verify/001-x.spec.ts"
+        cases = {
+            "other file": (gate.VERIFIER_EMAIL, {mine: "a\n", "app/page.tsx": "a\n"}, ["A " + mine]),
+            "other job": (gate.VERIFIER_EMAIL, {"e2e/verify/002-y.spec.ts": "a\n"}, ["A e2e/verify/002-y.spec.ts"]),
+            "builder": ("t@example.com", {mine: "a\n"}, ["A " + mine]),
+        }
+        for name, (email, files, expected) in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                self.repo(d)
+                self.commit(d, files, email=email)
+                self.assertEqual(gate.protected_changes(d, "001-x"), expected)
+
+    def test_merge_commits_are_skipped(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.repo(d)
+            sh(d, "git", "checkout", "-q", "-b", "other")
+            self.commit(d, {"e2e/verify/x.spec.ts": "a\n"})
+            sh(d, "git", "update-ref", "refs/remotes/origin/main", "HEAD")
+            sh(d, "git", "checkout", "-q", "main")
+            self.commit(d, {"keep.txt": "mine\n"})
+            sh(d, "git", "merge", "-q", "--no-edit", "other")
+            self.assertEqual(gate.protected_changes(d), [])
+
+
+class VerifierAgentTest(unittest.TestCase):
+    def frontmatter(self, name):
+        text = (HERE.parents[1] / ".claude" / "agents" / name).read_text()
+        head, body = text.split("---\n", 2)[1:]
+        return dict(line.split(": ", 1) for line in head.splitlines() if ": " in line), body
+
+    def test_agent_file_states_the_contract(self):
+        meta, body = self.frontmatter("verifier.md")
+        builder, _ = self.frontmatter("builder.md")
+        self.assertEqual(meta["name"], "verifier")
+        self.assertNotEqual(meta["model"], builder["model"])
+        for tool in ("Read", "Grep", "Glob", "Bash", "Write"):
+            self.assertIn(tool, meta["tools"])
+        for needle in ("spec.md", "preview URL", "e2e/verify/<job-id>.spec.ts", "verify.md", "VERDICT: PASS",
+                       "VERDICT: CHANGES", "factory/learning/", gate.VERIFIER_EMAIL):
+            self.assertIn(needle, body)
+        self.assertIn(gate.VERIFIER_SPEC.format(job_id="<job-id>"), body)
+        for forbidden in ("build.md", "diff"):
+            self.assertRegex(body, rf"(?i)never[^.]*{forbidden}")
 
 
 if __name__ == "__main__":

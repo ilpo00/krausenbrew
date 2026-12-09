@@ -11,6 +11,16 @@ so a branch can't change the checks it is judged by. It also fails when the
 branch modifies or deletes a file matching config.json `protected_paths`
 (fnmatch patterns, where `*` also matches `/`). Adding new files is fine.
 
+It also fails when any non-merge commit on the branch adds, modifies, renames
+(either side) or deletes a file under VERIFY_DIR (`e2e/verify/`), judged per
+commit so an add followed by a delete is still caught. Hits are reported as
+`<status letter> <path>` beside the protected hits. A commit is exempt only when
+its author email is VERIFIER_EMAIL and the only file it touches is
+`e2e/verify/<job-id>.spec.ts` for this job (VERIFIER_SPEC). The email is
+forgeable by a builder: the rule is a tripwire for honest mistakes and an audit
+trail, not a security boundary. The rule is a constant here, not a config.json
+key, because config.json is itself protected and stays unchanged.
+
 checks.sh gets a PORT: the gate's own PORT when set (it exits 2 at once if that
 port is invalid or in use), otherwise a free localhost port picked per run. The
 port is recorded in the checks file and as the first line of the log.
@@ -72,6 +82,9 @@ SIZE_EXCLUDED = ("package-lock.json", "next-env.d.ts")
 SIZE_MARKER = "<!-- factory:size -->"
 FIX_RE = re.compile(r"^\s*fix(?:es|ed)?\s+#\d+", re.I | re.M)
 LEARNING_DIR = "factory/learning/"
+VERIFY_DIR = "e2e/verify/"
+VERIFIER_EMAIL = "verifier@factory.invalid"
+VERIFIER_SPEC = VERIFY_DIR + "{job_id}.spec.ts"
 
 _loader = importlib.machinery.SourceFileLoader("learn", str(Path(__file__).resolve().parent / "learn"))
 learn = importlib.util.module_from_spec(importlib.util.spec_from_loader("learn", _loader))
@@ -90,8 +103,30 @@ def git(worktree, *args):
     return res.stdout
 
 
-def protected_changes(worktree):
-    """Existing files under protected_paths that the branch modified or deleted."""
+def verify_changes(worktree, job_id):
+    """Changes to VERIFY_DIR files in non-merge branch commits, except the verifier's own spec commit."""
+    log = git(worktree, "-c", "core.quotepath=false", "log", "--no-merges", "-M", "--name-status",
+              "--format=%x01%ae", f"origin/{CONFIG['base_branch']}..HEAD")
+    commits = []
+    for line in log.splitlines():
+        if line.startswith("\x01"):
+            commits.append((line[1:], []))
+        elif line:
+            status, *paths = line.split("\t")
+            commits[-1][1].append((status, paths))
+    hits = []
+    for email, files in reversed(commits):
+        touched = {path for _, paths in files for path in paths}
+        if job_id and email == VERIFIER_EMAIL and touched == {VERIFIER_SPEC.format(job_id=job_id)}:
+            continue
+        for status, paths in files:
+            if any(path.startswith(VERIFY_DIR) for path in paths):
+                hits.append(f"{status[0]} " + " -> ".join(paths))
+    return list(dict.fromkeys(hits))
+
+
+def protected_changes(worktree, job_id=None):
+    """Existing files under protected_paths that the branch modified or deleted, and VERIFY_DIR changes."""
     diff = git(worktree, "diff", "--name-status", f"origin/{CONFIG['base_branch']}...HEAD")
     hits = []
     for line in diff.splitlines():
@@ -101,7 +136,7 @@ def protected_changes(worktree):
         old = paths[0]  # for renames and copies, the original path
         if any(fnmatch.fnmatch(old, pattern) for pattern in CONFIG["protected_paths"]):
             hits.append(f"{status[0]} {old}")
-    return hits
+    return hits + verify_changes(worktree, job_id)
 
 
 def changed_lines(numstat):
@@ -561,7 +596,7 @@ def gate(job_id, merge):
         die(f"{job_id} hasn't started a build round")
     round_dir = FACTORY / "jobs" / job_id / f"round-{job['round']}"
     commit = git(worktree, "rev-parse", "HEAD").strip()
-    protected = protected_changes(worktree)
+    protected = protected_changes(worktree, job_id)
     size = branch_size(worktree)
     read = lambda name: (path.read_text() if (path := FACTORY / "jobs" / job_id / name).exists() else None)
     ids, table, problems = trace_problems(read("spec.md"), read("build.md"), worktree)
