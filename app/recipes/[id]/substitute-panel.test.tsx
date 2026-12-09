@@ -1,6 +1,6 @@
 import { fermentables, hops, yeasts } from "@krausenbrew/catalog";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PRESET } from "../../../lib/equipment/preset";
 import { addLine, newLine, type Line, type Source } from "../../../lib/recipe/edit";
 import { newRecipeBody, type HopLine, type RecipeBody } from "../../../lib/recipe/body";
@@ -9,7 +9,16 @@ import { replaceLine, replacementLine, substitute } from "../../../lib/recipe/su
 import type { StyleOption } from "../../../lib/recipe/style-fit";
 import { TEXT } from "./messages";
 import { RecipeView, type Actions } from "./recipe-view";
-import { SubstitutePreview } from "./substitute-panel";
+import { AddPanel } from "./add-panel";
+import { mount, unmount } from "./hooks-harness";
+import { SubstitutePanel, SubstitutePreview } from "./substitute-panel";
+
+vi.mock("react", async (original) => {
+  const real = await original<typeof import("react")>();
+  return { ...real, ...(await import("./hooks-harness")).hooksOver(real) };
+});
+
+afterEach(unmount);
 
 const NOOP: Actions = {
   edit: () => undefined,
@@ -191,5 +200,28 @@ describe("substitute preview", () => {
     expect(html.replaceAll("&#x27;", "'")).toContain(TEXT.substituteNoNumbers);
     expect(html).toMatch(/aria-disabled="true"[^>]*aria-describedby="h1-preview-accept-reason"[^>]*>Accept</);
     expect(html).toContain(TEXT.substituteAcceptBlocked);
+  });
+});
+
+describe("substitute picker add as your own", () => {
+  it("opens the substitute preview for an ingredient created from the empty state", () => {
+    const current = body();
+    const panel = mount(SubstitutePanel, {
+      kind: "hops",
+      line: current.hops[0],
+      body: current,
+      equipment: PRESET,
+      style: STYLE,
+      ingredients: [],
+      onAccept: () => undefined,
+      onCancel: () => undefined,
+    });
+    const picker = panel.render();
+    expect(picker.type).toBe(AddPanel);
+    const created = { id: "own-1", name: "Nelson", kind: "hop" as const, body: { alphaAcidPercent: 12 } };
+    (picker.props as { onPick: (source: Source) => void }).onPick(created);
+    const next = panel.render();
+    expect(next.type).toBe(SubstitutePreview);
+    expect((next.props as { picked: Source }).picked).toBe(created);
   });
 });

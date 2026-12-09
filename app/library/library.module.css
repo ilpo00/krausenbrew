@@ -239,7 +239,21 @@
   cursor: progress;
 }
 
+.secondary {
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-button);
+  font: inherit;
+  cursor: pointer;
+}
+
 .primary:focus-visible,
+.secondary:focus-visible,
 .input:focus-visible,
 .check input:focus-visible {
   outline: none;

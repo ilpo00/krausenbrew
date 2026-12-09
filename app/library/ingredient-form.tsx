@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   KINDS,
   KIND_FIELDS,
-  checkIngredientTexts,
   isKind,
   type FieldErrors,
   type IngredientTexts,
@@ -13,6 +12,7 @@ import {
 } from "../../lib/library/body";
 import type { OwnIngredient } from "../../lib/library/repository";
 import { createCustomIngredient } from "./actions";
+import { saveIngredient } from "./save-ingredient";
 import { Notice, NumberRow } from "./form-parts";
 import {
   FIELD_COPY,
@@ -23,13 +23,18 @@ import {
 } from "./messages";
 import styles from "./library.module.css";
 
-type Props = { onCreated: (item: OwnIngredient) => void };
+type Props = {
+  onCreated: (item: OwnIngredient) => void;
+  fixedKind?: Kind;
+  initialName?: string;
+  onCancel?: () => void;
+};
 type NoticeState = { kind: "created"; name: string } | { kind: "failed" } | { kind: "fixFields" } | null;
 type Focus = { target: "notice" } | { target: "field"; id: string };
 
-export function IngredientForm({ onCreated }: Props) {
-  const [kind, setKind] = useState<Kind>("fermentable");
-  const [name, setName] = useState("");
+export function IngredientForm({ onCreated, fixedKind, initialName = "", onCancel }: Props) {
+  const [kind, setKind] = useState<Kind>(fixedKind ?? "fermentable");
+  const [name, setName] = useState(initialName);
   const [texts, setTexts] = useState<IngredientTexts>({});
   const [fermentable, setFermentable] = useState(true);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -38,6 +43,10 @@ export function IngredientForm({ onCreated }: Props) {
   const [focus, setFocus] = useState<Focus | null>(null);
   const fields = useRef<Record<string, HTMLInputElement | null>>({});
   const noticeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (fixedKind) fields.current.name?.focus();
+  }, [fixedKind]);
 
   useEffect(() => {
     if (focus === null) return;
@@ -55,31 +64,22 @@ export function IngredientForm({ onCreated }: Props) {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    const checked = checkIngredientTexts(kind, name, texts, fermentable);
-    if (Object.keys(checked.errors).length > 0) {
-      showErrors(checked.errors, checked.order);
-      return;
-    }
     setBusy(true);
     setNotice(null);
     setErrors({});
-    let result: Awaited<ReturnType<typeof createCustomIngredient>>;
-    try {
-      result = await createCustomIngredient({ kind, name, body: checked.body });
-    } catch {
-      result = { status: "failed" };
-    }
+    const outcome = await saveIngredient(createCustomIngredient, kind, name, texts, fermentable);
     setBusy(false);
-    if (result.status === "invalid") {
-      showErrors(result.errors, checked.order);
+    if (outcome.status === "fixFields") {
+      showErrors(outcome.errors, outcome.order);
       return;
     }
-    if (result.status === "created") {
-      onCreated(result.item);
+    if (outcome.status === "created") {
+      onCreated(outcome.item);
+      if (fixedKind) return;
       setName("");
       setTexts({});
       setFermentable(true);
-      setNotice({ kind: "created", name: result.item.name });
+      setNotice({ kind: "created", name: outcome.item.name });
     } else {
       setNotice({ kind: "failed" });
     }
@@ -100,7 +100,16 @@ export function IngredientForm({ onCreated }: Props) {
   }
 
   return (
-    <section aria-labelledby="new-ingredient-title" className={styles.card}>
+    <section
+      aria-labelledby="new-ingredient-title"
+      className={styles.card}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && onCancel) {
+          event.preventDefault();
+          onCancel();
+        }
+      }}
+    >
       <h2 id="new-ingredient-title" className={styles.subtitle}>
         {MESSAGES.newIngredientTitle}
       </h2>
@@ -117,6 +126,11 @@ export function IngredientForm({ onCreated }: Props) {
         </Notice>
       )}
       <form onSubmit={onSubmit} noValidate aria-busy={busy} className={styles.form}>
+        {fixedKind ? (
+          <p className={styles.help}>
+            {MESSAGES.kindLabel}: {KIND_LABEL[fixedKind]}
+          </p>
+        ) : (
         <div>
           <label htmlFor="ingredient-kind" className={styles.label}>
             {MESSAGES.kindLabel}
@@ -136,6 +150,7 @@ export function IngredientForm({ onCreated }: Props) {
             ))}
           </select>
         </div>
+        )}
         <div>
           <label htmlFor="ingredient-name" className={styles.label}>
             {MESSAGES.nameLabel}
@@ -203,6 +218,11 @@ export function IngredientForm({ onCreated }: Props) {
           <button type="submit" className={styles.primary} aria-disabled={busy}>
             {busy ? MESSAGES.adding : MESSAGES.addIngredient}
           </button>
+          {onCancel && (
+            <button type="button" className={styles.secondary} onClick={onCancel}>
+              {MESSAGES.cancel}
+            </button>
+          )}
         </div>
       </form>
     </section>
