@@ -112,3 +112,23 @@ it("keeps lighthouse out of the helper module", () => {
   const text = readFileSync(new URL("./perf-lib.mjs", import.meta.url), "utf8");
   expect(text).not.toMatch(/from\s+["']lighthouse["']|import\(\s*["']lighthouse["']|require\(\s*["']lighthouse["']/);
 });
+
+describe("JavaScript trim (#211)", () => {
+  const results = JSON.parse(readFileSync(new URL("../docs/performance/results.json", import.meta.url), "utf8"));
+  const jsKb = (name: string) => results.find((page: { name: string }) => page.name === name).jsBytes / 1024;
+
+  it("keeps the public pages at or under their JS limits", () => {
+    expect(jsKb("home")).toBeLessThanOrEqual(179);
+    expect(jsKb("starter")).toBeLessThanOrEqual(171);
+    expect(jsKb("ingredients")).toBeLessThanOrEqual(143.2);
+  });
+
+  it("keeps the recipe list, editor, batch and dashboard rows at their baseline", () => {
+    expect(["recipe list", "recipe editor", "batch", "dashboard"].map((name) => Math.round(jsKb(name)))).toEqual([222, 261, 239, 238]);
+  });
+
+  it("documents each page and the shared chunks in bundles.md", () => {
+    const text = readFileSync(new URL("../docs/performance/bundles.md", import.meta.url), "utf8");
+    for (const heading of ["## Shared chunks", "## `/`", "## `/starters/citra-pale-ale`", "## `/ingredients`"]) expect(text).toContain(heading);
+  });
+});
