@@ -1,4 +1,4 @@
-import { catalog, starters, type CatalogItem, type IngredientType, type Starter } from "@krausenbrew/catalog";
+import { catalog, starters, type CatalogHop, type CatalogItem, type IngredientType, type Starter } from "@krausenbrew/catalog";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { lovibondToEbc, oneDecimal, round } from "../../../../lib/library/colour";
@@ -14,13 +14,17 @@ const SOURCES = "https://github.com/ilpo00/krausenbrew/blob/main/docs/phase-2/in
 
 const percent = (value: number) => withUnit(round(value * 100, 1), "%");
 
+function alphaAcid(item: CatalogHop): string {
+  const alpha = withUnit(String(item.alphaAcidPercent), "%");
+  if (item.alphaMinPercent === item.alphaAcidPercent && item.alphaMaxPercent === item.alphaAcidPercent) return alpha;
+  return `${alpha} (range ${withUnit(String(item.alphaMinPercent), "%")}–${withUnit(String(item.alphaMaxPercent), "%")})`;
+}
+
 function values(item: CatalogItem): [key: string, label: string, value: string][] {
   if (item.type === "hop") {
     return [
       ["purpose", "Purpose", item.purpose],
-      ["alphaAcidPercent", "Alpha acid (%)", String(item.alphaAcidPercent)],
-      ["alphaMinPercent", "Alpha acid low (%)", String(item.alphaMinPercent)],
-      ["alphaMaxPercent", "Alpha acid high (%)", String(item.alphaMaxPercent)],
+      ["alphaAcidPercent", "Alpha acid", alphaAcid(item)],
     ];
   }
   if (item.type === "fermentable") {
