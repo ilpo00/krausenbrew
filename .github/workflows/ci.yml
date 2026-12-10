@@ -106,8 +106,11 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
         if: steps.changes.outputs.supabase == 'true'
-      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,postgres-meta
+      - name: Start local Supabase (one retry after a Docker networking failure)
         if: steps.changes.outputs.supabase == 'true'
+        run: |
+          EXCLUDE=studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,postgres-meta
+          supabase start -x "$EXCLUDE" || { echo "::warning::supabase start failed; retrying once"; supabase stop --no-backup || true; supabase start -x "$EXCLUDE"; }
       - run: supabase test db
         if: steps.changes.outputs.supabase == 'true'
       - name: Export local Supabase URL and anon key
