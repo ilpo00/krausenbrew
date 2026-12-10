@@ -4,6 +4,7 @@ import type { Starter, StarterHopUse } from "@krausenbrew/catalog";
 import { useId, useState, useSyncExternalStore } from "react";
 import { PRESET } from "../../lib/equipment/preset";
 import { NBSP } from "../../lib/recipe/fields";
+import { HOP_USE_LABEL } from "../../lib/recipe/hop-use";
 import { starterToBody } from "../../lib/recipe/starter";
 import { format, type FitKey } from "../../lib/recipe/style-fit";
 import {
@@ -21,8 +22,6 @@ import {
   type Target,
 } from "../../lib/recipe/workbench";
 import styles from "./workbench.module.css";
-
-const USE: Record<StarterHopUse, string> = { boil: "boil", hopStand: "Whirlpool", dryHop: "dry hop" };
 
 const CELLS: { key: FitKey; label: string; unit: string | null }[] = [
   { key: "og", label: "OG", unit: null },
@@ -101,7 +100,7 @@ export function Workbench({ starter }: { starter: Starter }) {
     return {
       line: line.id,
       name: line.name,
-      when: use === "dryHop" ? USE[use] : `${USE[use]} ${timeMin}${NBSP}min`,
+      when: use === "dryHop" ? HOP_USE_LABEL[use] : `${HOP_USE_LABEL[use]} ${timeMin}${NBSP}min`,
       min: 0,
       max: MAX_G,
       step: 1,

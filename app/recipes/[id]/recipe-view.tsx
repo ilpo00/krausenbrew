@@ -13,6 +13,7 @@ import {
   type YeastLine,
 } from "../../../lib/recipe/body";
 import type { Numbers } from "../../../lib/recipe/calc";
+import { HOP_USE_LABEL } from "../../../lib/recipe/hop-use";
 import { updateLine, type Line, type Source } from "../../../lib/recipe/edit";
 import type { Amount } from "../../../lib/recipe/substitute";
 import { LIMITS, NBSP, parseLimited, type LimitKey } from "../../../lib/recipe/fields";
@@ -78,9 +79,7 @@ const USE_LABEL: Record<FermentableUse | HopUse, string> = {
   steep: "Steep",
   late: "Late addition",
   firstWort: "First wort",
-  boil: "Boil",
-  hopStand: "Whirlpool",
-  dryHop: "Dry hop",
+  ...HOP_USE_LABEL,
 };
 
 const FORM_LABEL: Record<HopForm, string> = { leaf: "Leaf", pellet: "Pellet", plug: "Plug" };

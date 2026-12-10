@@ -1,5 +1,6 @@
 import type { Ref } from "react";
 import type { HopLine } from "../../../lib/recipe/body";
+import { HOP_USE_LABEL } from "../../../lib/recipe/hop-use";
 import { NBSP } from "../../../lib/recipe/fields";
 import { amount } from "../../../lib/batch/format";
 import { format } from "../../../lib/recipe/style-fit";
@@ -11,9 +12,7 @@ import styles from "./recipe-creator.module.css";
 const USE_LABEL: Record<HopLine["use"], string> = {
   mash: "Mash",
   firstWort: "First wort",
-  boil: "Boil",
-  hopStand: "Whirlpool",
-  dryHop: "Dry hop",
+  ...HOP_USE_LABEL,
 };
 
 const kg = (value: number) => (value > 0 && value < 0.01 ? `<${NBSP}0.01${NBSP}kg` : amount(value, "kg", 2));

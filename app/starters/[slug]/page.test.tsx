@@ -121,4 +121,13 @@ describe("/starters/<slug>", () => {
     expect(html).toContain(`Whirlpool ${stand.hops.find((hop) => hop.use === "hopStand")!.timeMin}\u00a0min`);
     for (const starter of starters) expect(await render(starter.slug)).not.toContain("Hop stand");
   });
+
+  it.each(cases)("%s: writes each hop use as Boil, Whirlpool or Dry hop, with a time except for dry hop", async (slug, starter) => {
+    const html = await render(slug);
+    for (const hop of starter.hops) {
+      if (hop.use === "dryHop") expect(html).toMatch(/Dry hop(?! \d)/);
+      else expect(html).toContain(`${hop.use === "boil" ? "Boil" : "Whirlpool"} ${hop.timeMin}\u00a0min`);
+    }
+    expect(html).not.toMatch(/>(boil|dry hop)[ <]/);
+  });
 });

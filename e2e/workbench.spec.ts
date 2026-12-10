@@ -57,7 +57,7 @@ test("shows the engine's OG, IBU and ABV for the starter", async ({ page }) => {
 test("the Citra boil slider changes IBU and its output, not OG, FG or ABV", async ({ page }) => {
   const wb = await open(page);
   const before = await Promise.all(["og", "fg", "abv", "ibu"].map((key) => number(page, key).textContent()));
-  const slider = wb.getByRole("slider", { name: /Citra boil 60/ });
+  const slider = wb.getByRole("slider", { name: /Citra Boil 60/ });
   await slider.fill("40");
   await expect(slider.locator("xpath=following-sibling::output")).toHaveText("40 g");
   await expect(number(page, "ibu")).not.toHaveText(before[3]!);
@@ -87,7 +87,7 @@ test("Reset restores every slider, output and number, and keeps focus", async ({
   ]);
 
   await firstMalt(page).fill("6");
-  await wb.getByRole("slider", { name: /Citra boil 60/ }).fill("40");
+  await wb.getByRole("slider", { name: /Citra Boil 60/ }).fill("40");
   await expect(number(page, "og")).not.toHaveText(numbers[0]!);
 
   const reset = wb.getByRole("button", { name: "Reset" });
@@ -111,7 +111,7 @@ test("Tab reaches Reset with a focus ring and the sliders; ArrowRight adds 1 g t
   for (let i = 0; i < 2; i++) await page.keyboard.press("Tab");
   await expect(firstMalt(page)).toBeFocused();
 
-  const hop = wb.getByRole("slider", { name: /Citra boil 60/ });
+  const hop = wb.getByRole("slider", { name: /Citra Boil 60/ });
   await hop.focus();
   await page.keyboard.press("ArrowRight");
   await expect(hop.locator("xpath=following-sibling::output")).toHaveText(`${starter.hops[0].massG + 1} g`);
@@ -119,7 +119,7 @@ test("Tab reaches Reset with a focus ring and the sliders; ArrowRight adds 1 g t
 
 test("Target IBU 45 sets the strip's IBU and moves the Citra boil 60 amount", async ({ page }) => {
   const wb = await open(page);
-  const output = wb.getByRole("slider", { name: /Citra boil 60/ }).locator("xpath=following-sibling::output");
+  const output = wb.getByRole("slider", { name: /Citra Boil 60/ }).locator("xpath=following-sibling::output");
   const before = await output.textContent();
   await target(page, "IBU").fill("45");
   await expect.poll(() => parse(page, "ibu")).toBeGreaterThan(44.5);

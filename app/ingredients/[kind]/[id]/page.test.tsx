@@ -31,9 +31,7 @@ function expected(item: CatalogItem): Record<string, string> {
   if (item.type === "hop") {
     return {
       purpose: item.purpose,
-      alphaAcidPercent: String(item.alphaAcidPercent),
-      alphaMinPercent: String(item.alphaMinPercent),
-      alphaMaxPercent: String(item.alphaMaxPercent),
+      alphaAcidPercent: `${item.alphaAcidPercent}${NBSP}% (range ${item.alphaMinPercent}${NBSP}%–${item.alphaMaxPercent}${NBSP}%)`,
     };
   }
   if (item.type === "fermentable") {
@@ -137,5 +135,31 @@ describe("/ingredients/<kind>/<id>", () => {
     expect(html).toMatch(/<button type="button"[^>]*>Start a recipe with this<\/button>/);
     expect(html).not.toContain("/sign-in");
     expect(html).not.toContain("Sign in to start a recipe");
+  });
+
+  it("shows a hop's alpha acid as one row with its range and no old labels", async () => {
+    const html = await render("hop", "cascade");
+    const hop = catalog.find((item) => item.id === "cascade" && item.type === "hop");
+    if (hop?.type !== "hop") throw new Error("no hop");
+    expect(html).toContain(`<dt>Alpha acid</dt><dd data-testid="value-alphaAcidPercent">${hop.alphaAcidPercent}${NBSP}% (range ${hop.alphaMinPercent}${NBSP}%–${hop.alphaMaxPercent}${NBSP}%)</dd>`);
+    expect(html).not.toContain("Alpha acid low");
+    expect(html).not.toContain("Alpha acid high");
+    expect(html).not.toContain("Alpha acid (%)");
+  });
+
+  it("shows only the alpha value when the hop has no range", async () => {
+    const hop = catalog.find((item) => item.id === "cascade" && item.type === "hop");
+    if (hop?.type !== "hop") throw new Error("no hop");
+    const saved = { min: hop.alphaMinPercent, max: hop.alphaMaxPercent };
+    hop.alphaMinPercent = hop.alphaAcidPercent;
+    hop.alphaMaxPercent = hop.alphaAcidPercent;
+    try {
+      const html = await render("hop", "cascade");
+      expect(html).toContain(`<dt>Alpha acid</dt><dd data-testid="value-alphaAcidPercent">${hop.alphaAcidPercent}${NBSP}%</dd>`);
+      expect(html).not.toContain("range");
+    } finally {
+      hop.alphaMinPercent = saved.min;
+      hop.alphaMaxPercent = saved.max;
+    }
   });
 });

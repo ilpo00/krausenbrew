@@ -61,7 +61,7 @@ describe("Workbench server markup", () => {
     const hopLabels = tags("input")
       .slice(2 + starter.fermentables.length)
       .map((input) => labelText(input.match(/id="([^"]+)"/)![1]));
-    expect(hopLabels).toEqual(["Citra boil 60 min", "Citra Whirlpool 20 min", "Citra dry hop"]);
+    expect(hopLabels).toEqual(["Citra Boil 60 min", "Citra Whirlpool 20 min", "Citra Dry hop"]);
     expect(tags("input").every((tag) => / hidden=""/.test(tag))).toBe(true);
     expect(tags("button")).toHaveLength(1);
     expect(tags("button")[0]).toMatch(/type="button".* hidden=""/);

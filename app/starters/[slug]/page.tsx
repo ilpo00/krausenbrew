@@ -1,10 +1,11 @@
-import { starters, type StarterHopUse } from "@krausenbrew/catalog";
+import { starters } from "@krausenbrew/catalog";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { miscAmount } from "../../../lib/batch/format";
 import { PRESET, PRESET_NAME } from "../../../lib/equipment/preset";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { NBSP } from "../../../lib/recipe/fields";
+import { HOP_USE_LABEL } from "../../../lib/recipe/hop-use";
 import { starterToBody } from "../../../lib/recipe/starter";
 import { getUser } from "../../app-nav";
 import { numberRows } from "../../recipes/[id]/number-rows";
@@ -12,8 +13,6 @@ import recipes from "../../recipes/recipes.module.css";
 import styles from "../starters.module.css";
 import { Process } from "./process";
 import { LazyStartButton } from "./start-button-lazy";
-
-const USE: Record<StarterHopUse, string> = { boil: "Boil", hopStand: "Whirlpool", dryHop: "Dry hop" };
 
 export default async function StarterPage({
   params,
@@ -68,7 +67,7 @@ export default async function StarterPage({
               <span>
                 <span>{body.hops[index].name}</span>{" "}
                 <span className={styles.when}>
-                  {hop.use === "dryHop" ? USE[hop.use] : `${USE[hop.use]} ${hop.timeMin}${NBSP}min`}
+                  {hop.use === "dryHop" ? HOP_USE_LABEL[hop.use] : `${HOP_USE_LABEL[hop.use]} ${hop.timeMin}${NBSP}min`}
                 </span>
               </span>
               <span className={styles.amount}>{miscAmount(hop.massG, "g")}</span>
