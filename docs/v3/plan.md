@@ -1,4 +1,4 @@
-# v3 plan (updated 2026-12-09)
+# v3 plan (updated 2026-12-10)
 
 Built from [simulated user testing](../v2/user-testing/findings.md) (three personas, public pages, Aino's full lifecycle, Mikko's and Laura's editor and creator paths), then revised after waves A to C, the security audit and the performance baseline landed. A draft for the user to cut, not a commitment.
 
@@ -41,7 +41,16 @@ Done and merged since the testing:
 | E: only if asked | Timers; recipe history (#105) | Your call |
 | H: factory | Verifier stage; signed-in UX sweep; un-pause reviews at ship | Your call on un-pausing |
 
-## Decisions for the user
+## Decisions made (user, 2026-12-10)
+
+- **Open beta (wave F) is parked.** The working hypothesis is that the owner is the only user. Sign-in limits (#201), the global monthly generation limit and sign-up gating are skipped until there are more users. The DeepSeek spend cap covers malicious use.
+- **No timers in the app,** and not on the roadmap. The owner uses a separate brewing-controller timer. Maybe later.
+- **Recipe history (#105) and the gate install fix (#218) are done** (PRs #223, #222).
+- **Reviews:** un-pause only as a learning cycle, after a factory retrospective (#225). The retrospective recommends; the owner decides.
+- **Production test data deleted** (recipe, two batches). The test water profile and custom malt were already gone.
+- **Catalogue reach (wave D):** blocked on data licences, see `docs/phase-2/ingredient-data-sources.md` section 6.
+
+## Decisions still open for the user
 
 - Is the next goal open beta (wave F) or catalogue reach (wave D)?
 - Global monthly generation limit, sign-up gating, and who writes the model notice.
