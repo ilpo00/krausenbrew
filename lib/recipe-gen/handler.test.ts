@@ -443,6 +443,28 @@ describe("POST /api/recipes/generate handler", () => {
     expect(json.body.hops[0]).toMatchObject({ use: "boil", timeMin: 60 });
   });
 
+  it("removes figure sentences from the rationale, keeps the engine's numbers and stores the model's text", async () => {
+    const stated = {
+      ...STOUT,
+      rationale: "Roasted barley gives the roast. It lands near 4.2% ABV. Target OG of 1.042, mid-30s IBU. Flaked barley gives body. Mash at 66 C.",
+    };
+    const clean = await (await post({ prompt: "a dry stout", dryHopGPerL: 1 })).json();
+    useModel({ "a dry stout": stated });
+    const res = await post({ prompt: "a dry stout", dryHopGPerL: 1 });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.rationale).toBe("Roasted barley gives the roast. Flaked barley gives body.");
+    const engine = ({ body, numbers, targets }: typeof json) => ({
+      body: { ...body, fermentables: body.fermentables.map(withoutId), hops: body.hops.map(withoutId) },
+      numbers,
+      targets,
+    });
+    const withoutId = (line: Record<string, unknown>) => ({ ...line, id: undefined });
+    expect(engine(json)).toEqual(engine(clean));
+    expect(fake.completed[1].p_intent).toEqual(stated);
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
   it("answers with the intent's rationale, targets and a null cloneOf for the stout", async () => {
     const json = await (await post({ prompt: "a dry stout", dryHopGPerL: 1 })).json();
     expect(json).toMatchObject({ rationale: STOUT.rationale, targets: STOUT.targets, cloneOf: null });
