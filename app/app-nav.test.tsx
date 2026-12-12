@@ -25,11 +25,12 @@ describe("app nav", () => {
     auth.user = null;
   });
 
-  it("shows the Main nav with Starters and no public bar or footer when signed in", async () => {
+  it("shows the Main nav with Starters and Account and no public bar or footer when signed in", async () => {
     auth.user = { id: "u1" };
     const html = await render();
     expect(html).toContain('aria-label="Main"');
     expect(html).toMatch(/href="\/starters"[^>]*>Starters</);
+    expect(html).toMatch(/href="\/account"[^>]*>Account</);
     expect(html).not.toContain('aria-label="Site"');
     expect(html).not.toContain("<footer");
   });
@@ -39,6 +40,7 @@ describe("app nav", () => {
     expect(html).toContain('aria-label="Site"');
     expect(html).toContain("<footer");
     expect(html).not.toContain('aria-label="Main"');
+    expect(html).not.toContain('href="/account"');
   });
 
   it("shows the Site nav and the footer without Supabase", async () => {
@@ -47,5 +49,6 @@ describe("app nav", () => {
     expect(html).toContain('aria-label="Site"');
     expect(html).toContain("<footer");
     expect(html).not.toContain('aria-label="Main"');
+    expect(html).not.toContain('href="/account"');
   });
 });
