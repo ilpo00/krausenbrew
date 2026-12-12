@@ -79,6 +79,14 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toMatch(/Never give amounts/);
   });
 
+  it("forbids figures in the rationale and allows times in minutes, on the first attempt and the retry", () => {
+    const rule =
+      "State no figures in it: no OG or FG, ABV, IBU, colour (EBC or SRM), volume, mass or temperature, and no percentages. Times in minutes are allowed.";
+    const line = (text: string) => text.split("\n").find((item) => item.startsWith("- rationale:"));
+    expect(line(prompt)).toContain(rule);
+    expect(line(buildSystemPrompt([{ kind: "not-computed" }]))).toContain(rule);
+  });
+
   it.each(["fermentable", "hop", "yeast"] as const)("lists every %s id from the catalogue", (type) => {
     const ids = catalog.filter((item) => item.type === type).map((item) => item.id);
     expect(ids.length).toBeGreaterThan(0);
