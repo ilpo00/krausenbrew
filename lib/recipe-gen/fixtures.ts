@@ -23,7 +23,7 @@ export const STOUT: RecipeIntent = {
 export const PALE_ALE: RecipeIntent = {
   name: "Pale ale",
   description: "A hoppy pale ale.",
-  rationale: "Bittering at 60 min, flavour at 15, a hop stand at 80 °C and a dry hop.",
+  rationale: "Bittering at 60 min, flavour at 15, a warm hop stand and a dry hop.",
   style: { kind: "text", text: "American pale ale" },
   targets: { og: 1.05, ibu: 35, ebc: null, batchSizeL: 23 },
   boilTimeMin: 60,

@@ -13,3 +13,5 @@ Before `checks.sh`, the gate runs `npm ci --prefer-offline --no-audit --no-fund`
 The gate fails a branch with any non-merge commit that adds, modifies, renames (either side) or deletes a file under `e2e/verify/`, judged per commit so an add followed by a delete is still caught. A commit is exempt only when its author email is `verifier@factory.invalid` and the one file it touches is `e2e/verify/<job-id>.spec.ts` for this job. The email is forgeable by a builder: the rule is a tripwire for honest mistakes and a visible audit trail (the author line shows in review), not a security boundary. The email and path are constants in `factory/bin/gate`; `factory/config.json` is unchanged on purpose because it is itself a protected path.
 
 Slice 1 delivers the agent file and the gate rule. Still open on #116: the verifier stage in `factory/bin/job`, the preview server on a free port, routing by risk and `ui` surface, the ledger entry for a repeated CHANGES verdict, and the planted-defect test.
+
+The v2 retrospective, with figures, proposal status and the review learning-cycle design, is in [docs/m4/factory-retrospective.md](../m4/factory-retrospective.md).

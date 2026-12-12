@@ -65,7 +65,7 @@ export function buildSystemPrompt(findings?: Finding[]): string {
     `The JSON object has exactly these keys, all required, and no others:
 - name: trimmed text, 1 to ${MAX_NAME_LENGTH} characters.
 - description: text, at most 500 characters.
-- rationale: text, at most 2000 characters, explaining the choices.
+- rationale: text, at most 2000 characters, explaining the choices in words (for example "a bittering addition"). State no figures in it: no OG or FG, ABV, IBU, colour (EBC or SRM), volume, mass or temperature, and no percentages. Times in minutes are allowed.
 - style: { "kind": "text", "text": "<style name, 1 to ${MAX_NAME_LENGTH} characters>" }.
 - targets: { "og": above 1.000 and at most 1.150, "ibu": 0 to 150, "ebc": null or above 0 and at most 300, "batchSizeL": above 0 and at most 100 }.
 - boilTimeMin: whole minutes from 30 to 90.

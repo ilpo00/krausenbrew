@@ -6,6 +6,7 @@ import { createClient as createServerClient } from "../supabase/server";
 import { runAttempts } from "./attempts";
 import type { GenerateReferences, ModelUsage } from "./model";
 import { selectFromEnv, type ModelSelection } from "./provider";
+import { removeFigures } from "./rationale";
 import { isCloneRequest, parseGenerateRequest } from "./request";
 
 export type GenerateDeps = {
@@ -95,6 +96,6 @@ export function createGenerateHandler({
     const { body, numbers, findings } = last.assembly;
     const { rationale, targets, clone_of: cloneOf } = last.intent;
     const clone = cloneOf !== null || isCloneRequest(prompt);
-    return Response.json({ body, numbers, findings, clone, retryCount: attempts.length - 1, rationale, targets, cloneOf });
+    return Response.json({ body, numbers, findings, clone, retryCount: attempts.length - 1, rationale: removeFigures(rationale), targets, cloneOf });
   };
 }
