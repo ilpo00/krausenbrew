@@ -72,21 +72,19 @@ describe("factory retrospective", () => {
     expect(s).toMatch(/\b\d+ (findings|in total)/);
   });
 
-  it.skipIf(!originMainAvailable())(
-    "AC5: leaves config, checks and learning entries unchanged",
-    () => {
-      const changed = execSync("git diff --name-only origin/main...HEAD", {
-        encoding: "utf8",
-      })
-        .split("\n")
-        .filter(Boolean);
-      for (const p of changed) {
-        expect(p).not.toBe("factory/config.json");
-        expect(p).not.toBe("factory/checks.sh");
-        expect(p.startsWith("factory/learning/")).toBe(false);
-      }
-    },
-  );
+  it("AC5: leaves config, checks and learning entries unchanged", (ctx) => {
+    ctx.skip(!originMainAvailable(), "origin/main is unavailable");
+    const changed = execSync("git diff --name-only origin/main...HEAD", {
+      encoding: "utf8",
+    })
+      .split("\n")
+      .filter(Boolean);
+    for (const p of changed) {
+      expect(p).not.toBe("factory/config.json");
+      expect(p).not.toBe("factory/checks.sh");
+      expect(p.startsWith("factory/learning/")).toBe(false);
+    }
+  });
 
   it("AC6: the recommendation is last and ends with the user deciding", () => {
     const headings = doc.split("\n").filter((l) => l.startsWith("## "));
