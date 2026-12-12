@@ -1,7 +1,15 @@
 import { validateFermentable } from "@krausenbrew/brew-calc";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
-import { createIngredient, createStyle, listOwn } from "./repository";
+import {
+  createIngredient,
+  createStyle,
+  deleteIngredient,
+  deleteStyle,
+  listOwn,
+  updateIngredient,
+  updateStyle,
+} from "./repository";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -58,6 +66,39 @@ describe.skipIf(!url || !anonKey || !mailpit)("custom ingredients and styles aga
 
     const other = await listOwn(userB);
     expect(other).toEqual({ ingredients: [], styles: [] });
+  });
+
+  it("lets only the owner update and soft-delete rows, and keeps the deleted rows", { timeout: 90_000 }, async () => {
+    const owner = await signedInClient("library-owner");
+    const stranger = await signedInClient("library-stranger");
+
+    const body = { potentialPpg: 36, colourLovibond: 10, fermentable: true };
+    const ingredient = await createIngredient(owner, { name: "Before malt", kind: "fermentable", body });
+    const style = await createStyle(owner, { name: "Before pale", body: STYLE_BODY });
+    if (ingredient.status !== "created" || style.status !== "created") throw new Error("seeding failed");
+    const ingredientInput = { name: "After malt", body: { ...body, potentialPpg: 30 } };
+    const styleInput = { name: "After pale", body: { ...STYLE_BODY, ibuMax: 50 } };
+
+    expect(await updateIngredient(stranger, ingredient.item, ingredientInput)).toEqual({ status: "stale" });
+    expect(await updateStyle(stranger, style.item, styleInput)).toEqual({ status: "stale" });
+    expect(await deleteIngredient(stranger, ingredient.item)).toEqual({ status: "stale" });
+    expect(await deleteStyle(stranger, style.item)).toEqual({ status: "stale" });
+    expect(await listOwn(owner)).toEqual({ ingredients: [ingredient.item], styles: [style.item] });
+
+    const savedIngredient = await updateIngredient(owner, ingredient.item, ingredientInput);
+    const savedStyle = await updateStyle(owner, style.item, styleInput);
+    if (savedIngredient.status !== "saved" || savedStyle.status !== "saved") throw new Error("update failed");
+    expect(savedIngredient.item).toEqual({ ...ingredient.item, ...ingredientInput, version: 2 });
+    expect(savedStyle.item).toEqual({ ...style.item, ...styleInput, version: 2 });
+    expect(await deleteIngredient(owner, ingredient.item)).toEqual({ status: "stale" });
+
+    expect(await deleteIngredient(owner, savedIngredient.item)).toEqual({ status: "deleted" });
+    expect(await deleteStyle(owner, savedStyle.item)).toEqual({ status: "deleted" });
+    expect(await listOwn(owner)).toEqual({ ingredients: [], styles: [] });
+    for (const table of ["custom_ingredient", "style"]) {
+      const kept = await owner.from(table).select("version, deleted_at");
+      expect(kept.data).toEqual([{ version: 3, deleted_at: expect.any(String) }]);
+    }
   });
 
   it("rejects an out-of-range body at the database", { timeout: 60_000 }, async () => {

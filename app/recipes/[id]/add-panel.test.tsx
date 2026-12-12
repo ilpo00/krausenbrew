@@ -12,7 +12,7 @@ afterEach(unmount);
 type Panel = Parameters<typeof AddPanel>[0];
 type ViewProps = Parameters<typeof AddPanelView>[0];
 
-const OWN_HOP: OwnIngredient = { id: "own-1", name: "Nelson Sauvin", kind: "hop", body: { alphaAcidPercent: 12 } };
+const OWN_HOP: OwnIngredient = { id: "own-1", version: 1, name: "Nelson Sauvin", kind: "hop", body: { alphaAcidPercent: 12 } };
 const NOTHING = "Nothing matches. Try another word.";
 const ADD = "Add it as your own ingredient";
 

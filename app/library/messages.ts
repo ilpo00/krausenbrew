@@ -64,6 +64,17 @@ export const MESSAGES = {
   adding: "Adding…",
   minLabel: "Min",
   maxLabel: "Max",
+  edit: "Edit",
+  delete: "Delete",
+  deleting: "Deleting…",
+  editIngredientTitle: "Edit ingredient",
+  editStyleTitle: "Edit style",
+  save: "Save changes",
+  saving: "Saving…",
+  fixFieldsEdit: "Some entries need another look. Fix the marked fields, then save again.",
+  stale: "This item was changed or removed elsewhere. Reload the page to see the latest.",
+  deleteIngredientWarning: "Recipes already using it keep their values.",
+  deleteStyleWarning: "Recipes using it will show no style.",
 } as const;
 
 export const COLUMNS = ["Name", "Type", "Key values", "Origin"] as const;
@@ -82,6 +93,30 @@ export function createdIngredient(name: string): string {
 
 export function createdStyle(name: string): string {
   return `Added “${name}” to your styles.`;
+}
+
+export function editName(name: string): string {
+  return `${MESSAGES.edit} ${name}`;
+}
+
+export function deleteName(name: string): string {
+  return `${MESSAGES.delete} ${name}`;
+}
+
+export function deleteTitle(name: string): string {
+  return `Delete “${name}”?`;
+}
+
+export function savedChanges(name: string): string {
+  return `Saved changes to “${name}”.`;
+}
+
+export function deletedItem(name: string): string {
+  return `Deleted “${name}”.`;
+}
+
+export function inputText(value: number): string {
+  return value.toLocaleString("en-US", { useGrouping: false, maximumSignificantDigits: 12 });
 }
 
 function rangeText(min: number | string, minInclusive: boolean, max: number | string, unit: string): string {

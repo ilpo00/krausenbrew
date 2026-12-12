@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { OwnIngredient } from "../../lib/library/repository";
 import { saveIngredient } from "./save-ingredient";
 
-const ITEM: OwnIngredient = { id: "i1", name: "Nelson", kind: "hop", body: { alphaAcidPercent: 12 } };
+const ITEM: OwnIngredient = { id: "i1", version: 1, name: "Nelson", kind: "hop", body: { alphaAcidPercent: 12 } };
 
 describe("saveIngredient", () => {
   it("returns the created item", async () => {

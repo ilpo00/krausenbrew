@@ -23,9 +23,9 @@ import type { Substituting } from "./substitute-panel";
 import { SaveStatus } from "./save-status";
 
 const OWN: OwnIngredient[] = [
-  { id: "c-malt", name: "House malt", kind: "fermentable", body: { potentialPpg: 36, colourLovibond: 10, fermentable: true } },
-  { id: "c-hop", name: "Garden hop", kind: "hop", body: { alphaAcidPercent: 6 } },
-  { id: "c-yeast", name: "House yeast", kind: "yeast", body: { attenuation: 0.78 } },
+  { id: "c-malt", version: 1, name: "House malt", kind: "fermentable", body: { potentialPpg: 36, colourLovibond: 10, fermentable: true } },
+  { id: "c-hop", version: 1, name: "Garden hop", kind: "hop", body: { alphaAcidPercent: 6 } },
+  { id: "c-yeast", version: 1, name: "House yeast", kind: "yeast", body: { attenuation: 0.78 } },
 ];
 
 const NOOP: Actions = { edit: () => undefined, mash: { add: () => undefined, remove: () => undefined, move: () => undefined }, misc: { add: () => undefined, remove: () => undefined }, fermentation: { add: () => undefined, remove: () => undefined, move: () => undefined }, openAdd: () => undefined, closeAdd: () => undefined, pick: () => undefined, remove: () => undefined, move: () => undefined, openSubstitute: () => undefined, closeSubstitute: () => undefined, substitute: () => undefined, openPackFit: () => undefined, closePackFit: () => undefined, fitPack: () => undefined };

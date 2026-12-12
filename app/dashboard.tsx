@@ -102,7 +102,7 @@ function Batches({ batches }: { batches: RecentBatches | null }) {
                   Batch log
                 </Link>
                 <Link href={`/batches/${batch.id}/brew-day`} className={styles.link}>
-                  Brew day
+                  Brew day checklist
                 </Link>
                 <Link href={`/batches/${batch.id}/shopping-list`} className={styles.link}>
                   Shopping list

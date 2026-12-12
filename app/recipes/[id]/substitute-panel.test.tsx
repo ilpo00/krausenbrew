@@ -218,7 +218,7 @@ describe("substitute picker add as your own", () => {
     });
     const picker = panel.render();
     expect(picker.type).toBe(AddPanel);
-    const created = { id: "own-1", name: "Nelson", kind: "hop" as const, body: { alphaAcidPercent: 12 } };
+    const created = { id: "own-1", version: 1, name: "Nelson", kind: "hop" as const, body: { alphaAcidPercent: 12 } };
     (picker.props as { onPick: (source: Source) => void }).onPick(created);
     const next = panel.render();
     expect(next.type).toBe(SubstitutePreview);

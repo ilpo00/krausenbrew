@@ -26,8 +26,8 @@ const STYLE_BODY = { ogMin: 1.044, ogMax: 1.056, fgMin: 1.008, fgMax: 1.014, ibu
 const LIBRARY: OwnLibrary = {
   ingredients: [],
   styles: [
-    { id: "s1", name: "Session pale", body: STYLE_BODY },
-    { id: "s2", name: "Strong pale", body: STYLE_BODY },
+    { id: "s1", version: 1, name: "Session pale", body: STYLE_BODY },
+    { id: "s2", version: 1, name: "Strong pale", body: STYLE_BODY },
   ],
 };
 const FOUND: Extract<LatestRecipe, { status: "found" }> = { status: "found", id: "r1", version: 3, name: "Pale ale", styleId: "s1", body: recipe() };
@@ -127,7 +127,7 @@ describe("Dashboard", () => {
     expect(value(items[1], "Latest gravity")).toBe("No readings yet");
     for (const [index, id] of ["b1", "b2"].entries()) {
       expect(items[index]).toMatch(new RegExp(`<a[^>]*href="/batches/${id}"[^>]*>Batch log</a>`));
-      expect(items[index]).toMatch(new RegExp(`<a[^>]*href="/batches/${id}/brew-day"[^>]*>Brew day</a>`));
+      expect(items[index]).toMatch(new RegExp(`<a[^>]*href="/batches/${id}/brew-day"[^>]*>Brew day checklist</a>`));
       expect(items[index]).toMatch(new RegExp(`<a[^>]*href="/batches/${id}/shopping-list"[^>]*>Shopping list</a>`));
     }
     expect(value(items[0], "Status")).toBe("Planned");
