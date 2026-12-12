@@ -1,0 +1,150 @@
+import { readFile } from "node:fs/promises";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { PRESET } from "../lib/equipment/preset";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const mailpit = process.env.SUPABASE_MAILPIT_URL;
+
+const newAddress = (tag: string) => `${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+
+async function readCode(address: string, sent: number): Promise<string> {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const list = await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`);
+    const { messages } = (await list.json()) as { messages: { ID: string }[] };
+    if (messages.length >= sent) {
+      const message = await fetch(`${mailpit}/api/v1/message/${messages[0].ID}`);
+      const { Text } = (await message.json()) as { Text: string };
+      const match = Text.match(/\b(\d{6})\b/);
+      if (match) return match[1];
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`No sign-in code arrived for ${address}`);
+}
+
+const onAccount = (current: URL) => current.pathname === "/account";
+
+async function enterCode(page: Page, address: string, sent = 1) {
+  await page.getByLabel("Email").fill(address);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await page.getByLabel("6-digit code").fill(await readCode(address, sent));
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+async function signIn(page: Page, address: string, sent = 1) {
+  await page.goto("/sign-in?next=/account");
+  await enterCode(page, address, sent);
+  await expect(page).toHaveURL(onAccount);
+}
+
+async function serverClient(context: BrowserContext) {
+  const cookies = (await context.cookies()).filter((cookie) => /-auth-token(\.\d+)?$/.test(cookie.name));
+  const joined = cookies
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((cookie) => decodeURIComponent(cookie.value))
+    .join("");
+  const raw = joined.startsWith("base64-") ? Buffer.from(joined.slice(7), "base64url").toString() : joined;
+  const { access_token: token } = JSON.parse(raw) as { access_token: string };
+  return createClient(url!, anonKey!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+}
+
+async function seed(context: BrowserContext, name: string) {
+  const api = await serverClient(context);
+  const add = async (table: string, row: Record<string, unknown>) => {
+    const id = crypto.randomUUID();
+    expect((await api.from(table).insert({ id, ...row })).error).toBeNull();
+    return id;
+  };
+  const water = { calciumPpm: 50, magnesiumPpm: 10, sodiumPpm: 15, chloridePpm: 30, sulfatePpm: 40, bicarbonatePpm: 122 };
+  const style = { ogMin: 1.03, ogMax: 1.1, fgMin: 1.005, fgMax: 1.025, ibuMin: 0, ibuMax: 150, srmMin: 0, srmMax: 100, abvMin: 0, abvMax: 20 };
+  await add("equipment_profile", { name, body: PRESET });
+  await add("style", { name, body: style });
+  await add("water_profile", { name, body: water });
+  await add("custom_ingredient", { name, kind: "hop", body: { alphaAcidPercent: 5 } });
+  await add("recipe", { name, body: {} });
+  const batch = await add("batch", { engine_version: "e2e", body: { recipe_snapshot: {}, calc_snapshot: {}, notes: name } });
+  await add("reading", { batch_id: batch, measured_at: new Date().toISOString(), gravity_sg: 1.05, note: name });
+}
+
+test.describe("account", () => {
+  test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
+  test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
+
+  test("returns to /account after an email-code sign-in and signs out", async ({ page }) => {
+    const address = newAddress("account");
+    await page.goto("/account");
+    await expect(page).toHaveURL(/\/sign-in\?next=\/account$/);
+    await enterCode(page, address);
+    await expect(page).toHaveURL(onAccount);
+    await expect(page.getByRole("heading", { name: "Account", level: 1 })).toBeVisible();
+    await expect(page.getByText(address)).toBeVisible();
+    await expect(page.getByText("Email code", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await page.goto("/account");
+    await expect(page).toHaveURL(/\/sign-in\?next=\/account$/);
+  });
+
+  test("downloads the user's own data and nobody else's", async ({ page, context, browser }) => {
+    const other = await browser.newContext();
+    const otherPage = await other.newPage();
+    await signIn(otherPage, newAddress("account-other"));
+    await seed(other, "Other brewer's");
+    await other.close();
+
+    await signIn(page, newAddress("account-own"));
+    await seed(context, "My own");
+
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download my data" }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^krausenbrew-data-\d{4}-\d{2}-\d{2}\.json$/);
+    const text = await readFile(await file.path(), "utf8");
+    const data = JSON.parse(text) as Record<string, unknown>;
+    for (const key of ["recipes", "batches", "readings", "equipment", "water_profiles", "ingredients", "styles"]) {
+      expect(data[key], key).toHaveLength(1);
+    }
+    expect(text).toContain("My own");
+    expect(text).not.toContain("Other brewer's");
+  });
+
+  test("Sign out everywhere also signs out a second browser", async ({ page, browser }) => {
+    const address = newAddress("account-everywhere");
+    await signIn(page, address);
+
+    const second = await browser.newContext();
+    const secondPage = await second.newPage();
+    // Supabase sends one code per address per second.
+    await secondPage.waitForTimeout(1500);
+    await signIn(secondPage, address, 2);
+
+    await page.getByRole("button", { name: "Sign out everywhere" }).click();
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await secondPage.reload();
+    await expect(secondPage).toHaveURL(/\/sign-in\?next=\/account$/);
+    await second.close();
+  });
+
+  test("fits 390 px with 44 px targets", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, newAddress("account-with-a-rather-long-address-that-has-to-wrap"));
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+
+    const controls = [
+      ...(await page.getByRole("navigation", { name: "Main" }).getByRole("link").all()),
+      ...(await page.locator("main").locator("a, button").all()),
+    ];
+    expect(controls).toHaveLength(13);
+    for (const control of controls) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  });
+});
