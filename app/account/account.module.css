@@ -61,7 +61,8 @@
 }
 
 .button:focus-visible,
-.link:focus-visible {
+.link:focus-visible,
+.input:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -70,4 +71,83 @@
   margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
   color: var(--warn);
+}
+
+.nameForm {
+  margin: 0 0 var(--space-4);
+}
+
+.label {
+  display: block;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.input {
+  box-sizing: border-box;
+  min-height: 44px;
+  width: min(100%, 20rem);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-input);
+  font: inherit;
+}
+
+.wide {
+  width: 100%;
+}
+
+.status {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--mute);
+}
+
+.status:empty {
+  margin: 0;
+}
+
+.dialog {
+  box-sizing: border-box;
+  width: min(24rem, calc(100% - 2 * var(--space-4)));
+  max-height: calc(100% - 2 * var(--space-4));
+  overflow-y: auto;
+  padding: var(--space-5);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-overlay);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.dialogActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.button.danger {
+  background: var(--danger);
+  color: var(--surface);
+  border-color: var(--danger);
+}
+
+.button.danger[aria-disabled="true"] {
+  background: var(--surface);
+  color: var(--mute);
+  border-color: var(--line);
+  opacity: 1;
+  cursor: not-allowed;
 }

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { displayName } from "../../lib/account/display-name";
 import { createClient } from "../../lib/supabase/server";
+import { DeleteAccount } from "./delete-account";
+import { DisplayNameForm } from "./display-name-form";
 import { DownloadButton } from "./download-button";
 import { SignOutButton } from "./sign-out-button";
 import styles from "./account.module.css";
@@ -23,6 +26,7 @@ export default async function AccountPage() {
         <dt>Signed in with</dt>
         <dd>{google ? "Google" : "Email code"}</dd>
       </dl>
+      <DisplayNameForm initial={displayName(user.user_metadata)} />
       <div className={styles.actions}>
         <SignOutButton scope="local" label="Sign out" />
         <SignOutButton scope="global" label="Sign out everywhere" />
@@ -38,6 +42,8 @@ export default async function AccountPage() {
       </div>
       <h2 className={styles.subtitle}>Your data</h2>
       <DownloadButton />
+      <h2 className={styles.subtitle}>Delete account</h2>
+      <DeleteAccount userId={user.id} />
     </main>
   );
 }
