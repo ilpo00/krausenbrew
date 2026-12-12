@@ -5,8 +5,28 @@ Account page (#234): `/account` (`app/account/page.tsx`) is a server page for si
 It shows the email and how the current session signed in: "Google" when the session's `amr` claim has an `oauth` method, "Email code" otherwise. `app_metadata.provider` is not used, because it records how the account was first created.
 
 - **Sign out** (`scope: "local"`) and **Sign out everywhere** (`scope: "global"`) are `app/account/sign-out-button.tsx` over `signOut` (`lib/auth/sign-out.ts`). Both land on `/sign-in`; a returned error leaves the page in place with an alert. Local drafts stay on the device. There is no Sign out button elsewhere.
+- **Display name** (#235, `app/account/display-name-form.tsx`): optional, at most 40 characters, see [Display name](#display-name).
 - Links to Equipment and Water.
 - **Download my data** (`app/account/download-button.tsx`) builds `krausenbrew-data-YYYY-MM-DD.json` in the browser (the date is UTC) through the user's own session and RLS, with `buildExport` (`lib/account/export.ts`).
+- **Delete account** (#235) is the last section, see [Delete account](#delete-account).
+
+## Display name
+
+Stored in the user's own metadata key `display_name` through `supabase.auth.updateUser`, not `name` or `full_name`, which the Google provider writes. No migration. Save trims the value; an empty value clears it. "Saved" appears only after the server accepts the change and goes away when the field is edited; a failure shows an alert and keeps the typed text.
+
+`displayName` (`lib/account/display-name.ts`) reads it for the field and the home greeting ([Home](home.md)). The user can write metadata directly, so a non-string is ignored and the value is trimmed and cut to 40 characters. It is display only, never used for permissions, and not part of Download my data.
+
+## Delete account
+
+`app/account/delete-account.tsx`: a modal dialog whose confirm button is disabled until the field holds exactly `delete`. Removed: the account, the sign-in and every user-owned row (recipes, batches, readings, taps, equipment profiles, water profiles, own ingredients and styles, recipe history, events and recipe creator prompts). It cannot be undone, and there is no recent-sign-in check.
+
+`public.delete_account()` (`supabase/migrations/20261217120000_delete_account.sql`) is `security definer` with an empty `search_path`, takes no arguments, deletes the `auth.users` row of `auth.uid()` and raises without one. Only `authenticated` (and `service_role`, for which it raises) can execute it. Every user table cascades from `auth.users`; a new table with user data needs the same `on delete cascade`. No service-role key is used by the app.
+
+If the call fails, the dialog stays open with an alert and nothing on the device changes. After it succeeds, in this order: delete the IndexedDB database `krausenbrew-drafts-<userId>` (`deleteDraftStore`, `lib/outbox/store.ts`, which resolves on success, error and blocked), sign out with `scope: "local"`, go to `/` and refresh. A failure in either of the first two does not stop the move to `/`.
+
+- Drafts on other devices stay until their site data is cleared.
+- An access token already issued stays valid until it expires, but it cannot create rows for the deleted user (`owner_id` references `auth.users`).
+- Until the migration is applied to the hosted database, the button on the hosted app fails with the alert.
 
 ## Export
 
@@ -19,4 +39,4 @@ Keys and tables: `exported_at`, `recipes` (`recipe`), `batches` (`batch`), `read
 
 A new table that holds user data must be added here or listed as not exported.
 
-Tests: `app/account/page.test.tsx`, `lib/auth/sign-out.test.ts` and `lib/account/export.test.ts` run in `npm test`; `e2e/account.spec.ts` runs in the `supabase` CI job.
+Tests: `app/account/page.test.tsx`, `app/account/delete-account.test.tsx`, `app/account/display-name-form.test.tsx`, `lib/outbox/store.test.ts`, `lib/auth/sign-out.test.ts` and `lib/account/export.test.ts` run in `npm test`; `supabase/tests/database/18-delete-account.test.sql` and `e2e/account.spec.ts` run in the `supabase` CI job.
