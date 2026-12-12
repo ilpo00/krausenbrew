@@ -167,7 +167,7 @@ test.describe("signed in", () => {
       "Open recipe",
       "All recipes",
       "Batch log",
-      "Brew day",
+      "Brew day checklist",
       "Shopping list",
       "Finished batches",
       expect.stringMatching(/^Start a recipe with /),
@@ -175,7 +175,7 @@ test.describe("signed in", () => {
     for (const target of await targets.all()) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect((await page.locator("main header").getByRole("button", { name: "New recipe" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
-    await batches.getByRole("link", { name: "Brew day" }).click();
+    await batches.getByRole("link", { name: "Brew day checklist" }).click();
     await expect(page).toHaveURL(new RegExp(`/batches/${batchId}/brew-day$`));
     await expect(page.getByRole("heading", { name: new RegExp(`Brew day checklist: ${NAME}`), level: 1 })).toBeVisible();
   });
