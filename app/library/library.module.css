@@ -19,6 +19,7 @@
   padding: var(--space-3);
   border-radius: var(--radius-input);
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 
 .notice {
@@ -120,6 +121,15 @@
 
 .table tbody th {
   font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-family: var(--font-ui);
 }
 
 .values {
@@ -258,4 +268,53 @@
 .check input:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+}
+
+.secondary[aria-disabled="true"] {
+  color: var(--mute);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+
+.dialog {
+  box-sizing: border-box;
+  width: min(24rem, calc(100% - 2 * var(--space-4)));
+  max-height: calc(100% - 2 * var(--space-4));
+  overflow-y: auto;
+  padding: var(--space-5);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-overlay);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.dialogTitle {
+  overflow-wrap: anywhere;
+}
+
+.dialogBody {
+  margin: var(--space-3) 0;
+}
+
+.dialogActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.secondary.danger {
+  background: var(--danger);
+  color: var(--surface);
+  border-color: var(--danger);
+}
+
+.secondary.danger[aria-disabled="true"] {
+  background: var(--surface);
+  color: var(--mute);
+  border-color: var(--line);
 }

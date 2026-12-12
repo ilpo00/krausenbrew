@@ -15,7 +15,7 @@ describe("resolveIngredient", () => {
 
   it("finds the owner's ingredient of the matching kind before the catalogue", () => {
     const own: OwnLibrary = {
-      ingredients: [{ id: "citra", name: "My Citra", kind: "hop", body: { alphaAcidPercent: 13 } }],
+      ingredients: [{ id: "citra", version: 1, name: "My Citra", kind: "hop", body: { alphaAcidPercent: 13 } }],
       styles: [],
     };
     expect(resolveIngredient("hop", "citra", own)).toEqual(own.ingredients[0]);

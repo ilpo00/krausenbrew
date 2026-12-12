@@ -1,4 +1,6 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { newRecipeBody, type RecipeBody } from "../lib/recipe/body";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -43,6 +45,46 @@ async function fillStyle(page: Page, name: string, overrides: Record<string, str
   };
   await page.locator("#style-name").fill(name);
   for (const [field, value] of Object.entries(values)) await page.locator(`#style-${field}`).fill(value);
+}
+
+async function serverClient(context: BrowserContext) {
+  const cookies = (await context.cookies()).filter((cookie) => /-auth-token(\.\d+)?$/.test(cookie.name));
+  const joined = cookies
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((cookie) => decodeURIComponent(cookie.value))
+    .join("");
+  const raw = joined.startsWith("base64-") ? Buffer.from(joined.slice(7), "base64url").toString() : joined;
+  const { access_token: token } = JSON.parse(raw) as { access_token: string };
+  return createClient(url!, anonKey!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+}
+
+async function addHop(page: Page, name: string) {
+  const form = ingredientForm(page);
+  await form.getByLabel("Type").selectOption("hop");
+  await form.getByLabel("Name").fill(name);
+  await form.getByLabel("Alpha acid").fill("12");
+  await form.getByRole("button", { name: "Add ingredient" }).click();
+  await expect(form.getByRole("status")).toHaveText(`Added “${name}” to your ingredients.`);
+}
+
+async function addStyle(page: Page, name: string) {
+  await fillStyle(page, name);
+  await styleForm(page).getByRole("button", { name: "Add style" }).click();
+  await expect(styleForm(page).getByRole("status")).toHaveText(`Added “${name}” to your styles.`);
+}
+
+const editRegion = (page: Page, kind: "ingredient" | "style") => page.getByRole("region", { name: `Edit ${kind}` });
+const rowButton = (page: Page, action: "Edit" | "Delete", name: string) =>
+  page.getByRole("button", { name: `${action} ${name}`, exact: true });
+const ownRow = (page: Page, name: string) => page.getByRole("row", { name: new RegExp(name) });
+const status = (page: Page, text: string) => page.getByRole("status").filter({ hasText: text });
+
+async function confirmDelete(page: Page, name: string) {
+  await rowButton(page, "Delete", name).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
 }
 
 test("redirects to sign-in when signed out", async ({ page }) => {
@@ -280,5 +322,262 @@ test.describe("signed in", () => {
     }
     const box = await ingredientForm(page).getByRole("checkbox").locator("xpath=..").boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
+  });
+
+  test("renames and changes an ingredient and a style in place, twice", async ({ page }) => {
+    await signIn(page, "library-edit");
+    await page.goto("/library");
+    const hop = unique("Edit hop");
+    const style = unique("Edit style");
+    await addHop(page, hop);
+    await addStyle(page, style);
+
+    await rowButton(page, "Edit", hop).click();
+    const hopEdit = editRegion(page, "ingredient");
+    await expect(hopEdit.getByLabel("Name")).toBeFocused();
+    await hopEdit.getByLabel("Name").fill(`${hop} renamed`);
+    await hopEdit.getByLabel("Alpha acid").fill("7.5");
+    await hopEdit.getByRole("button", { name: "Save changes" }).click();
+    await expect(status(page, `Saved changes to “${hop} renamed”.`)).toBeFocused();
+    await expect(hopEdit).toHaveCount(0);
+    await expect(ownRow(page, `${hop} renamed`)).toContainText("α 7.5 %");
+
+    await rowButton(page, "Edit", `${hop} renamed`).click();
+    await hopEdit.getByLabel("Alpha acid").fill("8.5");
+    await hopEdit.getByRole("button", { name: "Save changes" }).click();
+    await expect(status(page, "Saved changes to")).toBeFocused();
+    await expect(ownRow(page, `${hop} renamed`)).toContainText("α 8.5 %");
+
+    await rowButton(page, "Edit", style).click();
+    const styleEdit = editRegion(page, "style");
+    await styleEdit.getByLabel("Name").fill(`${style} renamed`);
+    await styleEdit.getByLabel("Bitterness maximum").fill("55");
+    await styleEdit.getByRole("button", { name: "Save changes" }).click();
+    await expect(status(page, `Saved changes to “${style} renamed”.`)).toBeFocused();
+    await expect(ownRow(page, `${style} renamed`)).toContainText("IBU 20–55");
+
+    await rowButton(page, "Edit", `${style} renamed`).click();
+    await styleEdit.getByLabel("Bitterness maximum").fill("60");
+    await styleEdit.getByRole("button", { name: "Save changes" }).click();
+    await expect(status(page, "Saved changes to")).toBeFocused();
+
+    await page.reload();
+    await expect(ownRow(page, `${hop} renamed`)).toContainText("α 8.5 %");
+    await expect(ownRow(page, `${style} renamed`)).toContainText("IBU 20–60");
+  });
+
+  test("opens a delete dialog with Cancel focused and closes it without a request", async ({ page }) => {
+    await signIn(page, "library-dialog");
+    await page.goto("/library");
+    const hop = unique("Keep hop");
+    const style = unique("Keep style");
+    await addHop(page, hop);
+    await addStyle(page, style);
+    let requests = 0;
+    page.on("request", (request) => {
+      if (isAction(request.method(), request.headers())) requests += 1;
+    });
+    const dialog = page.getByRole("dialog");
+    for (const [name, warning] of [
+      [hop, "Recipes already using it keep their values."],
+      [style, "Recipes using it will show no style."],
+    ]) {
+      await rowButton(page, "Delete", name).click();
+      await expect(dialog).toHaveAccessibleName(`Delete “${name}”?`);
+      await expect(dialog).toContainText(warning);
+      await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(rowButton(page, "Delete", name)).toBeFocused();
+
+      await page.keyboard.press("Enter");
+      await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(rowButton(page, "Delete", name)).toBeFocused();
+    }
+    expect(requests).toBe(0);
+  });
+
+  test("deletes rows, announces it once and keeps them gone", async ({ page }) => {
+    await signIn(page, "library-delete");
+    await page.goto("/library");
+    const hop = unique("Gone hop");
+    const style = unique("Gone style");
+    await addHop(page, hop);
+    await addStyle(page, style);
+    for (const name of [hop, style]) {
+      await confirmDelete(page, name);
+      await expect(status(page, `Deleted “${name}”.`)).toHaveCount(1);
+      await expect(status(page, `Deleted “${name}”.`)).toBeFocused();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(ownRow(page, name)).toHaveCount(0);
+    }
+    await page.reload();
+    await expect(page.getByRole("row", { name: /Pilsner malt/ })).toBeVisible();
+    await expect(ownRow(page, hop)).toHaveCount(0);
+    await expect(ownRow(page, style)).toHaveCount(0);
+  });
+
+  test("discards an edit on Cancel and Escape and keeps the create form's input", async ({ page }) => {
+    await signIn(page, "library-cancel");
+    await page.goto("/library");
+    const hop = unique("Stay hop");
+    const style = unique("Stay style");
+    await addHop(page, hop);
+    await addStyle(page, style);
+    await ingredientForm(page).getByLabel("Name").fill("Half typed");
+    await page.locator("#style-name").fill("Half styled");
+
+    for (const [name, kind] of [
+      [hop, "ingredient"],
+      [style, "style"],
+    ] as const) {
+      const form = editRegion(page, kind);
+      await rowButton(page, "Edit", name).click();
+      await form.getByLabel("Name").fill("Changed");
+      await form.getByRole("button", { name: "Cancel" }).click();
+      await expect(form).toHaveCount(0);
+      await expect(rowButton(page, "Edit", name)).toBeFocused();
+
+      await page.keyboard.press("Enter");
+      await expect(form.getByLabel("Name")).toHaveValue(name);
+      await form.getByLabel("Name").fill("Changed");
+      await page.keyboard.press("Escape");
+      await expect(form).toHaveCount(0);
+      await expect(rowButton(page, "Edit", name)).toBeFocused();
+      await expect(ownRow(page, name)).toHaveCount(1);
+    }
+    await expect(ingredientForm(page).getByLabel("Name")).toHaveValue("Half typed");
+    await expect(page.locator("#style-name")).toHaveValue("Half styled");
+  });
+
+  test("keeps values and the dialog after a failed save and delete, and succeeds on retry", async ({ page }) => {
+    await signIn(page, "library-retry");
+    await page.goto("/library");
+    const hop = unique("Offline hop");
+    await addHop(page, hop);
+    const abort = () =>
+      page.route("**/library", (route) =>
+        isAction(route.request().method(), route.request().headers()) ? route.abort() : route.continue(),
+      );
+
+    await rowButton(page, "Edit", hop).click();
+    const form = editRegion(page, "ingredient");
+    await form.getByLabel("Alpha acid").fill("5");
+    await abort();
+    await form.getByRole("button", { name: "Save changes" }).click();
+    await expect(form.getByRole("alert")).toHaveText(/^Couldn't save\./);
+    await expect(form.getByLabel("Alpha acid")).toHaveValue("5");
+    await expect(status(page, "Saved changes")).toHaveCount(0);
+    await page.unroute("**/library");
+    await form.getByRole("button", { name: "Save changes" }).click();
+    await expect(status(page, "Saved changes")).toBeFocused();
+    await expect(ownRow(page, hop)).toContainText("α 5.0 %");
+
+    await abort();
+    await confirmDelete(page, hop);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("alert")).toHaveText(/^Couldn't save\./);
+    await expect(ownRow(page, hop)).toHaveCount(1);
+    await page.unroute("**/library");
+    await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(status(page, `Deleted “${hop}”.`)).toBeFocused();
+    await expect(ownRow(page, hop)).toHaveCount(0);
+  });
+
+  test("says a row deleted in another tab was changed elsewhere", async ({ page, context }) => {
+    await signIn(page, "library-stale");
+    await page.goto("/library");
+    const hop = unique("Stale hop");
+    await addHop(page, hop);
+    const other = await context.newPage();
+    await other.goto("/library");
+    await confirmDelete(other, hop);
+    await expect(status(other, `Deleted “${hop}”.`)).toBeVisible();
+
+    const changed = "This item was changed or removed elsewhere. Reload the page to see the latest.";
+    await rowButton(page, "Edit", hop).click();
+    const form = editRegion(page, "ingredient");
+    await form.getByRole("button", { name: "Save changes" }).click();
+    await expect(form.getByRole("alert")).toHaveText(changed);
+    await expect(status(page, "Saved changes")).toHaveCount(0);
+
+    await confirmDelete(page, hop);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("alert")).toHaveText(changed);
+    await expect(status(page, "Deleted")).toHaveCount(0);
+  });
+
+  test("leaves a recipe's copied hop line and drops a deleted style and ingredient from the recipe editor", async ({ page, context }) => {
+    await signIn(page, "library-recipe");
+    await page.goto("/library");
+    const hop = unique("Recipe hop");
+    const style = unique("Recipe style");
+    await addHop(page, hop);
+    await addStyle(page, style);
+
+    const api = await serverClient(context);
+    const hopId = (await api.from("custom_ingredient").select("id").single()).data!.id as string;
+    const styleId = (await api.from("style").select("id").single()).data!.id as string;
+    await page.goto("/equipment");
+    await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
+    const equipmentId = (await api.from("equipment_profile").select("id").single()).data!.id as string;
+    const body: RecipeBody = {
+      ...newRecipeBody("Library ale"),
+      equipmentProfileId: equipmentId,
+      styleId,
+      hops: [{ id: "h1", name: hop, ref: { kind: "custom", id: hopId }, form: "pellet", massG: 20, alphaAcidPercent: 12, use: "boil", timeMin: 60, temperatureC: null }],
+    };
+    const recipeId = crypto.randomUUID();
+    const created = await api
+      .from("recipe")
+      .insert({ id: recipeId, name: body.name, schema_version: 1, equipment_profile_id: equipmentId, style_id: styleId, body });
+    expect(created.error).toBeNull();
+    await page.goto(`/recipes/${recipeId}`);
+    await expect(page.locator("#recipe-style")).toHaveValue(styleId);
+
+    await page.goto("/library");
+    await confirmDelete(page, hop);
+    await expect(status(page, `Deleted “${hop}”.`)).toBeVisible();
+    await confirmDelete(page, style);
+    await expect(status(page, `Deleted “${style}”.`)).toBeVisible();
+
+    await page.goto(`/recipes/${recipeId}`);
+    await expect(page.locator("#recipe-name")).toBeEnabled();
+    const line = page.locator('[data-line-id="h1"]');
+    await expect(line).toContainText(hop);
+    await expect(line).toContainText("α 12.0 %");
+    await expect(page.locator("#h1-mass")).toHaveValue("20");
+    await expect(page.locator("#recipe-style")).toHaveValue("");
+    await expect(page.locator("#recipe-style option:checked")).toHaveText("No style");
+    await expect(page.locator("#recipe-style option", { hasText: style })).toHaveCount(0);
+    await page.getByRole("button", { name: "Add a hop" }).click();
+    await page.getByRole("searchbox").fill(hop);
+    await expect(page.getByText("Nothing matches. Try another word.")).toBeVisible();
+    const stored = await api.from("recipe").select("style_id, body").eq("id", recipeId).single();
+    expect(stored.data).toEqual({ style_id: styleId, body });
+  });
+
+  test("keeps a long own name inside a phone width with 44 px row buttons", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await signIn(page, "library-long");
+    await page.goto("/library");
+    const name = unique("Averyveryveryveryveryverylongunbrokenhopnamefromthebackyard");
+    await addHop(page, name);
+    await addStyle(page, unique("A long house style name that wraps over several lines on a phone"));
+    const overflow = await page.evaluate(() => {
+      const wrap = document.querySelector("table")!.parentElement!;
+      return { table: wrap.scrollWidth - wrap.clientWidth, page: document.documentElement.scrollWidth };
+    });
+    expect(overflow.table).toBeLessThanOrEqual(0);
+    expect(overflow.page).toBeLessThanOrEqual(390);
+    const buttons = page.locator("table button");
+    await expect(buttons).toHaveCount(4);
+    for (const button of await buttons.all()) {
+      const box = await button.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+    }
   });
 });

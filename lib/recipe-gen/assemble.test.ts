@@ -25,11 +25,12 @@ const kinds = (findings: { kind: string }[]) => findings.map((finding) => findin
 
 const own: OwnLibrary = {
   ingredients: [
-    { id: "4f1c0d2e-house-malt", name: "House malt", kind: "fermentable", body: { potentialPpg: 37, colourLovibond: 3, fermentable: true } },
+    { id: "4f1c0d2e-house-malt", version: 1, name: "House malt", kind: "fermentable", body: { potentialPpg: 37, colourLovibond: 3, fermentable: true } },
   ],
   styles: [
     {
       id: "9b7a-house-stout",
+      version: 1,
       name: "House stout",
       body: { ogMin: 1.04, ogMax: 1.05, fgMin: 1.007, fgMax: 1.011, ibuMin: 25, ibuMax: 45, srmMin: 25, srmMax: 40, abvMin: 4, abvMax: 4.5 },
     },

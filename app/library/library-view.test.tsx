@@ -2,17 +2,19 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { checkIngredientTexts } from "../../lib/library/body";
 import type { OwnIngredient, OwnStyle } from "../../lib/library/repository";
+import { IngredientForm } from "./ingredient-form";
 import { LibraryView } from "./library-view";
-import { FIELD_COPY, MESSAGES, noMatches, STYLE_COPY, createdIngredient, createdStyle, numberFieldError, styleFieldError } from "./messages";
+import { StyleForm } from "./style-form";
+import { FIELD_COPY, MESSAGES, inputText, noMatches, STYLE_COPY, createdIngredient, createdStyle, numberFieldError, styleFieldError } from "./messages";
 
 const OWN: OwnIngredient[] = [
-  { id: "i1", name: "House malt", kind: "fermentable", body: { potentialPpg: 36, colourLovibond: 10, fermentable: true } },
-  { id: "i2", name: "Garden hop", kind: "hop", body: { alphaAcidPercent: 6 } },
-  { id: "i3", name: "House yeast", kind: "yeast", body: { attenuation: 0.78 } },
+  { id: "i1", version: 1, name: "House malt", kind: "fermentable", body: { potentialPpg: 36, colourLovibond: 10, fermentable: true } },
+  { id: "i2", version: 1, name: "Garden hop", kind: "hop", body: { alphaAcidPercent: 6 } },
+  { id: "i3", version: 1, name: "House yeast", kind: "yeast", body: { attenuation: 0.78 } },
 ];
 const STYLES: OwnStyle[] = [
   {
-    id: "s1",
+    id: "s1", version: 1,
     name: "House pale",
     body: { ogMin: 1.044, ogMax: 1.056, fgMin: 1.008, fgMax: 1.014, ibuMin: 20, ibuMax: 40, srmMin: 3, srmMax: 7, abvMin: 4.5, abvMax: 5.5 },
   },
@@ -141,5 +143,65 @@ describe("copy", () => {
       ...Object.values(STYLE_COPY).flatMap((c) => [c.label, c.help]),
     ];
     expect(all.join("")).not.toContain("!");
+  });
+});
+
+const noop = () => {};
+
+describe("own row actions", () => {
+  it("names Edit and Delete after the item on own rows and gives catalogue rows none", () => {
+    const html = render({ ingredients: OWN, styles: STYLES });
+    for (const { name } of [...OWN, ...STYLES]) {
+      expect(html).toContain(`aria-label="Edit ${name}"`);
+      expect(html).toContain(`aria-label="Delete ${name}"`);
+    }
+    expect(html.match(/aria-label="(Edit|Delete) /g)).toHaveLength(8);
+    expect(render()).not.toMatch(/aria-label="(Edit|Delete) |>Edit<|>Delete</);
+  });
+});
+
+describe("edit forms", () => {
+  const value = (html: string, id: string) => html.match(new RegExp(`<input[^>]*id="${id}"[^>]*value="([^"]*)"`))?.[1];
+  const edit = (item: OwnIngredient) =>
+    renderToStaticMarkup(<IngredientForm edit={{ item, onSaved: noop, onBusy: noop }} onCancel={noop} />);
+  const createIds = [...render().matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
+  const sharedIds = (html: string) => [...html.matchAll(/ id="([^"]+)"/g)].filter((match) => createIds.includes(match[1]));
+
+  it.each([
+    [OWN[0], "Fermentable", { potentialPpg: "36", colourLovibond: "19.7" }],
+    [OWN[1], "Hop", { alphaAcidPercent: "6" }],
+    [OWN[2], "Yeast", { attenuation: "78" }],
+  ])("pre-fills name and display values with a fixed type: $name", (item, type, values) => {
+    const html = edit(item);
+    expect(value(html, "edit-ingredient-name")).toBe(item.name);
+    for (const [field, text] of Object.entries(values)) expect(value(html, `edit-ingredient-${field}`)).toBe(text);
+    expect(html).toContain(`Type: ${type}</p>`);
+    expect(html).not.toContain("<select");
+    expect(html).toContain(">Save changes</button>");
+    expect(html).toContain(">Cancel</button>");
+    expect(sharedIds(html)).toEqual([]);
+  });
+
+  it("pre-fills the fermentable box", () => {
+    const body = { potentialPpg: 46, colourLovibond: 0, fermentable: false };
+    expect(edit(OWN[0])).toMatch(/<input type="checkbox"[^>]*checked=""/);
+    expect(edit({ ...OWN[0], body })).not.toContain('checked=""');
+  });
+
+  it("pre-fills a style with colour in EBC", () => {
+    const html = renderToStaticMarkup(<StyleForm edit={{ item: STYLES[0], onSaved: noop, onBusy: noop }} onCancel={noop} />);
+    expect(value(html, "edit-style-name")).toBe("House pale");
+    expect(value(html, "edit-style-ogMin")).toBe("1.044");
+    expect(value(html, "edit-style-srmMin")).toBe("5.91");
+    expect(value(html, "edit-style-srmMax")).toBe("13.79");
+    expect(value(html, "edit-style-abvMax")).toBe("5.5");
+    expect(html).toContain(">Save changes</button>");
+    expect(html).toContain(">Cancel</button>");
+    expect(sharedIds(html)).toEqual([]);
+  });
+
+  it("writes very small stored values without exponent notation", () => {
+    expect(inputText(1e-7)).toBe("0.0000001");
+    expect(inputText(1182)).toBe("1182");
   });
 });

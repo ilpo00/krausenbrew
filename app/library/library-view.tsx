@@ -1,14 +1,28 @@
 "use client";
 
 import { searchCatalog, type CatalogItem } from "@krausenbrew/catalog";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FermentableBody, HopBody, YeastBody } from "../../lib/library/body";
 import { lovibondToEbc, oneDecimal, round } from "../../lib/library/colour";
 import type { OwnIngredient, OwnStyle } from "../../lib/library/repository";
 import { searchOwn } from "../../lib/library/search";
 import type { StyleBody } from "../../lib/library/style";
+import { deleteCustomIngredient, deleteCustomStyle } from "./actions";
+import { DeleteDialog, type DeleteState } from "./delete-dialog";
+import { Notice } from "./form-parts";
 import { IngredientForm } from "./ingredient-form";
-import { COLUMNS, KIND_LABEL, MESSAGES, noMatches, resultsCount, withUnit } from "./messages";
+import {
+  COLUMNS,
+  KIND_LABEL,
+  MESSAGES,
+  deleteName,
+  deletedItem,
+  editName,
+  noMatches,
+  resultsCount,
+  savedChanges,
+  withUnit,
+} from "./messages";
 import { StyleForm } from "./style-form";
 import styles from "./library.module.css";
 
@@ -25,7 +39,13 @@ type Row = {
   origin: "Catalogue" | "Yours";
   values: ReactNode;
   typical: boolean;
+  own?: Own;
 };
+
+type Own = { type: "ingredient"; item: OwnIngredient } | { type: "style"; item: OwnStyle };
+
+const editButtonId = (id: string) => `edit-row-${id}`;
+const deleteButtonId = (id: string) => `delete-row-${id}`;
 
 function Colour({ lovibond }: { lovibond: number }) {
   return (
@@ -78,17 +98,85 @@ function ingredientRow(item: OwnIngredient): Row {
       : item.kind === "hop"
         ? hopValues(item.body as HopBody)
         : yeastValues(item.body as YeastBody);
-  return { key: `own-${item.id}`, name: item.name, type: item.kind, origin: "Yours", values, typical: false };
+  return { key: `own-${item.id}`, name: item.name, type: item.kind, origin: "Yours", values, typical: false, own: { type: "ingredient", item } };
 }
 
 function styleRow(item: OwnStyle): Row {
-  return { key: `own-${item.id}`, name: item.name, type: "style", origin: "Yours", values: styleValues(item.body), typical: false };
+  const own: Own = { type: "style", item };
+  return { key: `own-${item.id}`, name: item.name, type: "style", origin: "Yours", values: styleValues(item.body), typical: false, own };
 }
 
 export function LibraryView({ initialIngredients, initialStyles, loadFailed }: Props) {
   const [ingredients, setIngredients] = useState(initialIngredients);
   const [ownStyles, setOwnStyles] = useState(initialStyles);
   const [query, setQuery] = useState("");
+  const [editing, setEditing] = useState<Own | null>(null);
+  const [deleting, setDeleting] = useState<(Own & DeleteState) | null>(null);
+  const [notice, setNotice] = useState<{ text: string } | null>(null);
+  const [returnTo, setReturnTo] = useState<{ id: string } | null>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const editBusy = useRef(false);
+  const deleteBusy = useRef(false);
+
+  useEffect(() => {
+    if (notice) noticeRef.current?.focus();
+  }, [notice]);
+
+  useEffect(() => {
+    if (returnTo) (document.getElementById(returnTo.id) ?? searchRef.current)?.focus();
+  }, [returnTo]);
+
+  function openEdit(own: Own) {
+    if (editBusy.current) return;
+    if (editing?.item.id === own.item.id) {
+      document.getElementById(`edit-${own.type}-name`)?.focus();
+      return;
+    }
+    setNotice(null);
+    setEditing(own);
+  }
+
+  function cancelEdit(id: string) {
+    setEditing(null);
+    setReturnTo({ id: editButtonId(id) });
+  }
+
+  function saved(id: string, name: string) {
+    setEditing((current) => (current?.item.id === id ? null : current));
+    setNotice({ text: savedChanges(name) });
+  }
+
+  function cancelDelete() {
+    if (deleteBusy.current || !deleting) return;
+    setDeleting(null);
+    setReturnTo({ id: deleteButtonId(deleting.item.id) });
+  }
+
+  async function confirmDelete() {
+    if (deleteBusy.current || !deleting) return;
+    deleteBusy.current = true;
+    const target = deleting;
+    const { id, version, name } = target.item;
+    setDeleting({ ...target, busy: true, failure: null });
+    const remove = target.type === "style" ? deleteCustomStyle : deleteCustomIngredient;
+    let status: Awaited<ReturnType<typeof remove>>["status"];
+    try {
+      status = (await remove({ id, version })).status;
+    } catch {
+      status = "failed";
+    }
+    deleteBusy.current = false;
+    if (status !== "deleted") {
+      setDeleting({ ...target, busy: false, failure: status });
+      return;
+    }
+    setIngredients((current) => current.filter((item) => item.id !== id));
+    setOwnStyles((current) => current.filter((item) => item.id !== id));
+    setEditing((current) => (current?.item.id === id ? null : current));
+    setDeleting(null);
+    setNotice({ text: deletedItem(name) });
+  }
 
   const rows: Row[] = [
     ...searchOwn(ingredients, query).map(ingredientRow),
@@ -111,6 +199,7 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
         </label>
         <input
           id="library-search"
+          ref={searchRef}
           type="search"
           name="search"
           autoComplete="off"
@@ -123,6 +212,44 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
           {MESSAGES.searchHelp}
         </p>
       </div>
+      {notice && (
+        <div className={styles.results}>
+          <Notice ref={noticeRef} role="status">
+            {notice.text}
+          </Notice>
+        </div>
+      )}
+      {editing && (
+        <div className={styles.results}>
+          {editing.type === "ingredient" ? (
+            <IngredientForm
+              key={editing.item.id}
+              edit={{
+                item: editing.item,
+                onBusy: (busy) => (editBusy.current = busy),
+                onSaved: (saving) => {
+                  setIngredients((current) => current.map((item) => (item.id === saving.id ? saving : item)));
+                  saved(saving.id, saving.name);
+                },
+              }}
+              onCancel={() => cancelEdit(editing.item.id)}
+            />
+          ) : (
+            <StyleForm
+              key={editing.item.id}
+              edit={{
+                item: editing.item,
+                onBusy: (busy) => (editBusy.current = busy),
+                onSaved: (saving) => {
+                  setOwnStyles((current) => current.map((item) => (item.id === saving.id ? saving : item)));
+                  saved(saving.id, saving.name);
+                },
+              }}
+              onCancel={() => cancelEdit(editing.item.id)}
+            />
+          )}
+        </div>
+      )}
       <section aria-labelledby="library-results-title" className={styles.results}>
         <h2 id="library-results-title" className={styles.subtitle}>
           {MESSAGES.resultsTitle}
@@ -146,7 +273,7 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {rows.map(({ own, ...row }) => (
                   <tr key={row.key}>
                     <th scope="row">
                       {row.name}
@@ -158,6 +285,31 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
                     <td className={styles.values}>
                       {row.values}
                       {row.typical && <span className={`${styles.small} ${styles.typical}`}>{MESSAGES.typicalValue}</span>}
+                      {own && (
+                        <span className={styles.rowActions}>
+                          <button
+                            id={editButtonId(own.item.id)}
+                            type="button"
+                            className={styles.secondary}
+                            aria-label={editName(row.name)}
+                            onClick={() => openEdit(own)}
+                          >
+                            {MESSAGES.edit}
+                          </button>
+                          <button
+                            id={deleteButtonId(own.item.id)}
+                            type="button"
+                            className={styles.secondary}
+                            aria-label={deleteName(row.name)}
+                            onClick={() => {
+                              setNotice(null);
+                              setDeleting({ ...own, busy: false, failure: null });
+                            }}
+                          >
+                            {MESSAGES.delete}
+                          </button>
+                        </span>
+                      )}
                     </td>
                     <td className={styles.originCol}>{row.origin}</td>
                   </tr>
@@ -171,6 +323,16 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
         <IngredientForm onCreated={(item) => setIngredients((current) => [item, ...current])} />
         <StyleForm onCreated={(item) => setOwnStyles((current) => [item, ...current])} />
       </div>
+      {deleting && (
+        <DeleteDialog
+          name={deleting.item.name}
+          warning={deleting.type === "style" ? MESSAGES.deleteStyleWarning : MESSAGES.deleteIngredientWarning}
+          busy={deleting.busy}
+          failure={deleting.failure}
+          onCancel={cancelDelete}
+          onConfirm={() => void confirmDelete()}
+        />
+      )}
     </main>
   );
 }
