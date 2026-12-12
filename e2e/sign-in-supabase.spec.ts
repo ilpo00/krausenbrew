@@ -40,7 +40,8 @@ test.describe("email code", () => {
     await expect(page).toHaveURL(/\/recipes$/);
     await expect(page.getByRole("heading", { name: "Your recipes" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("link", { name: "Account" }).click();
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
     await page.goto("/recipes");
     await expect(page).toHaveURL(/\/sign-in$/);

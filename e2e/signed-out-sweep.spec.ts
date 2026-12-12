@@ -29,6 +29,7 @@ const REDIRECT_PATTERNS = [
   "/batches/[id]",
   "/batches/[id]/shopping-list",
   "/batches/[id]/brew-day",
+  "/account",
 ];
 
 const pageRoutes = (dir: string): string[] =>
@@ -139,3 +140,5 @@ test("/batches/placeholder/shopping-list redirects a signed-out visitor to sign-
 test("/batches/placeholder/brew-day redirects a signed-out visitor to sign-in", async ({
   request,
 }) => expectSignInRedirect(request, "/batches/placeholder/brew-day"));
+test("/account redirects a signed-out visitor to sign-in", async ({ request }) =>
+  expectSignInRedirect(request, "/account"));

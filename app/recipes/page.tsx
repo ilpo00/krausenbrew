@@ -5,7 +5,6 @@ import { listRecipes } from "../../lib/recipe/repository";
 import { createClient } from "../../lib/supabase/server";
 import { NewRecipeButton } from "./new-recipe-button";
 import { RecipesHeading } from "./recipes-heading";
-import { SignOutButton } from "./sign-out-button";
 import styles from "./recipes.module.css";
 
 const formatUpdated = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
@@ -26,7 +25,6 @@ export default async function RecipesPage() {
           <Link href="/recipes/create" className={`${styles.signOut} ${styles.linkButton}`}>
             Create with a prompt
           </Link>
-          <SignOutButton />
         </div>
       </header>
       {recipes === null ? (

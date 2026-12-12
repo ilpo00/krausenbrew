@@ -20,4 +20,10 @@ describe("/recipes", () => {
     const html = renderToStaticMarkup(await RecipesPage());
     expect(html).toMatch(/<a [^>]*href="\/recipes\/create"[^>]*>Create with a prompt<\/a>/);
   });
+
+  it("has no Sign out button", async () => {
+    const html = renderToStaticMarkup(await RecipesPage());
+    expect(html).not.toContain("Sign out");
+    expect(html).toContain("Create with a prompt");
+  });
 });
