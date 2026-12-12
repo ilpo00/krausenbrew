@@ -1,6 +1,7 @@
 import { ENGINE_VERSION } from "@krausenbrew/brew-calc";
 import { starters, type Starter } from "@krausenbrew/catalog";
 import Link from "next/link";
+import { displayName } from "../lib/account/display-name";
 import { listRecentBatches } from "../lib/batch/repository";
 import { pickBuildAround } from "../lib/home/build-around";
 import { RECIPES_MATCHED, WATER_SNAPSHOTS_MATCHED } from "../lib/home/proof";
@@ -77,6 +78,7 @@ export default async function Home() {
       <main data-engine-version={ENGINE_VERSION}>
         <Dashboard
           userId={user.id}
+          name={displayName(user.user_metadata)}
           recipe={recipe}
           equipment={equipment}
           library={library}

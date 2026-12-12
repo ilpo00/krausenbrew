@@ -23,7 +23,7 @@ Commands: `npm test` (unit + golden, no secrets), `npm run test:golden`, `npm ru
 One file per feature in `docs/features/`, moved from this file:
 
 - [Auth (#9)](docs/features/auth.md): Supabase Auth, sign-in, env vars, RLS tests
-- [Account (#234)](docs/features/account.md): `/account`, both sign-outs, Download my data
+- [Account (#234)](docs/features/account.md): `/account`, both sign-outs, Download my data, display name, Delete account (#235)
 - [Equipment (#10)](docs/features/equipment.md): equipment profile, Brew Monk preset
 - [Batch (#18)](docs/features/batch.md): batch page, readings, one writer per browser
 - [Brew day (#17)](docs/features/brew-day.md): brew-day steps, ticks, wake lock, isolation
