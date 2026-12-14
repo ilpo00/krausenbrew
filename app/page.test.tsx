@@ -9,7 +9,7 @@ import { NBSP } from "../lib/recipe/fields";
 import { starterToBody } from "../lib/recipe/starter";
 import { format } from "../lib/recipe/style-fit";
 
-const auth = vi.hoisted(() => ({ client: true, user: null as { id: string } | null, inserts: [] as string[] }));
+const auth = vi.hoisted(() => ({ client: true, user: null as { id: string; user_metadata?: Record<string, unknown> } | null, inserts: [] as string[] }));
 vi.mock("../lib/supabase/server", () => {
   const empty = { data: [], error: null };
   const chain: Record<string, unknown> = {};
@@ -79,6 +79,22 @@ describe("home page", () => {
     expect(html).toContain(">Start your first recipe</h2>");
     expect(html).toContain(">Build around</h2>");
     expect(html).not.toContain(HERO);
+  });
+
+  it.each([
+    ["a stored name", { display_name: "Ada" }, "Welcome back, Ada"],
+    ["a padded name", { display_name: "  Ada  " }, "Welcome back, Ada"],
+    ["no metadata", undefined, "Welcome back"],
+    ["a blank name", { display_name: "   " }, "Welcome back"],
+    ["a number", { display_name: 42 }, "Welcome back"],
+    ["an object", { display_name: { first: "Ada" } }, "Welcome back"],
+    ["only the Google name", { name: "Ada", full_name: "Ada" }, "Welcome back"],
+    ["a longer name", { display_name: "a".repeat(41) }, `Welcome back, ${"a".repeat(40)}`],
+    ["an emoji at the limit", { display_name: `${"a".repeat(39)}\u{1F37A}bc` }, `Welcome back, ${"a".repeat(39)}\u{1F37A}`],
+  ])("greets the signed-in user for %s", async (_label, metadata, heading) => {
+    auth.user = { id: "u1", user_metadata: metadata };
+    const html = await render();
+    expect(html).toContain(`>${heading}</h1>`);
   });
 
   it("shows the proof strip with the golden figures and a link to the tests", async () => {

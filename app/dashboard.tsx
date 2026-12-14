@@ -13,6 +13,7 @@ import styles from "./dashboard.module.css";
 
 export type DashboardProps = {
   userId: string;
+  name: string;
   recipe: LatestRecipe;
   equipment: EquipmentOption[] | null;
   library: OwnLibrary | null;
@@ -22,7 +23,7 @@ export type DashboardProps = {
 
 const formatBrewDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
-function Continue({ userId, recipe, equipment, library }: Omit<DashboardProps, "batches" | "pick">) {
+function Continue({ userId, recipe, equipment, library }: Omit<DashboardProps, "name" | "batches" | "pick">) {
   if (recipe.status === "none") {
     return (
       <section className={styles.panel} aria-labelledby="continue-title">
@@ -150,7 +151,7 @@ export function Dashboard(props: DashboardProps) {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.heading}>Welcome back</h1>
+        <h1 className={styles.heading}>{props.name ? `Welcome back, ${props.name}` : "Welcome back"}</h1>
         <LazyNewRecipeButton userId={props.userId} />
       </header>
       <div className={styles.panels}>

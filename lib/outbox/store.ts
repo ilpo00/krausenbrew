@@ -5,13 +5,23 @@ const EVENTS = "events";
 const ROWS = "rows";
 const SESSIONS = "sessions";
 
+const databaseName = (userId: string) => `krausenbrew-drafts-${userId}`;
+
+export function deleteDraftStore(userId: string, factory: IDBFactory | undefined = globalThis.indexedDB): Promise<void> {
+  return new Promise((resolve) => {
+    if (!factory) return resolve();
+    const request = factory.deleteDatabase(databaseName(userId));
+    request.onsuccess = request.onerror = request.onblocked = () => resolve();
+  });
+}
+
 export function openDraftStore(userId: string, factory: IDBFactory | undefined = globalThis.indexedDB): DraftStore {
   const opened = new Promise<IDBDatabase>((resolve, reject) => {
     if (!factory) {
       reject(new Error("IndexedDB is not available"));
       return;
     }
-    const request = factory.open(`krausenbrew-drafts-${userId}`, 3);
+    const request = factory.open(databaseName(userId), 3);
     request.onupgradeneeded = (event) => {
       if (event.oldVersion < 1) {
         request.result.createObjectStore(DRAFTS);

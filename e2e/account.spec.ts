@@ -25,6 +25,9 @@ async function readCode(address: string, sent: number): Promise<string> {
 }
 
 const onAccount = (current: URL) => current.pathname === "/account";
+const draftDatabases = (page: Page) =>
+  page.evaluate(async () => (await indexedDB.databases()).map(({ name }) => name).filter((name) => name?.startsWith("krausenbrew-drafts-")));
+const horizontalOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 async function enterCode(page: Page, address: string, sent = 1) {
   await page.getByLabel("Email").fill(address);
@@ -144,7 +147,65 @@ test.describe("account", () => {
       ...(await page.getByRole("navigation", { name: "Main" }).getByRole("link").all()),
       ...(await page.locator("main").locator("a, button").all()),
     ];
-    expect(controls).toHaveLength(13);
+    expect(controls).toHaveLength(15);
     for (const control of controls) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await page.getByLabel("Display name (optional)").boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Delete account" }).click();
+    const dialog = page.getByRole("dialog", { name: "Delete your account?" });
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+    const fields = await dialog.locator("input, button").all();
+    expect(fields).toHaveLength(3);
+    for (const field of fields) expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Delete account" })).toBeFocused();
+  });
+
+  test("greets the user by the saved display name and wraps a long one at 390 px", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, newAddress("account-name"));
+    await page.waitForLoadState("networkidle");
+    const home = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Krausenbrew" });
+    const heading = page.getByRole("heading", { level: 1 });
+
+    for (const name of ["Ada", "W".repeat(40)]) {
+      await page.getByLabel("Display name (optional)").fill(name);
+      await page.getByRole("button", { name: "Save" }).click();
+      await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+      await home.click();
+      await expect(heading).toHaveText(`Welcome back, ${name}`);
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      await page.goto("/account");
+      await expect(page.getByLabel("Display name (optional)")).toHaveValue(name);
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      await page.waitForLoadState("networkidle");
+    }
+  });
+
+  test("deletes the account, removes the drafts on the device and signs out", async ({ page }) => {
+    await signIn(page, newAddress("account-delete"));
+    await page.goto("/recipes");
+    await page.getByRole("button", { name: "New recipe" }).click();
+    await expect(page.locator("#recipe-name")).toBeEnabled();
+    expect(await draftDatabases(page)).toHaveLength(1);
+
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Account" }).click();
+    await expect(page).toHaveURL(onAccount);
+    await page.getByRole("button", { name: "Delete account" }).click();
+    const dialog = page.getByRole("dialog", { name: "Delete your account?" });
+    const confirm = dialog.getByRole("button", { name: "Delete my account" });
+    await expect(confirm).toHaveAttribute("aria-disabled", "true");
+    await dialog.getByLabel("Type delete to confirm").fill("delete");
+    await confirm.click();
+
+    await expect(page).toHaveURL((current) => current.pathname === "/");
+    await expect(page.getByRole("heading", { name: "Turn a recipe you found into a brew day on your system.", level: 1 })).toBeVisible();
+    await expect.poll(() => draftDatabases(page)).toEqual([]);
+    await page.goto("/account");
+    await expect(page).toHaveURL(/\/sign-in\?next=\/account$/);
   });
 });

@@ -44,7 +44,7 @@ const NO_BATCHES: RecentBatches = { batches: [], readingsLoaded: true };
 
 function render(props: Partial<DashboardProps> = {}) {
   const html = renderToStaticMarkup(
-    <Dashboard userId="u1" recipe={FOUND} equipment={EQUIPMENT} library={LIBRARY} batches={NO_BATCHES} pick={HOP} {...props} />,
+    <Dashboard userId="u1" name="" recipe={FOUND} equipment={EQUIPMENT} library={LIBRARY} batches={NO_BATCHES} pick={HOP} {...props} />,
   );
   return html.replaceAll("&#x27;", "'").replaceAll("&quot;", '"');
 }
@@ -65,6 +65,10 @@ describe("Dashboard", () => {
     for (const [id, title] of [["continue-title", "Continue"], ["batches-title", "Batches"], ["build-around-title", "Build around"]]) {
       expect(html).toMatch(new RegExp(`<section[^>]*aria-labelledby="${id}"><h2 id="${id}"[^>]*>${title}</h2>`));
     }
+  });
+
+  it("greets a named user by name", () => {
+    expect(render({ name: "Ada" })).toMatch(/<h1[^>]*>Welcome back, Ada<\/h1>/);
   });
 
   it("shows the latest recipe with the editor's numbers", () => {
