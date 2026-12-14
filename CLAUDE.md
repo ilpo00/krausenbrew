@@ -47,6 +47,7 @@ One file per feature in `docs/features/`, moved from this file:
 - [Delete (#102)](docs/features/delete.md): recipe delete, `delete_recipe` RPC
 - [Security headers (#106)](docs/features/security-headers.md): CSP and other response headers
 - [Navigation (#131)](docs/features/navigation.md): signed-in `AppNav`, signed-out public bar and footer
+- [Theme](docs/features/theme.md): light and dark, the switch in the bar, Appearance on `/account`
 - [Home (#134)](docs/features/home.md): public `/` for signed-out visitors, signed-in dashboard (#137), golden proof figures
 - [Performance (#172)](docs/features/performance.md): `npm run perf` Lighthouse baseline at 390 px, on demand only
 - [Resource optimisation (#173)](docs/resource-optimisation.md): cost and headroom table, ranked follow-up issues

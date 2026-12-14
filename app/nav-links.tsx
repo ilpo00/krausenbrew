@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "./nav.module.css";
+import { ThemeToggle } from "./theme-toggle";
 
 const LINKS = [
   { href: "/", label: "Krausenbrew", className: styles.home },
@@ -30,6 +31,9 @@ export function NavLinks() {
             </li>
           );
         })}
+        <li>
+          <ThemeToggle />
+        </li>
       </ul>
     </nav>
   );

@@ -186,6 +186,25 @@ test.describe("account", () => {
     }
   });
 
+  test("Appearance sets the theme, survives a reload and can follow the device again", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await signIn(page, newAddress("account-theme"));
+    const body = page.locator("body");
+    await expect(page.getByRole("radio", { name: "Same as this device" })).toBeChecked();
+
+    await page.getByRole("radio", { name: "Light" }).check();
+    await expect(body).toHaveCSS("background-color", "rgb(251, 247, 239)");
+    await page.reload();
+    await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+
+    await page.getByRole("button", { name: "Switch to dark theme" }).click();
+    await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
+
+    await page.getByRole("radio", { name: "Same as this device" }).check();
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+    await expect(body).toHaveCSS("background-color", "rgb(25, 26, 20)");
+  });
+
   test("deletes the account, removes the drafts on the device and signs out", async ({ page }) => {
     await signIn(page, newAddress("account-delete"));
     await page.goto("/recipes");

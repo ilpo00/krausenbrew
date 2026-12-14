@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "./nav.module.css";
+import { ThemeToggle } from "./theme-toggle";
 
 const LINKS = [
   { href: "/starters", label: "Starters" },
@@ -36,6 +37,9 @@ export function PublicNav() {
           <Link href="/sign-in" className={styles.primary} aria-current={isCurrent("/sign-in") ? "page" : undefined}>
             Sign in
           </Link>
+        </li>
+        <li>
+          <ThemeToggle />
         </li>
       </ul>
     </nav>

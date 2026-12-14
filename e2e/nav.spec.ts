@@ -18,7 +18,7 @@ test("signed-out pages show the Site navigation and the footer, not the Main nav
 
 test("Tab walks the bar and the footer in order with a visible focus ring", async ({ page }) => {
   await page.goto("/");
-  const bar = ["Krausenbrew", "Starters", "Ingredients", "How it works", "Sign in"];
+  const bar = ["Krausenbrew", "Starters", "Ingredients", "How it works", "Sign in", "Switch to dark theme"];
   const footer = ["How it's built", "Ingredient data and sources", "Sign in"];
   const seen: { text: string | null; shadow: string }[] = [];
   const walk = async (count: number) => {
@@ -27,7 +27,7 @@ test("Tab walks the bar and the footer in order with a visible focus ring", asyn
       seen.push(
         await page.evaluate(() => {
           const el = document.activeElement as HTMLElement;
-          return { text: el.textContent, shadow: getComputedStyle(el).boxShadow };
+          return { text: el.innerText.trim(), shadow: getComputedStyle(el).boxShadow };
         }),
       );
     }
