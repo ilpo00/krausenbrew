@@ -7,6 +7,7 @@ It shows the email and how the current session signed in: "Google" when the sess
 - **Sign out** (`scope: "local"`) and **Sign out everywhere** (`scope: "global"`) are `app/account/sign-out-button.tsx` over `signOut` (`lib/auth/sign-out.ts`). Both land on `/sign-in`; a returned error leaves the page in place with an alert. Local drafts stay on the device. There is no Sign out button elsewhere.
 - **Display name** (#235, `app/account/display-name-form.tsx`): optional, at most 40 characters, see [Display name](#display-name).
 - Links to Equipment and Water.
+- **Appearance**: the same device, light or dark, see [Theme](theme.md).
 - **Download my data** (`app/account/download-button.tsx`) builds `krausenbrew-data-YYYY-MM-DD.json` in the browser (the date is UTC) through the user's own session and RLS, with `buildExport` (`lib/account/export.ts`).
 - **Delete account** (#235) is the last section, see [Delete account](#delete-account).
 

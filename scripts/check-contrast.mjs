@@ -49,5 +49,26 @@ for (const [name, theme] of [["light", light], ["dark", dark]]) {
     console.log(`${ok ? "PASS" : "FAIL"} ${name.padEnd(5)} ${fg.padEnd(12)} on ${bg.padEnd(12)} ${r.toFixed(2).padStart(5)} (min ${min})`);
   }
 }
-console.log(failed ? `${failed} failing` : `all ${pairs.length * 2} pairs pass WCAG AA`);
+const serving = readFileSync("app/serving/serving.module.css", "utf8");
+const servingPairs = [
+  ["serving-ink", "serving-bg"], ["serving-ink", "serving-card"], ["serving-mute", "serving-bg"], ["serving-mute", "serving-card"],
+  ["serving-accent", "serving-bg"], ["serving-danger", "serving-bg"],
+];
+const servingBlocks = [...serving.matchAll(/\.screen \{([^}]*)\}/g)].map((m) =>
+  Object.fromEntries([...m[1].matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map((x) => [x[1], x[2]])),
+);
+const [servingLight, ...servingDark] = servingBlocks;
+if (servingDark.length !== 2 || JSON.stringify(servingDark[0]) !== JSON.stringify(servingDark[1])) {
+  failed++;
+  console.log("FAIL the two dark serving blocks differ");
+}
+for (const [name, theme] of [["light", servingLight], ["dark", servingDark[0]]]) {
+  for (const [fg, bg] of servingPairs) {
+    const r = ratio(theme[fg], theme[bg]);
+    const ok = r >= TEXT;
+    if (!ok) failed++;
+    console.log(`${ok ? "PASS" : "FAIL"} ${name.padEnd(5)} ${fg.padEnd(14)} on ${bg.padEnd(12)} ${r.toFixed(2).padStart(5)} (min ${TEXT})`);
+  }
+}
+console.log(failed ? `${failed} failing` : `all ${(pairs.length + servingPairs.length) * 2} pairs pass WCAG AA`);
 process.exit(failed ? 1 : 0);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { displayName } from "../../lib/account/display-name";
 import { createClient } from "../../lib/supabase/server";
+import { Appearance } from "./appearance";
 import { DeleteAccount } from "./delete-account";
 import { DisplayNameForm } from "./display-name-form";
 import { DownloadButton } from "./download-button";
@@ -40,6 +41,7 @@ export default async function AccountPage() {
           Water
         </Link>
       </div>
+      <Appearance />
       <h2 className={styles.subtitle}>Your data</h2>
       <DownloadButton />
       <h2 className={styles.subtitle}>Delete account</h2>
