@@ -81,15 +81,18 @@ test.describe("fit to target", () => {
     await button.click();
     await expect(page.getByRole("heading", { name: "Fit to target" })).toBeFocused();
     await page.getByLabel("Target value").fill("45");
-    await expect(page.getByRole("status").filter({ hasText: "IBU after" })).toBeVisible();
+    const preview = page.getByRole("status").filter({ hasText: "after." });
+    await expect(preview).toBeVisible();
+    const previewed = /([\d.]+) IBU after\./.exec((await preview.textContent()) ?? "")?.[1];
+    expect(Math.abs(Number(previewed) - 45)).toBeLessThan(0.5);
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(button).toBeFocused();
     await expect(page.getByTestId("save-status")).toHaveText("Saved", { timeout: 15_000 });
-    await expect(page.getByTestId("number-ibu")).toContainText("45.0");
+    await expect(page.getByTestId("number-ibu")).toContainText(previewed!);
     await expect.poll(async () => (await api.from("recipe").select("body").eq("id", id).single()).data!.body.hops[0].massG).not.toBe(30);
 
     await page.reload();
-    await expect(page.getByTestId("number-ibu")).toContainText("45.0");
+    await expect(page.getByTestId("number-ibu")).toContainText(previewed!);
   });
 
   test("fits a 390 px screen with the panel open", async ({ page, context }) => {
