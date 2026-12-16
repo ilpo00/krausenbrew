@@ -83,7 +83,7 @@ test.describe("fit to target", () => {
     await page.getByLabel("Target value").fill("45");
     const preview = page.getByRole("status").filter({ hasText: "after." });
     await expect(preview).toBeVisible();
-    const previewed = /([\d.]+) IBU after\./.exec((await preview.textContent()) ?? "")?.[1];
+    const previewed = /([\d.]+)\sIBU after\./.exec((await preview.textContent()) ?? "")?.[1];
     expect(Math.abs(Number(previewed) - 45)).toBeLessThan(0.5);
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(button).toBeFocused();
