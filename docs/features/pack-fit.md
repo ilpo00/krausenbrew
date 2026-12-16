@@ -5,3 +5,5 @@ Pack fit (#156): each hop line with an amount above 0 g in the recipe editor has
 The pure logic is in `lib/recipe/pack-fit.ts` (`packOptions`, `packLabel`, `ibuChange`, `parsePackG`, `fitToPacks`). Tests: `lib/recipe/pack-fit.test.ts`, `app/recipes/[id]/pack-fit-panel.test.tsx`, `app/recipes/[id]/recipe-view.test.tsx`; `e2e/pack-fit.spec.ts` skips without Supabase env vars and runs in the `supabase` CI job.
 
 Left out: remembering a pack size per ingredient, even splits across additions, a `client_event` kind, the recipe creator's draft, fermentables, inventory and prices, a preselected option and halves or eighths steps (see `docs/review-later.md`).
+
+The Fit to target panel (#241, [fit-to-target.md](fit-to-target.md)) closes with the add, substitute and pack-fit panels, and opening any of them closes it.

@@ -43,6 +43,7 @@ import { RecipeView, addButtonId, firstFieldId, type Actions, type EditMode } fr
 import type { Substituting } from "./substitute-panel";
 import { substituteButtonId } from "./substitute-panel";
 import { packFitButtonId } from "./pack-fit-panel";
+import { fitTargetButtonId } from "./fit-target-panel";
 import { BatchSection, type BrewResult } from "./batch-section";
 import { SaveStatus } from "./save-status";
 import styles from "./recipe-editor.module.css";
@@ -71,6 +72,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const [adding, setAdding] = useState<LineKind | null>(null);
   const [substituting, setSubstituting] = useState<Substituting | null>(null);
   const [fitting, setFitting] = useState<string | null>(null);
+  const [targeting, setTargeting] = useState(false);
   const [lockState, setLockState] = useState<LockState>("acquiring");
   const [asked, setAsked] = useState(0);
   const [slow, setSlow] = useState(false);
@@ -153,6 +155,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         setAdding(null);
         setSubstituting(null);
         setFitting(null);
+        setTargeting(false);
         setConflictOpen(false);
         setPrevious(null);
         deleteFlow.current?.lost();
@@ -330,6 +333,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     setAdding(null);
     setSubstituting(null);
     setFitting(null);
+    setTargeting(false);
     setFieldsKey((key) => key + 1);
     focusRef.current = focusAfter(move.history);
   };
@@ -364,6 +368,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       openAdd: (kind) => {
         setSubstituting(null);
         setFitting(null);
+        setTargeting(false);
         setAdding(kind);
       },
       closeAdd: (kind) => {
@@ -381,6 +386,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       openSubstitute: (kind, id) => {
         setAdding(null);
         setFitting(null);
+        setTargeting(false);
         setSubstituting({ kind, id });
       },
       closeSubstitute: (id) => {
@@ -400,6 +406,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       openPackFit: (id) => {
         setAdding(null);
         setSubstituting(null);
+        setTargeting(false);
         setFitting(id);
       },
       closePackFit: (id) => {
@@ -411,9 +418,25 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         setFitting(null);
         focusRef.current = packFitButtonId(id);
       },
+      openFitTarget: () => {
+        setAdding(null);
+        setSubstituting(null);
+        setFitting(null);
+        setTargeting(true);
+      },
+      closeFitTarget: () => {
+        setTargeting(false);
+        focusRef.current = fitTargetButtonId;
+      },
+      applyFitTarget: (update) => {
+        if (edit(update, "now")) setFieldsKey((key) => key + 1);
+        setTargeting(false);
+        focusRef.current = fitTargetButtonId;
+      },
       remove: (kind, id) => {
         setSubstituting(null);
         setFitting(null);
+        setTargeting(false);
         if (edit((latest) => removeLine(latest, kind, id), "now")) focusRef.current = addButtonId(kind);
       },
       move: (kind, id, offset, button) => {
@@ -558,6 +581,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
           adding={adding}
           substituting={substituting}
           fitting={fitting}
+          targeting={targeting}
           actions={actions}
         />
       </ReadOnlyFrame>

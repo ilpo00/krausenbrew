@@ -28,7 +28,7 @@ const OWN: OwnIngredient[] = [
   { id: "c-yeast", version: 1, name: "House yeast", kind: "yeast", body: { attenuation: 0.78 } },
 ];
 
-const NOOP: Actions = { edit: () => undefined, mash: { add: () => undefined, remove: () => undefined, move: () => undefined }, misc: { add: () => undefined, remove: () => undefined }, fermentation: { add: () => undefined, remove: () => undefined, move: () => undefined }, openAdd: () => undefined, closeAdd: () => undefined, pick: () => undefined, remove: () => undefined, move: () => undefined, openSubstitute: () => undefined, closeSubstitute: () => undefined, substitute: () => undefined, openPackFit: () => undefined, closePackFit: () => undefined, fitPack: () => undefined };
+const NOOP: Actions = { edit: () => undefined, mash: { add: () => undefined, remove: () => undefined, move: () => undefined }, misc: { add: () => undefined, remove: () => undefined }, fermentation: { add: () => undefined, remove: () => undefined, move: () => undefined }, openAdd: () => undefined, closeAdd: () => undefined, pick: () => undefined, remove: () => undefined, move: () => undefined, openSubstitute: () => undefined, closeSubstitute: () => undefined, substitute: () => undefined, openPackFit: () => undefined, closePackFit: () => undefined, fitPack: () => undefined, openFitTarget: () => undefined, closeFitTarget: () => undefined, applyFitTarget: () => undefined };
 const EQUIPMENT = [{ id: "e1", name: "Brew Monk 30 L", body: PRESET }];
 
 function catalogue() {
@@ -68,7 +68,7 @@ function render(current: RecipeBody, adding: "hops" | null = null, styles: Style
       numbers={computeNumbers(current, PRESET)}
       adding={adding}
       substituting={substituting}
-      fitting={null}
+      fitting={null} targeting={false}
       actions={NOOP}
     />,
   );
@@ -265,7 +265,7 @@ describe("form", () => {
     }
     for (const slug of ["basics", "numbers", "water", "fermentables", "hops", "yeasts"]) expect(html).toContain(`aria-labelledby="${slug}-title"`);
     const none = renderToStaticMarkup(
-      <RecipeView body={newRecipeBody("x")} styleOptions={[]} equipment={[]} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={null} fitting={null} actions={NOOP} />,
+      <RecipeView body={newRecipeBody("x")} styleOptions={[]} equipment={[]} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={null} fitting={null} targeting={false} actions={NOOP} />,
     );
     expect(none).toContain(TEXT.noEquipment);
     expect(none).toContain('href="/equipment"');
@@ -276,7 +276,7 @@ describe("form", () => {
     const html = render(body());
     expect(html).not.toContain(TEXT.noStyles);
     const none = renderToStaticMarkup(
-      <RecipeView body={body()} styleOptions={[]} equipment={EQUIPMENT} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={null} fitting={null} actions={NOOP} />,
+      <RecipeView body={body()} styleOptions={[]} equipment={EQUIPMENT} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={null} fitting={null} targeting={false} actions={NOOP} />,
     );
     expect(none).toContain(TEXT.noStyles);
     expect(none).toContain('href="/library"');
@@ -356,6 +356,27 @@ describe("fit to packs control", () => {
     expect(html).not.toContain('id="f1-pack-fit"');
     expect(html).not.toContain('id="y1-pack-fit"');
     expect(html.match(/>Fit to packs</g)).toHaveLength(1);
+  });
+});
+
+describe("fit to target control", () => {
+  it("is in the Numbers section when numbers exist and absent when they do not", () => {
+    const html = render(body());
+    expect(html).toContain('id="fit-target-button"');
+    expect(html).toMatch(/<button[^>]*id="fit-target-button"[^>]*>Fit to target</);
+    expect(html).not.toContain("fit-target-title");
+    const without = renderToStaticMarkup(
+      <RecipeView body={body()} styleOptions={[]} equipment={[]} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={null} fitting={null} targeting={false} actions={NOOP} />,
+    );
+    expect(without).not.toContain("Fit to target");
+  });
+
+  it("shows the panel below the Numbers list while targeting", () => {
+    const html = renderToStaticMarkup(
+      <RecipeView body={body()} styleOptions={[]} equipment={EQUIPMENT} waterProfiles={[]} ingredients={[]} numbers={computeNumbers(body(), PRESET)} adding={null} substituting={null} fitting={null} targeting actions={NOOP} />,
+    );
+    expect(html.indexOf('id="fit-target-title"')).toBeGreaterThan(html.indexOf('id="numbers-title"'));
+    expect(html.match(/>Fit to target</g)).toHaveLength(2);
   });
 });
 

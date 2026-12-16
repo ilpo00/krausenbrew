@@ -26,13 +26,13 @@ export const TARGET_RANGE: Record<Target, TargetRange> = {
   ebc: { min: 2, max: 100, step: 1 },
 };
 
-const SOLVERS: Record<Target, (recipe: Recipe, equipment: Equipment, target: number) => Recipe | null> = {
+export const SOLVERS: Record<Target, (recipe: Recipe, equipment: Equipment, target: number) => Recipe | null> = {
   ibu: scaleHopsForIbu,
   og: scaleFermentablesForOg,
   ebc: scaleFermentablesForColour,
 };
 
-const UNREACHABLE: Record<Target, string> = {
+export const UNREACHABLE: Record<Target, string> = {
   ibu: "No hops in this recipe can add bitterness.",
   og: "Add some malt before setting a gravity.",
   ebc: "This grain bill can't reach that colour.",
