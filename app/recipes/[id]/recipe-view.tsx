@@ -30,6 +30,7 @@ import { Field } from "./field";
 import { Select } from "./select";
 import { SubstitutePanel, substituteButtonId, type Substituting } from "./substitute-panel";
 import { PackFitPanel, packFitButtonId } from "./pack-fit-panel";
+import { FitTargetPanel, fitTargetButtonId } from "./fit-target-panel";
 import { FermentationSection, type FermentationActions } from "./fermentation-section";
 import { MashSection, type MashActions } from "./mash-section";
 import { MiscSection, type MiscActions } from "./misc-section";
@@ -58,6 +59,9 @@ export type Actions = {
   openPackFit: (id: string) => void;
   closePackFit: (id: string) => void;
   fitPack: (id: string, massG: number) => void;
+  openFitTarget: () => void;
+  closeFitTarget: () => void;
+  applyFitTarget: (update: (body: RecipeBody) => RecipeBody) => void;
 };
 
 export type ViewProps = {
@@ -70,6 +74,7 @@ export type ViewProps = {
   adding: LineKind | null;
   substituting: Substituting | null;
   fitting: string | null;
+  targeting: boolean;
   actions: Actions;
 };
 
@@ -479,6 +484,19 @@ export function RecipeView(props: ViewProps) {
           ))}
         </dl>
         {!numbers && equipment.length > 0 && <p className={styles.help}>{TEXT.needMore}</p>}
+        {numbers && (
+          <button type="button" id={fitTargetButtonId} className={styles.secondary} onClick={() => actions.openFitTarget()}>
+            {TEXT.fitTarget}
+          </button>
+        )}
+        {numbers && props.targeting && (
+          <FitTargetPanel
+            body={body}
+            equipment={equipment.find((profile) => profile.id === body.equipmentProfileId)?.body ?? null}
+            onApply={actions.applyFitTarget}
+            onCancel={actions.closeFitTarget}
+          />
+        )}
       </section>
 
       <WaterSection body={body} profiles={props.waterProfiles} numbers={numbers} edit={actions.edit} />

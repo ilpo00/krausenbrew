@@ -39,6 +39,7 @@ One file per feature in `docs/features/`, moved from this file:
 - [Water (#15)](docs/features/water.md): water profiles and salts
 - [Substitution (#14)](docs/features/substitution.md): hop and fermentable substitution
 - [Pack fit (#156)](docs/features/pack-fit.md): fit a hop amount to quarter packs in the recipe editor
+- [Fit to target (#241)](docs/features/fit-to-target.md): fit IBU, OG or colour to a target in the recipe editor
 - [Result solvers (#132)](docs/features/result-solvers.md): IBU, OG and colour solvers in `brew-calc`
 - [Serving (#190)](docs/features/serving.md): taps 1 and 2, `/serving` iPad display, Display mode, recipe taste scales
 - [Recipe creator (#140)](docs/features/recipe-creator.md): recipe intent, validator, `assembleRecipe`, `FakeModel`, `POST /api/recipes/generate`, `/recipes/create` page (DeepSeek Flash adapter, off until its env vars are set on Vercel; e2e test switch)
