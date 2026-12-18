@@ -19,8 +19,10 @@ export function starterToBody(starter: Starter): RecipeBody {
     return { ...base, massG: line.massG, use: line.use, timeMin: line.timeMin };
   });
   const yeasts = [newLine(item("yeast", starter.yeast), "y-1", body.boilTimeMin) as YeastLine];
+  const fermentationSteps = (starter.fermentationSteps ?? []).map((step, index) => ({ id: `x-${index + 1}`, ...step }));
   return {
     ...body,
+    ...(fermentationSteps.length > 0 && { fermentationSteps }),
     fermentables,
     hops,
     yeasts,

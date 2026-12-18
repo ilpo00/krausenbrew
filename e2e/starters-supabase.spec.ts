@@ -89,6 +89,8 @@ test.describe("Start from this", () => {
     await expect(page).toHaveURL(RECIPE_URL);
     const id = new URL(page.url()).pathname.split("/").pop()!;
     for (const [index, key] of IDS.entries()) await expect(page.getByTestId(`number-${key}`)).toHaveText(expected[index]);
+    const fermentation = page.locator('section[aria-labelledby="fermentation-title"]');
+    for (const name of ["Primary", "Warm finish"]) await expect(fermentation.getByText(name, { exact: true })).toBeVisible();
 
     const api = await userClient(context);
     for (const key of ["og", "ibu", "ebc"]) await expect(page.getByTestId(`number-${key}`)).not.toHaveText("–");
