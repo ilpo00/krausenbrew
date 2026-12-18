@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { buildShoppingList, shoppingListText } from "../lib/batch/shopping-list";
+import { NBSP } from "../lib/recipe/fields";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -133,9 +134,20 @@ test.describe("signed in", () => {
     await expect(page.getByRole("link", { name: "Back to the batch" })).toHaveAttribute("href", `/batches/${batchId}`);
 
     await expect(page.getByRole("heading", { level: 2 })).toHaveText(list.map((group) => group.title));
-    const rendered = await page.locator("[data-testid='shopping-list'] li").evaluateAll((items) => items.map((item) => [...item.querySelectorAll("span")].map((span) => span.textContent)));
-    expect(rendered).toEqual(list.flatMap((group) => group.rows.map((row) => [row.name, row.amount])));
-    expect(list.find((group) => group.title === "Hops")!.rows).toHaveLength(1);
+    const rendered = await page
+      .locator("[data-testid='shopping-list'] li")
+      .evaluateAll((items) => items.map((item) => [...item.querySelectorAll(":scope > span")].map((span) => span.textContent)));
+    expect(rendered).toEqual(
+      list.flatMap((group) =>
+        group.rows.flatMap((row) => [[row.name, row.amount], ...(row.additions ?? []).map((addition) => [addition.label, addition.amount])]),
+      ),
+    );
+    const cascade = list.find((group) => group.title === "Hops")!.rows;
+    expect(cascade).toHaveLength(1);
+    expect(cascade[0].additions!.map((addition) => addition.label)).toEqual([`Boil${NBSP}10${NBSP}min`, "Dry hop", `Whirlpool${NBSP}10${NBSP}min`]);
+    const hopItem = page.getByTestId("shopping-list").getByRole("listitem").filter({ hasText: "Cascade" }).first();
+    await expect(hopItem).toContainText(/Boil\s10\smin/);
+    await expect(hopItem).toContainText("Dry hop");
     await expect(page.getByRole("heading", { name: "Misc", level: 2 })).toBeVisible();
     await expect(page.getByTestId("shopping-list").getByRole("listitem").filter({ hasText: "Irish moss" })).toContainText(/1\s*g/);
 

@@ -32,6 +32,16 @@ export function ShoppingListView({ name, batchId, list }: { name: string; batchI
                   <li key={index} className={styles.row}>
                     <span>{row.name}</span>
                     <span className={styles.amount}>{row.amount}</span>
+                    {row.additions && (
+                      <ul className={styles.additions}>
+                        {row.additions.map((addition, at) => (
+                          <li key={at} className={styles.addition}>
+                            <span>{addition.label}</span>
+                            <span className={styles.amount}>{addition.amount}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 ))}
               </ul>

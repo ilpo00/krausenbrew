@@ -20,6 +20,15 @@ describe("ShoppingListView", () => {
     expect(markup).toContain('href="/batches/b1"');
   });
 
+  it("nests additions under a hop and renders no nested list for a single addition", () => {
+    const rowsOf = (hops: { label: string; amount: string }[] | undefined) =>
+      html([{ title: "Hops", rows: [{ name: "Cascade", amount: "20 g", ...(hops && { additions: hops }) }] }]);
+    const nested = rowsOf([{ label: "Boil 10 min", amount: "10 g" }, { label: "Dry hop", amount: "10 g" }]);
+    expect(nested).toMatch(/Cascade<\/span><span[^>]*>20 g<\/span><ul[^>]*><li[^>]*><span>Boil 10 min<\/span><span[^>]*>10 g<\/span><\/li><li[^>]*><span>Dry hop<\/span>/);
+    expect(rowsOf(undefined).match(/<ul/g)).toHaveLength(1);
+    expect(nested.match(/<ul/g)).toHaveLength(2);
+  });
+
   it("has a polite status region and enabled Copy and Print buttons", () => {
     const markup = html();
     expect(markup).toMatch(/<p role="status" aria-live="polite"/);

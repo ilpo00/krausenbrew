@@ -15,10 +15,76 @@ const make = (parts: Partial<RecipeBody>): RecipeBody => ({ ...newRecipeBody("Al
 const rows = (recipe: RecipeBody, title: string) => buildShoppingList(recipe).find((group) => group.title === title)?.rows;
 
 describe("buildShoppingList", () => {
-  it("sums one hop on three lines into one row", () => {
+  it("sums one hop on three lines into a total plus one line per addition", () => {
     const ref = { kind: "catalog", id: "cascade" } as const;
     const list = make({ hops: [hop("a", "Cascade", 10, ref), hop("b", "Cascade", 10, ref, "dryHop"), hop("c", "Cascade", 10.4, ref, "hopStand")] });
-    expect(rows(list, "Hops")).toEqual([{ name: "Cascade", amount: `30${NBSP}g` }]);
+    expect(rows(list, "Hops")).toEqual([
+      {
+        name: "Cascade",
+        amount: `30${NBSP}g`,
+        additions: [
+          { label: `Boil${NBSP}60${NBSP}min`, amount: `10${NBSP}g` },
+          { label: "Dry hop", amount: `10${NBSP}g` },
+          { label: `Whirlpool${NBSP}60${NBSP}min`, amount: `10${NBSP}g` },
+        ],
+      },
+    ]);
+  });
+
+  it("gives a single-addition hop a row with no additions key", () => {
+    const row = rows(make({ hops: [hop("a", "Cascade", 30.4)] }), "Hops")![0];
+    expect(row).toEqual({ name: "Cascade", amount: `30${NBSP}g` });
+    expect("additions" in row).toBe(false);
+  });
+
+  it("labels boil 60, whirlpool 20 and dry hop in recipe order", () => {
+    const list = make({
+      hops: [
+        { ...hop("a", "Citra", 20, undefined, "dryHop"), timeMin: 0 },
+        hop("b", "Citra", 30),
+        { ...hop("c", "Citra", 10, undefined, "hopStand"), timeMin: 20 },
+        { ...hop("d", "Citra", 5, undefined, "firstWort"), timeMin: 70 },
+      ],
+    });
+    expect(rows(list, "Hops")![0].additions!.map((addition) => addition.label)).toEqual([
+      "Dry hop",
+      `Boil${NBSP}60${NBSP}min`,
+      `Whirlpool${NBSP}20${NBSP}min`,
+      `First wort${NBSP}70${NBSP}min`,
+    ]);
+  });
+
+  it("sums same hop, use and time into one addition and shows no breakdown when all share them", () => {
+    const same = make({ hops: [hop("a", "Cascade", 10), hop("b", "Cascade", 5.5)] });
+    expect(rows(same, "Hops")).toEqual([{ name: "Cascade", amount: `16${NBSP}g` }]);
+    const mixed = make({ hops: [hop("a", "Cascade", 10), hop("b", "Cascade", 5), hop("c", "Cascade", 7, undefined, "dryHop")] });
+    expect(rows(mixed, "Hops")![0].additions).toEqual([
+      { label: `Boil${NBSP}60${NBSP}min`, amount: `15${NBSP}g` },
+      { label: "Dry hop", amount: `7${NBSP}g` },
+    ]);
+  });
+
+  it("rounds each addition and the total from unrounded sums without adjusting", () => {
+    const list = make({ hops: [hop("a", "Cascade", 10.4), hop("b", "Cascade", 10.4, undefined, "dryHop"), hop("c", "Cascade", 10.4, undefined, "hopStand")] });
+    const row = rows(list, "Hops")![0];
+    expect(row.amount).toBe(`31${NBSP}g`);
+    expect(row.additions!.map((addition) => addition.amount)).toEqual([`10${NBSP}g`, `10${NBSP}g`, `10${NBSP}g`]);
+  });
+
+  it("drops additions that round to zero and hides the breakdown when one is left", () => {
+    const list = make({ hops: [hop("a", "Cascade", 10), hop("b", "Cascade", 0.3, undefined, "dryHop")] });
+    expect(rows(list, "Hops")).toEqual([{ name: "Cascade", amount: `10${NBSP}g` }]);
+  });
+
+  it("leaves fermentable, yeast, salt and misc rows without additions", () => {
+    const base = newRecipeBody("Ale");
+    const list = make({
+      fermentables: [malt("a", "Pale", 5), malt("b", "Pale", 1), malt("c", "Wheat", 1)],
+      yeasts: [yeast("a", "US-05"), yeast("b", "US-05")],
+      misc: [{ id: "m", name: "Moss", amount: 1, unit: "g", stage: "boil", timeMin: 15, notes: "" }, { id: "n", name: "Moss", amount: 1, unit: "g", stage: "boil", timeMin: 5, notes: "" }],
+      water: { ...base.water, mashSalts: { ...base.water.mashSalts, gypsum: 1 }, spargeSalts: { ...base.water.spargeSalts, gypsum: 1 } },
+    });
+    for (const group of buildShoppingList(list)) for (const row of group.rows) expect("additions" in row).toBe(false);
   });
 
   it("identifies by ref, then by trimmed case-insensitive name", () => {
@@ -164,6 +230,13 @@ describe("shoppingListText", () => {
   it("writes a heading and one name: amount row per line with blank lines between groups", () => {
     const list = make({ fermentables: [malt("a", "Pale", 5)], hops: [hop("a", "Cascade", 30.4)] });
     expect(shoppingListText(buildShoppingList(list))).toBe(`Fermentables\nPale: 5${NBSP}kg\n\nHops\nCascade: 30${NBSP}g`);
+  });
+
+  it("prints each addition indented two spaces under its hop and leaves other rows alone", () => {
+    const list = make({ fermentables: [malt("a", "Pale", 5)], hops: [hop("a", "Cascade", 10), hop("b", "Cascade", 10, undefined, "dryHop"), hop("c", "Saaz", 4)] });
+    expect(shoppingListText(buildShoppingList(list))).toBe(
+      `Fermentables\nPale: 5${NBSP}kg\n\nHops\nCascade: 20${NBSP}g\n  Boil${NBSP}60${NBSP}min: 10${NBSP}g\n  Dry hop: 10${NBSP}g\nSaaz: 4${NBSP}g`,
+    );
   });
 
   it("is empty for an empty list", () => {
