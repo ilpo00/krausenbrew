@@ -107,12 +107,16 @@ describe("/starters/<slug>", () => {
     expect(html).not.toContain("Sign in to start from this");
   });
 
-  it.each(cases)("%s: shows the mash temperature and boil time and no fermentation row", async (slug, starter) => {
+  it.each(cases)("%s: shows the mash temperature, boil time and one fermentation row per step", async (slug, starter) => {
     const html = await render(slug);
     expect(html).toContain(`<dt>Mash temperature</dt><dd data-testid="process-mash-temperature">${starter.mashTemperatureC}\u00a0°C</dd>`);
     expect(html).toContain('<dt>Boil time</dt><dd data-testid="process-boil-time">60\u00a0min</dd>');
-    expect(html).not.toContain("Fermentation");
-    expect(html).not.toContain("process-fermentation");
+    expect(starter.fermentationSteps!.length).toBeGreaterThan(0);
+    starter.fermentationSteps!.forEach((step, index) => {
+      const text = `${step.name}: ${step.temperatureC}\u00a0°C for ${step.days}\u00a0${step.days === 1 ? "day" : "days"}`;
+      expect(html).toContain(`<dt>Fermentation</dt><dd data-testid="process-fermentation-${index + 1}">${escape(text)}</dd>`);
+    });
+    expect(html.match(/data-testid="process-fermentation-/g)).toHaveLength(starter.fermentationSteps!.length);
   });
 
   it("shows hop stand lines as Whirlpool and never Hop stand", async () => {

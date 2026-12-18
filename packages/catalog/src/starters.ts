@@ -12,6 +12,8 @@ export type StarterHopUse = (typeof STARTER_HOP_USES)[number];
 export type StarterFermentable = { id: string; massKg: number; use?: FermentableUse };
 export type StarterHop = { id: string; massG: number; use: StarterHopUse; timeMin: number };
 
+export type StarterFermentationStep = { name: string; temperatureC: number; days: number };
+
 export type Starter = {
   slug: string;
   name: string;
@@ -23,9 +25,13 @@ export type Starter = {
   hops: StarterHop[];
   yeast: string;
   mashTemperatureC: number;
+  fermentationSteps?: StarterFermentationStep[];
 };
 
 const ITEM_KEYS = ["slug", "name", "style", "blurb", "authored_by", "verified", "fermentables", "hops", "yeast", "mashTemperatureC"];
+const ITEM_OPTIONAL_KEYS = ["fermentationSteps"];
+const FERMENTATION_STEP_KEYS = ["name", "temperatureC", "days"];
+const FERMENTATION_STEPS_MAX = 10;
 const FERMENTABLE_KEYS = ["id", "massKg"];
 const FERMENTABLE_OPTIONAL_KEYS = ["use"];
 const HOP_KEYS = ["id", "massG", "use", "timeMin"];
@@ -89,6 +95,18 @@ function hopProblems(where: string, line: unknown): string[] {
   return problems;
 }
 
+function fermentationStepProblems(where: string, step: unknown): string[] {
+  if (!isRecord(step)) return [`${where}: not an object`];
+  const problems = keyProblems(where, step, FERMENTATION_STEP_KEYS);
+  const name = step.name;
+  if (typeof name !== "string" || name.trim() === "" || name !== name.trim() || name.length > 100) {
+    problems.push(`${where}: name must be 1 to 100 trimmed characters`);
+  }
+  if (!inRange(step.temperatureC, 0, 40)) problems.push(`${where}: temperatureC must be 0 to 40`);
+  if (!Number.isInteger(step.days) || !inRange(step.days, 1, 365)) problems.push(`${where}: days must be a whole number 1 to 365`);
+  return problems;
+}
+
 function lineProblems(where: string, value: unknown, check: (where: string, line: unknown) => string[], required: boolean): string[] {
   if (!Array.isArray(value)) return [`${where} must be an array`];
   if (required && value.length === 0) return [`${where} needs at least one line`];
@@ -98,7 +116,7 @@ function lineProblems(where: string, value: unknown, check: (where: string, line
 function itemProblems(item: unknown, index: number): string[] {
   const where = `items[${index}]`;
   if (!isRecord(item)) return [`${where}: not an object`];
-  const problems = keyProblems(where, item, ITEM_KEYS);
+  const problems = keyProblems(where, item, ITEM_KEYS, ITEM_OPTIONAL_KEYS);
   if (typeof item.slug !== "string" || !SLUG.test(item.slug)) problems.push(`${where}: slug must be lowercase and hyphenated`);
   problems.push(...textProblems(where, item));
   if (item.authored_by !== "Krausenbrew") problems.push(`${where}: authored_by must be Krausenbrew`);
@@ -107,6 +125,12 @@ function itemProblems(item: unknown, index: number): string[] {
   problems.push(...lineProblems(`${where}.hops`, item.hops, hopProblems, false));
   if (!YEAST_IDS.has(item.yeast as string)) problems.push(`${where}: ${String(item.yeast)} is not a catalogue yeast`);
   if (!inRange(item.mashTemperatureC, 60, 72)) problems.push(`${where}: mashTemperatureC must be 60 to 72`);
+  if ("fermentationSteps" in item) {
+    const steps = item.fermentationSteps;
+    if (!Array.isArray(steps)) problems.push(`${where}.fermentationSteps must be an array`);
+    else if (steps.length > FERMENTATION_STEPS_MAX) problems.push(`${where}.fermentationSteps has more than ${FERMENTATION_STEPS_MAX} steps`);
+    else problems.push(...steps.flatMap((step, stepIndex) => fermentationStepProblems(`${where}.fermentationSteps[${stepIndex}]`, step)));
+  }
   return problems;
 }
 

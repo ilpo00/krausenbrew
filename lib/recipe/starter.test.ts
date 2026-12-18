@@ -3,6 +3,7 @@ import { starters, type Starter } from "@krausenbrew/catalog";
 import { describe, expect, it } from "vitest";
 import { PRESET } from "../equipment/preset";
 import { DEFAULT_MASH_STEP_ID, toEngineInputs, validateRecipeBody } from "./body";
+import { computeNumbers } from "./calc";
 import { starterToBody } from "./starter";
 
 const cases = starters.map((starter) => [starter.slug, starter] as const);
@@ -27,6 +28,23 @@ describe("starterToBody", () => {
     expect(body.mashSteps).toEqual([{ id: DEFAULT_MASH_STEP_ID, temperatureC: starter.mashTemperatureC, timeMin: null }]);
     const ids = [...body.fermentables, ...body.hops, ...body.yeasts].map((line) => line.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it.each(cases)("%s: copies the fermentation steps with ids x-1 to x-n", (_slug, starter) => {
+    const body = starterToBody(starter);
+    expect(body.fermentationSteps).toEqual(starter.fermentationSteps!.map((step, index) => ({ id: `x-${index + 1}`, ...step })));
+    expect(validateRecipeBody(body)).toBe(true);
+  });
+
+  it.each(cases)("%s: the fermentation steps change no calculated number", (_slug, starter) => {
+    const body = starterToBody(starter);
+    const { fermentationSteps: _steps, ...without } = body;
+    expect(computeNumbers(body, PRESET)).toEqual(computeNumbers(without, PRESET));
+  });
+
+  it("sets no fermentation steps for a starter without a plan", () => {
+    const { fermentationSteps: _steps, ...bare } = starters[0];
+    expect("fermentationSteps" in starterToBody(bare)).toBe(false);
   });
 
   it.each(cases)("%s: the engine gives OG, IBU and ABV in starter bounds", (_slug, starter) => {
