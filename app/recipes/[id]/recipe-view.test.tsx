@@ -28,7 +28,7 @@ const OWN: OwnIngredient[] = [
   { id: "c-yeast", version: 1, name: "House yeast", kind: "yeast", body: { attenuation: 0.78 } },
 ];
 
-const NOOP: Actions = { edit: () => undefined, mash: { add: () => undefined, remove: () => undefined, move: () => undefined }, misc: { add: () => undefined, remove: () => undefined }, fermentation: { add: () => undefined, remove: () => undefined, move: () => undefined }, openAdd: () => undefined, closeAdd: () => undefined, pick: () => undefined, remove: () => undefined, move: () => undefined, openSubstitute: () => undefined, closeSubstitute: () => undefined, substitute: () => undefined, openPackFit: () => undefined, closePackFit: () => undefined, fitPack: () => undefined, openFitTarget: () => undefined, closeFitTarget: () => undefined, applyFitTarget: () => undefined };
+const NOOP: Actions = { edit: () => undefined, mash: { add: () => undefined, remove: () => undefined, move: () => undefined }, misc: { add: () => undefined, remove: () => undefined }, fermentation: { add: () => undefined, remove: () => undefined, move: () => undefined }, openAdd: () => undefined, closeAdd: () => undefined, pick: () => undefined, remove: () => undefined, move: () => undefined, openSubstitute: () => undefined, closeSubstitute: () => undefined, substitute: () => undefined, openPackFit: () => undefined, closePackFit: () => undefined, fitPack: () => undefined, openFitTarget: () => undefined, closeFitTarget: () => undefined, applyFitTarget: () => undefined, scaled: () => undefined };
 const EQUIPMENT = [{ id: "e1", name: "Brew Monk 30 L", body: PRESET }];
 
 function catalogue() {
@@ -510,5 +510,23 @@ describe("hop use label", () => {
     const html = render(stand);
     expect(html).toMatch(/<option[^>]*value="hopStand"[^>]*selected[^>]*>Whirlpool<\/option>|<option[^>]*selected[^>]*value="hopStand"[^>]*>Whirlpool<\/option>/);
     expect(html).not.toContain("Hop stand");
+  });
+});
+
+describe("amount fields", () => {
+  it("fill raw float amounts rounded: kg to 2 dp, hops to 1 dp, without editing the body", () => {
+    let edits = 0;
+    const raw = {
+      ...body(),
+      fermentables: body().fermentables.map((line) => ({ ...line, massKg: 0.28997861320378865 })),
+      hops: body().hops.map((line) => ({ ...line, massG: 0.28997861320378865 })),
+    };
+    const html = renderToStaticMarkup(
+      <RecipeView body={raw} styleOptions={[]} equipment={[]} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={null} fitting={null} targeting={false} actions={{ ...NOOP, edit: () => void (edits += 1) }} />,
+    );
+    expect(html).toContain('value="0.29"');
+    expect(html).toContain('value="0.3"');
+    expect(html).not.toContain("0.2899");
+    expect(edits).toBe(0);
   });
 });

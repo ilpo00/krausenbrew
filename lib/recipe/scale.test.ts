@@ -18,14 +18,14 @@ describe("scaleBodyToBatch", () => {
     const factor = 20 / body.batchSizeL;
     expect(scaled.batchSizeL).toBe(20);
     scaled.fermentables.forEach((line, index) => {
-      expect(line.massKg).toBeCloseTo(body.fermentables[index].massKg * factor, 12);
+      expect(line.massKg).toBe(Number((body.fermentables[index].massKg * factor).toFixed(2)));
       expect({ ...line, massKg: 0 }).toEqual({ ...body.fermentables[index], massKg: 0 });
     });
     scaled.hops.forEach((line, index) => {
-      expect(line.massG).toBeCloseTo(body.hops[index].massG * factor, 12);
+      expect(line.massG).toBe(Number((body.hops[index].massG * factor).toFixed(1)));
       expect({ ...line, massG: 0 }).toEqual({ ...body.hops[index], massG: 0 });
     });
-    expect(scaled.misc![0].amount).toBeCloseTo(2 * factor, 12);
+    expect(scaled.misc![0].amount).toBe(Number((2 * factor).toFixed(1)));
     expect({ ...scaled.misc![0], amount: 0 }).toEqual({ ...body.misc![0], amount: 0 });
     expect({ ...scaled, fermentables: [], hops: [], misc: [], batchSizeL: 0 }).toEqual({ ...body, fermentables: [], hops: [], misc: [], batchSizeL: 0 });
   });
@@ -54,5 +54,24 @@ describe("scaleBodyToBatch", () => {
     const down = scaleBodyToBatch(body, 0.5);
     expect(down.misc![1].amount).toBeGreaterThan(0);
     expect(down.fermentables.every((line) => line.massKg > 0)).toBe(true);
+  });
+
+  it("rounds fermentables to 2 dp, hops and misc to 1 dp and keeps OG and IBU within display precision", () => {
+    const body: RecipeBody = { ...citra(), misc: [misc(2)] };
+    const scaled = scaleBodyToBatch(body, 17.3);
+    const decimals = (value: number) => (String(value).split(".")[1] ?? "").length;
+    expect(scaled.fermentables.every((line) => decimals(line.massKg) <= 2)).toBe(true);
+    expect(scaled.hops.every((line) => decimals(line.massG) <= 1)).toBe(true);
+    expect(scaled.misc!.every((line) => decimals(line.amount) <= 1)).toBe(true);
+    const factor = 17.3 / body.batchSizeL;
+    const exact: RecipeBody = {
+      ...scaled,
+      fermentables: body.fermentables.map((line) => ({ ...line, massKg: line.massKg * factor })),
+      hops: body.hops.map((line) => ({ ...line, massG: line.massG * factor })),
+    };
+    const rounded = computeNumbers(scaled, PRESET)!;
+    const unrounded = computeNumbers(exact, PRESET)!;
+    expect(Math.abs(rounded.og - unrounded.og)).toBeLessThanOrEqual(0.001);
+    expect(Math.abs(rounded.ibu - unrounded.ibu)).toBeLessThanOrEqual(0.1);
   });
 });

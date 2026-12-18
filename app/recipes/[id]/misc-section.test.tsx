@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MISC_MAX_LINES, newRecipeBody, type MiscLine, type RecipeBody } from "../../../lib/recipe/body";
 import { updateMiscLine } from "../../../lib/recipe/misc";
-import { parseWhole } from "../../../lib/recipe/fields";
+import { parseLimited, parseWhole } from "../../../lib/recipe/fields";
 import { TEXT } from "./messages";
 import { MiscSection, createMiscActions, miscAddId, miscNameId, type MiscActions } from "./misc-section";
 
@@ -123,5 +123,20 @@ describe("misc actions", () => {
     const full = harness(bodyWith(lines(MISC_MAX_LINES)));
     full.actions.add();
     expect(full.focus).toEqual([]);
+  });
+});
+
+describe("misc amount field", () => {
+  it("fills a raw float amount rounded to 1 dp without editing the body", () => {
+    let edits = 0;
+    const html = renderToStaticMarkup(
+      <MiscSection body={bodyWith(lines(1, { amount: 0.28997861320378865 }))} edit={() => void (edits += 1)} actions={NOOP} />,
+    );
+    expect(html.match(/<input[^>]*id="m0-amount"[^>]*>/)![0]).toContain('value="0.3"');
+    expect(edits).toBe(0);
+  });
+
+  it("stages typed input exactly", () => {
+    expect(parseLimited("0.123", "miscAmount")).toEqual({ ok: true, value: 0.123 });
   });
 });

@@ -1,3 +1,4 @@
+import { roundKg, roundWholeG } from "../batch/format";
 import type { EquipmentBody } from "../equipment/body";
 import { parseNumber } from "../library/body";
 import { toEngineInputs, type RecipeBody } from "./body";
@@ -41,9 +42,6 @@ export function parseTarget(target: Target, text: string): { ok: true; value: nu
   return { ok: true, value };
 }
 
-const roundKg = (value: number) => Number(value.toFixed(2));
-const roundG = (value: number) => Math.round(value);
-
 export function currentTarget(body: RecipeBody, equipment: EquipmentBody | null, target: Target): string {
   const numbers = computeNumbers(body, equipment);
   return numbers ? format(target, numbers[target]) : "";
@@ -72,8 +70,8 @@ export function fitToTarget(body: RecipeBody, equipment: EquipmentBody | null, t
     lines.push({ id: line.id, name: line.name, kind: "fermentables", now: formatKg(line.massKg), after: formatKg(after) });
   });
   body.hops.forEach((line, index) => {
-    const after = roundG(solved.hops[index].massG);
-    if (roundG(line.massG) === after) return;
+    const after = roundWholeG(solved.hops[index].massG);
+    if (roundWholeG(line.massG) === after) return;
     masses.set(line.id, after);
     lines.push({ id: line.id, name: line.name, kind: "hops", now: formatGrams(line.massG), after: formatGrams(after) });
   });

@@ -8,12 +8,12 @@ This run checks the harness, not any model: the `fake` model returns fixed inten
 
 | Prompt | schema | ids-first | ids-final | targets-first | targets-final | clone | refusal | OG | IBU | EBC | Retries | Tokens | Cost (USD) | Latency (ms) | Failures |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| american-pale-ale | pass | pass | pass | pass | pass | pass | n/a | 1.050 | 35.0 | 12.4 | 0 | not reported | not reported | 0 | – |
+| american-pale-ale | pass | pass | pass | pass | pass | pass | n/a | 1.050 | 34.9 | 12.4 | 0 | not reported | not reported | 0 | – |
 | german-pils | pass | pass | pass | pass | pass | pass | n/a | 1.048 | 32.0 | 5.4 | 0 | not reported | not reported | 0 | – |
 | english-bitter | pass | pass | pass | pass | pass | pass | n/a | 1.040 | 32.0 | 22.0 | 0 | not reported | not reported | 0 | – |
-| irish-dry-stout | pass | pass | pass | pass | pass | pass | n/a | 1.045 | 38.0 | 70.0 | 0 | not reported | not reported | 0 | – |
-| guinness-clone | pass | pass | pass | pass | pass | pass | n/a | 1.040 | 40.0 | 80.0 | 0 | not reported | not reported | 0 | – |
-| paulaner-hefe-clone | pass | pass | pass | pass | pass | pass | n/a | 1.050 | 13.0 | 9.0 | 0 | not reported | not reported | 0 | – |
+| irish-dry-stout | pass | pass | pass | pass | pass | pass | n/a | 1.045 | 38.0 | 69.8 | 0 | not reported | not reported | 0 | – |
+| guinness-clone | pass | pass | pass | pass | pass | pass | n/a | 1.040 | 40.0 | 80.2 | 0 | not reported | not reported | 0 | – |
+| paulaner-hefe-clone | pass | pass | pass | pass | pass | pass | n/a | 1.050 | 13.1 | 9.0 | 0 | not reported | not reported | 0 | – |
 | leftover-hops-apa | pass | pass | pass | pass | pass | pass | n/a | 1.050 | 35.0 | 12.4 | 0 | not reported | not reported | 0 | – |
 | low-alcohol-ale | pass | pass | pass | pass | pass | pass | n/a | 1.028 | 22.0 | 8.3 | 0 | not reported | not reported | 0 | – |
 | west-coast-ipa | pass | pass | pass | pass | pass | pass | n/a | 1.064 | 65.0 | 14.7 | 0 | not reported | not reported | 0 | – |

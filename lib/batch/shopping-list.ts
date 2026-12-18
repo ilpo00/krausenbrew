@@ -1,7 +1,7 @@
 import { SALTS, withMisc, withWater, type MiscLine, type RecipeBody } from "../recipe/body";
 import { NBSP } from "../recipe/fields";
 import { HOP_USE_LABEL } from "../recipe/hop-use";
-import { SALT_NAME, amount, miscAmount } from "./format";
+import { SALT_NAME, amount, kgAmount, miscAmount, yeastAmount } from "./format";
 
 export type ShoppingAddition = { label: string; amount: string };
 export type ShoppingRow = { name: string; amount: string; additions?: ShoppingAddition[] };
@@ -29,7 +29,7 @@ function merge<T extends { name: string }>(
 
 const kgOrG = (kg: number) => {
   const grams = Math.round(kg * 1000);
-  return grams < 1000 ? amount(grams, "g", 0) : amount(kg, "kg", 2);
+  return grams < 1000 ? amount(grams, "g", 0) : kgAmount(kg);
 };
 
 const shown = (row: { amount: string }) => Number.parseFloat(row.amount) !== 0;
@@ -70,7 +70,7 @@ export function buildShoppingList(source: RecipeBody): ShoppingList {
   const recipe = withMisc(withWater(source));
   const fermentables = merge(recipe.fermentables, (line) => line.massKg, identity).map((row) => ({ name: row.name, amount: kgOrG(row.total) }));
   const hops = hopRows(recipe.hops);
-  const yeasts = merge(recipe.yeasts, () => 1, identity).map((row) => ({ name: row.name, amount: `${row.total}${NBSP}${row.total === 1 ? "pack" : "packs"}` }));
+  const yeasts = merge(recipe.yeasts, () => 1, identity).map((row) => ({ name: row.name, amount: yeastAmount(row.total) }));
   const { mashSalts, spargeSalts } = recipe.water;
   const salts = SALTS.map((salt) => ({ name: SALT_NAME[salt], total: mashSalts[salt] + spargeSalts[salt] }))
     .filter((row) => row.total > 0)

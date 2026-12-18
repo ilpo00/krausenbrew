@@ -1,3 +1,4 @@
+import { hopAmount, kgAmount, miscAmount } from "../batch/format";
 import { lovibondToEbc, oneDecimal } from "../library/colour";
 import {
   SALTS,
@@ -50,10 +51,10 @@ type Described<T> = { label: (line: T) => string; fields: { field: string; show:
 const unit = (value: number | string, text: string) => `${value}${NBSP}${text}`;
 
 const FERMENTABLE: Described<FermentableLine> = {
-  label: (line) => `${line.name}, ${unit(line.massKg, "kg")}, ${line.use}`,
+  label: (line) => `${line.name}, ${kgAmount(line.massKg)}, ${line.use}`,
   fields: [
     { field: "Name", show: (line) => line.name },
-    { field: "Amount", show: (line) => unit(line.massKg, "kg") },
+    { field: "Amount", show: (line) => kgAmount(line.massKg) },
     { field: "Use", show: (line) => line.use },
     { field: "Potential", show: (line) => unit(line.potentialPpg, "PPG") },
     { field: "Colour", show: (line) => unit(oneDecimal(lovibondToEbc(line.colourLovibond)), "EBC") },
@@ -61,10 +62,10 @@ const FERMENTABLE: Described<FermentableLine> = {
 };
 
 const HOP: Described<HopLine> = {
-  label: (line) => `${line.name}, ${unit(line.massG, "g")}, ${line.use}`,
+  label: (line) => `${line.name}, ${hopAmount(line.massG)}, ${line.use}`,
   fields: [
     { field: "Name", show: (line) => line.name },
-    { field: "Amount", show: (line) => unit(line.massG, "g") },
+    { field: "Amount", show: (line) => hopAmount(line.massG) },
     { field: "Use", show: (line) => line.use },
     { field: "Time", show: (line) => unit(line.timeMin, "min") },
     { field: "Form", show: (line) => line.form },
@@ -82,10 +83,10 @@ const YEAST: Described<YeastLine> = {
 };
 
 const MISC: Described<MiscLine> = {
-  label: (line) => `${line.name}, ${unit(line.amount, line.unit)}, ${line.stage}`,
+  label: (line) => `${line.name}, ${miscAmount(line.amount, line.unit)}, ${line.stage}`,
   fields: [
     { field: "Name", show: (line) => line.name },
-    { field: "Amount", show: (line) => unit(line.amount, line.unit) },
+    { field: "Amount", show: (line) => miscAmount(line.amount, line.unit) },
     { field: "Stage", show: (line) => line.stage },
     { field: "Time", show: (line) => (line.timeMin === null ? "None" : unit(line.timeMin, "min")) },
     { field: "Notes", show: (line) => (line.notes === "" ? "None" : line.notes) },

@@ -1,7 +1,7 @@
 import { starters } from "@krausenbrew/catalog";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { miscAmount } from "../../../lib/batch/format";
+import { hopAmount, kgAmount } from "../../../lib/batch/format";
 import { PRESET, PRESET_NAME } from "../../../lib/equipment/preset";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { NBSP } from "../../../lib/recipe/fields";
@@ -56,7 +56,7 @@ export default async function StarterPage({
           {body.fermentables.map((line) => (
             <li key={line.id} className={styles.line}>
               <span>{line.name}</span>
-              <span className={styles.amount}>{miscAmount(line.massKg, "kg")}</span>
+              <span className={styles.amount}>{kgAmount(line.massKg)}</span>
             </li>
           ))}
         </ul>
@@ -70,7 +70,7 @@ export default async function StarterPage({
                   {hop.use === "dryHop" ? HOP_USE_LABEL[hop.use] : `${HOP_USE_LABEL[hop.use]} ${hop.timeMin}${NBSP}min`}
                 </span>
               </span>
-              <span className={styles.amount}>{miscAmount(hop.massG, "g")}</span>
+              <span className={styles.amount}>{hopAmount(hop.massG)}</span>
             </li>
           ))}
         </ul>

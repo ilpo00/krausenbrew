@@ -2,7 +2,7 @@ import type { Ref } from "react";
 import type { HopLine } from "../../../lib/recipe/body";
 import { HOP_USE_LABEL } from "../../../lib/recipe/hop-use";
 import { NBSP } from "../../../lib/recipe/fields";
-import { amount } from "../../../lib/batch/format";
+import { amount, hopAmount, kgAmount } from "../../../lib/batch/format";
 import { format } from "../../../lib/recipe/style-fit";
 import { withUnit } from "../[id]/messages";
 import { numberRows } from "../[id]/number-rows";
@@ -15,8 +15,8 @@ const USE_LABEL: Record<HopLine["use"], string> = {
   ...HOP_USE_LABEL,
 };
 
-const kg = (value: number) => (value > 0 && value < 0.01 ? `<${NBSP}0.01${NBSP}kg` : amount(value, "kg", 2));
-const grams = (value: number) => (value > 0 && value < 0.1 ? `<${NBSP}0.1${NBSP}g` : amount(value, "g"));
+const kg = (value: number) => (value > 0 && value < 0.01 ? `<${NBSP}0.01${NBSP}kg` : kgAmount(value));
+const grams = (value: number) => (value > 0 && value < 0.1 ? `<${NBSP}0.1${NBSP}g` : hopAmount(value));
 
 function hopDetail(hop: HopLine): string {
   if (hop.use === "boil") return `${USE_LABEL.boil}, ${amount(hop.timeMin, "min", 0)}`;

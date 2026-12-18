@@ -185,6 +185,15 @@ describe("generateSteps misc", () => {
     expect(order(withHops([]))).toEqual(["mash-water", "grain", "mash", "sparge", "pre-boil", "boil", "hop-h60", "hop-h5", "chill", "record-og", "pitch", "hop-h-dry"]);
   });
 
+  it("shows a raw float amount rounded: hops to 1 dp, misc to 1 dp, misc kg to 1 dp", () => {
+    const raw = 0.28997861320378865;
+    const steps = ids({ ...base, hops: [hop("h-raw", "Raw", "boil", raw, 60)], misc: [line("a", "whirlpool", null, { amount: raw }), line("b", "whirlpool", null, { amount: raw, unit: "kg" })] });
+    expect(steps.find((step) => step.id === "hop-h-raw")?.title).toBe(`Add Raw 0.3${NB}g at 60${NB}min`);
+    expect(steps.find((step) => step.id === "misc-a")?.title).toBe(`Add Item a 0.3${NB}g`);
+    expect(steps.find((step) => step.id === "misc-b")?.title).toBe(`Add Item b 0.3${NB}kg`);
+    expect(steps.filter((step) => /^(hop|misc)-/.test(step.id)).map((step) => step.title).join("\n")).not.toMatch(/\d\.\d{2,}/);
+  });
+
   it("titles a step with trimmed name, amount and trimmed notes", () => {
     const steps = ids(withHops([line("a", "whirlpool", null, { notes: "  stir well " }), line("b", "whirlpool", null, { amount: 2, unit: "each" })]));
     expect(steps.find((step) => step.id === "misc-a")).toEqual({ id: "misc-a", title: `Add Item a 1.5${NB}g`, details: ["stir well"] });

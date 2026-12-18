@@ -243,3 +243,20 @@ describe("shoppingListText", () => {
     expect(shoppingListText([])).toBe("");
   });
 });
+
+describe("buildShoppingList raw amounts", () => {
+  it("shows kg to 2 dp, misc to 1 dp and whole yeast packs", () => {
+    const list = make({
+      fermentables: [malt("a", "Pale", 0.28997861320378865), malt("b", "Base", 3.06)],
+      misc: [misc("m", "Moss", 0.28997861320378865, "g")],
+      yeasts: [yeast("y", "US-05")],
+    });
+    expect(rows(list, "Fermentables")).toEqual([
+      { name: "Pale", amount: `290${NBSP}g` },
+      { name: "Base", amount: `3.06${NBSP}kg` },
+    ]);
+    expect(rows(list, "Misc")).toEqual([{ name: "Moss", amount: `0.3${NBSP}g` }]);
+    expect(rows(list, "Yeast")).toEqual([{ name: "US-05", amount: `1${NBSP}pack` }]);
+    expect(shoppingListText(buildShoppingList(list))).not.toMatch(/\d\.\d{3,}/);
+  });
+});

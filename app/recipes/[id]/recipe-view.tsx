@@ -12,6 +12,7 @@ import {
   type RecipeBody,
   type YeastLine,
 } from "../../../lib/recipe/body";
+import { hopGNumber, kgNumber } from "../../../lib/batch/format";
 import type { Numbers } from "../../../lib/recipe/calc";
 import { HOP_USE_LABEL } from "../../../lib/recipe/hop-use";
 import { updateLine, type Line, type Source } from "../../../lib/recipe/edit";
@@ -62,6 +63,7 @@ export type Actions = {
   openFitTarget: () => void;
   closeFitTarget: () => void;
   applyFitTarget: (update: (body: RecipeBody) => RecipeBody) => void;
+  scaled: () => void;
 };
 
 export type ViewProps = {
@@ -160,7 +162,7 @@ function LineItem({
           id: `${item.id}-mass`,
           label: "Amount",
           limit: "massKg",
-          initial: String(item.massKg),
+          initial: kgNumber(item.massKg),
           patch: (massKg) => ({ massKg }),
           onEnter: addAnother,
         })}
@@ -191,7 +193,7 @@ function LineItem({
           id: `${item.id}-mass`,
           label: "Amount",
           limit: "massG",
-          initial: String(item.massG),
+          initial: hopGNumber(item.massG),
           patch: (massG) => ({ massG }),
         })}
         {numberField(actions, kind, item, {
@@ -457,7 +459,7 @@ export function RecipeView(props: ViewProps) {
         </div>
         {isQuestionOpen(scale, body) && (
           <BatchScaleQuestion
-            onScale={() => setScale(scaleIngredients(scale, actions.edit, focusBatchInput))}
+            onScale={() => setScale(scaleIngredients(scale, actions.edit, actions.scaled))}
             onKeep={() => setScale(keepAsIs(scale, actions.edit, focusBatchInput))}
           />
         )}

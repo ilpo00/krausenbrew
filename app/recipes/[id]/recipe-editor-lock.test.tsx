@@ -33,6 +33,7 @@ const NOOP: Actions = {
   openFitTarget: () => undefined,
   closeFitTarget: () => undefined,
   applyFitTarget: () => undefined,
+  scaled: () => undefined,
 };
 
 const renamed = (name: string) => (current: RecipeBody) => ({ ...current, name });

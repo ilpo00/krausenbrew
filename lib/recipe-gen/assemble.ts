@@ -8,6 +8,7 @@ import {
 } from "@krausenbrew/brew-calc";
 import type { IngredientType } from "@krausenbrew/catalog";
 import type { EquipmentBody } from "../equipment/body";
+import { roundHopG, roundKg, roundMisc } from "../batch/format";
 import type { OwnLibrary } from "../library/repository";
 import { newRecipeBody, toEngineInputs, type FermentableLine, type HopLine, type RecipeBody, type YeastLine } from "../recipe/body";
 import { computeNumbers, type Numbers } from "../recipe/calc";
@@ -75,13 +76,13 @@ export function assembleRecipe(
     fermentables: grist.map(({ entry, source }, index): FermentableLine => ({
       ...(newLine(source, `f-${index + 1}`, base.boilTimeMin) as FermentableLine),
       use: entry.use,
-      massKg: (entry.sharePercent / shareTotal) * START_KG_PER_L * targets.batchSizeL,
+      massKg: roundKg((entry.sharePercent / shareTotal) * START_KG_PER_L * targets.batchSizeL),
     })),
     hops: hopping.map(({ entry, source }, index): HopLine => {
       const line = newLine(source, `h-${index + 1}`, base.boilTimeMin) as HopLine;
       switch (entry.role) {
         case "dryHop":
-          return { ...line, use: "dryHop", timeMin: 0, massG: (dryHopGPerL * targets.batchSizeL) / dryCount };
+          return { ...line, use: "dryHop", timeMin: 0, massG: roundHopG((dryHopGPerL * targets.batchSizeL) / dryCount) };
         case "hopStand":
           return { ...line, use: "hopStand", timeMin: entry.timeMin, temperatureC: entry.temperatureC, massG: 1 };
         case "firstWort":
@@ -95,7 +96,7 @@ export function assembleRecipe(
     ),
     mashSteps: intent.mashSteps.map((step, index) => ({ id: `mash-step-${index + 1}`, ...step })),
     fermentationSteps: intent.fermentationSteps.map((step, index) => ({ id: `ferm-${index + 1}`, ...step })),
-    misc: intent.misc.map((line, index) => ({ id: `misc-${index + 1}`, ...line })),
+    misc: intent.misc.map((line, index) => ({ id: `misc-${index + 1}`, ...line, amount: roundMisc(line.amount) })),
   };
 
   const solve = (solver: "og" | "colour" | "ibu", run: (recipe: Recipe, engine: Equipment) => Recipe | null) => {
@@ -107,8 +108,8 @@ export function assembleRecipe(
     }
     body = {
       ...body,
-      fermentables: body.fermentables.map((line, index) => ({ ...line, massKg: result.fermentables[index].massKg })),
-      hops: body.hops.map((line, index) => ({ ...line, massG: result.hops[index].massG })),
+      fermentables: body.fermentables.map((line, index) => ({ ...line, massKg: roundKg(result.fermentables[index].massKg) })),
+      hops: body.hops.map((line, index) => ({ ...line, massG: roundHopG(result.hops[index].massG) })),
     };
   };
 
@@ -124,7 +125,7 @@ export function assembleRecipe(
     hops: body.hops.map((line, index) =>
       line.use === "dryHop"
         ? line
-        : { ...line, massG: ibuPerGram[index] > 0 ? hopping[index].entry.bitternessPercent / ibuPerGram[index] : 0 },
+        : { ...line, massG: ibuPerGram[index] > 0 ? roundHopG(hopping[index].entry.bitternessPercent / ibuPerGram[index]) : 0 },
     ),
   };
   if (solving && body.hops.length > 0) solve("ibu", (recipe, engine) => scaleHopsForIbu(recipe, engine, targets.ibu));

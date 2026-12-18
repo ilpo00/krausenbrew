@@ -171,7 +171,7 @@ describe("fitToTarget limits and rounding", () => {
 
   it("never shows 0 for a positive amount that rounds to zero", () => {
     const tiny = { ...body(), hops: body().hops.map((line) => (line.id === "h1" ? { ...line, massG: 0.2 } : line)) };
-    const outcome = ok(fitToTarget(tiny, PRESET, "ibu", "30"));
+    const outcome = ok(fitToTarget(tiny, PRESET, "ibu", "60"));
     const line = outcome.lines.find((item) => item.id === "h1")!;
     expect(line.now).toBe(`<1${NBSP}g`);
     const small = { ...body(), fermentables: body().fermentables.map((item) => ({ ...item, massKg: 0.004 })) };

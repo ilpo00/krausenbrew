@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { hopAmount, kgAmount } from "../../../lib/batch/format";
 import type { EquipmentBody } from "../../../lib/equipment/body";
 import type { HopLine, RecipeBody } from "../../../lib/recipe/body";
 import { computeNumbers, type Numbers } from "../../../lib/recipe/calc";
@@ -90,7 +91,7 @@ export function SubstitutePreview({ kind, line, picked, amount, body, equipment,
   const computable = before !== null && afterNumbers !== null;
   const unverified = "type" in picked && !picked.verified;
   const id = `${line.id}-preview`;
-  const keepAmountText = "massG" in line ? withUnit(line.massG, "g") : withUnit((line as { massKg: number }).massKg, "kg");
+  const keepAmountText = "massG" in line ? hopAmount(line.massG) : kgAmount((line as { massKg: number }).massKg);
 
   const options: { value: Amount; label: string; disabled: boolean }[] = [
     { value: "keep-amount", label: `Keep amount (${keepAmountText})`, disabled: false },
@@ -98,7 +99,7 @@ export function SubstitutePreview({ kind, line, picked, amount, body, equipment,
   if (kind === "hops") {
     options.push({
       value: "keep-ibu",
-      label: `Keep IBU (${keepIbu === null ? "not possible" : withUnit(keepIbu.toFixed(1), "g")})`,
+      label: `Keep IBU (${keepIbu === null ? "not possible" : hopAmount(keepIbu)})`,
       disabled: keepIbu === null,
     });
   }

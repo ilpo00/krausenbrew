@@ -159,3 +159,14 @@ describe("conflict revision eligibility", () => {
     expect(validConflict({ version: 4, body: "x" })).toBeNull();
   });
 });
+
+describe("compareBodies amounts", () => {
+  it("rounds ingredient amounts like the editor", () => {
+    const other = base();
+    other.fermentables = [{ ...other.fermentables[0], massKg: 0.28997861320378865 }];
+    other.misc = [{ ...other.misc![0], amount: 0.28997861320378865 }];
+    const { lines } = compare(other);
+    expect(lines.fermentables[0].changes).toEqual([{ field: "Amount", yours: `5${NBSP}kg`, other: `0.29${NBSP}kg` }]);
+    expect(lines.misc[0].changes[0].other).toBe(`0.3${NBSP}each`);
+  });
+});
