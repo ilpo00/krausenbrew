@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { hopAmount } from "../../../lib/batch/format";
 import type { EquipmentBody } from "../../../lib/equipment/body";
 import type { HopLine, RecipeBody } from "../../../lib/recipe/body";
 import { PACK_DEFAULT_G, fitToPacks, parsePackG } from "../../../lib/recipe/pack-fit";
@@ -72,7 +73,7 @@ export function PackFitPreview({ line, body, equipment, packText, picked, onPack
         )}
       </div>
       <p className={styles.help} data-testid={`${id}-now`}>
-        {TEXT.packFitAmountNow} {withUnit(line.massG, "g")}
+        {TEXT.packFitAmountNow} {hopAmount(line.massG)}
         {!dry && fit?.ibuNow != null && (
           <>
             {" · "}
@@ -87,7 +88,7 @@ export function PackFitPreview({ line, body, equipment, packText, picked, onPack
       )}
       {fits ? (
         <p className={styles.help} data-testid={`${id}-fits`}>
-          {withUnit(line.massG, "g")} already fits {fits.label}
+          {hopAmount(line.massG)} already fits {fits.label}
         </p>
       ) : (
         options.length > 0 && (
@@ -103,7 +104,7 @@ export function PackFitPreview({ line, body, equipment, packText, picked, onPack
                   onChange={() => onPick(option.massG)}
                 />
                 <span>
-                  {withUnit(option.massG, "g")} ({option.label})
+                  {hopAmount(option.massG)} ({option.label})
                   {!dry && option.ibu !== null && (
                     <span data-testid={`${id}-ibu-${option.quarters}`}>
                       {", "}

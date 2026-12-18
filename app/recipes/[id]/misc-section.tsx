@@ -11,6 +11,7 @@ import {
   type MiscUnit,
   type RecipeBody,
 } from "../../../lib/recipe/body";
+import { miscNumber } from "../../../lib/batch/format";
 import { LIMITS, parseLimited, parseWhole } from "../../../lib/recipe/fields";
 import { addMiscLine, removeMiscLine, updateMiscLine } from "../../../lib/recipe/misc";
 import { Field } from "./field";
@@ -86,7 +87,7 @@ function LineItem({ line, edit, actions }: { line: MiscLine; edit: Edit; actions
           id={`${line.id}-amount`}
           label="Amount"
           labelledBy={labelledBy}
-          initial={String(line.amount)}
+          initial={miscNumber(line.amount)}
           parse={(text) => parseLimited(text, "miscAmount")}
           onStage={(amount) => patch({ amount }, "stage")}
           onCommit={(amount) => patch({ amount }, "now")}

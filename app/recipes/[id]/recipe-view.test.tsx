@@ -512,3 +512,21 @@ describe("hop use label", () => {
     expect(html).not.toContain("Hop stand");
   });
 });
+
+describe("amount fields", () => {
+  it("fill raw float amounts rounded: kg to 2 dp, hops to 1 dp, without editing the body", () => {
+    let edits = 0;
+    const raw = {
+      ...body(),
+      fermentables: body().fermentables.map((line) => ({ ...line, massKg: 0.28997861320378865 })),
+      hops: body().hops.map((line) => ({ ...line, massG: 0.28997861320378865 })),
+    };
+    const html = renderToStaticMarkup(
+      <RecipeView body={raw} styleOptions={[]} equipment={[]} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={null} fitting={null} targeting={false} actions={{ ...NOOP, edit: () => void (edits += 1) }} />,
+    );
+    expect(html).toContain('value="0.29"');
+    expect(html).toContain('value="0.3"');
+    expect(html).not.toContain("0.2899");
+    expect(edits).toBe(0);
+  });
+});

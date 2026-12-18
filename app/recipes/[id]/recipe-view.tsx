@@ -12,6 +12,7 @@ import {
   type RecipeBody,
   type YeastLine,
 } from "../../../lib/recipe/body";
+import { hopGNumber, kgNumber } from "../../../lib/batch/format";
 import type { Numbers } from "../../../lib/recipe/calc";
 import { HOP_USE_LABEL } from "../../../lib/recipe/hop-use";
 import { updateLine, type Line, type Source } from "../../../lib/recipe/edit";
@@ -160,7 +161,7 @@ function LineItem({
           id: `${item.id}-mass`,
           label: "Amount",
           limit: "massKg",
-          initial: String(item.massKg),
+          initial: kgNumber(item.massKg),
           patch: (massKg) => ({ massKg }),
           onEnter: addAnother,
         })}
@@ -191,7 +192,7 @@ function LineItem({
           id: `${item.id}-mass`,
           label: "Amount",
           limit: "massG",
-          initial: String(item.massG),
+          initial: hopGNumber(item.massG),
           patch: (massG) => ({ massG }),
         })}
         {numberField(actions, kind, item, {

@@ -7,6 +7,7 @@ import {
   type Recipe,
 } from "@krausenbrew/brew-calc";
 import type { Starter } from "@krausenbrew/catalog";
+import { KG_DECIMALS, roundHopG, roundKg } from "../batch/format";
 import { PRESET } from "../equipment/preset";
 import { toEngineInputs, type RecipeBody } from "./body";
 import { computeNumbers, type Numbers } from "./calc";
@@ -59,8 +60,8 @@ function bodyWith(starter: Starter, amounts: Amounts): RecipeBody {
   const body = starterToBody(starter);
   return {
     ...body,
-    fermentables: body.fermentables.map((line) => ({ ...line, massKg: amounts[line.id] })),
-    hops: body.hops.map((line) => ({ ...line, massG: amounts[line.id] })),
+    fermentables: body.fermentables.map((line) => ({ ...line, massKg: roundKg(amounts[line.id]) })),
+    hops: body.hops.map((line) => ({ ...line, massG: roundHopG(amounts[line.id]) })),
   };
 }
 
@@ -85,8 +86,8 @@ export function solveTarget(
   if (!fits) return { reason: TOO_MUCH };
   return {
     amounts: Object.fromEntries([
-      ...body.fermentables.map((line, index) => [line.id, result.fermentables[index].massKg]),
-      ...body.hops.map((line, index) => [line.id, result.hops[index].massG]),
+      ...body.fermentables.map((line, index) => [line.id, roundKg(result.fermentables[index].massKg)]),
+      ...body.hops.map((line, index) => [line.id, roundHopG(result.hops[index].massG)]),
     ]),
   };
 }
@@ -110,7 +111,7 @@ export function targetPosition({ min, max, step }: TargetRange, value: number): 
 }
 
 export function formatKg(value: number): string {
-  const text = value.toFixed(2);
+  const text = value.toFixed(KG_DECIMALS);
   return `${value > 0 && Number(text) === 0 ? "<0.01" : text}${NBSP}kg`;
 }
 

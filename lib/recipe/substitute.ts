@@ -1,5 +1,6 @@
 import { hopMassForSameIbu } from "@krausenbrew/brew-calc";
 import type { EquipmentBody } from "../equipment/body";
+import { roundHopG } from "../batch/format";
 import { LIMITS } from "./fields";
 import { toEngineInputs, type FermentableLine, type HopLine, type LineKind, type RecipeBody } from "./body";
 import { lineKindOf, newLine, type Line, type Source } from "./edit";
@@ -26,7 +27,7 @@ export function keepIbuMassG(body: RecipeBody, equipment: EquipmentBody | null, 
   const { recipe, equipment: engineEquipment } = toEngineInputs(body, equipment);
   const massG = hopMassForSameIbu(recipe, engineEquipment, index, replacement);
   if (massG === null) return null;
-  const rounded = Math.round(massG * 10) / 10;
+  const rounded = roundHopG(massG);
   return rounded <= LIMITS.massG.max ? rounded : null;
 }
 

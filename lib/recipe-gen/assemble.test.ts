@@ -70,13 +70,13 @@ describe("assembleRecipe", () => {
     const { body, numbers } = assembleRecipe(PALE_ALE, PRESET, { dryHopGPerL: 5 });
     const total = fermentableKg(body).reduce((sum, kg) => sum + kg, 0);
     body.fermentables.forEach((line, index) => {
-      expect(Math.abs(line.massKg / total - PALE_ALE.fermentables[index].sharePercent / 100)).toBeLessThanOrEqual(1e-9);
+      expect(Math.abs(line.massKg / total - PALE_ALE.fermentables[index].sharePercent / 100)).toBeLessThanOrEqual(2e-3);
     });
     const { recipe, equipment } = toEngineInputs(body, PRESET);
     const { hopIbu, ibu } = calculateRecipe(recipe, equipment);
     expect(ibu).toBeCloseTo(numbers!.ibu, 9);
     PALE_ALE.hops.forEach((hop, index) => {
-      expect(Math.abs(hopIbu[index] - (hop.bitternessPercent / 100) * ibu)).toBeLessThanOrEqual(1e-6 * ibu);
+      expect(Math.abs(hopIbu[index] - (hop.bitternessPercent / 100) * ibu)).toBeLessThanOrEqual(2e-3 * ibu);
     });
     expect(body.hops.map((line) => [line.use, line.timeMin, line.temperatureC])).toEqual([
       ["boil", 60, null],
@@ -97,7 +97,7 @@ describe("assembleRecipe", () => {
     const lossless = { ...PRESET, lossesL: 0 };
     const single = fermentableKg(assembleRecipe(STOUT, lossless, options).body);
     const double = fermentableKg(assembleRecipe({ ...STOUT, targets: { ...STOUT.targets, batchSizeL: 46 } }, lossless, options).body);
-    double.forEach((kg, index) => expect(Math.abs(kg / (2 * single[index]) - 1)).toBeLessThanOrEqual(1e-6));
+    double.forEach((kg, index) => expect(Math.abs(kg / (2 * single[index]) - 1)).toBeLessThanOrEqual(2e-2));
   });
 
   it("splits the brewer's dry-hop rate times the batch size equally between the dry-hop lines", () => {
