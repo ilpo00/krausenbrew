@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { HopLine, MiscLine, RecipeBody } from "../recipe/body";
+import type { FermentableLine, HopLine, MiscLine, RecipeBody } from "../recipe/body";
 import { generateSteps, type Step } from "./brew-day";
 import { EQUIPMENT, WATER, recipe } from "./fixture";
 import { buildBatchBody } from "./snapshot";
@@ -48,14 +48,15 @@ describe("generateSteps", () => {
     const b = batch(salted);
     expect(flat(generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot))).toEqual([
       ["mash-water", `Fill the mash water: ${b.calc_snapshot.numbers.mashL.toFixed(1)}${NB}L`, `Mash salts: Gypsum 3${NB}g, Calcium chloride 0.25${NB}g`],
+      ["grain", "Add the grain", `${base.fermentables[0].name} 5${NB}kg`],
       ["mash", `Mash at 66${NB}°C`],
       ["sparge", `Sparge with ${b.calc_snapshot.numbers.spargeL.toFixed(1)}${NB}L`, `Sparge salts: Gypsum 1${NB}g`],
       ["pre-boil", `Check the pre-boil volume: ${b.calc_snapshot.numbers.preBoilL.toFixed(1)}${NB}L`, "Take a gravity reading and record it on the batch page."],
       ["boil", `Boil for 60${NB}min`],
       ["hop-h1", `Add ${base.hops[0].name} 30${NB}g at 60${NB}min`],
       ["chill", `Chill and transfer ${b.calc_snapshot.numbers.postBoilL.toFixed(1)}${NB}L`],
-      ["pitch", "Pitch the yeast", base.yeasts[0].name],
       ["record-og", `Record the original gravity: expected ${b.calc_snapshot.numbers.og.toFixed(3)}${NB}SG`],
+      ["pitch", "Pitch the yeast", base.yeasts[0].name],
     ]);
   });
 
@@ -64,6 +65,7 @@ describe("generateSteps", () => {
     const steps = generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot);
     expect(steps.map((step) => step.id)).toEqual([
       "mash-water",
+      "grain",
       "mash",
       "sparge",
       "pre-boil",
@@ -73,23 +75,23 @@ describe("generateSteps", () => {
       "hop-h-b30",
       "hop-h-stand",
       "chill",
-      "pitch",
       "record-og",
+      "pitch",
       "hop-h-dry",
     ]);
-    expect(steps[1].details).toEqual([`Mash hop: Mash hop 5${NB}g`]);
-    expect(steps[4].title).toBe(`First wort hops: First wort 10${NB}g`);
-    expect(steps[6].title).toBe(`Add Bittering 25.5${NB}g at 60${NB}min`);
-    expect(steps[8].title).toBe(`Whirlpool: Whirlpool 50${NB}g for 20${NB}min at 80${NB}°C`);
-    expect(steps[12].title).toBe(`Dry hop: Dry hop 40${NB}g`);
+    expect(steps[2].details).toEqual([`Mash hop: Mash hop 5${NB}g`]);
+    expect(steps[5].title).toBe(`First wort hops: First wort 10${NB}g`);
+    expect(steps[7].title).toBe(`Add Bittering 25.5${NB}g at 60${NB}min`);
+    expect(steps[9].title).toBe(`Whirlpool: Whirlpool 50${NB}g for 20${NB}min at 80${NB}°C`);
+    expect(steps[13]).toEqual({ id: "hop-h-dry", title: `Dry hop: Dry hop 40${NB}g`, details: ["At the end of primary"] });
   });
 
   it("omits salts, hop stand, dry hops and yeast when the recipe has none", () => {
     const b = batch(base);
     const steps = generateSteps({ ...b.recipe_snapshot.recipe, hops: [], yeasts: [] }, b.calc_snapshot);
-    expect(steps.map((step) => step.id)).toEqual(["mash-water", "mash", "sparge", "pre-boil", "boil", "chill", "record-og"]);
+    expect(steps.map((step) => step.id)).toEqual(["mash-water", "grain", "mash", "sparge", "pre-boil", "boil", "chill", "record-og"]);
     expect(steps[0].details).toEqual([]);
-    expect(steps[2].details).toEqual([]);
+    expect(steps[3].details).toEqual([]);
   });
 
   it("takes every amount from the snapshot", () => {
@@ -143,17 +145,17 @@ describe("generateSteps with mash steps", () => {
 
   it("emits the first step as mash and later ones as mash-<id>, between mash water and sparge", () => {
     const steps = run(twoStep);
-    expect(steps.slice(0, 5).map((step) => step.id)).toEqual(["mash-water", "mash", "mash-m2", "mash-m3", "sparge"]);
-    expect(steps[1].title).toBe(`Mash at 63${NB}°C for 60${NB}min`);
-    expect(steps[2].title).toBe(`Mash at 72${NB}°C`);
-    expect(steps[3].title).toBe(`Mash at 78.5${NB}°C for 10${NB}min`);
+    expect(steps.slice(0, 6).map((step) => step.id)).toEqual(["mash-water", "grain", "mash", "mash-m2", "mash-m3", "sparge"]);
+    expect(steps[2].title).toBe(`Mash at 63${NB}°C for 60${NB}min`);
+    expect(steps[3].title).toBe(`Mash at 72${NB}°C`);
+    expect(steps[4].title).toBe(`Mash at 78.5${NB}°C for 10${NB}min`);
   });
 
   it("keeps the mash hops on the first step only", () => {
     const steps = run(twoStep);
-    expect(steps[1].details).toEqual([`Mash hop: Mash hop 5${NB}g`]);
-    expect(steps[2].details).toEqual([]);
+    expect(steps[2].details).toEqual([`Mash hop: Mash hop 5${NB}g`]);
     expect(steps[3].details).toEqual([]);
+    expect(steps[4].details).toEqual([]);
   });
 
   it("gives the same output for a snapshot without mashSteps as for the single 66 step", () => {
@@ -162,7 +164,7 @@ describe("generateSteps with mash steps", () => {
     const old = { ...b.recipe_snapshot.recipe } as Partial<RecipeBody>;
     delete old.mashSteps;
     expect(generateSteps(old as RecipeBody, b.calc_snapshot)).toEqual(explicit);
-    expect(explicit[1]).toEqual({ id: "mash", title: `Mash at 66${NB}°C`, details: [`Mash hop: Mash hop 5${NB}g`] });
+    expect(explicit[2]).toEqual({ id: "mash", title: `Mash at 66${NB}°C`, details: [`Mash hop: Mash hop 5${NB}g`] });
   });
 });
 
@@ -180,7 +182,7 @@ describe("generateSteps misc", () => {
 
   it("matches a body with no misc when misc is empty", () => {
     expect(ids({ ...withHops([]), misc: [] })).toEqual(ids({ ...withHops([]), misc: undefined }));
-    expect(order(withHops([]))).toEqual(["mash-water", "mash", "sparge", "pre-boil", "boil", "hop-h60", "hop-h5", "chill", "pitch", "record-og", "hop-h-dry"]);
+    expect(order(withHops([]))).toEqual(["mash-water", "grain", "mash", "sparge", "pre-boil", "boil", "hop-h60", "hop-h5", "chill", "record-og", "pitch", "hop-h-dry"]);
   });
 
   it("titles a step with trimmed name, amount and trimmed notes", () => {
@@ -205,19 +207,19 @@ describe("generateSteps misc", () => {
 
   it("puts mash lines after the last mash step before sparge, with the duration", () => {
     const steps = ids(withHops([line("a", "mash", 20), line("b", "mash", null)]));
-    expect(steps.map((step) => step.id).slice(0, 5)).toEqual(["mash-water", "mash", "misc-a", "misc-b", "sparge"]);
-    expect(steps[2].title).toBe(`Add Item a 1.5${NB}g for 20${NB}min`);
-    expect(steps[3].title).toBe(`Add Item b 1.5${NB}g`);
+    expect(steps.map((step) => step.id).slice(0, 6)).toEqual(["mash-water", "grain", "mash", "misc-a", "misc-b", "sparge"]);
+    expect(steps[3].title).toBe(`Add Item a 1.5${NB}g for 20${NB}min`);
+    expect(steps[4].title).toBe(`Add Item b 1.5${NB}g`);
   });
 
   it("interleaves timed boil lines with hops by minutes, hops first on a tie", () => {
     const steps = ids(withHops([line("a", "boil", 15), line("b", "boil", 60), line("c", "boil", 5), line("d", "boil", 15)]));
-    expect(steps.map((step) => step.id).slice(4, 11)).toEqual(["boil", "hop-h60", "misc-b", "misc-a", "misc-d", "hop-h5", "misc-c"]);
+    expect(steps.map((step) => step.id).slice(5, 12)).toEqual(["boil", "hop-h60", "misc-b", "misc-a", "misc-d", "hop-h5", "misc-c"]);
     expect(steps.find((step) => step.id === "misc-a")?.title).toBe(`Add Item a 1.5${NB}g at 15${NB}min`);
   });
 
   it("puts untimed boil lines straight after the boil step", () => {
-    expect(order(withHops([line("a", "boil", null), line("b", "boil", null)])).slice(4, 8)).toEqual(["boil", "misc-a", "misc-b", "hop-h60"]);
+    expect(order(withHops([line("a", "boil", null), line("b", "boil", null)])).slice(5, 9)).toEqual(["boil", "misc-a", "misc-b", "hop-h60"]);
   });
 
   it("puts whirlpool lines before chill", () => {
@@ -228,5 +230,88 @@ describe("generateSteps misc", () => {
   it("appends fermentation and packaging lines after the last step in recipe order", () => {
     const o = order(withHops([line("a", "packaging", null), line("b", "fermentation", null), line("c", "packaging", null)]));
     expect(o.slice(-4)).toEqual(["hop-h-dry", "misc-a", "misc-b", "misc-c"]);
+  });
+});
+
+describe("generateSteps fermentables, pitch, fermentation and dry hops", () => {
+  const ferm = (id: string, name: string, use: FermentableLine["use"], massKg: number): FermentableLine => ({ ...base.fermentables[0], id, name, use, massKg });
+  const run = (next: RecipeBody) => {
+    const b = batch(next);
+    return generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot);
+  };
+  const ids = (next: RecipeBody) => run(next).map((step) => step.id);
+  const full: RecipeBody = {
+    ...base,
+    fermentables: [
+      ferm("f-m", "Pale", "mash", 4),
+      ferm("f-s", "Crystal", "steep", 0.5),
+      ferm("f-e", "Dry extract", "extract", 1.25),
+      ferm("f-l", "Lactose", "late", 0.3),
+    ],
+    hops: [hop("h-dry", "Dry", "dryHop", 40, 0), hop("h-b", "Bittering", "boil", 25, 60), hop("h-s", "Stand", "hopStand", 5, 10)],
+    fermentationSteps: [
+      { id: "p", name: "Primary", temperatureC: 18, days: 10 },
+      { id: "c", name: "Cold crash", temperatureC: 2, days: 1 },
+    ],
+  };
+
+  it("puts the grain after mash-water listing mash and steep fermentables only", () => {
+    const steps = run(full);
+    expect(steps.slice(0, 3).map((step) => step.id)).toEqual(["mash-water", "grain", "mash"]);
+    expect(steps[1]).toEqual({ id: "grain", title: "Add the grain", details: [`Pale 4${NB}kg`, `Crystal 0.5${NB}kg`] });
+  });
+
+  it("omits grain when there are no mash or steep fermentables", () => {
+    expect(ids({ ...full, fermentables: [ferm("f-e", "Dry extract", "extract", 1)] })).not.toContain("grain");
+  });
+
+  it("adds extract before the boil and not inside grain", () => {
+    const o = ids(full);
+    expect(o.indexOf("grain-extract")).toBeGreaterThan(o.indexOf("pre-boil"));
+    expect(o.indexOf("grain-extract")).toBe(o.indexOf("boil") - 1);
+    expect(run(full).find((step) => step.id === "grain-extract")?.details).toEqual([`Dry extract 1.25${NB}kg`]);
+    expect(ids(base)).not.toContain("grain-extract");
+  });
+
+  it("adds late fermentables at flameout after the timed boil steps and before whirlpool and chill", () => {
+    const steps = run(full);
+    const o = steps.map((step) => step.id);
+    expect(o.slice(o.indexOf("hop-h-b"), o.indexOf("chill") + 1)).toEqual(["hop-h-b", "late-f-l", "hop-h-s", "chill"]);
+    expect(steps.find((step) => step.id === "late-f-l")?.title).toBe(`Add Lactose 0.3${NB}kg at flameout`);
+  });
+
+  it("puts pitch directly after record-og, then fermentation steps in order, then dry hops", () => {
+    const steps = run(full);
+    const o = steps.map((step) => step.id);
+    expect(o.slice(o.indexOf("record-og"))).toEqual(["record-og", "pitch", "ferm-p", "ferm-c", "hop-h-dry"]);
+    expect(steps.find((step) => step.id === "pitch")?.details).toEqual([base.yeasts[0].name]);
+    expect(steps.find((step) => step.id === "ferm-p")?.title).toBe(`Primary: 18${NB}°C for 10${NB}days`);
+    expect(steps.find((step) => step.id === "ferm-c")?.title).toBe(`Cold crash: 2${NB}°C for 1${NB}day`);
+    expect(steps.at(-1)).toEqual({ id: "hop-h-dry", title: `Dry hop: Dry 40${NB}g`, details: ["At the end of primary"] });
+  });
+
+  it("puts dry hops after pitch when there are no fermentation steps", () => {
+    for (const fermentationSteps of [undefined, []]) {
+      const steps = run({ ...full, fermentationSteps });
+      const o = steps.map((step) => step.id);
+      expect(o.slice(o.indexOf("record-og"))).toEqual(["record-og", "pitch", "hop-h-dry"]);
+      expect(o.some((id) => id.startsWith("ferm-"))).toBe(false);
+      expect(steps.flatMap((step) => [step.title, ...step.details]).join("\n")).not.toMatch(/ferment/i);
+    }
+  });
+
+  it("never shows a positive fermentable mass as 0 or in exponent notation", () => {
+    const steps = run({ ...full, fermentables: [ferm("f-m", "Pale", "mash", 0.0004), ferm("f-l", "Tiny", "late", 1e-7), ferm("f-z", "None", "mash", 0)] });
+    const text = steps.flatMap((step) => [step.title, ...step.details]).join("\n");
+    expect(text).toContain(`Pale 0.0004${NB}kg`);
+    expect(text).toContain(`Add Tiny 0.0000001${NB}kg at flameout`);
+    expect(text).toContain(`None 0${NB}kg`);
+    expect(text).not.toMatch(/\de[+-]?\d/);
+  });
+
+  it("has unique ids with every kind of step", () => {
+    const o = ids({ ...full, misc: [{ id: "m", name: "Moss", amount: 1, unit: "g", stage: "boil", timeMin: 15, notes: "" }] });
+    expect(new Set(o).size).toBe(o.length);
+    for (const id of ["grain", "grain-extract", "late-f-l", "pitch", "ferm-p", "ferm-c", "hop-h-dry", "misc-m"]) expect(o).toContain(id);
   });
 });

@@ -43,7 +43,7 @@ describe("Checklist", () => {
     const onToggle = vi.fn();
     const tree = Checklist({ body: body(), batchId: "b1", onToggle });
     const boxes = findAll(tree, (element) => element.type === "input");
-    (boxes[1].props.onChange as (event: { target: { checked: boolean } }) => void)({ target: { checked: true } });
+    (boxes[2].props.onChange as (event: { target: { checked: boolean } }) => void)({ target: { checked: true } });
     expect(onToggle).toHaveBeenCalledExactlyOnceWith("mash", true);
   });
 

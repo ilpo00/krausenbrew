@@ -1,5 +1,5 @@
 import type { SaltGrams } from "@krausenbrew/brew-calc";
-import { SALTS, type HopLine, type MiscLine, type RecipeBody, withMashSteps, withMisc, withWater } from "../recipe/body";
+import { SALTS, type FermentableLine, type HopLine, type MiscLine, type RecipeBody, withFermentationSteps, withMashSteps, withMisc, withWater } from "../recipe/body";
 import type { CalcSnapshot } from "./body";
 import { SALT_NAME, amount, miscAmount } from "./format";
 
@@ -12,6 +12,14 @@ function saltDetails(label: string, salts: SaltGrams): string[] {
 
 function hopText(line: HopLine): string {
   return `${line.name} ${amount(line.massG, "g")}`;
+}
+
+function kg(value: number): string {
+  return value > 0 ? miscAmount(value, "kg") : amount(value, "kg");
+}
+
+function fermentableText(line: FermentableLine): string {
+  return `${line.name} ${kg(line.massKg)}`;
 }
 
 function hopStep(line: HopLine, title: string, details: string[]): Step {
@@ -29,6 +37,7 @@ function miscStep(line: MiscLine, suffix: string): Step {
 
 export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
   const recipe = withMashSteps(withWater(source));
+  const { fermentationSteps } = withFermentationSteps(source);
   const allMisc = withMisc(source).misc;
   const misc = (stage: MiscLine["stage"]) => allMisc.filter((line) => line.stage === stage);
   const { numbers } = calc;
@@ -42,6 +51,10 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
     title: `Fill the mash water: ${amount(numbers.mashL, "L")}`,
     details: mashSalts,
   });
+  const grain = recipe.fermentables.filter((line) => line.use === "mash" || line.use === "steep");
+  if (grain.length > 0) {
+    steps.push({ id: "grain", title: "Add the grain", details: grain.map(fermentableText) });
+  }
   recipe.mashSteps.forEach((step, index) => {
     const time = step.timeMin === null ? "" : ` for ${amount(step.timeMin, "min")}`;
     steps.push({
@@ -62,6 +75,10 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
   for (const line of recipe.hops.filter((hop) => hop.use === "firstWort")) {
     steps.push(hopStep(line, `First wort hops: ${hopText(line)}`, []));
   }
+  const extract = recipe.fermentables.filter((line) => line.use === "extract");
+  if (extract.length > 0) {
+    steps.push({ id: "grain-extract", title: "Add the extract", details: extract.map(fermentableText) });
+  }
   steps.push({ id: "boil", title: `Boil for ${amount(recipe.boilTimeMin, "min", 0)}`, details: [] });
 
   const boilMisc = misc("boil");
@@ -79,6 +96,9 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
     }),
   ].sort((a, b) => b.minutes - a.minutes);
   for (const item of timed) steps.push(item.step);
+  for (const line of recipe.fermentables.filter((item) => item.use === "late")) {
+    steps.push({ id: `late-${line.id}`, title: `Add ${fermentableText(line)} at flameout`, details: [] });
+  }
   for (const line of recipe.hops.filter((hop) => hop.use === "hopStand")) {
     const at = line.temperatureC === null ? "" : ` at ${amount(line.temperatureC, "°C", 0)}`;
     steps.push(hopStep(line, `Whirlpool: ${hopText(line)} for ${amount(line.timeMin, "min", 0)}${at}`, []));
@@ -88,13 +108,16 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
 
   steps.push({ id: "chill", title: `Chill and transfer ${amount(numbers.postBoilL, "L")}`, details: [] });
 
+  steps.push({ id: "record-og", title: `Record the original gravity: expected ${amount(numbers.og, "SG", 3)}`, details: [] });
   if (recipe.yeasts.length > 0) {
     steps.push({ id: "pitch", title: "Pitch the yeast", details: recipe.yeasts.map((line) => line.name) });
   }
-  steps.push({ id: "record-og", title: `Record the original gravity: expected ${amount(numbers.og, "SG", 3)}`, details: [] });
-
+  for (const step of fermentationSteps) {
+    const days = amount(step.days, step.days === 1 ? "day" : "days");
+    steps.push({ id: `ferm-${step.id}`, title: `${step.name}: ${amount(step.temperatureC, "°C")} for ${days}`, details: [] });
+  }
   for (const line of recipe.hops.filter((hop) => hop.use === "dryHop")) {
-    steps.push(hopStep(line, `Dry hop: ${hopText(line)}`, []));
+    steps.push(hopStep(line, `Dry hop: ${hopText(line)}`, ["At the end of primary"]));
   }
   for (const line of allMisc.filter((item) => item.stage === "fermentation" || item.stage === "packaging")) {
     steps.push(miscStep(line, ""));
