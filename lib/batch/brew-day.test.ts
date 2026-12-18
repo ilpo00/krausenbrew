@@ -278,7 +278,7 @@ describe("generateSteps fermentables, pitch, fermentation and dry hops", () => {
     const o = ids(full);
     expect(o.indexOf("grain-extract")).toBeGreaterThan(o.indexOf("pre-boil"));
     expect(o.indexOf("grain-extract")).toBe(o.indexOf("boil") - 1);
-    expect(run(full).find((step) => step.id === "grain-extract")?.details).toEqual([`Dry extract 1.25${NB}kg`]);
+    expect(run(full).find((step) => step.id === "grain-extract")?.details).toEqual([`Dry extract 1.3${NB}kg`]);
     expect(ids(base)).not.toContain("grain-extract");
   });
 
