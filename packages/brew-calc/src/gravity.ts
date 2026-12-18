@@ -104,11 +104,23 @@ export function preBoilGravity(
 export function apparentAttenuation(yeasts: Yeast[], mashSteps: MashStep[]): number {
   if (yeasts.length === 0) return DEFAULT_ATTENUATION;
   const base = yeasts.reduce((sum, y) => sum + y.attenuation, 0) / yeasts.length;
+  const lowest = lowestMashStepInWindowC(mashSteps);
+  if (lowest === null) return base;
+  return base - FG_SLOPE_PER_C * (lowest - FG_CENTRE_C);
+}
+
+/**
+ * Lowest mash step temperature inside the attenuation window, or null when none is inside.
+ *
+ * @formula T_lowest = min(T) for 59 <= T < 72.5
+ * @catalogue 1.5
+ * @source Grainfather FG calculation article citing Lewis & Young, Brewing 2nd ed. (2002); Palmer (2017)
+ */
+export function lowestMashStepInWindowC(mashSteps: MashStep[]): number | null {
   const inWindow = mashSteps
     .map((s) => s.temperatureC)
     .filter((t) => t >= MASH_WINDOW_MIN_C && t < MASH_WINDOW_MAX_C);
-  if (inWindow.length === 0) return base;
-  return base - FG_SLOPE_PER_C * (Math.min(...inWindow) - FG_CENTRE_C);
+  return inWindow.length === 0 ? null : Math.min(...inWindow);
 }
 
 /**

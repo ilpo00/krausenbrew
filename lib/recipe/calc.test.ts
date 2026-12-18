@@ -3,7 +3,7 @@ import { fermentables, hops, yeasts } from "@krausenbrew/catalog";
 import { describe, expect, it } from "vitest";
 import { PRESET } from "../equipment/preset";
 import { newRecipeBody, toEngineInputs, type MashStepLine, type MiscLine, type RecipeBody } from "./body";
-import { computeNumbers } from "./calc";
+import { attenuationInfo, computeNumbers } from "./calc";
 import { addLine, newLine } from "./edit";
 
 function filled(): RecipeBody {
@@ -74,5 +74,35 @@ describe("fermentation steps do not change numbers", () => {
       ],
     };
     expect(computeNumbers(withFermentation, PRESET)).toEqual(computeNumbers(filled(), PRESET));
+  });
+});
+
+describe("attenuationInfo", () => {
+  const yeasty = (...temperatures: number[]): RecipeBody => {
+    const body = withSteps(...temperatures.map((t, i) => step(`s${i}`, t)));
+    return { ...body, yeasts: body.yeasts.map((line) => ({ ...line, attenuation: 0.75 })) };
+  };
+
+  it("lifts the effective figure above the yeast's with a 63 C lowest step and sets the hint", () => {
+    const info = attenuationInfo(yeasty(63, 67, 76), PRESET)!;
+    expect(info.effective).toBeCloseTo(0.851, 2);
+    expect(info.yeast).toBe(0.75);
+    expect(info.mashC).toBe(63);
+    expect(info.hint).toBe(true);
+  });
+
+  it("sets no hint for a single 67 C step", () => {
+    expect(attenuationInfo(yeasty(67), PRESET)!.hint).toBe(false);
+  });
+
+  it("has no mash step and no hint when none lies in the window", () => {
+    const info = attenuationInfo(yeasty(58, 78), PRESET)!;
+    expect(info.mashC).toBeNull();
+    expect(info.hint).toBe(false);
+  });
+
+  it("is null when there are no numbers", () => {
+    expect(attenuationInfo(yeasty(63), null)).toBeNull();
+    expect(attenuationInfo(newRecipeBody("Empty"), PRESET)).toBeNull();
   });
 });

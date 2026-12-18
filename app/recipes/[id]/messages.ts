@@ -2,6 +2,8 @@ import { FERMENTATION_NAME_MAX, FERMENTATION_STEPS_MAX, MASH_STEPS_MAX, MISC_MAX
 import { NBSP } from "../../../lib/recipe/fields";
 import type { DocStatus } from "../../../lib/outbox/types";
 
+const percent = (fraction: number) => `${Math.round(fraction * 100)} %`;
+
 export const TEXT = {
   saved: "Saved",
   saving: "Saving…",
@@ -29,6 +31,10 @@ export const TEXT = {
   noEquipment: "Set up your equipment to see the numbers.",
   noEquipmentLink: "Go to equipment",
   fgLabel: "Final gravity (estimate)",
+  attenuationLine: (effective: number, yeast: number, mashC: number | null) =>
+    `Attenuation ${percent(effective)} (yeast ${percent(yeast)}${mashC === null ? "" : `, mash at ${mashC} °C`})`,
+  attenuationHint: (effective: number, yeast: number, mashC: number, centreC: number) =>
+    `The ${mashC} °C mash step ferments the wort ${effective > yeast ? "further" : "less far"} than the yeast's own ${percent(yeast)}. A lowest step near ${centreC} °C gives the yeast's own figure.`,
   fgNote: "Final gravity is an estimate that follows your mash steps.",
   mashTitle: "Mash steps",
   mashAdd: "Add step",

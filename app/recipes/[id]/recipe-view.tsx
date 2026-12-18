@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import type { FermentableUse, HopForm, HopUse } from "@krausenbrew/brew-calc";
+import { FG_CENTRE_C, type FermentableUse, type HopForm, type HopUse } from "@krausenbrew/brew-calc";
 import {
   FERMENTABLE_USES,
   HOP_FORMS,
@@ -13,7 +13,7 @@ import {
   type YeastLine,
 } from "../../../lib/recipe/body";
 import { hopGNumber, kgNumber } from "../../../lib/batch/format";
-import type { Numbers } from "../../../lib/recipe/calc";
+import { attenuationInfo, type Numbers } from "../../../lib/recipe/calc";
 import { HOP_USE_LABEL } from "../../../lib/recipe/hop-use";
 import { updateLine, type Line, type Source } from "../../../lib/recipe/edit";
 import type { Amount } from "../../../lib/recipe/substitute";
@@ -350,12 +350,13 @@ function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
   );
 }
 
-function Row({ id, label, value, fit, note }: { id: string; label: string; value: string | null; fit?: Fit; note?: string }) {
+function Row({ id, label, value, fit, note, children }: { id: string; label: string; value: string | null; fit?: Fit; note?: string; children?: ReactNode }) {
   return (
     <div>
       <dt>{label}</dt>
       <dd data-testid={`number-${id}`}>{value ?? "–"}</dd>
       {note && <dd className={styles.range}>{note}</dd>}
+      {children}
       {fit && (
         <dd className={styles.range} data-testid={`range-${id}`}>
           Style {fit.range}
@@ -373,6 +374,7 @@ function Row({ id, label, value, fit, note }: { id: string; label: string; value
 export function RecipeView(props: ViewProps) {
   const { body, styleOptions, equipment, numbers, actions } = props;
   const fits = styleFits(numbers, styleOptions.find((style) => style.id === body.styleId)?.body);
+  const attenuation = attenuationInfo(body, equipment.find((profile) => profile.id === body.equipmentProfileId)?.body ?? null);
   const anyUnverified = [...body.fermentables, ...body.hops, ...body.yeasts].some((line) => line.verified === false);
   const [scale, setScale] = useState(IDLE);
   const baseline = useRef<number | null>(null);
@@ -482,7 +484,20 @@ export function RecipeView(props: ViewProps) {
         </h2>
         <dl className={styles.numbers}>
           {numberRows(numbers).map((row) => (
-            <Row key={row.id} id={row.id} label={row.label} value={row.value} fit={row.fit ? fits?.[row.fit] : undefined} note={row.note} />
+            <Row key={row.id} id={row.id} label={row.label} value={row.value} fit={row.fit ? fits?.[row.fit] : undefined} note={row.note}>
+              {row.id === "fg" && attenuation && (
+                <>
+                  <dd className={styles.range} data-testid="attenuation">
+                    {TEXT.attenuationLine(attenuation.effective, attenuation.yeast, attenuation.mashC)}
+                  </dd>
+                  {attenuation.hint && attenuation.mashC !== null && (
+                    <dd className={styles.range} data-testid="attenuation-hint">
+                      {TEXT.attenuationHint(attenuation.effective, attenuation.yeast, attenuation.mashC, FG_CENTRE_C)}
+                    </dd>
+                  )}
+                </>
+              )}
+            </Row>
           ))}
         </dl>
         {!numbers && equipment.length > 0 && <p className={styles.help}>{TEXT.needMore}</p>}
