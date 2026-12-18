@@ -39,6 +39,7 @@ import { createMashActions } from "./mash-section";
 import { createMiscActions } from "./misc-section";
 import { ReauthDialog } from "./reauth-dialog";
 import { REAUTH_CLOSED, reauthReducer } from "./reauth-state";
+import { BATCH_INPUT_ID } from "./batch-scale";
 import { RecipeView, addButtonId, firstFieldId, type Actions, type EditMode } from "./recipe-view";
 import type { Substituting } from "./substitute-panel";
 import { substituteButtonId } from "./substitute-panel";
@@ -427,6 +428,10 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
       closeFitTarget: () => {
         setTargeting(false);
         focusRef.current = fitTargetButtonId;
+      },
+      scaled: () => {
+        setFieldsKey((key) => key + 1);
+        focusRef.current = BATCH_INPUT_ID;
       },
       applyFitTarget: (update) => {
         if (edit(update, "now")) setFieldsKey((key) => key + 1);

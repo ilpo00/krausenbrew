@@ -80,10 +80,13 @@ test.describe("scaled amounts", () => {
 
     await page.locator("#recipe-batch").fill("17.3");
     await page.locator("#recipe-batch").blur();
-    await page.getByRole("button", { name: "Scale ingredients" }).click();
+    const scale = page.getByRole("button", { name: "Scale ingredients" });
+    await expect(scale).toBeVisible();
+    await scale.click();
 
+    await expect(page.locator("#f1-mass")).toHaveValue("3.76");
+    await expect(page.locator("#m1-amount")).toHaveValue("1.5");
     await expect(page.locator("#f1-mass")).toHaveValue(/^\d+(\.\d{1,2})?$/);
     await expect(page.locator("#m1-amount")).toHaveValue(/^\d+(\.\d)?$/);
-    await expect(page.locator("#f1-mass")).not.toHaveValue("5");
   });
 });

@@ -63,6 +63,7 @@ export type Actions = {
   openFitTarget: () => void;
   closeFitTarget: () => void;
   applyFitTarget: (update: (body: RecipeBody) => RecipeBody) => void;
+  scaled: () => void;
 };
 
 export type ViewProps = {
@@ -458,7 +459,7 @@ export function RecipeView(props: ViewProps) {
         </div>
         {isQuestionOpen(scale, body) && (
           <BatchScaleQuestion
-            onScale={() => setScale(scaleIngredients(scale, actions.edit, focusBatchInput))}
+            onScale={() => setScale(scaleIngredients(scale, actions.edit, actions.scaled))}
             onKeep={() => setScale(keepAsIs(scale, actions.edit, focusBatchInput))}
           />
         )}

@@ -186,7 +186,7 @@ test.describe("substitution", () => {
     const exact = hopMassForSameIbu(before.inputs.recipe, before.inputs.equipment, 0, replacement)!;
     const massG = Math.round(exact * 10) / 10;
     await page.getByLabel(/^Keep IBU/).check();
-    await expect(page.locator("label", { hasText: /^Keep IBU/ })).toHaveText(`Keep IBU (${massG.toFixed(1)}${NBSP}g)`);
+    await expect(page.locator("label", { hasText: /^Keep IBU/ })).toHaveText(`Keep IBU (${Number(massG.toFixed(1))}${NBSP}g)`);
     const keepIbu = numbersFor({ ...body, hops: [{ ...replacement, massG }, ...body.hops.slice(1)] }).result;
     await expect(cell(page, "after", "ibu")).toHaveText(`${keepIbu.ibu.toFixed(1)}${NBSP}IBU`);
     expect(Math.abs(keepIbu.ibu - before.result.ibu)).toBeLessThan(0.05);
