@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Outbox } from "../outbox/outbox";
 import { openDraftStore } from "../outbox/store";
 import { TransportError, type SaveRequest, type Transport } from "../outbox/types";
+import { generateSteps } from "./brew-day";
 import { SCHEMA_VERSION, TABLE, validateBatchBody, type BatchBody } from "./body";
 import { EQUIPMENT, WATER, recipe } from "./fixture";
 import { buildBatchBody } from "./snapshot";
@@ -59,5 +60,28 @@ describe("ticks through the outbox", () => {
     const opened = await outbox.open(TABLE, ID, SCHEMA_VERSION, { version: 1, body: body() });
     expect(validateBatchBody(opened?.body)).toBe(true);
     expect((opened?.body as BatchBody).ticked ?? []).toEqual([]);
+  });
+});
+
+describe("ticks against the generated steps", () => {
+  it("ignores stale ids, keeps pitch and leaves every new step unticked", () => {
+    const base = recipe();
+    const next = {
+      ...base,
+      fermentables: [
+        ...base.fermentables,
+        { ...base.fermentables[0], id: "fx", use: "extract" as const },
+        { ...base.fermentables[0], id: "fl", use: "late" as const },
+      ],
+      fermentationSteps: [{ id: "p", name: "Primary", temperatureC: 18, days: 7 }],
+    };
+    const b = buildBatchBody({ recipeId: "r1", recipe: next, equipment: EQUIPMENT, waterProfiles: WATER })!;
+    const steps = generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot);
+    const ids = steps.map((step) => step.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const ticked = new Set(["pitch", "removed-id"]);
+    const done = steps.filter((step) => ticked.has(step.id)).map((step) => step.id);
+    expect(done).toEqual(["pitch"]);
+    for (const id of ["grain", "grain-extract", "late-fl", "ferm-p"]) expect(ids).toContain(id);
   });
 });

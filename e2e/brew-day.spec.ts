@@ -52,8 +52,15 @@ function recipeBody(equipmentId: string): RecipeBody {
     equipmentProfileId: equipmentId,
     batchSizeL: 23,
     boilTimeMin: 60,
-    fermentables: [{ id: "f0", name: "Pale malt", massKg: 5, potentialPpg: 37, colourLovibond: 2, use: "mash", fermentable: true }],
-    hops: [{ id: "h0", name: "Pellet hop", form: "pellet", massG: 30, alphaAcidPercent: 6, use: "boil", timeMin: 60, temperatureC: null }],
+    fermentables: [
+      { id: "f0", name: "Pale malt", massKg: 5, potentialPpg: 37, colourLovibond: 2, use: "mash", fermentable: true },
+      { id: "f1", name: "Lactose", massKg: 0.3, potentialPpg: 37, colourLovibond: 0, use: "late", fermentable: true },
+    ],
+    hops: [
+      { id: "h0", name: "Pellet hop", form: "pellet", massG: 30, alphaAcidPercent: 6, use: "boil", timeMin: 60, temperatureC: null },
+      { id: "h1", name: "Dry pellet", form: "pellet", massG: 40, alphaAcidPercent: 6, use: "dryHop", timeMin: 0, temperatureC: null },
+    ],
+    fermentationSteps: [{ id: "s0", name: "Primary", temperatureC: 18, days: 10 }],
     yeasts: [{ id: "y0", name: "Dry yeast", attenuation: 0.75 }],
     water: newWater(),
     misc: [{ id: "m0", name: "Irish moss", amount: 1, unit: "g", stage: "boil", timeMin: 15, notes: "" }],
@@ -109,16 +116,29 @@ test.describe("signed in", () => {
 
     const titles = await page.locator("ol > li label").allTextContents();
     expect(titles[0]).toMatch(/^Fill the mash water: \d+(\.\d)?\s*L/);
-    expect(titles[1]).toMatch(/^Mash at 66\s*°C/);
+    expect(titles[1]).toMatch(/^Add the grain/);
+    expect(titles[2]).toMatch(/^Mash at 66\s*°C/);
     expect(titles.some((title) => /^Add Pellet hop 30\s*g at 60\s*min/.test(title))).toBe(true);
     expect(titles.some((title) => /^Add Irish moss 1\s*g at 15\s*min/.test(title))).toBe(true);
-    expect(titles.at(-1)).toContain(frozenOg);
+    const at = (pattern: RegExp) => titles.findIndex((title) => pattern.test(title));
+    const order = [/^Add the grain/, /^Add Lactose 0\.3\s*kg at flameout/, /^Record the original gravity/, /^Pitch the yeast/, /^Primary: 18\s*°C for 10\s*days/, /^Dry hop: Dry pellet 40\s*g/].map(at);
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(titles[at(/^Record the original gravity/)]).toContain(frozenOg);
+    expect(at(/^Pitch the yeast/)).toBe(at(/^Record the original gravity/) + 1);
+    expect(titles.at(-1)).toMatch(/^Dry hop/);
+    await expect(page.getByText("At the end of primary")).toBeVisible();
     expect(await checkboxes(page).count()).toBe(titles.length);
 
     await step(page, /^Fill the mash water/).check();
     await step(page, /^Mash at/).check();
+    await step(page, /^Add Lactose/).check();
+    await step(page, /^Primary:/).check();
     await expect(page.getByTestId("save-status")).toHaveText("Saved");
     await page.reload();
+    await expect(step(page, /^Add Lactose/)).toBeChecked();
+    await expect(step(page, /^Primary:/)).toBeChecked();
+    await expect(step(page, /^Pitch the yeast/)).not.toBeChecked();
     await expect(step(page, /^Fill the mash water/)).toBeChecked();
     await expect(step(page, /^Mash at/)).toBeChecked();
     await expect(step(page, /^Sparge/)).not.toBeChecked();
