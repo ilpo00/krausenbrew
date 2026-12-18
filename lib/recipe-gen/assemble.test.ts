@@ -87,6 +87,13 @@ describe("assembleRecipe", () => {
     expect(body.misc).toEqual([{ id: "misc-1", ...PALE_ALE.misc[0] }]);
   });
 
+  it("rounds fermentables to 2 dp and hops to 1 dp", () => {
+    const decimals = (value: number) => (String(value).split(".")[1] ?? "").length;
+    const { body } = assembleRecipe(STOUT, PRESET, options);
+    expect(body.fermentables.every((line) => decimals(line.massKg) <= 2)).toBe(true);
+    expect(body.hops.every((line) => decimals(line.massG) <= 1)).toBe(true);
+  });
+
   it("takes no amount from the intent: masses depend on shares, targets and equipment only", () => {
     const renamed = { ...STOUT, name: "Another name", rationale: "Different words.", description: "Other prose." };
     const first = assembleRecipe(STOUT, PRESET, options).body;
