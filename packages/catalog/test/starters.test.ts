@@ -5,7 +5,9 @@ import { starterProblems, starters } from "../src/index";
 
 const FILE = JSON.parse(readFileSync(join(import.meta.dirname, "../data/starters.json"), "utf8"));
 
-type Item = Record<string, unknown> & { fermentables: Record<string, unknown>[]; hops: Record<string, unknown>[] };
+type Item = Record<string, unknown> & { fermentables: Record<string, unknown>[]; hops: Record<string, unknown>[]; fermentationSteps?: unknown };
+
+const STEP = { name: "Primary", temperatureC: 19, days: 10 };
 
 function withItem(change: (item: Item) => void, index = 0) {
   const file = structuredClone(FILE);
@@ -106,5 +108,40 @@ describe("starterProblems", () => {
     expect(starterProblems({ ...FILE, items: [] })).toEqual(["items must be a non-empty array"]);
     expect(starterProblems(withItem((item) => (item.blurb = " ")))).toHaveLength(1);
     expect(starterProblems(withItem((item) => (item.fermentables = [])))).toHaveLength(1);
+  });
+});
+
+describe("fermentation steps", () => {
+  it("accepts a valid plan and an item without the key", () => {
+    expect(starterProblems(withItem((item) => (item.fermentationSteps = [STEP, { ...STEP, name: "Warm finish" }])))).toEqual([]);
+    expect(starterProblems(withItem((item) => delete item.fermentationSteps))).toEqual([]);
+  });
+
+  it.each([
+    ["an unknown key in a step", [{ ...STEP, note: "x" }]],
+    ["eleven steps", Array.from({ length: 11 }, () => STEP)],
+    ["an empty name", [{ ...STEP, name: "" }]],
+    ["a 101-character name", [{ ...STEP, name: "a".repeat(101) }]],
+    ["a name with surrounding spaces", [{ ...STEP, name: " Primary " }]],
+    ["a temperature of -1", [{ ...STEP, temperatureC: -1 }]],
+    ["a temperature of 41", [{ ...STEP, temperatureC: 41 }]],
+    ["days of 0", [{ ...STEP, days: 0 }]],
+    ["days of 366", [{ ...STEP, days: 366 }]],
+    ["days of 1.5", [{ ...STEP, days: 1.5 }]],
+    ["a non-array value", "Primary"],
+    ["a step that is not an object", ["Primary"]],
+    ["a step with a missing key", [{ name: "Primary", days: 3 }]],
+  ])("rejects %s", (_title, value) => {
+    expect(starterProblems(withItem((item) => (item.fermentationSteps = value)))).not.toEqual([]);
+  });
+
+  it("gives every committed starter 1 to 3 valid steps with plain names", () => {
+    for (const starter of starters) {
+      const steps = starter.fermentationSteps ?? [];
+      expect(steps.length, starter.slug).toBeGreaterThanOrEqual(1);
+      expect(steps.length, starter.slug).toBeLessThanOrEqual(3);
+      for (const step of steps) expect(step.name, starter.slug).not.toMatch(/\d|bjcp|grainfather/i);
+    }
+    expect(starterProblems(FILE)).toEqual([]);
   });
 });

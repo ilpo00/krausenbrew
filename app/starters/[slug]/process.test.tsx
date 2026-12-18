@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { starterToBody } from "../../../lib/recipe/starter";
 import { Process, processRows } from "./process";
 
-const body = starterToBody(starters[0]);
+const { fermentationSteps: _steps, ...body } = starterToBody(starters[0]);
 
 describe("Process", () => {
   it("lists mash and boil only when the body has no fermentation steps", () => {

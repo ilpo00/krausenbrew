@@ -44,7 +44,19 @@
         }
       ],
       "yeast": "clean-american-ale-dry",
-      "mashTemperatureC": 67
+      "mashTemperatureC": 67,
+      "fermentationSteps": [
+        {
+          "name": "Primary",
+          "temperatureC": 19,
+          "days": 10
+        },
+        {
+          "name": "Warm finish",
+          "temperatureC": 21,
+          "days": 3
+        }
+      ]
     },
     {
       "slug": "czech-pils",
@@ -80,7 +92,24 @@
         }
       ],
       "yeast": "czech-pilsner-lager",
-      "mashTemperatureC": 65
+      "mashTemperatureC": 65,
+      "fermentationSteps": [
+        {
+          "name": "Primary",
+          "temperatureC": 10,
+          "days": 14
+        },
+        {
+          "name": "Diacetyl rest",
+          "temperatureC": 16,
+          "days": 2
+        },
+        {
+          "name": "Cold stage",
+          "temperatureC": 2,
+          "days": 21
+        }
+      ]
     },
     {
       "slug": "brown-porter",
@@ -122,7 +151,14 @@
         }
       ],
       "yeast": "english-ale-dry",
-      "mashTemperatureC": 67
+      "mashTemperatureC": 67,
+      "fermentationSteps": [
+        {
+          "name": "Primary",
+          "temperatureC": 19,
+          "days": 10
+        }
+      ]
     },
     {
       "slug": "farmhouse-saison",
@@ -161,7 +197,19 @@
         }
       ],
       "yeast": "belgian-saison",
-      "mashTemperatureC": 64
+      "mashTemperatureC": 64,
+      "fermentationSteps": [
+        {
+          "name": "Primary",
+          "temperatureC": 24,
+          "days": 7
+        },
+        {
+          "name": "Warm finish",
+          "temperatureC": 28,
+          "days": 7
+        }
+      ]
     },
     {
       "slug": "kveik-ipa",
@@ -207,7 +255,14 @@
         }
       ],
       "yeast": "norwegian-farmhouse-kveik",
-      "mashTemperatureC": 66
+      "mashTemperatureC": 66,
+      "fermentationSteps": [
+        {
+          "name": "Primary",
+          "temperatureC": 32,
+          "days": 4
+        }
+      ]
     },
     {
       "slug": "weissbier",
@@ -235,7 +290,19 @@
         }
       ],
       "yeast": "german-wheat-ale",
-      "mashTemperatureC": 66
+      "mashTemperatureC": 66,
+      "fermentationSteps": [
+        {
+          "name": "Primary",
+          "temperatureC": 19,
+          "days": 7
+        },
+        {
+          "name": "Conditioning",
+          "temperatureC": 20,
+          "days": 3
+        }
+      ]
     }
   ]
 }
