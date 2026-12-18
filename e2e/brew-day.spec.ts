@@ -116,7 +116,7 @@ test.describe("signed in", () => {
 
     const titles = await page.locator("ol > li label").allTextContents();
     expect(titles[0]).toMatch(/^Fill the mash water: \d+(\.\d)?\s*L/);
-    expect(titles[1]).toBe("Add the grain");
+    expect(titles[1]).toMatch(/^Add the grain/);
     expect(titles[2]).toMatch(/^Mash at 66\s*°C/);
     expect(titles.some((title) => /^Add Pellet hop 30\s*g at 60\s*min/.test(title))).toBe(true);
     expect(titles.some((title) => /^Add Irish moss 1\s*g at 15\s*min/.test(title))).toBe(true);

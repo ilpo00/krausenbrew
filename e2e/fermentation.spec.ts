@@ -129,7 +129,7 @@ test.describe("signed in", () => {
 
     await page.goto(`/batches/${batchId}/brew-day`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByText("Kveik primary")).toHaveCount(0);
+    await expect(page.getByRole("checkbox", { name: /^Kveik primary: 35\s*°C for 4\s*days/ })).toBeVisible();
     await expect(page.getByText("Fermentation", { exact: true })).toHaveCount(0);
   });
 
