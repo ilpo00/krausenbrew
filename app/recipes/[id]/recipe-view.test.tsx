@@ -1,4 +1,4 @@
-import { calculateRecipe } from "@krausenbrew/brew-calc";
+import { FG_CENTRE_C, calculateRecipe } from "@krausenbrew/brew-calc";
 import { fermentables, hops, starters, yeasts } from "@krausenbrew/catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -19,6 +19,7 @@ import { BatchScaleNote, BatchScaleQuestion } from "./batch-scale-panel";
 import { ReadOnlyFrame } from "./lock-notice";
 import { TEXT, statusView } from "./messages";
 import { RecipeView, type Actions } from "./recipe-view";
+import { numberRows } from "./number-rows";
 import type { Substituting } from "./substitute-panel";
 import { SaveStatus } from "./save-status";
 
@@ -528,5 +529,46 @@ describe("amount fields", () => {
     expect(html).toContain('value="0.3"');
     expect(html).not.toContain("0.2899");
     expect(edits).toBe(0);
+  });
+});
+
+describe("attenuation line", () => {
+  const withMash = (...temperatures: number[]): RecipeBody => {
+    const base = body();
+    return {
+      ...base,
+      yeasts: base.yeasts.map((line) => ({ ...line, attenuation: 0.75 })),
+      mashSteps: temperatures.map((temperatureC, i) => ({ id: `s${i}`, temperatureC, timeMin: null })),
+    };
+  };
+
+  it("shows the effective, yeast and mash figures with the hint for a 63 C lowest step", () => {
+    const html = render(withMash(63, 67, 76));
+    expect(html).toContain("Attenuation 85 % (yeast 75 %, mash at 63 °C)");
+    expect(html).toContain("The 63 °C mash step ferments the wort further than the yeast&#x27;s own 75 %.");
+    expect(html).toContain(`A lowest step near ${FG_CENTRE_C} °C gives`);
+  });
+
+  it("says less far when the lowest step is above the centre", () => {
+    const html = render(withMash(71));
+    expect(html).toContain("The 71 °C mash step ferments the wort less far than");
+  });
+
+  it("shows the line and no hint for a single 67 C step", () => {
+    const html = render(withMash(67.5));
+    expect(html).toContain("Attenuation 75 % (yeast 75 %, mash at 67.5 °C)");
+    expect(html).not.toContain("attenuation-hint");
+  });
+
+  it("omits the mash clause and hint with no step in the window", () => {
+    const html = render(withMash(58, 78));
+    expect(html).toContain("Attenuation 75 % (yeast 75 %)");
+    expect(html).not.toContain("attenuation-hint");
+  });
+
+  it("adds no attenuation row to numberRows", () => {
+    expect(numberRows(computeNumbers(withMash(63), PRESET)).map((row) => row.id)).toEqual([
+      "og", "fg", "abv", "ibu", "ebc", "pre-boil", "post-boil", "mash", "sparge",
+    ]);
   });
 });

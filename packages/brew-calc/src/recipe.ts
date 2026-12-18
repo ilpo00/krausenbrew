@@ -29,9 +29,10 @@ export function calculateRecipe(recipe: Recipe, equipment: Equipment): RecipeRes
   );
   const og = originalGravity(recipe.fermentables, recipe.efficiency, postBoilL);
   const preBoil = preBoilGravity(recipe.fermentables, recipe.efficiency, postBoilL, preBoilL);
+  const attenuation = apparentAttenuation(recipe.yeasts, recipe.mashSteps);
   const fg = finalGravity(
     og,
-    apparentAttenuation(recipe.yeasts, recipe.mashSteps),
+    attenuation,
     nonFermentableGravity(recipe.fermentables, recipe.efficiency, postBoilL),
   );
   const bigGravity = boilGravity(recipe.fermentables, recipe.efficiency, postBoilL);
@@ -45,6 +46,7 @@ export function calculateRecipe(recipe: Recipe, equipment: Equipment): RecipeRes
     og,
     preBoilGravity: preBoil,
     fg,
+    attenuation,
     abv: abv(og, fg),
     ibu: hopIbu.reduce((a, b) => a + b, 0),
     hopIbu,

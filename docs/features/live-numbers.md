@@ -1,3 +1,5 @@
 # Live numbers
 
 Live numbers (#13): the editor's Numbers section shows OG, FG (labelled an estimate, following the recipe's mash steps), ABV, IBU, EBC and the four volumes, all from `calculateRecipe` through `lib/recipe/calc.ts`, and the selected own style's ranges with an accessible out-of-range marker (`lib/recipe/style-fit.ts`). `ebcToSrm` lives in `@krausenbrew/brew-calc`; `lib/library/colour.ts` only wraps it. ESLint fails on the brewing constants (131.25, 1.4922, 0.000125, 1.65, 4.15) and on `/math` imports outside `packages/brew-calc`. `e2e/live-calculations.spec.ts` skips without Supabase env vars and runs in the `supabase` CI job.
+
+Attenuation (#255): under the FG row the editor shows "Attenuation 85 % (yeast 75 %, mash at 63 °C)", from `attenuationInfo` in `lib/recipe/calc.ts` (`calculateRecipe` returns `attenuation`; `lowestMashStepInWindowC` names the step that counts). When the effective and the yeast's figure differ by 3 points or more a text hint explains the mash step and names `FG_CENTRE_C`. It is not in `Numbers`, `numberRows`, the batch snapshot or other pages.

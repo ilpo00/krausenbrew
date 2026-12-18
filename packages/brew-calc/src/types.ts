@@ -58,6 +58,7 @@ export interface RecipeResult {
   og: number;
   preBoilGravity: number;
   fg: number;
+  attenuation: number;
   abv: number;
   ibu: number;
   hopIbu: number[];
