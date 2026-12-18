@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { PRESET } from "../equipment/preset";
 import type { OwnLibrary } from "../library/repository";
 import { toEngineInputs, validateRecipeBody, type RecipeBody } from "../recipe/body";
-import { assembleRecipe } from "./assemble";
+import { assembleRecipe, isDryStyle } from "./assemble";
 import {
   DRY_HOP_ONLY,
+  DRY_MASH_LAGER,
   FIXTURES,
   HOP_AS_YEAST,
   LIGHT_LAGER,
@@ -226,3 +227,54 @@ describe("assembleRecipe", () => {
     expect(validateRecipeBody(body)).toBe(true);
   });
 });
+
+describe("drier-than-yeast note", () => {
+  const drier = (intent: RecipeIntent, library?: OwnLibrary) =>
+    assembleRecipe(intent, PRESET, options, library).findings.filter((finding) => finding.kind === "drier-than-yeast");
+  const withMash = (mashSteps: RecipeIntent["mashSteps"], style: RecipeIntent["style"] = DRY_MASH_LAGER.style): RecipeIntent => ({
+    ...DRY_MASH_LAGER,
+    style,
+    mashSteps,
+  });
+
+  it("is added for a 75 % yeast mashed at 63 / 67 / 76 °C with a non-dry style", () => {
+    const [finding] = drier(DRY_MASH_LAGER);
+    expect(finding).toMatchObject({ kind: "drier-than-yeast", yeastPercent: 75 });
+    expect(finding.kind === "drier-than-yeast" && finding.effectivePercent).toBeGreaterThan(80);
+  });
+
+  it("is not added for a single 67 °C step", () => {
+    expect(drier(withMash([{ temperatureC: 67, timeMin: 60 }]))).toEqual([]);
+  });
+
+  it.each(["Saison", "brut IPA", "Dry Pilsner", "Belgian saison (farmhouse)"])("is not added for the dry style %s", (text) => {
+    expect(drier(withMash(DRY_MASH_LAGER.mashSteps, { kind: "text", text }))).toEqual([]);
+  });
+
+  it("is added for a style that only contains a dry word inside another word", () => {
+    expect(drier(withMash(DRY_MASH_LAGER.mashSteps, { kind: "text", text: "Brutal lager" }))).toHaveLength(1);
+  });
+
+  it("is not added for an own style named as a dry style, and is added for another own style", () => {
+    const library: OwnLibrary = { ...own, styles: [...own.styles, { ...own.styles[0], id: "s-saison", name: "House Saison" }] };
+    expect(drier(withMash(DRY_MASH_LAGER.mashSteps, { kind: "own", id: "s-saison" }), library)).toEqual([]);
+    expect(drier(withMash(DRY_MASH_LAGER.mashSteps, { kind: "own", id: "9b7a-house-stout" }), library)).toHaveLength(1);
+  });
+
+  it("is not added for a 66 °C lowest step, and leaves the body as it was", () => {
+    expect(drier(withMash([{ temperatureC: 66, timeMin: 60 }]))).toEqual([]);
+    const low = assembleRecipe(DRY_MASH_LAGER, PRESET, options).body;
+    expect(low.mashSteps?.map((step) => step.temperatureC)).toEqual([63, 67, 76]);
+    expect(low.yeasts.map((line) => line.ref)).toEqual([{ kind: "catalog", id: "clean-german-lager" }]);
+  });
+
+  it("is added for the new fixture only", () => {
+    const flagged = Object.entries(FIXTURES).filter(([, intent]) => drier(intent).length > 0);
+    expect(flagged.map(([, intent]) => intent)).toEqual([DRY_MASH_LAGER]);
+  });
+
+  it("does not match an unresolved or unknown own style as dry", () => {
+    expect(isDryStyle({ kind: "own", id: "missing" }, own)).toBe(false);
+  });
+});
+

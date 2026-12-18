@@ -47,6 +47,13 @@ describe("DraftPreview", () => {
     for (const finding of FINDINGS) expect(markup).toContain(escape(findingText(finding)));
   });
 
+  it("lists the drier-than-yeast note under Notes from the engine", () => {
+    const note: Finding = { kind: "drier-than-yeast", yeastPercent: 75, effectivePercent: 85.1 };
+    const markup = html(draft({ findings: [note] }));
+    expect(markup).toContain("Notes from the engine");
+    expect(markup).toMatch(/<li>Mash schedule makes this finish drier than the yeast&#x27;s rated attenuation\./);
+  });
+
   it("shows a dash for each number when numbers is null, and no EBC target when it is null", () => {
     const markup = html(draft({ numbers: null, targets: { ...STOUT.targets, ebc: null } }));
     for (const id of ["og", "fg", "abv", "ibu", "ebc"]) expect(cell(markup, id)).toBe("–");

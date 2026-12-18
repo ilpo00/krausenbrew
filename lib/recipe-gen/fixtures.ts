@@ -61,7 +61,7 @@ export const LIGHT_LAGER: RecipeIntent = {
     { id: "saaz", role: "hopStand", timeMin: 10, temperatureC: 100, bitternessPercent: 40 },
   ],
   yeast: "czech-pilsner-lager",
-  mashSteps: [{ temperatureC: 65, timeMin: 60 }],
+  mashSteps: [{ temperatureC: 66, timeMin: 60 }],
   fermentationSteps: [{ name: "Primary", temperatureC: 11, days: 14 }],
   misc: [],
   clone_of: null,
@@ -99,6 +99,18 @@ export const UNKNOWN_MALTS: RecipeIntent = {
 
 export const PALE_STOUT: RecipeIntent = { ...STOUT, targets: { ...STOUT.targets, ebc: 3 } };
 
+export const DRY_MASH_LAGER: RecipeIntent = {
+  ...PALE_ALE,
+  name: "Dry mash lager",
+  style: { kind: "text", text: "Vienna lager" },
+  yeast: "clean-german-lager",
+  mashSteps: [
+    { temperatureC: 63, timeMin: 30 },
+    { temperatureC: 67, timeMin: 30 },
+    { temperatureC: 76, timeMin: 10 },
+  ],
+};
+
 export const FIXTURES: Record<string, RecipeIntent> = {
   "a dry stout": STOUT,
   "a hoppy pale ale": PALE_ALE,
@@ -109,5 +121,6 @@ export const FIXTURES: Record<string, RecipeIntent> = {
   "a stout fermented with a hop": HOP_AS_YEAST,
   "a beer from malts we do not stock": UNKNOWN_MALTS,
   "a stout as pale as water": PALE_STOUT,
+  "a Vienna lager mashed with a low first rest": DRY_MASH_LAGER,
   "a Guinness clone": { ...STOUT, clone_of: "Guinness Draught" },
 };

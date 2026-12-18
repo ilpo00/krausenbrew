@@ -80,5 +80,7 @@ export function findingText(finding: Finding): string {
     }
     case "dms":
       return `Pilsner malt is ${Math.round(finding.pilsPercent)} % of the grist with a ${finding.boilTimeMin}-minute boil. A boil under 60 minutes can leave a cooked-corn flavour (DMS).`;
+    case "drier-than-yeast":
+      return `Mash schedule makes this finish drier than the yeast's rated attenuation. The yeast is rated ${Math.round(finding.yeastPercent)} %; this schedule gives about ${Math.round(finding.effectivePercent)} %.`;
   }
 }

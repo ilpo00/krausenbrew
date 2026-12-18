@@ -20,6 +20,7 @@ const invalid: Attempt = { problems: [{ path: "targets.og", message: "Must be at
 const failed: Attempt = { error: "model_failed" };
 const unresolved: Finding = { kind: "unresolved", line: "fermentable", id: "roast-barley", matches: ["roasted-barley"] };
 const ogMiss: Finding = { kind: "target-miss", target: "og", aimed: 1.045, computed: 1.0512 };
+const drier: Finding = { kind: "drier-than-yeast", yeastPercent: 75, effectivePercent: 85 };
 const dms: Finding = { kind: "dms", pilsPercent: 90, boilTimeMin: 30 };
 
 const score = (prompt: EvalPrompt, attempts: Attempt[], usage: (ModelUsage | null)[] = attempts.map(() => null), latencyMs = 0) =>
@@ -88,6 +89,11 @@ describe("scorePrompt", () => {
     expect(ruleOf(refusePrompt, [draft()], "refusal")).toMatchObject({ status: "fail", reason: "draft with no findings" });
     expect(ruleOf(refusePrompt, [draft([dms])], "refusal")).toMatchObject({ status: "fail", reason: "draft with only dms notes" });
     expect(ruleOf(refusePrompt, [draft([ogMiss]), draft()], "refusal").status).toBe("fail");
+  });
+
+  it("counts a drier-than-yeast note like dms: it does not make a draft count as a refusal", () => {
+    expect(ruleOf(refusePrompt, [draft([drier])], "refusal").status).toBe("fail");
+    expect(ruleOf(draftPrompt, [draft([drier])], "targets-final").status).toBe("pass");
   });
 
   it("marks refusal n/a for draft prompts and every other rule n/a for refuse prompts", () => {

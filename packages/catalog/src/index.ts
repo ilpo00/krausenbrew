@@ -1,3 +1,4 @@
+import dryStylesData from "./dry-styles.json";
 import fermentablesData from "../data/fermentables.json";
 import hopsData from "../data/hops.json";
 import yeastsData from "../data/yeasts.json";
@@ -9,6 +10,8 @@ export * from "./types";
 export const fermentables: readonly CatalogFermentable[] = fermentablesData.items;
 export const hops: readonly CatalogHop[] = hopsData.items;
 export const yeasts: readonly CatalogYeast[] = yeastsData.items;
+
+export const dryStyles: readonly string[] = dryStylesData.items;
 
 export const catalog: readonly CatalogItem[] = [
   ...fermentables.map((item) => ({ ...item, type: "fermentable" as const })),
