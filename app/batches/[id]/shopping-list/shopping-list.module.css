@@ -103,6 +103,7 @@
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-4);
   padding: var(--space-2) 0;
@@ -114,6 +115,29 @@
 }
 
 .row > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.additions {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--mute);
+}
+
+.addition {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-1) 0;
+}
+
+.addition > span:first-child {
   min-width: 0;
   overflow-wrap: anywhere;
 }
