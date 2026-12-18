@@ -259,7 +259,10 @@ def transcripts_dir():
 
 
 def prompt_text(line):
-    content = json.loads(line)["message"]["content"]
+    message = json.loads(line).get("message")
+    if not isinstance(message, dict):
+        return ""
+    content = message.get("content", "")
     if isinstance(content, str):
         return content
     return " ".join(b.get("text", "") for b in content if isinstance(b, dict))
@@ -279,6 +282,8 @@ def cost_by_agent(job):
     for path in transcripts_dir().glob("*/subagents/agent-*.jsonl"):
         with path.open() as f:
             first = f.readline()
+            while first and not prompt_text(first):
+                first = f.readline()
             if not first or needle not in prompt_text(first):
                 continue
             usage_by_message = {}
