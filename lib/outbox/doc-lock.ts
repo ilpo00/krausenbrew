@@ -32,12 +32,15 @@ export type DocLock = {
 const HANDOVER = "handover";
 const HELD = "held";
 const REFUSED = "refused";
+const PING = "ping";
+const HERE = "here";
 
 const closing = new Map<string, number>();
 const deferred = new Set<() => void>();
 const freedAt = new Map<string, number>();
 const FREEING_MS = 100;
 const RETRY_MS = 30;
+export const BLOCKED_GRACE_MS = 1500;
 
 export const isWritable = (state: LockState) => state === "held" || state === "unsupported";
 
@@ -65,6 +68,8 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
   let counted = false;
   let firstRequestPending = true;
   let heldSince = 0;
+  let graceTimer: ReturnType<typeof setTimeout> | null = null;
+  let leaving = false;
 
   function set(next: LockState) {
     if (state === next) return;
@@ -90,6 +95,28 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
 
   const channel = createChannel(name);
 
+  function clearGrace() {
+    if (graceTimer) clearTimeout(graceTimer);
+    graceTimer = null;
+  }
+
+  function block() {
+    clearGrace();
+    if (!closed && state === "acquiring") set("blocked");
+  }
+
+  const hasWindow = typeof window !== "undefined" && typeof window.addEventListener === "function";
+  const onPageHide = () => {
+    leaving = true;
+  };
+  const onPageShow = () => {
+    leaving = false;
+  };
+  if (hasWindow) {
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+  }
+
   function count() {
     if (counted) return;
     counted = true;
@@ -114,6 +141,7 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
   function holdLock(): Promise<void> | void {
     if (closed) return;
     heldSince = Date.now();
+    clearGrace();
     set("held");
     channel.postMessage({ type: HELD });
     return new Promise<void>((resolve) => {
@@ -149,6 +177,9 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
   channel.onmessage = (event) => {
     const data = event.data as { type?: string; at?: number } | null;
     const type = data?.type;
+    if (type === PING && state === "held" && !leaving) channel.postMessage({ type: HERE });
+    else if (type === HERE && state === "acquiring" && graceTimer) block();
+    if (type === PING || type === HERE) return;
     if (type === HANDOVER && (data?.at ?? 0) > heldSince) void yieldLock();
     else if (type === HELD && state === "blocked") for (const listener of [...holderListeners]) listener();
     else if (type === REFUSED && state === "blocked") for (const listener of [...refusedListeners]) listener();
@@ -175,8 +206,9 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
           setTimeout(retry, RETRY_MS);
           return;
         }
-        set("blocked");
         waitInQueue();
+        graceTimer = setTimeout(block, BLOCKED_GRACE_MS);
+        channel.postMessage({ type: PING });
       })
       .finally(uncount);
   }
@@ -204,6 +236,11 @@ export function createDocLock(table: string, id: string, options: DocLockOptions
     release() {
       if (closed) return;
       closed = true;
+      clearGrace();
+      if (hasWindow) {
+        window.removeEventListener("pagehide", onPageHide);
+        window.removeEventListener("pageshow", onPageShow);
+      }
       listeners.clear();
       holderListeners.clear();
       refusedListeners.clear();

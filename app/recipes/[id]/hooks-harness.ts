@@ -30,7 +30,12 @@ export const hooks = {
 export function hooksOver(real: Real) {
   return {
     useMemo: ((factory: () => unknown, deps: unknown[]) => (active ? factory() : real.useMemo!(factory, deps))) as typeof import("react").useMemo,
-    useCallback: ((callback: unknown, deps: unknown[]) => (active ? callback : real.useCallback!(callback as () => void, deps))) as typeof import("react").useCallback,
+    useCallback: ((callback: unknown, deps: unknown[]) => {
+      if (!active) return real.useCallback!(callback as () => void, deps);
+      const slot = hooks.useRef<{ callback: unknown; deps: unknown[] } | null>(null);
+      if (!slot.current || !slot.current.deps.every((dep, at) => Object.is(dep, deps[at]))) slot.current = { callback, deps };
+      return slot.current.callback;
+    }) as typeof import("react").useCallback,
     useReducer: ((reducer: (state: unknown, action: unknown) => unknown, initial: unknown) => {
       if (!active) return real.useReducer!(reducer, initial);
       const [state, set] = hooks.useState<unknown>(initial);

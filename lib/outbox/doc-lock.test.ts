@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createDocLock, lockName } from "./doc-lock";
+import { BLOCKED_GRACE_MS, createDocLock, lockName } from "./doc-lock";
 import { fakeChannels, fakeLocks, settle } from "./doc-lock.fakes";
 
 function pair(onYieldFirst: () => Promise<void> = async () => undefined) {
@@ -216,5 +216,63 @@ describe("doc lock", () => {
     await new Promise((resolve) => setTimeout(resolve, 80));
     await settle();
     expect(seen).toEqual(["held"]);
+  });
+});
+
+describe("doc lock after a reload or a vanished holder", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("ends held, never blocked, when the previous page instance releases after the new one requests", async () => {
+    const pageEvents = new Map<string, Array<() => void>>();
+    vi.stubGlobal("window", {
+      addEventListener: (type: string, listener: () => void) => pageEvents.set(type, [...(pageEvents.get(type) ?? []), listener]),
+      removeEventListener: () => undefined,
+    });
+    const locks = fakeLocks();
+    const createChannel = fakeChannels();
+    const previous = createDocLock("recipe", rid, { locks, createChannel });
+    await settle();
+    pageEvents.get("pagehide")?.forEach((listener) => listener());
+    const next = createDocLock("recipe", rid, { locks, createChannel });
+    const seen: string[] = [];
+    next.subscribe((state) => seen.push(state));
+    await settle();
+    expect(next.state()).toBe("acquiring");
+    previous.release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settle();
+    expect(next.state()).toBe("held");
+    expect(seen).toEqual(["held"]);
+  });
+
+  it("reaches blocked with a real second holder, and hand-over still transfers the lock", async () => {
+    const { first, second } = pair();
+    await settle();
+    expect(second.state()).toBe("blocked");
+    second.requestHandover();
+    await settle();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settle();
+    expect(first.state()).toBe("blocked");
+    expect(second.state()).toBe("held");
+  });
+
+  it("becomes held by itself when a holder that never answers is gone, within the grace plus the lock release", async () => {
+    vi.useFakeTimers();
+    const locks = fakeLocks();
+    const createChannel = fakeChannels();
+    let crash: () => void = () => undefined;
+    void locks.request(lockName("recipe", rid), () => new Promise<void>((resolve) => (crash = resolve)));
+    await vi.advanceTimersByTimeAsync(10);
+    const waiting = createDocLock("recipe", rid, { locks, createChannel });
+    await vi.advanceTimersByTimeAsync(BLOCKED_GRACE_MS - 1);
+    expect(waiting.state()).toBe("acquiring");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(waiting.state()).toBe("blocked");
+    crash();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(waiting.state()).toBe("held");
   });
 });

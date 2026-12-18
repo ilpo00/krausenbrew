@@ -1,7 +1,7 @@
 import type { SaltGrams } from "@krausenbrew/brew-calc";
 import { SALTS, type FermentableLine, type HopLine, type MiscLine, type RecipeBody, withFermentationSteps, withMashSteps, withMisc, withWater } from "../recipe/body";
 import type { CalcSnapshot } from "./body";
-import { SALT_NAME, amount, hopAmount, miscAmount } from "./format";
+import { SALT_NAME, amount, hopAmount, kgAmount, miscAmount } from "./format";
 
 export type Step = { id: string; title: string; details: string[] };
 
@@ -14,12 +14,8 @@ function hopText(line: HopLine): string {
   return `${line.name} ${hopAmount(line.massG)}`;
 }
 
-function kg(value: number): string {
-  return value > 0 ? miscAmount(value, "kg") : amount(value, "kg");
-}
-
 function fermentableText(line: FermentableLine): string {
-  return `${line.name} ${kg(line.massKg)}`;
+  return `${line.name} ${kgAmount(line.massKg)}`;
 }
 
 function hopStep(line: HopLine, title: string, details: string[]): Step {
