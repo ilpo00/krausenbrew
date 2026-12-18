@@ -79,6 +79,14 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toMatch(/Never give amounts/);
   });
 
+  it("explains the lowest mash step without giving the slope or centre", () => {
+    for (const phrase of ["59 up to (not including) 72.5", "67 to 68", "finish drier", "66 to 68", "dry styles"]) {
+      expect(prompt.toLowerCase()).toContain(phrase.toLowerCase());
+    }
+    expect(prompt).not.toContain("0.0225");
+    expect(prompt).not.toContain("67.5");
+  });
+
   it("forbids figures in the rationale and allows times in minutes, on the first attempt and the retry", () => {
     const rule =
       "State no figures in it: no OG or FG, ABV, IBU, colour (EBC or SRM), volume, mass or temperature, and no percentages. Times in minutes are allowed.";

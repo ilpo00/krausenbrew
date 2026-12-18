@@ -1,4 +1,5 @@
 import {
+  apparentAttenuation,
   calculateRecipe,
   scaleFermentablesForColour,
   scaleFermentablesForOg,
@@ -6,7 +7,7 @@ import {
   type Equipment,
   type Recipe,
 } from "@krausenbrew/brew-calc";
-import type { IngredientType } from "@krausenbrew/catalog";
+import { dryStyles, type IngredientType } from "@krausenbrew/catalog";
 import type { EquipmentBody } from "../equipment/body";
 import { roundHopG, roundKg, roundMisc } from "../batch/format";
 import type { OwnLibrary } from "../library/repository";
@@ -22,7 +23,8 @@ export type Finding =
   | { kind: "solver-null"; solver: "og" | "colour" | "ibu" }
   | { kind: "not-computed" }
   | { kind: "target-miss"; target: "og" | "ibu" | "ebc"; aimed: number; computed: number }
-  | { kind: "dms"; pilsPercent: number; boilTimeMin: number };
+  | { kind: "dms"; pilsPercent: number; boilTimeMin: number }
+  | { kind: "drier-than-yeast"; yeastPercent: number; effectivePercent: number };
 
 export type Assembly = { body: RecipeBody; numbers: Numbers | null; findings: Finding[] };
 export type AssembleOptions = { dryHopGPerL: number };
@@ -32,7 +34,17 @@ const DRY_HOP_G_PER_L_MIN = 0.5;
 const DRY_HOP_G_PER_L_MAX = 20;
 const DMS_BOIL_TIME_MIN = 60;
 const DMS_PILS_PERCENT = 50;
+export const DRIER_NOTE_POINTS = 0.05;
 export const TOLERANCE = { og: 0.003, ibu: 3, ebc: 4 } as const;
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export function isDryStyle(style: RecipeIntent["style"], own: OwnLibrary): boolean {
+  const name = style.kind === "text" ? style.text : own.styles.find((item) => item.id === style.id)?.name;
+  if (!name) return false;
+  const text = name.trim().replace(/\s+/g, " ");
+  return dryStyles.some((entry) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(entry)}(?![\\p{L}\\p{N}])`, "iu").test(text));
+}
 
 export function assembleRecipe(
   intent: RecipeIntent,
@@ -141,5 +153,13 @@ export function assembleRecipe(
   check("og", targets.og, numbers.og);
   check("ibu", targets.ibu, numbers.ibu);
   if (ebc !== null) check("ebc", ebc, numbers.ebc);
+  const { recipe } = toEngineInputs(body, equipment);
+  if (recipe.yeasts.length > 0 && !isDryStyle(style, own)) {
+    const yeastMean = recipe.yeasts.reduce((sum, yeast) => sum + yeast.attenuation, 0) / recipe.yeasts.length;
+    const effective = apparentAttenuation(recipe.yeasts, recipe.mashSteps);
+    if (effective - yeastMean >= DRIER_NOTE_POINTS) {
+      findings.push({ kind: "drier-than-yeast", yeastPercent: yeastMean * 100, effectivePercent: effective * 100 });
+    }
+  }
   return { body, numbers, findings };
 }

@@ -9,6 +9,7 @@ const FINDINGS: Finding[] = [
   { kind: "not-computed" },
   { kind: "target-miss", target: "ebc", aimed: 3, computed: 70.4 },
   { kind: "dms", pilsPercent: 90, boilTimeMin: 30 },
+  { kind: "drier-than-yeast", yeastPercent: 75, effectivePercent: 85.1 },
 ];
 
 describe("findingText", () => {
@@ -33,6 +34,15 @@ describe("findingText", () => {
     expect(text).toContain('"roast-barley"');
     expect(text).toContain("roasted-barley, black-barley");
     expect(findingText({ kind: "unresolved", line: "hop", id: "zzz", matches: [] })).toContain("No close matches.");
+  });
+});
+
+describe("findingText for drier-than-yeast", () => {
+  it("starts with the required sentence and gives both percentages", () => {
+    const text = findingText({ kind: "drier-than-yeast", yeastPercent: 75, effectivePercent: 85.1 });
+    expect(text.startsWith("Mash schedule makes this finish drier than the yeast's rated attenuation.")).toBe(true);
+    expect(text).toContain("75 %");
+    expect(text).toContain("85 %");
   });
 });
 

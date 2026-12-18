@@ -71,7 +71,7 @@ export function scorePrompt(prompt: EvalPrompt, result: EvalResult): PromptScore
     rule("refusal", () => {
       if (!("assembly" in final)) return "pass";
       const { findings } = final.assembly;
-      if (findings.some((finding) => finding.kind !== "dms")) return "pass";
+      if (findings.some((finding) => finding.kind !== "dms" && finding.kind !== "drier-than-yeast")) return "pass";
       return findings.length === 0 ? "draft with no findings" : "draft with only dms notes";
     }),
   ];
