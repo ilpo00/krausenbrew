@@ -49,24 +49,26 @@ test.describe("signed in", () => {
   test("a single tab stays editable through reload and navigating away and back, and a second tab is read-only", async ({ page, context }) => {
     await signIn(page, "single");
     const id = await newRecipe(page);
-    const brew = page.getByRole("button", { name: "Brew this" });
+    const reason = (target: Page) => target.locator("#brew-reason");
+    const readOnlyReason = "Edit this recipe in this tab to brew it.";
 
     await expect(takeOver(page)).toHaveCount(0);
     await page.reload();
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(takeOver(page)).toHaveCount(0);
-    await expect(brew).not.toHaveAttribute("aria-disabled", "true");
+    await expect(reason(page)).not.toHaveText(readOnlyReason);
 
     await page.goto("/recipes");
     await page.goBack();
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(takeOver(page)).toHaveCount(0);
-    await expect(brew).not.toHaveAttribute("aria-disabled", "true");
+    await expect(reason(page)).not.toHaveText(readOnlyReason);
 
     const second = await context.newPage();
     await second.goto(`/recipes/${id}`);
     await expect(takeOver(second)).toBeVisible();
     await expect(second.locator("#recipe-name")).toBeDisabled();
+    await expect(reason(second)).toHaveText(readOnlyReason);
     await second.close();
   });
 });
