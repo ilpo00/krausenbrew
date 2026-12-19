@@ -6,6 +6,7 @@ import type { CatalogFermentable, CatalogHop, CatalogItem, CatalogYeast, Ingredi
 
 export * from "./starters";
 export * from "./types";
+export * from "./water-presets";
 
 export const fermentables: readonly CatalogFermentable[] = fermentablesData.items;
 export const hops: readonly CatalogHop[] = hopsData.items;

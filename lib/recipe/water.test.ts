@@ -79,4 +79,23 @@ describe("computeWater", () => {
     const body: RecipeBody = { ...filled(), water: { ...filled().water, sourceProfileId: "src", targetProfileId: "gone" } };
     expect(computeWater(body, [SOURCE], numbers)!.target).toBeNull();
   });
+
+  it("resolves a preset id as the target and an unknown id as none", () => {
+    const base = { ...filled().water, sourceProfileId: "src" };
+    const preset = computeWater({ ...filled(), water: { ...base, targetProfileId: "preset:ipa" } }, [SOURCE], numbers)!;
+    expect(preset.target).not.toBeNull();
+    expect(computeWater({ ...filled(), water: { ...base, targetProfileId: "preset:gone" } }, [SOURCE], numbers)!.target).toBeNull();
+    const own = computeWater({ ...filled(), water: { ...base, targetProfileId: "tgt" } }, [SOURCE, TARGET], numbers)!;
+    expect(own.target).not.toBeNull();
+    expect(own.unsetRows).toEqual([]);
+  });
+
+  it("marks the unset ion and its dependent rows, and nothing for a full preset", () => {
+    const water = (targetProfileId: string) => ({ ...filled().water, sourceProfileId: "src", targetProfileId });
+    const wheat = computeWater({ ...filled(), water: water("preset:wheat") }, [SOURCE], numbers)!;
+    expect(wheat.unsetRows).toEqual(["magnesium", "sodium", "ra"]);
+    const pilsner = computeWater({ ...filled(), water: water("preset:pilsner") }, [SOURCE], numbers)!;
+    expect(pilsner.unsetRows).toEqual(["sodium"]);
+    expect(computeWater({ ...filled(), water: water("preset:ipa") }, [SOURCE], numbers)!.unsetRows).toEqual([]);
+  });
 });

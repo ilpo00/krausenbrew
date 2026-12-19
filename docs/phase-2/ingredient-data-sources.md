@@ -106,4 +106,6 @@ Every file in `packages/catalog/data/` needs a row here; `packages/catalog/test/
 | `packages/catalog/data/yeasts.json` | Krausenbrew generic catalogue, authored in-repo from the author's general knowledge of typical values, not checked against a cited source | authored-unverified |
 | `packages/catalog/data/starters.json` | Krausenbrew starter recipes, authored in-repo from the author's general brewing knowledge; recipe inputs only, no computed numbers | authored-unverified |
 
+Water style presets (`packages/catalog/src/water-presets.ts`, outside `data/`): midpoints of ion ranges per beer style, read as facts from BYO "The Elements of Brewing Water", Brewfather's water-profile documentation and Palmer's *How to Brew*. Only the ranges (facts) are used; no source table is copied row by row. Status: authored-unverified.
+
 Grainfather data and supplier data (maltsters, hop merchants, yeast labs) are excluded, as are Brewtarget, Brewken, brewerwall and BJCP data. Yeast rows are generic strain families, not products. Hop and yeast values are mid-points of typical ranges, so they are convenient defaults, not supplier specifications; brewers should use the values on their own bag. A human still has to read real sources before any row is flagged `verified`.

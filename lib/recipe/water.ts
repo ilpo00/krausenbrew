@@ -1,3 +1,4 @@
+import { WATER_IONS, waterPresetById } from "@krausenbrew/catalog";
 import { calculateWater, type WaterTargets } from "@krausenbrew/brew-calc";
 import { noSalts, type RecipeBody } from "./body";
 import type { Numbers } from "./calc";
@@ -8,7 +9,36 @@ export type WaterProfileOption = { id: string; name: string; body: WaterProfileB
 export type WaterOutcome = {
   result: WaterTargets;
   target: WaterTargets | null;
+  unsetRows: readonly string[];
 };
+
+const ION_ROW = {
+  calciumPpm: "calcium",
+  magnesiumPpm: "magnesium",
+  sodiumPpm: "sodium",
+  chloridePpm: "chloride",
+  sulfatePpm: "sulfate",
+  bicarbonatePpm: "bicarbonate",
+} as const;
+
+type Target = { option: WaterProfileOption; unsetRows: readonly string[] };
+
+function unsetRowsOf(unset: ReadonlySet<string>): string[] {
+  const rows: string[] = WATER_IONS.filter((ion) => unset.has(ion)).map((ion) => ION_ROW[ion]);
+  if (["calciumPpm", "magnesiumPpm", "bicarbonatePpm"].some((ion) => unset.has(ion))) rows.push("ra");
+  if (unset.has("sulfatePpm") || unset.has("chloridePpm")) rows.push("so4-cl");
+  return rows;
+}
+
+function findTarget(profiles: readonly WaterProfileOption[], id: string | null): Target | null {
+  const own = find(profiles, id);
+  if (own) return { option: own, unsetRows: [] };
+  const preset = waterPresetById(id);
+  if (!preset) return null;
+  const unset = new Set(WATER_IONS.filter((ion) => preset[ion] === null));
+  const body = Object.fromEntries(WATER_IONS.map((ion) => [ion, preset[ion] ?? 0])) as WaterProfileOption["body"];
+  return { option: { id: preset.id, name: preset.name, body }, unsetRows: unsetRowsOf(unset) };
+}
 
 function find(profiles: readonly WaterProfileOption[], id: string | null): WaterProfileOption | null {
   return id === null ? null : (profiles.find((profile) => profile.id === id) ?? null);
@@ -21,7 +51,7 @@ export function computeWater(
 ): WaterOutcome | null {
   const source = find(profiles, body.water.sourceProfileId);
   if (!source || !numbers) return null;
-  const target = find(profiles, body.water.targetProfileId);
+  const target = findTarget(profiles, body.water.targetProfileId);
   const volumes = { mashVolumeL: numbers.mashL, spargeVolumeL: numbers.spargeL };
   const result = calculateWater({
     source: toEngineSource(source.body),
@@ -30,7 +60,7 @@ export function computeWater(
     ...volumes,
   });
   const targetResult = target
-    ? calculateWater({ source: toEngineSource(target.body), mashSalts: noSalts(), spargeSalts: noSalts(), ...volumes })
+    ? calculateWater({ source: toEngineSource(target.option.body), mashSalts: noSalts(), spargeSalts: noSalts(), ...volumes })
     : null;
-  return { result, target: targetResult };
+  return { result, target: targetResult, unsetRows: target?.unsetRows ?? [] };
 }
