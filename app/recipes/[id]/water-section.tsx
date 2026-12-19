@@ -1,3 +1,4 @@
+import { WATER_PRESETS, waterPresetById } from "@krausenbrew/catalog";
 import Link from "next/link";
 import type { SaltGrams, WaterResult, WaterTargets } from "@krausenbrew/brew-calc";
 import { SALTS, SALT_LABEL, type RecipeBody } from "../../../lib/recipe/body";
@@ -53,11 +54,13 @@ function ResultTable({
   stage,
   result,
   target,
+  unsetRows,
 }: {
   title: string;
   stage: Stage;
   result: WaterResult;
   target: WaterResult | null;
+  unsetRows: readonly string[];
 }) {
   return (
     <div className={styles.tableWrap}>
@@ -74,7 +77,7 @@ function ResultTable({
         <tbody>
           {ROWS.map((row) => {
             const got = scaled(row.value(result), row.dp);
-            const want = target ? scaled(row.value(target), row.dp) : null;
+            const want = target && !unsetRows.includes(row.key) ? scaled(row.value(target), row.dp) : null;
             const id = `water-${stage}-${row.key}`;
             return (
               <tr key={row.key}>
@@ -119,12 +122,18 @@ export function WaterSection({
   const { water } = body;
   const known = (id: string | null) => (profiles.some((profile) => profile.id === id) ? (id as string) : "");
   const options = [{ value: "", label: "None selected" }, ...profiles.map((profile) => ({ value: profile.id, label: profile.name }))];
+  const knownTarget = (id: string | null) => (waterPresetById(id) ? (id as string) : known(id));
+  const targetOptions = [
+    { value: "", label: "None selected" },
+    ...profiles.map((profile) => ({ value: profile.id, label: profile.name, group: "Your profiles" })),
+    ...WATER_PRESETS.map((preset) => ({ value: preset.id, label: preset.name, group: "Built-in presets" })),
+  ];
   const outcome = computeWater(body, profiles, numbers);
   const setWater = (patch: Partial<RecipeBody["water"]>) =>
     edit((current) => ({ ...current, water: { ...current.water, ...patch } }), "now");
   const setSalt = (salts: "mashSalts" | "spargeSalts", salt: keyof SaltGrams, grams: number, mode: EditMode) =>
     edit((current) => ({ ...current, water: { ...current.water, [salts]: { ...current.water[salts], [salt]: grams } } }), mode);
-  const tables = (outcome: { result: WaterTargets; target: WaterTargets | null }) =>
+  const tables = (outcome: { result: WaterTargets; target: WaterTargets | null; unsetRows: readonly string[] }) =>
     STAGES.map(({ stage, title }) => (
       <ResultTable
         key={stage}
@@ -132,6 +141,7 @@ export function WaterSection({
         stage={stage}
         result={outcome.result[stage]}
         target={outcome.target ? outcome.target[stage] : null}
+        unsetRows={outcome.unsetRows}
       />
     ));
 
@@ -151,8 +161,8 @@ export function WaterSection({
         <Select
           id="recipe-water-target"
           label="Target water"
-          value={known(water.targetProfileId)}
-          options={options}
+          value={knownTarget(water.targetProfileId)}
+          options={targetOptions}
           onChange={(id) => setWater({ targetProfileId: id || null })}
         />
       </div>

@@ -127,6 +127,14 @@ describe("recipe water", () => {
     expect(withWater(body)).toBe(body);
   });
 
+  it("accepts a preset id and a vanished preset id as the target", () => {
+    for (const targetProfileId of ["preset:ipa", "preset:gone"]) {
+      const body = { ...filled(), water: { ...salted, targetProfileId } };
+      expect(validateRecipeBody(body)).toBe(true);
+      expect(withWater(body)).toBe(body);
+    }
+  });
+
   it("rejects malformed water", () => {
     const body = filled();
     const bad = [

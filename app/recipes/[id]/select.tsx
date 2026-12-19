@@ -1,5 +1,13 @@
 import styles from "./recipe-editor.module.css";
 
+function renderOption<T extends string>(option: { value: T; label: string }) {
+  return (
+    <option key={option.value} value={option.value}>
+      {option.label}
+    </option>
+  );
+}
+
 export function Select<T extends string>({
   id,
   label,
@@ -12,7 +20,7 @@ export function Select<T extends string>({
   label: string;
   labelledBy?: string;
   value: T;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; group?: string }[];
   onChange: (value: T) => void;
 }) {
   return (
@@ -28,10 +36,13 @@ export function Select<T extends string>({
         value={value}
         onChange={(event) => onChange(event.target.value as T)}
       >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
+        {options
+          .filter((option) => !option.group)
+          .map(renderOption)}
+        {[...new Set(options.flatMap((option) => (option.group ? [option.group] : [])))].map((group) => (
+          <optgroup key={group} label={group}>
+            {options.filter((option) => option.group === group).map(renderOption)}
+          </optgroup>
         ))}
       </select>
     </div>

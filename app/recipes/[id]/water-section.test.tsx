@@ -138,4 +138,31 @@ describe("water section", () => {
     expect(html).not.toContain('data-testid="water-mash-calcium"');
     expect(html).not.toMatch(/value="[^"]+" selected/);
   });
+
+  it("groups the target picker into profiles and presets and keeps presets out of the source picker", () => {
+    const html = render(filled());
+    const [source, target] = html.split('id="recipe-water-target"');
+    expect(source).not.toContain("optgroup");
+    expect(source).not.toContain("preset:");
+    expect(target).toContain('<optgroup label="Your profiles">');
+    expect(target).toContain('<optgroup label="Built-in presets">');
+    expect(target).toContain('value="preset:ipa"');
+  });
+
+  it("shows None selected for a vanished preset id", () => {
+    const html = render(withWater({ sourceProfileId: "src", targetProfileId: "preset:gone" }));
+    expect(html.split('id="recipe-water-target"')[1]).toContain('<option value="" selected="">None selected</option>');
+    expect(html).not.toContain("calcium-target");
+  });
+
+  it("shows a dash for an unset ion and its dependent rows and numbers for the rest", () => {
+    const html = render(withWater({ sourceProfileId: "src", targetProfileId: "preset:wheat" }));
+    for (const key of ["magnesium", "sodium", "ra"]) {
+      expect(cell(html, `water-mash-${key}-target`)).toBe("–");
+      expect(cell(html, `water-mash-${key}-diff`)).toBe("–");
+    }
+    expect(cell(html, "water-mash-calcium-target")).toBe("60");
+    expect(cell(html, "water-mash-calcium-diff")).toMatch(/^[+−]?\d/);
+    expect(cell(html, "water-mash-so4-cl-target")).not.toBe("–");
+  });
 });
