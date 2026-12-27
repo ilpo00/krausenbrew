@@ -15,14 +15,14 @@ import type { Outbox } from "../../../lib/outbox/outbox";
 import { DeletedNotice } from "../../../lib/outbox/deleted-notice";
 import { isDeleted, type DocStatus } from "../../../lib/outbox/types";
 import { TABLE, validateRecipeBody, withFermentationSteps, withMashSteps, withMisc, withWater, type LineKind, type RecipeBody } from "../../../lib/recipe/body";
-import { validConflict, type ConflictVersion, type Names } from "../../../lib/recipe/compare";
+import { conflictFromRevision, validConflict, type ConflictVersion, type Names } from "../../../lib/recipe/compare";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { canRedo, canUndo, clear, createHistory, jump, record, redo, stepLabel, undo, type History, type Move } from "../../../lib/recipe/history";
 import { deleteRecipe, listBatchIds } from "../../../lib/recipe/delete";
 import { substitute } from "../../../lib/recipe/substitute";
 import { addLine, lineKindOf, moveLine, newLine, removeLine, updateLine, type Source } from "../../../lib/recipe/edit";
 import type { StyleOption } from "../../../lib/recipe/style-fit";
-import { loadRecipe, type EquipmentOption } from "../../../lib/recipe/repository";
+import { loadConflictRevision, loadRecipe, type EquipmentOption, type LoadedRecipe } from "../../../lib/recipe/repository";
 import type { WaterProfileOption } from "../../../lib/recipe/water";
 import type { OwnIngredient } from "../../../lib/library/repository";
 import type { UiVersion } from "../../../lib/ui-version";
@@ -69,7 +69,7 @@ const ASKING_SLOW_MS = 4000;
 
 type Phase = "opening" | "ready" | "missing" | "invalid";
 
-export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions, equipment, waterProfiles, ingredients, batches, conflict: revisionConflict }: Props) {
+export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions, equipment, waterProfiles, ingredients, batches, conflict: pageConflict }: Props) {
   const [phase, setPhase] = useState<Phase>("opening");
   const [body, setBody] = useState<RecipeBody | null>(null);
   const [view, setView] = useState<StatusView>({ text: TEXT.saved, signIn: false });
@@ -83,7 +83,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
   const [slow, setSlow] = useState(false);
   const [refused, setRefused] = useState(false);
   const [rawConflict, setRawConflict] = useState<{ body: unknown; version: number } | null>(null);
-  const [revisionDismissed, setRevisionDismissed] = useState(false);
+  const [revisionConflict, setRevisionConflict] = useState<ConflictVersion | null>(null);
   const [conflictOpen, setConflictOpen] = useState(false);
   const [previous, setPrevious] = useState<RecipeBody | null>(null);
   const [fieldsKey, setFieldsKey] = useState(0);
@@ -94,6 +94,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
   const [history, setHistoryState] = useState<History>(clear);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [reopened, setReopened] = useState(0);
   const router = useRouter();
   const deleteFlow = useRef<DeleteFlow | null>(null);
   const outboxRef = useRef<Outbox | null>(null);
@@ -103,14 +104,25 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
   const historyRef = useRef(history);
   const applying = useRef(false);
   const committing = useRef(0);
-  const needsFresh = useRef(false);
-  const initial = useRef({ server, equipment });
+  const dismissedVersion = useRef<number | null>(null);
+  const initial = useRef({ server, equipment, conflict: pageConflict });
   const [gate] = useState(createEditGate);
   const writable = isWritable(lockState);
 
   const setHistory = useCallback((next: History) => {
     historyRef.current = next;
     setHistoryState(next);
+  }, []);
+
+  const closePanels = useCallback(() => {
+    dispatchReauth({ type: "lost" });
+    setAdding(null);
+    setSubstituting(null);
+    setFitting(null);
+    setTargeting(false);
+    setConflictOpen(false);
+    setPrevious(null);
+    deleteFlow.current?.lost();
   }, []);
 
   const onStatus = useCallback(
@@ -156,22 +168,13 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
       if (next === "blocked") {
         gate.lock();
         setHistory(clear());
-        dispatchReauth({ type: "lost" });
-        needsFresh.current = true;
-        setAdding(null);
-        setSubstituting(null);
-        setFitting(null);
-        setTargeting(false);
-        setConflictOpen(false);
-        setPrevious(null);
-        deleteFlow.current?.lost();
+        closePanels();
         if (previous === "held") focusRef.current = LOCK_NOTICE_ID;
       } else if (next === "held") {
         setAsked(0);
         setSlow(false);
         setRefused(false);
-        if (gate.kept()) needsFresh.current = false;
-        else setPhase("opening");
+        if (!gate.kept()) setPhase("opening");
       }
       previous = next;
       setLockState(next);
@@ -189,7 +192,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
       lock.release();
       lockRef.current = null;
     };
-  }, [recipeId, gate, setHistory]);
+  }, [recipeId, gate, setHistory, closePanels]);
 
   useEffect(() => {
     if (asked === 0) return;
@@ -208,45 +211,92 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
       () => outbox.endSession(TABLE, recipeId),
     );
     let cancelled = false;
+    let releasing = false;
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted || releasing) return;
+      closePanels();
+      setPhase("opening");
+      if (!gate.writable()) {
+        cancelled = true;
+        setReopened((count) => count + 1);
+        return;
+      }
+      releasing = true;
+      void (async () => {
+        const released = await gate.yieldEdits();
+        gate.kept();
+        releasing = false;
+        if (cancelled) {
+          if (!lockRef.current || !isWritable(lockRef.current.state())) gate.lock();
+        } else if (released) setReopened((count) => count + 1);
+        else {
+          setPhase("ready");
+          focusRef.current = "recipe-heading";
+        }
+      })();
+    };
+    window.addEventListener("pageshow", onPageShow);
+    const showRevision = async (loaded: LoadedRecipe) => {
+      setRevisionConflict(null);
+      if (loaded.status !== "found") return;
+      const supabase = createClient();
+      const { server: page, conflict: shown } = initial.current;
+      const next =
+        loaded.version === page?.version
+          ? shown
+          : supabase && conflictFromRevision(loaded.version, await loadConflictRevision(supabase, recipeId));
+      if (!cancelled && next?.version !== dismissedVersion.current) setRevisionConflict(next);
+    };
     void (async () => {
-      const supabase = needsFresh.current ? createClient() : null;
-      const fresh = needsFresh.current
-        ? () => (supabase ? loadRecipe(supabase, recipeId) : Promise.resolve({ status: "failed" as const }))
-        : null;
-      const result = await openRecipe(outbox, recipeId, initial.current.server, fresh, () => cancelled);
+      const kept = gate.writable() ? gate.body() : null;
+      if (kept) {
+        setPhase("ready");
+        setHistory(createHistory(kept));
+        onStatus(outbox.status(TABLE, recipeId));
+        focusRef.current = "recipe-heading";
+        return;
+      }
+      let loaded: LoadedRecipe = { status: "failed" };
+      const load = async () => {
+        const supabase = createClient();
+        if (supabase) loaded = await loadRecipe(supabase, recipeId);
+        return loaded;
+      };
+      const result = await openRecipe(outbox, recipeId, load, () => cancelled);
       if (result.status === "cancelled") return;
       if (result.status === "missing") {
         setPhase("missing");
       } else if (result.status !== "ready" || !validateRecipeBody(result.body)) {
         setPhase("invalid");
       } else {
-        needsFresh.current = false;
-        const loaded = withFermentationSteps(withMisc(withMashSteps(withWater(result.body))));
-        gate.open(loaded);
-        setHistory(createHistory(loaded));
-        setBody(loaded);
+        const opened = withFermentationSteps(withMisc(withMashSteps(withWater(result.body))));
+        gate.open(opened);
+        setHistory(createHistory(opened));
+        setBody(opened);
         onStatus(outbox.status(TABLE, recipeId));
         setPhase("ready");
         requestPersistentStorage();
         focusRef.current = "recipe-heading";
         const profiles = initial.current.equipment;
-        if (loaded.equipmentProfileId === null && profiles.length > 0) {
-          const next = { ...loaded, equipmentProfileId: profiles[0].id };
+        if (opened.equipmentProfileId === null && profiles.length > 0) {
+          const next = { ...opened, equipmentProfileId: profiles[0].id };
           gate.open(next);
           setHistory(createHistory(next));
           setBody(next);
           void outbox.commit(TABLE, recipeId, next);
         }
+        await showRevision(loaded);
       }
     })();
     return () => {
       cancelled = true;
       unsubscribe();
       unbind();
+      window.removeEventListener("pageshow", onPageShow);
       void gate.flush();
       setHistory(clear());
     };
-  }, [writable, userId, recipeId, onStatus, gate, setHistory]);
+  }, [writable, reopened, userId, recipeId, onStatus, gate, setHistory, closePanels]);
 
   useEffect(() => {
     const id = focusRef.current;
@@ -275,8 +325,8 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
   );
 
   const conflict = useMemo(
-    () => (rawConflict ? validConflict(rawConflict) : revisionDismissed ? null : revisionConflict),
-    [rawConflict, revisionDismissed, revisionConflict],
+    () => (rawConflict ? validConflict(rawConflict) : revisionConflict),
+    [rawConflict, revisionConflict],
   );
 
   const conflictDeps: ConflictDeps = useMemo(
@@ -308,7 +358,8 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
         settle: () => {
           getOutbox(userId)?.dismissConflict(TABLE, recipeId);
           setRawConflict(null);
-          setRevisionDismissed(true);
+          setRevisionConflict(null);
+          dismissedVersion.current = conflict?.version ?? null;
           setConflictOpen(false);
           setRestoreState("idle");
           focusRef.current = "recipe-heading";
