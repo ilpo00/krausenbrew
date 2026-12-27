@@ -1,0 +1,112 @@
+.page {
+  --page-width: 40rem;
+  --disabled-text: color-mix(in srgb, var(--v2-on-foam) 60%, var(--v2-foam));
+  --disabled-fill: color-mix(in srgb, var(--v2-on-foam) 8%, var(--v2-foam));
+  line-height: 1.35;
+}
+
+.page > h1 {
+  font-size: var(--v2-text-title);
+  font-weight: var(--v2-weight-heavy);
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.page p,
+.page legend,
+.page label,
+.page dl dt,
+.page li span,
+.page [role="alert"] {
+  font-size: var(--text-md);
+}
+
+.page textarea,
+.page input[type="number"] {
+  background: var(--v2-foam);
+}
+
+.page button[type="submit"],
+.page article + div > button:first-child {
+  min-height: 56px;
+  padding-inline: var(--space-6);
+  font-size: var(--v2-text-md);
+  font-weight: var(--v2-weight-bold);
+}
+
+.page button[aria-pressed="true"] {
+  background: var(--v2-on-foam);
+  color: var(--v2-foam);
+}
+
+.page button:focus-visible,
+.page button[aria-pressed]:focus-visible,
+.page input[type="radio"]:focus-visible {
+  outline: 3px solid var(--v2-on-foam);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.page textarea:disabled,
+.page input[type="number"]:disabled,
+.page button:disabled,
+.page form:has(textarea:disabled) button[type="submit"] {
+  background: var(--disabled-fill);
+  color: var(--disabled-text);
+  border: 1px dashed var(--disabled-text);
+  opacity: 1;
+}
+
+.page button:disabled,
+.page form:has(textarea:disabled) button[type="submit"] {
+  cursor: not-allowed;
+}
+
+.page button[aria-pressed="true"]:disabled {
+  background: var(--disabled-text);
+  color: var(--v2-foam);
+}
+
+.page label:has(input:disabled) {
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+
+.page textarea + p:not([id]),
+.page article > div {
+  padding: 0 0 0 var(--space-3);
+  background: none;
+  border: 0;
+  border-left: 4px solid var(--v2-on-foam);
+  border-radius: 0;
+  color: var(--v2-on-foam);
+  font-weight: var(--v2-weight-semibold);
+}
+
+.page textarea + p:not([id]) {
+  margin-top: var(--space-2);
+}
+
+.page article {
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.page article h2 {
+  font-size: 2rem;
+  font-weight: var(--v2-weight-heavy);
+  line-height: 1.05;
+}
+
+.page article h3 {
+  font-size: var(--v2-text-lg);
+  font-weight: var(--v2-weight-bold);
+}
+
+.page dl dd {
+  font-size: var(--v2-text-lg);
+  font-weight: var(--v2-weight-heavy);
+}
