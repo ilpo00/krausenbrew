@@ -18,7 +18,7 @@ const LINKS = [
   { href: "/account", label: "Account", itemClassName: styles.account },
 ];
 
-export function NavLinks() {
+export function NavLinks({ v2 }: { v2?: boolean }) {
   const pathname = usePathname();
   const items = LINKS.map(({ href, label, className, itemClassName }) => {
     const current = pathname === href || pathname.startsWith(`${href}/`);
@@ -35,9 +35,10 @@ export function NavLinks() {
   return (
     <NavBar
       label="Main"
-      bar={items.slice(0, 2)}
+      v2={v2}
+      bar={items.slice(0, v2 ? 3 : 2)}
       menu={[
-        ...items.slice(2),
+        ...items.slice(v2 ? 3 : 2),
         { key: "theme", node: <ThemeToggle /> },
         { key: "sign-out", className: styles.narrowOnly, node: <LazySignOutButton scope="local" label="Sign out" /> },
       ]}

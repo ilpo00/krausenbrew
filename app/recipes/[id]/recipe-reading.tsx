@@ -325,7 +325,7 @@ export function RecipeReading({ body, numbers, styleOptions, equipment, waterPro
     <div className={styles.reading}>
       <div className={styles.foam}>
         <div className={styles.column}>
-          <div className={styles.bar}>
+          <div className={styles.bar} data-v2-row="">
             <Link href="/recipes">{TEXT.recipesLink}</Link>
             <button type="button" id={EDIT_BUTTON_ID} onClick={onEdit}>
               {TEXT.edit}

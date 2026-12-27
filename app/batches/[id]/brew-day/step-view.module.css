@@ -60,10 +60,16 @@
   border-radius: 6px;
 }
 
+:global(body):has(.bar) {
+  --v2-row-width: 36rem;
+}
+
 .bar {
   display: flex;
   justify-content: space-between;
   margin: 0 -0.5rem;
+  flex-wrap: wrap;
+  padding-right: 4rem;
 }
 
 .screen .barItem {
@@ -77,6 +83,18 @@
   font-weight: var(--v2-weight-semibold);
   text-decoration: none;
   white-space: nowrap;
+}
+
+@media (max-width: 399.98px) {
+  .screen .barItem {
+    padding: 0 0.25rem;
+  }
+}
+
+@media (max-width: 379.98px) {
+  .screen .barItem {
+    font-size: 1rem;
+  }
 }
 
 .barItem:hover,

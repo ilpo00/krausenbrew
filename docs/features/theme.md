@@ -9,7 +9,7 @@ The site has a light and a dark theme (tokens in `app/tokens.css`, the palette p
 
 ## v2 tokens
 
-`app/tokens-v2.css` holds the type and colour tokens of the [v2 design](../v3/ui/README.md). The brew-day page ([Brew day](brew-day.md)) and the recipe page's [reading view](recipes.md#reading-view-v2) use them.
+`app/tokens-v2.css` holds the type and colour tokens of the [v2 design](../v3/ui/README.md). The brew-day page ([Brew day](brew-day.md)), the recipe page's [reading view](recipes.md#reading-view-v2) and the [v2 navigation bar](navigation.md#v2-bar) use them.
 
 - Every rule starts with `:root[data-ui="2"]` and every property is named `--v2-*`. `data-ui="2"` is on every page when the switch is on, so a reused v1 name would restyle v1 pages.
 - Type: `--v2-font` is Gabarito, loaded in `app/layout.tsx` without preload; its class is on `<html>` only with `ui` 2.

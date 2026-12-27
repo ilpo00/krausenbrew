@@ -11,10 +11,10 @@ const LINKS = [
   { href: "/ingredients", label: "Ingredients" },
 ] as const;
 
-export function PublicNav() {
+export function PublicNav({ v2 }: { v2?: boolean }) {
   const pathname = usePathname();
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const [primary, ...more] = LINKS.map(({ href, label }) => ({
+  const links = LINKS.map(({ href, label }) => ({
     key: href,
     node: (
       <Link href={href} className={styles.link} aria-current={isCurrent(href) ? "page" : undefined}>
@@ -22,9 +22,11 @@ export function PublicNav() {
       </Link>
     ),
   }));
+  const inBar = v2 ? 2 : 1;
   return (
     <NavBar
       label="Site"
+      v2={v2}
       bar={[
         {
           key: "/",
@@ -35,10 +37,10 @@ export function PublicNav() {
             </Link>
           ),
         },
-        primary,
+        ...links.slice(0, inBar),
       ]}
       menu={[
-        ...more,
+        ...links.slice(inBar),
         {
           key: "/#how",
           node: (
@@ -50,7 +52,7 @@ export function PublicNav() {
         {
           key: "/sign-in",
           node: (
-            <Link href="/sign-in" className={styles.primary} aria-current={isCurrent("/sign-in") ? "page" : undefined}>
+            <Link href="/sign-in" className={v2 ? styles.link : styles.primary} aria-current={isCurrent("/sign-in") ? "page" : undefined}>
               Sign in
             </Link>
           ),

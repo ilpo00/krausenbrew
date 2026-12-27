@@ -8,11 +8,28 @@ Signed out, `AppNav` renders `PublicNav` (`app/public-nav.tsx`): `<nav aria-labe
 
 ## New look switch
 
-`UiSwitch` (`app/ui-switch.tsx`) is a native checkbox labelled "New look" that chooses between the current UI and v2 (`docs/v3/ui/issues.md`). The brew-day page ([Brew day](brew-day.md)) and the recipe page ([reading view](recipes.md#reading-view-v2)) have a v2 view; the others look the same with it on. Signed out it is in `PublicFooter`, signed in on `/account` ([Account](account.md)); it is not in the top bar or the menu. The choice is stored per browser in the `ui` cookie (`1` or `2`, `Path=/`, one year, `SameSite=Lax`, `Secure` on https), not in the account. The root layout sets `data-ui` on `<html>` from it on the server, so the first HTML already carries it; a change writes the cookie and calls `router.refresh()`. `parseUi` (`lib/ui-version.ts`) accepts only `1` and `2`; anything else, including no cookie, is `DEFAULT_UI` (`1`), the one place the default is written.
+`UiSwitch` (`app/ui-switch.tsx`) is a native checkbox labelled "New look" that chooses between the current UI and v2 (`docs/v3/ui/issues.md`). The brew-day page ([Brew day](brew-day.md)) and the recipe page ([reading view](recipes.md#reading-view-v2)) have a v2 view; on the others only the navigation bar changes ([v2 bar](#v2-bar)). Signed out it is in `PublicFooter`, signed in on `/account` ([Account](account.md)); it is not in the top bar or the menu. The choice is stored per browser in the `ui` cookie (`1` or `2`, `Path=/`, one year, `SameSite=Lax`, `Secure` on https), not in the account. The root layout sets `data-ui` on `<html>` from it on the server, so the first HTML already carries it; a change writes the cookie and calls `router.refresh()`. `parseUi` (`lib/ui-version.ts`) accepts only `1` and `2`; anything else, including no cookie, is `DEFAULT_UI` (`1`), the one place the default is written.
 
 Tests: `lib/ui-version.test.ts`, `app/layout.test.tsx`, `app/ui-switch.test.tsx`, `app/public-footer.test.tsx`, `app/app-nav.test.tsx`, `app/account/page.test.tsx` and `e2e/ui-version.spec.ts`; the signed-in tests are in `e2e/account.spec.ts`.
 
+## v2 bar
+
+With `ui` 2, `AppNav` passes `v2` to `NavLinks` or `PublicNav`, and `NavBar` adds a `v2` class. The links, `NavBar` and Sign out are the v1 ones; only the split between bar and menu and the styles differ. It is the same at every width:
+
+- Signed in: Krausenbrew, Recipes, Equipment and Menu. The menu holds Water, Library, Starters, Serving, Account, the theme switch and Sign out.
+- Signed out: Krausenbrew, Starters, Ingredients and Menu. The menu holds How it works, Sign in (a plain link) and the theme switch.
+
+A page with its own v2 top row marks it `data-v2-row` (the recipe reading view and the brew day). `body:has([data-v2-row])` then takes the bar out of the flow and shows only Menu, at the right end of that row; the menu opens as a panel with every destination, Krausenbrew, Recipes and Equipment included. The row's stylesheet sets `--v2-row-width` (its column width) and keeps 4rem free at its right end. Recipe editing and the brew day's loading and error states have no such row, so they show the full bar.
+
+Below 380 px the v2 links and list have narrower padding, so both full bars stay one row at 360 px; check widths with Linux fonts too, which are wider than macOS.
+
+The v2 styles are the `.v2` rules in `app/nav.module.css`: v2 tokens only (`--v2-font`, foam and on-foam), the current page underlined and heavier. Display mode still hides the bar, since the `nav` stays a direct child of `body`.
+
+Tests: `app/app-nav-v2.test.tsx` (bar and menu contents, current page, v1 markup unchanged) and `e2e/nav-v2.spec.ts` (393 px; the signed-in tests need local Supabase).
+
 ## Below 600 px
+
+The v1 bars; the [v2 bar](#v2-bar) does not depend on width.
 
 Both bars are one row (at most 60 px): signed in, Krausenbrew, Recipes and a Menu button; signed out, Krausenbrew, Starters and Menu. `NavBar` (`app/nav-bar.tsx`) is the one menu implementation: each link is rendered once, and the items behind Menu are `display: none` while it is closed, so they are out of the tab order and the accessibility tree. Signed in the menu holds Equipment, Water, Library, Starters, Serving, Account, the theme switch and Sign out (`SignOutButton` with `scope="local"`, loaded after mount by `app/sign-out-lazy.tsx` so signed-out pages do not download the Supabase client); signed out, Ingredients, How it works, Sign in and the theme switch. The button carries `aria-expanded` and `aria-controls` (the ids of the menu items). Opening focuses the first item; Escape closes and focuses the button; following a menu link does the same. Tapping outside does not close it, and it needs JavaScript. At 600 px and wider there is no Menu button and no Sign out in the bar.
 
