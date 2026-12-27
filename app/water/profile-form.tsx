@@ -6,10 +6,12 @@ import type { WaterProfile } from "../../lib/water/repository";
 import { deleteWaterProfile, saveWaterProfile } from "./actions";
 import { FIELD_LABEL, MESSAGES, fieldError, invalidNotice, type CardNotice } from "./messages";
 import styles from "./water.module.css";
+import v2Styles from "./water-v2.module.css";
 
 type Props = {
   id: string;
   initial: WaterProfile | null;
+  v2?: boolean;
   onSaved: (profile: WaterProfile) => void;
   onDeleted: (name: string) => void;
   onCancel: () => void;
@@ -24,7 +26,7 @@ function toValues(body: WaterProfileBody | null): Values {
   return Object.fromEntries(FIELDS.map((f) => [f, body ? String(body[f]) : ""])) as Values;
 }
 
-export function ProfileForm({ id, initial, onSaved, onDeleted, onCancel }: Props) {
+export function ProfileForm({ id, initial, v2, onSaved, onDeleted, onCancel }: Props) {
   const [name, setName] = useState(initial?.name ?? "");
   const [values, setValues] = useState<Values>(() => toValues(initial?.body ?? null));
   const [saved, setSaved] = useState<WaterProfile | null>(initial);
@@ -32,6 +34,7 @@ export function ProfileForm({ id, initial, onSaved, onDeleted, onCancel }: Props
   const [notice, setNotice] = useState<CardNotice | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [open, setOpen] = useState(initial === null);
   const [focus, setFocus] = useState<Focus | null>(initial ? null : { to: "name" });
   const noticeRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -63,6 +66,7 @@ export function ProfileForm({ id, initial, onSaved, onDeleted, onCancel }: Props
     setErrors(found);
     setNotice(invalidNotice(FIELDS.filter((f) => found.fields[f]).map((f) => values[f])));
     const first = FIELDS.find((f) => found.fields[f]);
+    if (found.name || first) setOpen(true);
     setFocus({ to: found.name ? "name" : first ? { field: first } : "notice" });
   }
 
@@ -123,29 +127,29 @@ export function ProfileForm({ id, initial, onSaved, onDeleted, onCancel }: Props
     setFocus({ to: "notice" });
   }
 
+  function clearSaved() {
+    if (v2) setNotice((current) => (current === "saved" ? null : current));
+  }
+
   function setValue(field: WaterField, text: string) {
+    clearSaved();
     setValues((current) => ({ ...current, [field]: text }));
     setErrors((current) => ({ ...current, fields: { ...current.fields, [field]: undefined } }));
   }
 
   const heading = saved ? saved.name : "New profile";
   const nameId = `${id}-name`;
+  const editorId = `${id}-editor`;
+  const unsaved =
+    saved !== null && (name !== saved.name || FIELDS.some((f) => parseInput(values[f]) !== saved.body[f]));
 
-  return (
-    <section aria-labelledby={`${id}-title`} className={styles.card}>
-      <h2 id={`${id}-title`} className={styles.subtitle}>
-        {heading}
-      </h2>
-      {notice && (
-        <div ref={noticeRef} tabIndex={-1} role="status" className={styles.notice}>
-          {MESSAGES[notice]}
-          {(notice === "conflict" || notice === "deleteConflict") && (
-            <button type="button" className={styles.link} onClick={() => window.location.reload()}>
-              {MESSAGES.reloadAction}
-            </button>
-          )}
-        </div>
-      )}
+  const title = (
+    <h2 id={`${id}-title`} className={styles.subtitle}>
+      {heading}
+    </h2>
+  );
+  const editor = (
+    <>
       <form onSubmit={onSave} noValidate aria-busy={busy}>
         <div className={styles.grid}>
           <div className={styles.nameField}>
@@ -164,6 +168,7 @@ export function ProfileForm({ id, initial, onSaved, onDeleted, onCancel }: Props
               className={errors.name ? `${styles.input} ${styles.invalid}` : styles.input}
               value={name}
               onChange={(event) => {
+                clearSaved();
                 setName(event.target.value);
                 setErrors((current) => ({ ...current, name: undefined }));
               }}
@@ -180,7 +185,7 @@ export function ProfileForm({ id, initial, onSaved, onDeleted, onCancel }: Props
             return (
               <div key={field} data-field={field}>
                 <label htmlFor={fieldId} className={styles.label}>
-                  {FIELD_LABEL[field]} (ppm)
+                  {v2 ? FIELD_LABEL[field] : `${FIELD_LABEL[field]} (ppm)`}
                 </label>
                 <input
                   id={fieldId}
@@ -266,6 +271,68 @@ export function ProfileForm({ id, initial, onSaved, onDeleted, onCancel }: Props
             </button>
           </div>
         </div>
+      )}
+    </>
+  );
+
+  return (
+    <section aria-labelledby={`${id}-title`} className={styles.card}>
+      {v2 ? (
+        <>
+          <div className={v2Styles.head}>
+            {title}
+            {saved && (
+              <button
+                type="button"
+                className={`${styles.secondary} ${v2Styles.toggle}`}
+                aria-expanded={open}
+                aria-controls={editorId}
+                aria-label={`Edit ${saved.name}`}
+                onClick={() => setOpen((current) => !current)}
+              >
+                Edit
+                <svg className={v2Styles.chevron} viewBox="0 0 14 14" aria-hidden="true">
+                  <path d="M2 5l5 5 5-5" />
+                </svg>
+              </button>
+            )}
+          </div>
+          {saved && (
+            <>
+              <div className={v2Styles.caption}>
+                <span>ppm</span>
+                {unsaved && !open && <strong>Not saved</strong>}
+              </div>
+              <dl className={v2Styles.ions}>
+                {FIELDS.map((field) => (
+                  <div key={field}>
+                    <dt>{FIELD_LABEL[field]}</dt>
+                    <dd>{saved.body[field]}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+        </>
+      ) : (
+        title
+      )}
+      {notice && (
+        <div ref={noticeRef} tabIndex={-1} role="status" className={styles.notice}>
+          {MESSAGES[notice]}
+          {(notice === "conflict" || notice === "deleteConflict") && (
+            <button type="button" className={styles.link} onClick={() => window.location.reload()}>
+              {MESSAGES.reloadAction}
+            </button>
+          )}
+        </div>
+      )}
+      {v2 ? (
+        <div id={editorId} className={v2Styles.editor} hidden={!open}>
+          {editor}
+        </div>
+      ) : (
+        editor
       )}
     </section>
   );
