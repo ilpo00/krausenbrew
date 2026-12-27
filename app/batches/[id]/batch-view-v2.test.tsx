@@ -11,10 +11,17 @@ import { BatchEditor } from "./batch-editor";
 import type { Actions, ReadingEntry } from "./batch-view";
 import { BatchViewV2 } from "./batch-view-v2";
 import { TEXT } from "./messages";
+import styles from "./batch-v2.module.css";
 
 const hook = vi.hoisted(() => ({ writable: true }));
 
-vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
+vi.mock("next/link", () => ({
+  default: ({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) => (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  ),
+}));
 vi.mock("../../../lib/supabase/env", () => ({ getSupabaseEnv: () => ({ url: "http://x", anonKey: "k" }) }));
 vi.mock("../../../lib/batch/use-batch-document", () => ({
   useBatchDocument: () => ({
@@ -67,6 +74,11 @@ const rows = (html: string) =>
     markup,
   }));
 const row = (html: string, title: string) => rows(html).find((candidate) => candidate.title === title)!.markup;
+const link = (html: string, href: string) => [...html.matchAll(/<a [^>]*>/g)].map(([tag]) => tag).filter((tag) => tag.includes(`href="${href}"`));
+const classes = (tag: string) => (tag.match(/ class="([^"]*)"/)?.[1] ?? "").split(" ");
+const primaries = (html: string) => [...html.matchAll(/<\w+[^>]*>/g)].filter(([tag]) => classes(tag).includes(styles.primary));
+const BREW_DAY = "/batches/b1/brew-day";
+const SHOPPING = "/batches/b1/shopping-list";
 const ids = (html: string) => [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
 
 beforeEach(() => {
@@ -111,6 +123,42 @@ describe("BatchViewV2 at rest", () => {
   });
 });
 
+describe("BatchViewV2 next step", () => {
+  it.each(["planned", "brewing"] as const)("makes Brew day the one primary action when %s", (status) => {
+    const html = render(body({ status }));
+    expect(styles.primary).toBeTruthy();
+    expect(link(html, BREW_DAY)).toHaveLength(1);
+    expect(link(atRest(html), BREW_DAY)).toHaveLength(1);
+    expect(classes(link(html, BREW_DAY)[0])).toContain(styles.primary);
+    expect(primaries(html)).toHaveLength(1);
+    const finish = html.match(new RegExp(`<button[^>]*>${TEXT.finish}<`))![0];
+    expect(classes(finish)).not.toContain(styles.primary);
+    expect(classes(finish)).toContain(styles.secondary);
+  });
+
+  it.each(["fermenting", "done"] as const)("has no primary action and keeps Brew day in Links when %s", (status) => {
+    const html = render(body({ status }));
+    expect(primaries(html)).toHaveLength(0);
+    expect(link(html, BREW_DAY)).toHaveLength(1);
+    expect(link(row(html, "Links"), BREW_DAY)).toHaveLength(1);
+  });
+
+  it.each(["planned", "brewing", "fermenting", "done"] as const)("shows Shopping list once outside every row when %s", (status) => {
+    const html = render(body({ status }));
+    expect(link(html, SHOPPING)).toHaveLength(1);
+    expect(link(atRest(html), SHOPPING)).toHaveLength(1);
+  });
+
+  it.each([
+    ["r1", 'href="/recipes/r1"'],
+    [null, TEXT.recipeDeleted],
+  ])("keeps the recipe in Links when the recipe id is %s", (recipeId, held) => {
+    const html = render(body(), [], recipeId);
+    expect(row(html, "Links")).toContain(held);
+    expect(atRest(html)).not.toContain(held);
+  });
+});
+
 describe("BatchViewV2 rows", () => {
   it.each(["brewing", "done"] as const)("renders every row closed and titled once when %s", (status) => {
     const html = render(body({ status }));
@@ -123,7 +171,7 @@ describe("BatchViewV2 rows", () => {
 
   it("holds the other v1 controls, links and numbers", () => {
     const html = render(body({ status: "brewing" }));
-    for (const href of ["/recipes/r1", "/batches/b1/brew-day", "/batches/b1/shopping-list"]) expect(row(html, "Links")).toContain(`href="${href}"`);
+    expect(row(html, "Links")).toContain('href="/recipes/r1"');
     expect(row(html, "Status")).toContain('id="batch-status"');
     expect(row(html, "Status")).toContain(">Archive</button>");
     expect(row(html, "Numbers")).toContain("<table");
