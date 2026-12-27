@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { localDate, localDateTime } from "../lib/batch/date-fields";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing, lineById, openBatchRows, openLine } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -72,6 +73,7 @@ async function seedRecipe(page: Page, context: BrowserContext) {
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(body.name);
   return { api, recipeId: id };
@@ -81,6 +83,7 @@ async function brewThis(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Brew this" }).click();
   await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Batch log ale", level: 1 })).toBeFocused();
+  await openBatchRows(page);
   return page.url().split("/").pop()!;
 }
 
@@ -143,6 +146,7 @@ test.describe("signed in", () => {
     await expect.poll(() => serverReadings(api, batchId)).toHaveLength(2);
 
     await page.reload();
+    await openBatchRows(page);
     await expect(page.locator("#brew-date")).toHaveValue("2026-12-04");
     await expect(page.locator("#batch-notes")).toHaveValue("Mashed in at 66 C");
     await expect(measured(page, "Original gravity")).toHaveText(sg("1.052"));
@@ -155,15 +159,18 @@ test.describe("signed in", () => {
     await expect(measured(page, "Original gravity")).toHaveText(sg("1.054"));
     await expect.poll(() => serverReadings(api, batchId)).toHaveLength(3);
     await page.reload();
+    await openBatchRows(page);
     await expect(page.locator("#brew-date")).toHaveValue("2026-12-05");
     await expect(page.locator("#batch-notes")).toHaveValue("Mashed in at 66 C, 90 min");
     await expect(measured(page, "Original gravity")).toHaveText(sg("1.054"));
     await expect(page.getByRole("listitem").filter({ hasText: /OG/ })).toHaveCount(2);
 
     await page.goto(`/recipes/${recipeId}`);
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Batch log ale");
     const before = (await page.getByTestId("number-og").textContent())!;
+    await openLine(lineById(page, "f0"));
     await page.locator("#f0-mass").fill("8");
     await expect
       .poll(async () => (await api.from("recipe").select("body").eq("id", recipeId).single()).data?.body.fermentables[0].massKg)
@@ -172,15 +179,18 @@ test.describe("signed in", () => {
     await expect(page.getByTestId("save-status")).toHaveText("Saved");
 
     await page.reload();
+    await enterEditing(page);
     const link = page.getByRole("link", { name: /Brew date 5 Dec 2026/ });
     await expect(link).toHaveAttribute("href", `/batches/${batchId}`);
     await link.click();
+    await openBatchRows(page);
     await expect(calculated(page, "Original gravity")).toHaveText(frozenOg);
     await expect(calculated(page, "Final gravity")).toHaveText(frozenFg);
     await expect(calculated(page, "Bitterness")).toHaveText(frozenIbu);
 
     await api.from("recipe").delete().eq("id", recipeId);
     await page.reload();
+    await openBatchRows(page);
     await expect(page.getByText("This recipe was deleted")).toBeVisible();
     await expect(page.getByRole("link", { name: "Open the recipe" })).toHaveCount(0);
     await expect(calculated(page, "Original gravity")).toHaveText(frozenOg);
@@ -221,6 +231,7 @@ test.describe("signed in", () => {
     await expect.poll(stored).toBeNull();
     await expect(page.getByTestId("save-status")).toHaveText("Saved");
     await page.reload();
+    await openBatchRows(page);
     await expect(page.locator("#brew-date")).toHaveValue("");
   });
 
@@ -331,6 +342,7 @@ test.describe("signed in", () => {
     await page.route("**/rest/v1/reading*", (route) => route.abort());
     await addReading(page, "fg", "1.010");
     await page.reload();
+    await openBatchRows(page);
     await expect(page.getByRole("listitem").filter({ hasText: sg("1.010") })).toBeVisible();
     await expect(page.getByTestId("save-status")).toHaveText("Saved on this computer. Will sync when online");
     await expect(page.getByRole("listitem").filter({ hasText: "Saved on this computer" })).toHaveCount(1);
@@ -340,6 +352,7 @@ test.describe("signed in", () => {
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await expect.poll(() => serverReadings(api, batchId), { timeout: 20_000 }).toEqual([{ gravity: 1.01, role: "fg", source: "manual" }]);
     await page.reload();
+    await openBatchRows(page);
     await expect(page.getByRole("listitem").filter({ hasText: sg("1.010") })).toHaveCount(1);
   });
 

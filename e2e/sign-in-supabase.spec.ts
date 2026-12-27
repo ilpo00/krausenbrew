@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { isNewLook } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -40,6 +41,7 @@ test.describe("email code", () => {
     await expect(page).toHaveURL(/\/recipes$/);
     await expect(page.getByRole("heading", { name: "Your recipes" })).toBeVisible();
 
+    if (isNewLook()) await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Account" }).click();
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in$/);

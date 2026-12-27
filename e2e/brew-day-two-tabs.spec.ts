@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
+import { isNewLook } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -100,6 +101,7 @@ async function expectTicked(page: Page, ui: string) {
 for (const { ui, tick } of VERSIONS) test.describe(`signed in, ui ${ui}`, () => {
   test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
   test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
+  test.skip(() => isNewLook(), "runs with ui=1 and ui=2 itself; chromium runs both");
 
   test.beforeEach(async ({ context, baseURL }) => {
     await context.addCookies([{ name: "ui", value: ui, url: baseURL! }]);

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { enterEditing } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -97,6 +98,7 @@ test.describe("signed in", () => {
     for (const id of NUMBERS) preview[id] = (await page.getByTestId(`draft-number-${id}`).textContent())!;
     await page.getByRole("button", { name: "Save as recipe" }).click();
     await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Dry stout");
     for (const id of NUMBERS) await expect(page.getByTestId(`number-${id}`)).toHaveText(preview[id]);
@@ -118,6 +120,7 @@ test.describe("signed in", () => {
     await expect(page.getByText("Clone of Guinness Draught")).toBeVisible();
     await page.getByRole("button", { name: "Save as recipe" }).click();
     await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Dry stout");
     await expect(page.getByText(CLONE_WARNING)).toBeVisible();

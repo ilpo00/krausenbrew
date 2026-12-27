@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { buildShoppingList, shoppingListText } from "../lib/batch/shopping-list";
 import { NBSP } from "../lib/recipe/fields";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing, isNewLook } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -91,6 +92,7 @@ async function seedRecipe(page: Page, context: BrowserContext) {
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(body.name);
   return { api, recipeId: id };
@@ -117,6 +119,7 @@ test.describe("signed in", () => {
 
   test("lists merged amounts, copies them, prints without chrome and fits 390 px", async ({ page, context, browserName }) => {
     test.skip(browserName !== "chromium", "clipboard permissions are Chromium-only");
+    test.skip(isNewLook(), "v1 list markup; batch-v2 checks the v2 list, copy and print, and shopping-list-v2.test.tsx its rows");
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, "shopping");

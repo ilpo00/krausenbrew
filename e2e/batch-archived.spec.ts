@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing, openRow } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -71,6 +72,7 @@ async function seedRecipe(page: Page, context: BrowserContext) {
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(body.name);
   return { api, recipeId: id };
@@ -88,6 +90,7 @@ const serverBatch = async (api: Awaited<ReturnType<typeof serverClient>>, id: st
   (await api.from("batch").select("status, body").eq("id", id).single()).data;
 
 async function archive(page: Page, batchId: string, api: Awaited<ReturnType<typeof serverClient>>) {
+  await openRow(page, "Status");
   await page.getByRole("button", { name: "Archive" }).click();
   await expect(page.getByText("This batch is archived.")).toBeVisible();
   await expect.poll(async () => (await serverBatch(api, batchId))?.body.archived).toBe(true);

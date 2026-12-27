@@ -43,3 +43,8 @@ export async function lineAction(line: Locator, name: string | RegExp): Promise<
 }
 
 export const afterPanelId = (lineId: string, action: "substitute" | "pack-fit") => `#${lineId}-${isNewLook() ? "more" : action}`;
+
+// The new look's batch page keeps these in closed rows, which a reload closes again.
+export async function openBatchRows(page: Page) {
+  for (const title of ["Links", "Status", "Numbers", "Readings", "Notes"]) await openRow(page, title);
+}

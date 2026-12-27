@@ -5,6 +5,7 @@ import { calculateRecipe } from "../packages/brew-calc/src/index";
 import { PRESET } from "../lib/equipment/preset";
 import { toEngineInputs } from "../lib/recipe/body";
 import { format } from "../lib/recipe/style-fit";
+import { isNewLook } from "./editing";
 
 registerHooks({
   load: (url, context, next) => next(url, url.endsWith(".json") ? { ...context, importAttributes: { type: "json" } } : context),
@@ -31,6 +32,8 @@ const parse = async (page: Page, key: string) => parseFloat((await number(page, 
 async function open(page: Page) {
   await page.goto(PATH);
   await expect(bench(page).getByRole("button", { name: "Reset" })).toBeVisible();
+  // Opened without a click, so focus stays at the top of the page for the Tab walk.
+  if (isNewLook()) await bench(page).locator("details").evaluate((fold) => fold.setAttribute("open", ""));
   return bench(page);
 }
 
@@ -109,6 +112,10 @@ test("Tab reaches Reset with a focus ring and the sliders; ArrowRight adds 1 g t
   await page.keyboard.press("Tab");
   await expect(target(page, "IBU")).toBeFocused();
   for (let i = 0; i < 2; i++) await page.keyboard.press("Tab");
+  if (isNewLook()) {
+    await expect(wb.locator("summary")).toBeFocused();
+    await page.keyboard.press("Tab");
+  }
   await expect(firstMalt(page)).toBeFocused();
 
   const hop = wb.getByRole("slider", { name: /Citra Boil 60/ });

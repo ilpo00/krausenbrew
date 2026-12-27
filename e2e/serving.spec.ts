@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newWater, type RecipeBody, type Taste } from "../lib/recipe/body";
+import { enterEditing, isNewLook, openRow } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -85,6 +86,7 @@ async function finishAndTap(page: Page, api: Api, name: string, styleId: string,
     .insert({ id: recipeId, name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, style_id: styleId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${recipeId}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(name);
   await page.getByRole("button", { name: "Brew this" }).click();
@@ -93,6 +95,7 @@ async function finishAndTap(page: Page, api: Api, name: string, styleId: string,
   await expect(page.getByRole("button", { name: "Put on tap" })).toHaveCount(0);
   await page.getByRole("button", { name: "Mark as finished" }).click();
   await expect.poll(async () => (await api.from("batch").select("status").eq("id", batchId).single()).data?.status).toBe("done");
+  await openRow(page, "Tap");
   await page.locator("#tap-choice").selectOption(String(slot));
   await page.getByRole("button", { name: "Put on tap" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Put on tap ${slot}.` })).toBeVisible();
@@ -137,7 +140,9 @@ test.describe("signed in", () => {
     const harbour = beers.filter({ hasText: NAMES[0] });
     await expect(harbour).toContainText("Test pale ale");
     for (const label of ["ABV", "IBU", "EBC", "OG", "FG"]) await expect(harbour.getByText(label, { exact: true })).toBeVisible();
-    await expect(harbour.locator('[aria-hidden="true"][style*="background"]')).toBeVisible();
+    // v2 paints the whole block in the beer's colour instead of showing a swatch.
+    if (isNewLook()) await expect(harbour).toHaveAttribute("data-beer", /./);
+    else await expect(harbour.locator('[aria-hidden="true"][style*="background"]')).toBeVisible();
     await expect(harbour.getByRole("img", { name: "4 of 5" })).toBeVisible();
     await expect(harbour.getByText("Not set")).toHaveCount(3);
     const size = (locator: ReturnType<Page["locator"]>) => locator.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
@@ -154,9 +159,10 @@ test.describe("signed in", () => {
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
 
     await page.goto(`/batches/${first}`);
+    await openRow(page, "Tap");
     await page.getByRole("button", { name: "Take off tap 1" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Taken off tap 1." })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Tap", level: 2 })).toBeFocused();
+    await expect(isNewLook() ? page.locator("summary#tap-title") : page.getByRole("heading", { name: "Tap", level: 2 })).toBeFocused();
     await page.goto("/serving");
     await expect(page.getByRole("heading", { name: NAMES[0], level: 2 })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: NAMES[1], level: 2 })).toBeVisible();

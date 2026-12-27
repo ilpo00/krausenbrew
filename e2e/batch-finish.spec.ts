@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing, openBatchRows } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -71,6 +72,7 @@ async function seedRecipe(page: Page, context: BrowserContext) {
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(body.name);
   return { api, recipeId: id };
@@ -80,6 +82,7 @@ async function brewThis(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Brew this" }).click();
   await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Batch log ale", level: 1 })).toBeFocused();
+  await openBatchRows(page);
   return page.url().split("/").pop()!;
 }
 
@@ -123,6 +126,7 @@ test.describe("signed in", () => {
     const row = page.getByRole("listitem").filter({ hasText: "Batch log ale" });
     await expect(row).toContainText("Finished");
     await row.getByRole("link", { name: "Batch log" }).click();
+    await openBatchRows(page);
     await expect(page).toHaveURL(new RegExp(`/batches/${batchId}$`));
     await expect(heading).toBeVisible();
 
@@ -134,6 +138,7 @@ test.describe("signed in", () => {
     await page.goto("/batches/finished");
     await expect(page.getByText("No finished batches yet.")).toBeVisible();
     await page.goto(`/batches/${batchId}`);
+    await openBatchRows(page);
     await expect(heading).toBeVisible();
     await expect(status(page)).toHaveText("Finished");
 
@@ -145,6 +150,7 @@ test.describe("signed in", () => {
     await expect(page.getByRole("listitem").filter({ hasText: "Batch log ale" })).toBeVisible();
 
     await page.goto(`/batches/${batchId}`);
+    await openBatchRows(page);
     await page.getByRole("button", { name: "Reopen" }).click();
     await expect(heading).toBeFocused();
     await expect(status(page)).toHaveText("Brewing");
@@ -164,9 +170,11 @@ test.describe("signed in", () => {
     for (const path of [`/batches/${batchId}`, "/batches/finished"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      if (path !== "/batches/finished") await openBatchRows(page);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
     await page.goto(`/batches/${batchId}`);
+    await openBatchRows(page);
     for (const button of await page.getByRole("button", { name: /^(Reopen|Archive)$/ }).all()) {
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }

@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing, isNewLook } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -84,6 +85,7 @@ async function seedRecipe(page: Page, context: BrowserContext): Promise<string> 
 
 async function openRecipe(page: Page, id: string) {
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue("Phone ale");
 }
@@ -137,6 +139,7 @@ async function expectLargeControls(page: Page) {
 test.use({ viewport: { width: 393, height: 852 } });
 
 test("the signed-out bar is one row with the brand, Starters and Menu", async ({ page }) => {
+  test.skip(isNewLook(), "v1 bar layout; nav-v2 checks the v2 signed-out bar is one row");
   await visit(page, "/");
   const bar = nav(page, "Site");
   await expectOneRow(bar, [bar.getByRole("link", { name: "Krausenbrew" }), bar.getByRole("link", { name: "Starters" }), menuButton(bar)]);
@@ -145,6 +148,7 @@ test("the signed-out bar is one row with the brand, Starters and Menu", async ({
 });
 
 test("Menu opens and closes the signed-out items", async ({ page }) => {
+  test.skip(isNewLook(), "v1 menu items; nav-v2 checks the v2 signed-out menu and its targets");
   await visit(page, "/");
   const bar = nav(page, "Site");
   const button = menuButton(bar);
@@ -162,6 +166,7 @@ test("Menu opens and closes the signed-out items", async ({ page }) => {
 });
 
 test("the keyboard opens the menu on its first item and Escape returns to Menu", async ({ page }) => {
+  test.skip(isNewLook(), "v1 menu order; nav-v2 checks the v2 signed-out menu by keyboard");
   await visit(page, "/");
   const bar = nav(page, "Site");
   const button = menuButton(bar);
@@ -237,6 +242,7 @@ test.describe("at 600 px", () => {
   test.use({ viewport: { width: 600, height: 852 } });
 
   test("the signed-out bar has every link and no Menu button", async ({ page }) => {
+    test.skip(isNewLook(), "v1 wide bar; v2 keeps the Menu button at every width, so there is no equivalent");
     await visit(page, "/");
     const bar = nav(page, "Site");
     await expect(menuButton(bar)).toHaveCount(0);
@@ -250,6 +256,7 @@ test.describe("signed in", () => {
   test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
 
   test("the bar is one row and the menu holds the rest", async ({ page }) => {
+    test.skip(isNewLook(), "v1 signed-in bar; nav-v2 checks the v2 bar is one row and the menu holds the rest");
     await signIn(page, "mobile-nav");
     await page.waitForLoadState("networkidle");
     const bar = nav(page, "Main");
@@ -283,6 +290,7 @@ test.describe("signed in", () => {
   });
 
   test("the bar at 600 px has every link and no Menu button or Sign out", async ({ page }) => {
+    test.skip(isNewLook(), "v1 wide bar; v2 keeps the Menu button at every width, so there is no equivalent");
     await page.setViewportSize({ width: 600, height: 852 });
     await signIn(page, "mobile-wide");
     await page.waitForLoadState("networkidle");
