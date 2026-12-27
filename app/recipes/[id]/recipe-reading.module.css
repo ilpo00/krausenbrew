@@ -48,10 +48,16 @@ main:has(> .reading) {
   color: var(--v2-on-foam);
 }
 
+:global(body):has(.bar) {
+  --v2-row-width: 40rem;
+}
+
 .bar {
   display: flex;
   justify-content: space-between;
   margin: 0 -0.5rem;
+  flex-wrap: wrap;
+  padding-right: 4rem;
 }
 
 .bar a,
