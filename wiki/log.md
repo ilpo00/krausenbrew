@@ -61,3 +61,6 @@ New [[recipe-creator]] (draft) from ADR 0007: prompts plus references (pasted te
 
 ## [2026-12-08] decision | recipe model DeepSeek Flash (#167)
 New [[recipe-model-deepseek-flash]]: the user chose `deepseek-flash` for the [[recipe-creator]]; the adapter uses plain `fetch` in JSON mode and stays off until provider, ceiling and key are set. [[recipe-creator]] no longer says the model is not chosen.
+
+## [2026-12-27] decision | FG for multi-step mashes (proposed)
+New [[fg-multi-step-mash]] (draft, waiting for the user): sources and apps compared, seven rules run against the 48 golden recipes, recommendation to keep the lowest-step rule.
