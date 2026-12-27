@@ -41,3 +41,4 @@ spec writers read it.
 - A redesigned page must keep the next step for the current state visible and primary, not inside a closed row (035)
 - When a select changes what another field means, set that field in the same edit and remount its input (036)
 - An action that needs the server's copy sends the save and waits; it never refuses and tells the user to wait for a status (037)
+- A restyled page must put what the user came to change near the top at phone width, not keep the old section order (038)

@@ -226,6 +226,12 @@ test.describe("signed in", () => {
     }
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Go to library" })).toBeFocused();
+    if (isNewLook()) {
+      for (const expected of ["fermentables-add", "hops-add", "yeasts-add"]) {
+        await page.keyboard.press("Tab");
+        expect(await active()).toBe(expected);
+      }
+    }
     const salts = ["gypsum", "calciumChloride", "epsomSalt", "canningSalt", "bakingSoda", "slakedLime"];
     const waterStops = ["recipe-water-source", "recipe-water-target"];
     for (const expected of waterStops) {
@@ -245,8 +251,12 @@ test.describe("signed in", () => {
       await page.keyboard.press("Tab");
       expect(await active()).toBe(expected);
     }
-    await page.keyboard.press("Tab");
-    expect(await active()).toBe("fermentables-add");
+    if (isNewLook()) {
+      await page.locator("#fermentables-add").focus();
+    } else {
+      await page.keyboard.press("Tab");
+      expect(await active()).toBe("fermentables-add");
+    }
 
     await page.keyboard.press("Enter");
     await expect(page.locator("#fermentables-search")).toBeFocused();
