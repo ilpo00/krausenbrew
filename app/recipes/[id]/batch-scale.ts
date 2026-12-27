@@ -24,10 +24,8 @@ export function isNoteShown(state: BatchScaleState, body: RecipeBody): boolean {
 }
 
 export function commitBatchSize(state: BatchScaleState, base: number, size: number, body: RecipeBody, edit: Edit): BatchScaleState {
-  if (size === base) {
-    edit((current) => ({ ...current, batchSizeL: size }), "now");
-    return state;
-  }
+  edit((current) => ({ ...current, batchSizeL: size }), "now");
+  if (size === base) return state;
   return { pending: { base, size, snapshot: body }, note: false };
 }
 
