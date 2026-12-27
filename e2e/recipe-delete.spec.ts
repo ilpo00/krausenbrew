@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
-import { enterEditing, setLook } from "./editing";
+import { enterEditing, openRow, setLook } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -154,6 +154,7 @@ test.describe("signed in", () => {
     await expect(page.locator("#recipe-name")).toHaveValue("Doomed ale");
     await page.locator(`a[href="/batches/${first}"]`).click();
     await expect(page).toHaveURL(new RegExp(`/batches/${first}$`));
+    await openRow(page, "Links");
     await page.getByRole("link", { name: "Open the recipe" }).click();
     await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
@@ -302,6 +303,7 @@ test.describe("signed in", () => {
     await brewDay.getByRole("checkbox").first().click();
     await expect(noBatch(brewDay)).toBeFocused();
     await expect(brewDay.getByRole("checkbox")).toHaveCount(0);
+    await openRow(batchPage, "Notes");
     await batchPage.locator("#batch-notes").fill("Written after the delete");
     await batchPage.locator("#batch-notes").blur();
     await expect(noBatch(batchPage)).toBeFocused();

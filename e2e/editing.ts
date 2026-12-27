@@ -16,6 +16,12 @@ export async function enterEditing(page: Page) {
   }).toPass();
 }
 
+export async function openRow(page: Page, title: string) {
+  if (!isNewLook()) return;
+  const row = page.locator("details").filter({ has: page.locator("summary", { hasText: title }) });
+  if ((await row.getAttribute("open")) === null) await row.locator("summary").click();
+}
+
 export const lineById = (page: Page, id: string) => page.locator(`li[data-line-id="${id}"]`);
 
 export const lineNamed = (page: Page, name: string) =>

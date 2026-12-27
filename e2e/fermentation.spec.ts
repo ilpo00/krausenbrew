@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
-import { enterEditing, setLook } from "./editing";
+import { enterEditing, openRow, setLook } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -116,6 +116,7 @@ test.describe("signed in", () => {
     await expect(reloaded.getByLabel("Days")).toHaveValue("4");
 
     const batchId = await brewThis(page);
+    await openRow(page, "Fermentation");
     const list = page.getByRole("region", { name: "Fermentation" });
     await expect(list.getByRole("listitem")).toHaveCount(1);
     await expect(list.getByRole("listitem").first()).toContainText("Kveik primary");
@@ -129,6 +130,7 @@ test.describe("signed in", () => {
     await again.getByLabel("Name").fill("Changed later");
     await expect(status(page)).toHaveText("Saved", { timeout: 15_000 });
     await page.goto(`/batches/${batchId}`);
+    await openRow(page, "Fermentation");
     await expect(page.getByRole("region", { name: "Fermentation" }).getByRole("listitem")).toContainText("Kveik primary");
 
     await setLook(context, "1");
@@ -142,6 +144,7 @@ test.describe("signed in", () => {
     await signIn(page, "fermentation-none");
     await seedRecipe(page, context);
     await brewThis(page);
+    await openRow(page, "Fermentation");
     await expect(page.getByRole("region", { name: "Fermentation" }).getByText("No fermentation steps in this recipe.")).toBeVisible();
   });
 });
