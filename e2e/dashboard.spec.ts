@@ -72,13 +72,13 @@ function recipeBody(equipmentId: string): RecipeBody {
   };
 }
 
-async function seedRecipe(page: Page, context: BrowserContext, tag: string) {
+async function seedRecipe(page: Page, context: BrowserContext, tag: string, name = NAME) {
   await signIn(page, tag);
   const api = await serverClient(context);
   await page.goto("/equipment");
   await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
   const equipment = await api.from("equipment_profile").select("id").single();
-  const body = recipeBody(equipment.data!.id as string);
+  const body = { ...recipeBody(equipment.data!.id as string), name };
   const recipeId = crypto.randomUUID();
   const created = await api
     .from("recipe")
@@ -266,6 +266,29 @@ test.describe("signed in", () => {
   });
 });
 
+const CARDS = ["continue-title", "batches-title", "build-around-title"];
+const card = (page: Page, id: string) => page.locator(`main section[aria-labelledby="${id}"]`);
+
+async function openNewLookDashboard(
+  page: Page,
+  context: BrowserContext,
+  baseURL: string,
+  { tag, name = NAME, batches = 1 }: { tag: string; name?: string; batches?: number },
+) {
+  const { api, recipeId } = await seedRecipe(page, context, tag, name);
+  for (let count = 1; count <= batches; count++) {
+    await page.goto(`/recipes/${recipeId}`);
+    await expect(page.locator("#recipe-name")).toHaveValue(name);
+    await page.getByRole("button", { name: "Brew this" }).click();
+    await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/);
+    await expect.poll(async () => (await api.from("batch").select("id")).data?.length).toBe(count);
+  }
+  await context.addCookies([{ name: "ui", value: "2", url: baseURL }]);
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto("/");
+  await expect(card(page, "batches-title").getByRole("listitem")).toHaveCount(batches);
+}
+
 test.describe("new look", () => {
   test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
   test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
@@ -299,5 +322,63 @@ test.describe("new look", () => {
     );
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
     await fits(page.locator("main").locator("section, section a, section button").or(page.getByRole("button", { name: "New recipe" })));
+  });
+
+  test("new look cards have no box", async ({ page, context, baseURL }) => {
+    await openNewLookDashboard(page, context, baseURL!, { tag: "dashboard-v2-box" });
+    let bottom: number | null = null;
+    for (const id of CARDS) {
+      const section = card(page, id);
+      for (const side of ["top", "right", "bottom", "left"]) await expect(section).toHaveCSS(`border-${side}-width`, "0px");
+      await expect(section).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(section).toHaveCSS("border-radius", "0px");
+      const box = (await section.boundingBox())!;
+      if (bottom !== null) expect(box.y - bottom).toBeGreaterThanOrEqual(27.5);
+      bottom = box.y + box.height;
+    }
+  });
+
+  test("new look cards keep every action at 393 and 360 px", async ({ page, context, baseURL }) => {
+    await openNewLookDashboard(page, context, baseURL!, { tag: "dashboard-v2-actions" });
+    const targets = page.locator(CARDS.map((id) => `main section[aria-labelledby="${id}"] :is(a, button)`).join(", "));
+    for (const width of [393, 360]) {
+      await page.setViewportSize({ width, height: 852 });
+      await expect(targets).toHaveCount(7);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      for (const target of await targets.all()) {
+        const box = (await target.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        expect(await target.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+      }
+    }
+    const start = card(page, "build-around-title").getByRole("button", { name: /^Start a recipe with / });
+    await expect(start).toHaveCSS("border-radius", "999px");
+    await start.focus();
+    await expect(start).toHaveCSS("outline-style", "solid");
+  });
+
+  test("new look long batch name wraps at 360 px", async ({ page, context, baseURL }) => {
+    const name = "Imperialsmokedbalticporterwithoakchipsandaverylongnameindeed";
+    expect(name).toHaveLength(60);
+    await openNewLookDashboard(page, context, baseURL!, { tag: "dashboard-v2-long", name });
+    await page.setViewportSize({ width: 360, height: 800 });
+    const row = card(page, "batches-title").getByRole("listitem");
+    const heading = row.getByRole("heading", { name, level: 3 });
+    const [rowBox, headingBox] = [(await row.boundingBox())!, (await heading.boundingBox())!];
+    expect(headingBox.x + headingBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 0.5);
+    expect(headingBox.height).toBeGreaterThan(await heading.evaluate((element) => 1.5 * parseFloat(getComputedStyle(element).fontSize)));
+    expect(await heading.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  test("new look batch rows are separated by lines only between rows", async ({ page, context, baseURL }) => {
+    await openNewLookDashboard(page, context, baseURL!, { tag: "dashboard-v2-lines", batches: 2 });
+    const rows = card(page, "batches-title").getByRole("listitem");
+    await expect(rows.nth(0)).toHaveCSS("border-top-width", "0px");
+    await expect(rows.nth(1)).toHaveCSS("border-top-width", "1px");
+    await expect(rows.nth(1)).toHaveCSS("border-top-style", "solid");
+    for (const row of await rows.all()) await expect(row).toHaveCSS("border-bottom-width", "0px");
   });
 });

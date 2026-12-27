@@ -12,6 +12,7 @@ import { toEngineInputs, type RecipeBody } from "../lib/recipe/body";
 import type { LatestRecipe } from "../lib/recipe/repository";
 import { format } from "../lib/recipe/style-fit";
 import { ContinueRecipeView } from "./continue-recipe";
+import v2 from "./dashboard-v2.module.css";
 import { Dashboard, type DashboardProps } from "./dashboard";
 import { withUnit } from "./recipes/[id]/messages";
 
@@ -225,6 +226,14 @@ describe("Dashboard", () => {
     expect(panel).toMatch(new RegExp(`<button type="button"[^>]*>Start a recipe with ${escape(fermentables[0].name)}</button>`));
     expect(panel).not.toContain('href="/recipes"');
     expect(panel).not.toContain("<a");
+  });
+
+  it("v1 dashboard has no v2 markup", () => {
+    const html = render({ batches: { batches: [batch("b1", "2026-12-04", 1.02)], readingsLoaded: true } });
+    expect(html).toContain(">Batch b1</h3>");
+    expect(html).not.toContain("data-beer");
+    expect(html).not.toContain("--v2-beer");
+    expect(html).not.toContain(v2.cards);
   });
 });
 

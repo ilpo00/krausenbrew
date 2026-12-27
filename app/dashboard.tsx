@@ -6,6 +6,7 @@ import { lovibondToEbc, oneDecimal } from "../lib/library/colour";
 import type { OwnLibrary } from "../lib/library/repository";
 import type { EquipmentOption, LatestRecipe } from "../lib/recipe/repository";
 import { format } from "../lib/recipe/style-fit";
+import { beerGround } from "./beer-ground";
 import { LazyContinueRecipe, LazyNewRecipeButton } from "./dashboard-lazy";
 import { LazyStartIngredientButton } from "./ingredients/[kind]/[id]/start-button-lazy";
 import { withUnit } from "./recipes/[id]/messages";
@@ -55,7 +56,7 @@ export function Continue({ userId, recipe, equipment, library }: Omit<DashboardP
   return <LazyContinueRecipe userId={userId} recipe={recipe} equipment={equipment} styles={library.styles} />;
 }
 
-export function Batches({ batches }: { batches: RecentBatches | null }) {
+export function Batches({ batches, swatches }: { batches: RecentBatches | null; swatches?: boolean }) {
   return (
     <section className={styles.panel} aria-labelledby="batches-title">
       <h2 id="batches-title" className={styles.title}>
@@ -71,7 +72,10 @@ export function Batches({ batches }: { batches: RecentBatches | null }) {
         <ul className={styles.list}>
           {batches.batches.slice(0, 3).map((batch) => (
             <li key={batch.id} className={styles.item}>
-              <h3 className={styles.name}>{batch.body.recipe_snapshot.recipe.name}</h3>
+              <h3 className={styles.name}>
+                {swatches && <span aria-hidden="true" {...beerGround(batch.body.calc_snapshot.numbers.ebc)} />}
+                {batch.body.recipe_snapshot.recipe.name}
+              </h3>
               <dl className={styles.strip}>
                 <div>
                   <dt>Status</dt>
