@@ -15,7 +15,7 @@ vi.mock("../../../lib/supabase/server", () => ({
 import CreateRecipePage from "./page";
 
 const render = async () => renderToStaticMarkup(await CreateRecipePage());
-const FIELDS = ["creator-prompt", "creator-text", "creator-boil", "creator-family", "creator-rate"];
+const FIELDS = ["creator-prompt", "creator-text", "creator-boil"];
 const control = (html: string, id: string) => html.match(new RegExp(`<(textarea|input|select)[^>]*id="${id}"[^>]*>`))?.[0] ?? "";
 
 const switchOn = () => {
@@ -67,10 +67,8 @@ describe("/recipes/create", () => {
     for (const id of FIELDS) expect(control(html, id), id).not.toContain("disabled");
     expect(control(html, "creator-prompt")).toMatch(/maxLength="1000"/);
     expect(control(html, "creator-boil")).toMatch(/value="60"/);
-    expect(control(html, "creator-rate")).toMatch(/value="4"/);
-    expect(html).toMatch(/<option value="pale-ipa" selected="">Pale ale and IPA<\/option>/);
     expect(html).toContain("Pasted links are kept as plain text; Krausenbrew never opens them.");
-    expect(html).toContain("General guidance, not an engine result");
+    expect(html).not.toContain("g/L");
     expect(html).toMatch(/<button type="submit"[^>]*>Generate<\/button>/);
     expect(html).not.toContain("aria-disabled");
   });

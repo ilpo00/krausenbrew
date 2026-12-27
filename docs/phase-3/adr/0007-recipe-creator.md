@@ -88,3 +88,7 @@ A fixed prompt set (at least 12: classic styles, two clones including a stout cl
 - **Boil time is part of the intent.** `boilTimeMin` (whole minutes, 30 to 90) is required; the body uses it and boil hops are capped at it. A mostly pilsner grist boiled under 60 min gets a `dms` note.
 - **The dry-hop rate is the brewer's option, not part of the intent.** `assembleRecipe(intent, equipment, { dryHopGPerL }, own)` takes the rate (0.5 to 20 g/L) from the caller; the fixed 3 g/L is gone. The model never gives it (invariant 1).
 - **Dry-hop guidance is unproven.** `lib/recipe-gen/dry-hop.ts` holds a table of ranges and defaults per style family, labelled "General guidance, not an engine result". The values are an unsourced rule of thumb, not checked against a reference; the engine does not read or prove them, and the user is to confirm or replace them (`docs/review-later.md`).
+
+## Amendment (2026-12-27, #269)
+
+The dry-hop rate is no longer the brewer's option. The creator has no dry-hop style or rate field; the handler passes the default of the named beer's family to `assembleRecipe`, whose `dryHopGPerL` option stays. A `dryHopGPerL` key in a request is accepted and ignored. The recipe editor shows the dry-hop total in grams with a typical gram range for the style (`docs/features/recipes.md`). The guidance values are unchanged and still unproven.

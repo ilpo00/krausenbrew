@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isCloneRequest, parseGenerateRequest, STYLE_ORIGIN_WORDS } from "./request";
 
 const RECIPE_ID = "0b6f9a52-3c1e-4d7a-9e2b-5f8c1d4a7e60";
-const valid = { prompt: "a dry stout", dryHopGPerL: 1 };
+const valid = { prompt: "a dry stout" };
 const paths = (input: unknown) => {
   const parsed = parseGenerateRequest(input);
   return parsed.ok ? [] : parsed.problems.map((problem) => problem.path);
@@ -43,10 +43,10 @@ describe("parseGenerateRequest", () => {
     expect(paths({ ...valid, selections })).toEqual([path]);
   });
 
-  it("accepts a prompt and rate, trims the prompt and defaults references to an empty object", () => {
+  it("accepts a prompt, trims the prompt and defaults references to an empty object", () => {
     expect(parseGenerateRequest({ ...valid, prompt: "  a dry stout \n" })).toEqual({
       ok: true,
-      request: { prompt: "a dry stout", dryHopGPerL: 1, references: {} },
+      request: { prompt: "a dry stout", references: {} },
     });
   });
 
@@ -56,22 +56,17 @@ describe("parseGenerateRequest", () => {
       recipeIds: Array(5).fill(RECIPE_ID),
       ingredients: [{ id: "c".repeat(100), maxG: 100_000 }, ...Array(19).fill({ id: "citra" })],
     };
-    expect(parseGenerateRequest({ ...valid, prompt: "p".repeat(1000), dryHopGPerL: 20, references })).toEqual({
+    expect(parseGenerateRequest({ ...valid, prompt: "p".repeat(1000), references })).toEqual({
       ok: true,
-      request: { prompt: "p".repeat(1000), dryHopGPerL: 20, references },
+      request: { prompt: "p".repeat(1000), references },
     });
-    expect(parseGenerateRequest({ ...valid, dryHopGPerL: 0.5 }).ok).toBe(true);
   });
 
   it.each([
     ["a 1,001-character prompt", { ...valid, prompt: "p".repeat(1001) }, "prompt"],
     ["a whitespace-only prompt", { ...valid, prompt: " \n\t " }, "prompt"],
-    ["a missing prompt", { dryHopGPerL: 1 }, "prompt"],
+    ["a missing prompt", {}, "prompt"],
     ["a numeric prompt", { ...valid, prompt: 5 }, "prompt"],
-    ["dryHopGPerL of 0.4", { ...valid, dryHopGPerL: 0.4 }, "dryHopGPerL"],
-    ["dryHopGPerL of 21", { ...valid, dryHopGPerL: 21 }, "dryHopGPerL"],
-    ["a missing dryHopGPerL", { prompt: "a dry stout" }, "dryHopGPerL"],
-    ["a string dryHopGPerL", { ...valid, dryHopGPerL: "1" }, "dryHopGPerL"],
     ["an unknown top-level key", { ...valid, model: "x" }, "model"],
     ["references that are a list", { ...valid, references: [] }, "references"],
     ["an unknown references key", { ...valid, references: { urls: [] } }, "references.urls"],
@@ -89,10 +84,14 @@ describe("parseGenerateRequest", () => {
     expect(paths(input)).toContain(path);
   });
 
+  it.each([4, 6, 99, 0, "1", null])("parses and drops a sent dryHopGPerL of %s", (dryHopGPerL) => {
+    expect(parseGenerateRequest({ ...valid, dryHopGPerL })).toEqual({ ok: true, request: { prompt: "a dry stout", references: {} } });
+  });
+
   it.each([30, 60, 90])("accepts a boilTimeMin of %s and carries it", (boilTimeMin) => {
     expect(parseGenerateRequest({ ...valid, boilTimeMin })).toEqual({
       ok: true,
-      request: { prompt: "a dry stout", dryHopGPerL: 1, boilTimeMin, references: {} },
+      request: { prompt: "a dry stout", boilTimeMin, references: {} },
     });
   });
 

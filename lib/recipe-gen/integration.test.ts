@@ -56,7 +56,7 @@ describe.skipIf(!url || !anonKey || !mailpit)("the generator's daily limit again
         new Request("http://localhost:3000/api/recipes/generate", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ prompt: "a dry stout", dryHopGPerL: 1 }),
+          body: JSON.stringify({ prompt: "a dry stout" }),
         }),
       );
 
