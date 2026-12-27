@@ -91,6 +91,24 @@ async function brewThis(page: Page): Promise<string> {
   return page.url().split("/").pop()!;
 }
 
+const setUi = (context: BrowserContext, ui: string) =>
+  context.addCookies([{ name: "ui", value: ui, url: test.info().project.use.baseURL! }]);
+
+const heading = (page: Page, name: string) => page.getByRole("heading", { name, level: 1 });
+const button = (page: Page, name: string | RegExp) => page.getByRole("main").getByRole("button", { name, exact: true });
+
+async function openBrewDay(page: Page, context: BrowserContext, tag: string, ui: string) {
+  await signIn(page, tag);
+  const { api } = await seedRecipe(page, context);
+  const batchId = await brewThis(page);
+  const ticked = async () => (await api.from("batch").select("body").eq("id", batchId).maybeSingle()).data?.body.ticked ?? null;
+  await expect.poll(async () => (await api.from("batch").select("id").eq("id", batchId)).data?.length).toBe(1);
+  await setUi(context, ui);
+  await page.goto(`/batches/${batchId}/brew-day`);
+  await expect(page.getByTestId("save-status")).toHaveText("Saved");
+  return { batchId, ticked };
+}
+
 const checkboxes = (page: Page) => page.getByRole("checkbox");
 const step = (page: Page, name: RegExp) => page.getByRole("checkbox", { name });
 
@@ -217,4 +235,141 @@ test.describe("signed in", () => {
       expect(rect!.height).toBeGreaterThanOrEqual(44);
     }
   });
+
+  test("carries ticks from v1 to v2 and back", async ({ page, context }) => {
+    const { ticked } = await openBrewDay(page, context, "brewday-switch", "1");
+    await step(page, /^Fill the mash water/).check();
+    await expect.poll(ticked).toEqual(["mash-water"]);
+
+    await setUi(context, "2");
+    await page.reload();
+    await expect(heading(page, "Add the grain")).toBeFocused();
+    await button(page, /^Step 2 of 14/).click();
+    await expect(button(page, /^Fill the mash water.* Done$/)).toBeVisible();
+    await button(page, /^Step 2 of 14/).click();
+    await button(page, "Done").click();
+    await expect.poll(ticked).toEqual(["mash-water", "grain"]);
+
+    await setUi(context, "1");
+    await page.reload();
+    await expect(step(page, /^Fill the mash water/)).toBeChecked();
+    await expect(step(page, /^Add the grain/)).toBeChecked();
+    await expect(step(page, /^Mash at/)).not.toBeChecked();
+  });
+
+  test("walks v2 with Done, Undo and all steps, moving focus to the title", async ({ page, context }) => {
+    const { ticked } = await openBrewDay(page, context, "brewday-v2", "2");
+    await expect(heading(page, "Fill the mash water")).toBeFocused();
+    await expect(button(page, "Undo")).toHaveCount(0);
+
+    await button(page, "Done").click();
+    await expect(heading(page, "Add the grain")).toBeFocused();
+    await button(page, "Done").click();
+    await expect(heading(page, "Soak the grain")).toBeFocused();
+    await button(page, "Undo").click();
+    await expect(heading(page, "Add the grain")).toBeFocused();
+    await expect.poll(ticked).toEqual(["mash-water"]);
+
+    await button(page, /^Step 2 of 14/).click();
+    await button(page, /^Sparge with/).click();
+    await expect(heading(page, "Rinse the grain")).toBeFocused();
+    await expect(button(page, /^Step 4 of 14/)).toHaveAttribute("aria-expanded", "false");
+    await button(page, "Done").click();
+    await expect(heading(page, "Check the kettle before the boil")).toBeFocused();
+    await expect.poll(ticked).toEqual(["mash-water", "sparge"]);
+
+    await page.reload();
+    await expect(heading(page, "Add the grain")).toBeFocused();
+    await expect(button(page, "Undo")).toHaveCount(0);
+    await button(page, /^Step 2 of 14/).click();
+    await button(page, /^Sparge with/).click();
+    await button(page, "Mark as not done").click();
+    await expect(heading(page, "Rinse the grain")).toBeVisible();
+    await expect(button(page, "Done")).toBeFocused();
+    await expect.poll(ticked).toEqual(["mash-water"]);
+  });
+
+  test("says all steps are done after the last one, and Undo goes back", async ({ page, context }) => {
+    await openBrewDay(page, context, "brewday-v2-end", "2");
+    for (let index = 1; index <= 14; index++) {
+      await expect(button(page, new RegExp(`^Step ${index} of 14`))).toBeVisible();
+      await button(page, "Done").click();
+    }
+    await expect(heading(page, "All steps are done")).toBeFocused();
+    await expect(page.getByRole("link", { name: "Back to the batch" })).toBeVisible();
+    await expect(button(page, "All steps")).toBeVisible();
+    await button(page, "Undo").click();
+    await expect(heading(page, "Add hops to the fermenter")).toBeFocused();
+  });
+
+  test("v2 fits 390 px with large targets and the amount as the largest text", async ({ page, context }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBrewDay(page, context, "brewday-v2-narrow", "2");
+    for (const [stepName, title] of [
+      [/^Sparge with/, "Rinse the grain"],
+      [/^Record the original gravity/, "Measure the sugar in the wort"],
+    ] as const) {
+      await button(page, /^Step \d+ of 14/).click();
+      await button(page, stepName).click();
+      await expect(heading(page, title)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      for (const target of await page.locator("main :is(a, button, summary)").all()) {
+        expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      const sizes = await page.evaluate(() => {
+        const size = (element: Element) => parseFloat(getComputedStyle(element).fontSize);
+        const amount = document.querySelector("[data-testid='step-amount']")!;
+        const range = document.createRange();
+        range.selectNodeContents(amount);
+        return {
+          title: size(document.querySelector("h1")!),
+          amount: size(amount),
+          amountRight: range.getBoundingClientRect().right,
+          amountHeight: amount.getBoundingClientRect().height,
+          others: Math.max(...[...document.querySelectorAll("body *")].filter((element) => element !== amount).map(size)),
+        };
+      });
+      expect(sizes.title).toBeGreaterThanOrEqual(32);
+      expect(sizes.amount).toBeGreaterThan(sizes.others);
+      expect(sizes.amountRight).toBeLessThanOrEqual(370);
+      expect(sizes.amountHeight).toBeLessThan(sizes.amount * 1.5);
+    }
+  });
+
+  for (const ui of ["1", "2"]) {
+    const tickFirst = (page: Page) => (ui === "1" ? step(page, /^Fill the mash water/).check() : button(page, "Done").click());
+
+    test.describe(`ui ${ui}`, () => {
+      test("keeps a tick made offline and sends it once online", async ({ page, context }) => {
+        const { ticked } = await openBrewDay(page, context, `brewday-offline-${ui}`, ui);
+        await context.setOffline(true);
+        await tickFirst(page);
+        await expect(page.getByTestId("save-status")).toHaveText("Saved on this computer. Will sync when online");
+        await context.setOffline(false);
+        await expect(page.getByTestId("save-status")).toHaveText("Saved", { timeout: 20_000 });
+        await expect.poll(ticked).toEqual(["mash-water"]);
+      });
+
+      test("requests a wake lock when ready and again after it was released", async ({ page, context }) => {
+        await page.addInitScript(() => {
+          const locks: EventTarget[] = [];
+          const request = async () => {
+            const lock = Object.assign(new EventTarget(), { release: async () => undefined });
+            locks.push(lock);
+            return lock;
+          };
+          Object.defineProperty(navigator, "wakeLock", { value: { request } });
+          Object.assign(window, { wakeLocks: locks });
+        });
+        await openBrewDay(page, context, `brewday-wake-${ui}`, ui);
+        const requests = () => page.evaluate(() => (window as unknown as { wakeLocks: EventTarget[] }).wakeLocks.length);
+        await expect.poll(requests).toBe(1);
+        await page.evaluate(() => {
+          (window as unknown as { wakeLocks: EventTarget[] }).wakeLocks[0].dispatchEvent(new Event("release"));
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+        await expect.poll(requests).toBe(2);
+      });
+    });
+  }
 });

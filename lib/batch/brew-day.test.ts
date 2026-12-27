@@ -83,7 +83,7 @@ describe("generateSteps", () => {
     expect(steps[5].title).toBe(`First wort hops: First wort 10${NB}g`);
     expect(steps[7].title).toBe(`Add Bittering 25.5${NB}g at 60${NB}min`);
     expect(steps[9].title).toBe(`Whirlpool: Whirlpool 50${NB}g for 20${NB}min at 80${NB}°C`);
-    expect(steps[13]).toEqual({ id: "hop-h-dry", title: `Dry hop: Dry hop 40${NB}g`, details: ["At the end of primary"] });
+    expect(steps[13]).toEqual({ id: "hop-h-dry", title: `Dry hop: Dry hop 40${NB}g`, details: ["At the end of primary"], amount: `40${NB}g` });
   });
 
   it("omits salts, hop stand, dry hops and yeast when the recipe has none", () => {
@@ -164,7 +164,7 @@ describe("generateSteps with mash steps", () => {
     const old = { ...b.recipe_snapshot.recipe } as Partial<RecipeBody>;
     delete old.mashSteps;
     expect(generateSteps(old as RecipeBody, b.calc_snapshot)).toEqual(explicit);
-    expect(explicit[2]).toEqual({ id: "mash", title: `Mash at 66${NB}°C`, details: [`Mash hop: Mash hop 5${NB}g`] });
+    expect(explicit[2]).toEqual({ id: "mash", title: `Mash at 66${NB}°C`, details: [`Mash hop: Mash hop 5${NB}g`], amount: `66${NB}°C` });
   });
 });
 
@@ -196,8 +196,8 @@ describe("generateSteps misc", () => {
 
   it("titles a step with trimmed name, amount and trimmed notes", () => {
     const steps = ids(withHops([line("a", "whirlpool", null, { notes: "  stir well " }), line("b", "whirlpool", null, { amount: 2, unit: "each" })]));
-    expect(steps.find((step) => step.id === "misc-a")).toEqual({ id: "misc-a", title: `Add Item a 1.5${NB}g`, details: ["stir well"] });
-    expect(steps.find((step) => step.id === "misc-b")).toEqual({ id: "misc-b", title: `Add Item b 2${NB}each`, details: [] });
+    expect(steps.find((step) => step.id === "misc-a")).toEqual({ id: "misc-a", title: `Add Item a 1.5${NB}g`, details: ["stir well"], amount: `1.5${NB}g` });
+    expect(steps.find((step) => step.id === "misc-b")).toEqual({ id: "misc-b", title: `Add Item b 2${NB}each`, details: [], amount: `2${NB}each` });
   });
 
   it("never shows a positive amount as 0", () => {
@@ -296,7 +296,7 @@ describe("generateSteps fermentables, pitch, fermentation and dry hops", () => {
     expect(steps.find((step) => step.id === "pitch")?.details).toEqual([base.yeasts[0].name]);
     expect(steps.find((step) => step.id === "ferm-p")?.title).toBe(`Primary: 18${NB}°C for 10${NB}days`);
     expect(steps.find((step) => step.id === "ferm-c")?.title).toBe(`Cold crash: 2${NB}°C for 1${NB}day`);
-    expect(steps.at(-1)).toEqual({ id: "hop-h-dry", title: `Dry hop: Dry 40${NB}g`, details: ["At the end of primary"] });
+    expect(steps.at(-1)).toEqual({ id: "hop-h-dry", title: `Dry hop: Dry 40${NB}g`, details: ["At the end of primary"], amount: `40${NB}g` });
   });
 
   it("puts dry hops after pitch when there are no fermentation steps", () => {
@@ -316,6 +316,48 @@ describe("generateSteps fermentables, pitch, fermentation and dry hops", () => {
     expect(text).toContain(`Add Tiny 0.0000001${NB}kg at flameout`);
     expect(text).toContain(`None 0${NB}kg`);
     expect(text).not.toMatch(/\de[+-]?\d/);
+  });
+
+  it("gives every kind of step its main amount, as written in the title", () => {
+    const b = batch({
+      ...full,
+      hops: [...full.hops, hop("h-fw", "First", "firstWort", 10, 0), hop("h-warm", "Warm", "hopStand", 12.5, 20, 80)],
+      mashSteps: [
+        { id: "m1", temperatureC: 63, timeMin: 60 },
+        { id: "m2", temperatureC: 72.5, timeMin: null },
+      ],
+      misc: [
+        { id: "timed", name: "Moss", amount: 1, unit: "g", stage: "boil", timeMin: 15, notes: "" },
+        { id: "count", name: "Tablet", amount: 2, unit: "each", stage: "whirlpool", timeMin: null, notes: "" },
+      ],
+    });
+    const { numbers } = b.calc_snapshot;
+    const litres = (value: number) => `${Number(value.toFixed(1))}${NB}L`;
+    const steps = generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot);
+    expect(Object.fromEntries(steps.map((step) => [step.id, step.amount]))).toEqual({
+      "mash-water": litres(numbers.mashL),
+      grain: undefined,
+      mash: `63${NB}°C`,
+      "mash-m2": `72.5${NB}°C`,
+      sparge: litres(numbers.spargeL),
+      "pre-boil": litres(numbers.preBoilL),
+      "hop-h-fw": `10${NB}g`,
+      "grain-extract": undefined,
+      boil: `60${NB}min`,
+      "hop-h-b": `25${NB}g`,
+      "misc-timed": `1${NB}g`,
+      "late-f-l": `0.3${NB}kg`,
+      "hop-h-s": `5${NB}g`,
+      "hop-h-warm": `12.5${NB}g`,
+      "misc-count": `2${NB}each`,
+      chill: litres(numbers.postBoilL),
+      "record-og": `${Number(numbers.og.toFixed(3))}${NB}SG`,
+      pitch: undefined,
+      "ferm-p": `18${NB}°C`,
+      "ferm-c": `2${NB}°C`,
+      "hop-h-dry": `40${NB}g`,
+    });
+    for (const step of steps) expect(step.title).toContain(step.amount ?? "");
   });
 
   it("has unique ids with every kind of step", () => {
