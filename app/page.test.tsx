@@ -9,6 +9,10 @@ import { NBSP } from "../lib/recipe/fields";
 import { starterToBody } from "../lib/recipe/starter";
 import { format } from "../lib/recipe/style-fit";
 
+const cookie = vi.hoisted(() => ({ ui: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => (cookie.ui === undefined ? undefined : { value: cookie.ui }) }),
+}));
 const auth = vi.hoisted(() => ({ client: true, user: null as { id: string; user_metadata?: Record<string, unknown> } | null, inserts: [] as string[] }));
 vi.mock("../lib/supabase/server", () => {
   const empty = { data: [], error: null };
@@ -41,6 +45,7 @@ describe("home page", () => {
     auth.client = true;
     auth.user = null;
     auth.inserts = [];
+    cookie.ui = undefined;
   });
 
   describe.each([
@@ -95,6 +100,26 @@ describe("home page", () => {
     auth.user = { id: "u1", user_metadata: metadata };
     const html = await render();
     expect(html).toContain(`>${heading}</h1>`);
+  });
+
+  it.each([undefined, "1"])("renders the v1 dashboard with the ui cookie %s", async (ui) => {
+    auth.user = { id: "u1" };
+    cookie.ui = ui;
+    const html = await render();
+    expect(html).toMatch(/<h1[^>]*>Welcome back<\/h1>/);
+    expect(html).not.toMatch(/<h1[^>]*>Home<\/h1>/);
+  });
+
+  it.each([
+    ["without a display name", {}],
+    ["with a display name", { display_name: "Ada" }],
+  ])("has one Home h1 and no greeting in v2 %s", async (_label, metadata) => {
+    auth.user = { id: "u1", user_metadata: metadata };
+    cookie.ui = "2";
+    const html = await render();
+    expect(html).not.toContain("Welcome back");
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toMatch(/<h1[^>]*>Home<\/h1>/);
   });
 
   it("shows the proof strip with the golden figures and a link to the tests", async () => {

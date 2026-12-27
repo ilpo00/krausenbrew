@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -263,5 +263,41 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Renamed on this computer");
+  });
+});
+
+test.describe("new look", () => {
+  test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
+  test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
+
+  test("the recipe list and dashboard fit 390 px with 44 px targets", async ({ page, context, baseURL }) => {
+    const { api, recipeId } = await seedRecipe(page, context, "dashboard-v2");
+    await page.goto(`/recipes/${recipeId}`);
+    await expect(page.locator("#recipe-name")).toHaveValue(NAME);
+    await page.getByRole("button", { name: "Brew this" }).click();
+    await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/);
+    const batchId = page.url().split("/").pop()!;
+    await expect.poll(async () => (await api.from("batch").select("id").eq("id", batchId)).data?.length).toBe(1);
+
+    await context.addCookies([{ name: "ui", value: "2", url: baseURL! }]);
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    const fits = async (targets: Locator) => {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      expect(await targets.count()).toBeGreaterThan(0);
+      for (const target of await targets.all()) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    };
+
+    await page.goto("/recipes");
+    await expect(page.locator("main li[data-beer]")).toHaveCount(1);
+    await fits(page.locator("main").locator("li, li a, header a, header button"));
+
+    await page.goto("/");
+    await expect(page.locator('section[aria-labelledby="next-title"]').getByRole("link", { name: "Brew day checklist" })).toHaveAttribute(
+      "href",
+      `/batches/${batchId}/brew-day`,
+    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
+    await fits(page.locator("main").locator("section, section a, section button").or(page.getByRole("button", { name: "New recipe" })));
   });
 });

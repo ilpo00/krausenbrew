@@ -1,0 +1,42 @@
+body:has(.page) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+main:has(> .page) {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+
+.page {
+  --ink: var(--v2-on-foam);
+  --mute: var(--v2-on-foam);
+  --surface: var(--v2-foam);
+  --surface-sunk: var(--v2-foam);
+  --line: color-mix(in srgb, var(--v2-on-foam) 22%, transparent);
+  --line-strong: var(--v2-on-foam);
+  --accent: var(--v2-on-foam);
+  --accent-hover: var(--v2-on-foam);
+  --on-accent: var(--v2-foam);
+  --focus-ring: 0 0 0 3px var(--v2-on-foam);
+  --font-ui: var(--v2-font);
+  --font-num: var(--v2-font);
+  --radius-button: 999px;
+  --radius-card: 1rem;
+  box-sizing: border-box;
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: var(--space-6) max(1.25rem, calc((100% - var(--page-width, 60rem)) / 2));
+  background: var(--v2-foam);
+  color: var(--v2-on-foam);
+  font-family: var(--v2-font);
+  overflow-wrap: anywhere;
+}
