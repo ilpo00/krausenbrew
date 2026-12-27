@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { displayName } from "../../lib/account/display-name";
 import { createClient } from "../../lib/supabase/server";
+import { parseUi, UI_COOKIE } from "../../lib/ui-version";
+import { UiSwitch } from "../ui-switch";
 import { Appearance } from "./appearance";
 import { DeleteAccount } from "./delete-account";
 import { DisplayNameForm } from "./display-name-form";
@@ -17,6 +20,8 @@ export default async function AccountPage() {
   const { data, error } = await supabase.auth.getClaims();
   if (!data) throw error ?? new Error("No session claims");
   const google = data.claims.amr?.some((entry) => (typeof entry === "string" ? entry : entry.method) === "oauth");
+
+  const ui = parseUi((await cookies()).get(UI_COOKIE)?.value);
 
   return (
     <main className={styles.page}>
@@ -42,6 +47,7 @@ export default async function AccountPage() {
         </Link>
       </div>
       <Appearance />
+      <UiSwitch initial={ui} />
       <h2 className={styles.subtitle}>Your data</h2>
       <DownloadButton />
       <h2 className={styles.subtitle}>Delete account</h2>

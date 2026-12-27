@@ -1,9 +1,11 @@
 import Link from "next/link";
+import type { UiVersion } from "../lib/ui-version";
 import styles from "./nav.module.css";
+import { UiSwitch } from "./ui-switch";
 
 const REPO = "https://github.com/ilpo00/krausenbrew";
 
-export function PublicFooter() {
+export function PublicFooter({ ui }: { ui: UiVersion }) {
   return (
     <footer className={styles.footer}>
       <nav aria-label="Footer">
@@ -25,6 +27,9 @@ export function PublicFooter() {
           </li>
         </ul>
       </nav>
+      <div className={styles.footerSwitch}>
+        <UiSwitch initial={ui} />
+      </div>
     </footer>
   );
 }
