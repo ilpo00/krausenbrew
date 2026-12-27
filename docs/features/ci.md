@@ -10,7 +10,9 @@ The `supabase` job retries `supabase start` once (after `supabase stop --no-back
 
 Budget: the `supabase` job takes at most 15 minutes wall-clock (median of the PR's successful runs); actions minutes are free on this public repo.
 
-| Job | Before, wall-clock | Before, billed |
-|---|---|---|
-| `supabase` | median 9.4 min, range 9.1 to 10.6 (10 successful PR runs, 2026-12-27) | about 10 min |
-| `checks` | median 2.3 min, range 2.1 to 4.4 (10 successful PR runs, 2026-12-28) | about 3 min |
+| Job | Before, wall-clock | Before, billed | After, wall-clock | After, billed |
+|---|---|---|---|---|
+| `supabase` | median 9.4 min, range 9.1 to 10.6 (10 successful PR runs, 2026-12-27) | about 10 min | 13.2 min | 14 min |
+| `checks` | median 2.3 min, range 2.1 to 4.4 (10 successful PR runs, 2026-12-28) | about 3 min | 3.0 min | 4 min |
+
+After is from [run 52189024407](https://github.com/ilpo00/krausenbrew/actions/runs/52189024407) (PR #342, 2026-12-28): the `supabase` e2e step went from 482 s (392 tests) to 646 s (629 passed, 42 skipped), and the `checks` e2e step from 42 s to 72 s.
