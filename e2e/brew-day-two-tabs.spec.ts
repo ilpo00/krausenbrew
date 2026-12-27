@@ -86,11 +86,24 @@ async function brewThis(page: Page): Promise<string> {
 
 const takeOver = (page: Page) => page.getByRole("button", { name: "Open in another tab: edit here instead" });
 const status = (page: Page) => page.getByTestId("save-status");
-const mash = (page: Page) => page.getByRole("checkbox", { name: /^Mash at/ });
 
-test.describe("signed in", () => {
+const VERSIONS = [
+  { ui: "1", tick: (page: Page) => page.getByRole("checkbox", { name: /^Fill the mash water/ }) },
+  { ui: "2", tick: (page: Page) => page.getByRole("button", { name: "Done", exact: true }) },
+];
+
+async function expectTicked(page: Page, ui: string) {
+  if (ui === "1") await expect(page.getByRole("checkbox", { name: /^Fill the mash water/ })).toBeChecked();
+  else await expect(page.getByRole("heading", { name: "Add the grain", level: 1 })).toBeVisible();
+}
+
+for (const { ui, tick } of VERSIONS) test.describe(`signed in, ui ${ui}`, () => {
   test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
   test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
+
+  test.beforeEach(async ({ context, baseURL }) => {
+    await context.addCookies([{ name: "ui", value: ui, url: baseURL! }]);
+  });
 
   test("a second brew-day tab is read-only, and a tick just before the take-over reaches the server and the new tab", async ({ page, context }) => {
     await signIn(page, "brew-day-two-tabs");
@@ -98,25 +111,25 @@ test.describe("signed in", () => {
     const batchId = await brewThis(page);
     await expect.poll(async () => (await api.from("batch").select("id").eq("id", batchId)).data?.length).toBe(1);
     await page.goto(`/batches/${batchId}/brew-day`);
-    await expect(mash(page)).toBeEnabled();
+    await expect(tick(page)).toBeEnabled();
     await expect(takeOver(page)).toHaveCount(0);
 
     const other = await context.newPage();
     await other.goto(page.url());
     await expect(takeOver(other)).toBeVisible();
-    await expect(mash(other)).toBeDisabled();
+    await expect(tick(other)).toBeDisabled();
     await expect(status(other)).toHaveCount(0);
 
-    await mash(page).check();
+    await tick(page).click();
     await takeOver(other).click();
 
-    await expect(mash(other)).toBeEnabled();
-    await expect(mash(other)).toBeChecked();
+    await expect(tick(other)).toBeEnabled();
+    await expectTicked(other, ui);
     await expect
       .poll(async () => (await api.from("batch").select("body").eq("id", batchId).single()).data?.body.ticked?.length)
       .toBe(1);
     await expect(takeOver(page)).toBeVisible();
-    await expect(mash(page)).toBeDisabled();
+    await expect(tick(page)).toBeDisabled();
     await expect(page.locator("#batch-lock-notice")).toBeFocused();
     await expect(page.getByText(/conflict/i)).toHaveCount(0);
   });
@@ -131,7 +144,7 @@ test.describe("signed in", () => {
 
     const brewDay = await context.newPage();
     await brewDay.goto(`/batches/${batchId}/brew-day`);
-    await expect(mash(brewDay)).toBeEnabled();
+    await expect(tick(brewDay)).toBeEnabled();
     const batchPage = await context.newPage();
     await batchPage.goto(`/batches/${batchId}`);
     await expect(takeOver(batchPage)).toBeVisible();
@@ -140,6 +153,6 @@ test.describe("signed in", () => {
     await takeOver(batchPage).click();
     await expect(batchPage.locator("#batch-notes")).toBeEnabled();
     await expect(takeOver(brewDay)).toBeVisible();
-    await expect(mash(brewDay)).toBeDisabled();
+    await expect(tick(brewDay)).toBeDisabled();
   });
 });

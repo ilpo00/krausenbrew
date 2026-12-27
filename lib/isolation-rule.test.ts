@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 const eslint = new ESLint();
 
 const BREW_DAY = "app/batches/[id]/brew-day/probe.tsx";
+const STEP_VIEW = "app/batches/[id]/brew-day/step-view.tsx";
 const RECIPES = "app/recipes/[id]/probe.tsx";
 
 async function restricted(source: string, filePath: string) {
@@ -19,6 +20,10 @@ describe("brew-day isolation", () => {
     ["a math module", "./math"],
   ])("rejects %s inside the brew-day folder", async (_name, source) => {
     expect(await restricted(source, BREW_DAY)).toHaveLength(1);
+  });
+
+  it("rejects a recipe module in the v2 step view", async () => {
+    expect(await restricted("../../../recipes/[id]/save-status", STEP_VIEW)).toHaveLength(1);
   });
 
   it("rejects the brew-day folder inside the recipes folder", async () => {

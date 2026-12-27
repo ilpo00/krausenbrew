@@ -32,7 +32,8 @@ vi.mock("../../../lib/batch/use-batch-document", () => ({
 const server = null;
 const surfaces = {
   "batch page": () => renderToStaticMarkup(<BatchEditor userId="u" batchId="b1" server={server} readings={[]} tapSlot={null} />),
-  "brew-day page": () => renderToStaticMarkup(<BrewDayEditor userId="u" batchId="b1" server={server} />),
+  "brew-day page": () => renderToStaticMarkup(<BrewDayEditor ui="1" userId="u" batchId="b1" server={server} />),
+  "brew-day page, new look": () => renderToStaticMarkup(<BrewDayEditor ui="2" userId="u" batchId="b1" server={server} />),
 };
 
 const status = (value: SyncStatus, reason: string | null = null): DocStatus => ({ status: value, reason, localStoreFailed: false });

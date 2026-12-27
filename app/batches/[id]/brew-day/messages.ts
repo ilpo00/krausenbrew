@@ -19,6 +19,17 @@ export const TEXT = {
   authRequired: "Saved on this computer.",
   signIn: "Sign in to sync",
   noLocalStore: "This browser can't save your ticks. They are only safe once they show Saved",
+  leave: "Leave",
+  position: (index: number, total: number) => `${index} of ${total}`,
+  positionLabel: (index: number, total: number) => `Step ${index} of ${total}, all steps`,
+  allSteps: "All steps",
+  stepDone: "Done",
+  stepCurrent: "You are here",
+  showHow: "Show me how",
+  done: "Done",
+  notDone: "Mark as not done",
+  undo: "Undo",
+  allDone: "All steps are done",
 } as const;
 
 export type StatusView = { text: string; signIn: boolean };
