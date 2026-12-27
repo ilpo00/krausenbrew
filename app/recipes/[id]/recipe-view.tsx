@@ -14,7 +14,7 @@ import {
 } from "../../../lib/recipe/body";
 import { hopAmount, hopGNumber, kgNumber } from "../../../lib/batch/format";
 import { attenuationInfo, type Numbers } from "../../../lib/recipe/calc";
-import { dryHopSummary } from "../../../lib/recipe/dry-hop-summary";
+import { dryHopSummary, type DryHopSummary } from "../../../lib/recipe/dry-hop-summary";
 import { HOP_USE_LABEL } from "../../../lib/recipe/hop-use";
 import { updateLine, type Line, type Source } from "../../../lib/recipe/edit";
 import type { Amount } from "../../../lib/recipe/substitute";
@@ -82,7 +82,7 @@ export type ViewProps = {
   actions: Actions;
 };
 
-const USE_LABEL: Record<FermentableUse | HopUse, string> = {
+export const USE_LABEL: Record<FermentableUse | HopUse, string> = {
   mash: "Mash",
   extract: "Extract",
   steep: "Steep",
@@ -98,6 +98,17 @@ const SECTION: Record<LineKind, { title: string; add: string; type: "fermentable
   hops: { title: "Hops", add: "Add a hop", type: "hop" },
   yeasts: { title: "Yeast", add: "Add a yeast", type: "yeast" },
 };
+
+export const fermentableFacts = (line: FermentableLine) => [
+  withUnit(line.potentialPpg, "PPG"),
+  withUnit(oneDecimal(lovibondToEbc(line.colourLovibond)), "EBC"),
+];
+
+export function dryHopText({ totalG, range }: DryHopSummary, batchSizeL: number): string {
+  const total = `${TEXT.dryHopTotal} ${hopAmount(totalG)}.`;
+  if (!range) return total;
+  return `${total} ${TEXT.dryHopTypical} ${TEXT.dryHopFamily[range.family]} at ${withUnit(kgNumber(batchSizeL), "L")}: ${withUnit(`${range.minG}-${range.maxG}`, "g")}`;
+}
 
 export const addButtonId = (kind: LineKind) => `${kind}-add`;
 export const firstFieldId = (kind: LineKind, id: string) => (kind === "yeasts" ? `${id}-attenuation` : `${id}-mass`);
@@ -149,7 +160,7 @@ function LineItem({
   let fields: React.ReactNode;
   if (kind === "fermentables") {
     const item = line as FermentableLine;
-    facts = `${withUnit(item.potentialPpg, "PPG")} · ${withUnit(oneDecimal(lovibondToEbc(item.colourLovibond)), "EBC")}`;
+    facts = fermentableFacts(item).join(" · ");
     fields = (
       <>
         <Select
@@ -335,11 +346,7 @@ function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
       )}
       {dryHop && (
         <div>
-          <p className={styles.dryHop}>
-            {TEXT.dryHopTotal} {hopAmount(dryHop.totalG)}.
-            {dryHop.range &&
-              ` ${TEXT.dryHopTypical} ${TEXT.dryHopFamily[dryHop.range.family]} at ${withUnit(kgNumber(body.batchSizeL), "L")}: ${withUnit(`${dryHop.range.minG}-${dryHop.range.maxG}`, "g")}`}
-          </p>
+          <p className={styles.dryHop}>{dryHopText(dryHop, body.batchSizeL)}</p>
           {dryHop.range && <p className={styles.help}>{DRY_HOP_GUIDANCE_LABEL}</p>}
         </div>
       )}

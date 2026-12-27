@@ -10,9 +10,10 @@ import { TransportError, type DraftStore, type SaveRequest, type Transport } fro
 import { newRecipeBody, type RecipeBody } from "../../../lib/recipe/body";
 import type { ConflictVersion } from "../../../lib/recipe/compare";
 import type { LoadedRecipe } from "../../../lib/recipe/repository";
-import { hooksOver, mount, unmount } from "./hooks-harness";
+import { hooksOver, mount, unmount, withRealHooks } from "./hooks-harness";
 import { TEXT } from "./messages";
 import { RecipeEditor } from "./recipe-editor";
+import { RecipeReading } from "./recipe-reading";
 import { RecipeView } from "./recipe-view";
 
 vi.mock("react", async (original) => ({ ...(await original<typeof import("react")>()), ...hooksOver(await original<typeof import("react")>()) }));
@@ -233,5 +234,61 @@ describe("RecipeEditor conflict notice from the page load", () => {
     world.loadRecipe.mockResolvedValue(found(4, withBoil(90)));
     world.loadConflictRevision.mockResolvedValue({ version: 3, body: withBoil(75) });
     expect(await openEditor(pageConflict).settle()).toContain(notice);
+  });
+});
+
+describe("RecipeEditor with the reading view opens the newest version", () => {
+  function openReading() {
+    const view = mount(RecipeEditor, { ...props(), ui: "2" as const });
+    const settle = async () => {
+      for (let i = 0; i < 12; i += 1) {
+        view.render();
+        view.flushEffects();
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+      const tree = view.render();
+      return withRealHooks(() => renderToStaticMarkup(tree));
+    };
+    const reading = () => find(view.render(), RecipeReading)!.props as ComponentProps<typeof RecipeReading>;
+    const editing = () => find(view.render(), RecipeView)!.props as ComponentProps<typeof RecipeView>;
+    return { settle, reading, editing };
+  }
+
+  it("paints the page row read-only, then shows, edits and saves the loaded row", async () => {
+    let answer: (loaded: LoadedRecipe) => void = () => undefined;
+    world.loadRecipe.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const editor = openReading();
+    await editor.settle();
+    expect(editor.reading()).toMatchObject({ readOnly: true, body: { boilTimeMin: 60 } });
+    expect(await editor.reading().brew()).toEqual({ ok: false, reason: "failed" });
+
+    answer(found(2, withBoil(90)));
+    await editor.settle();
+    expect(editor.reading()).toMatchObject({ readOnly: false, body: { boilTimeMin: 90 } });
+
+    editor.reading().onEdit();
+    editor.editing().actions.edit((body) => ({ ...body, name: "Renamed" }), "now");
+    await editor.settle();
+    await outbox.send("recipe", recipeId);
+    expect(saves).toHaveLength(1);
+    expect(saves[0]).toMatchObject({ expectedVersion: 2, overwriteReason: null, body: { name: "Renamed", boilTimeMin: 90 } });
+  });
+
+  it("reads the row again when the page is restored from the back/forward cache", async () => {
+    world.loadRecipe.mockResolvedValue(found(1, withBoil(60)));
+    const editor = openReading();
+    await editor.settle();
+    world.loadRecipe.mockResolvedValue(found(2, withBoil(75)));
+    pageShow(true);
+    expect(editor.reading().readOnly).toBe(true);
+    await editor.settle();
+    expect(editor.reading()).toMatchObject({ readOnly: false, body: { boilTimeMin: 75 } });
+  });
+
+  it("shows the load error instead of the page row when the read fails", async () => {
+    world.loadRecipe.mockResolvedValue({ status: "failed" });
+    const html = await openReading().settle();
+    expect(html).toContain(renderToStaticMarkup(<>{TEXT.loadFailed}</>));
+    expect(html).not.toContain("recipe-ground");
   });
 });

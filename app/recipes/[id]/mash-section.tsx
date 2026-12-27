@@ -36,7 +36,7 @@ export function createMashActions(
   };
 }
 
-const stepName = (index: number) => `Step ${index + 1}`;
+export const stepName = (index: number) => `Step ${index + 1}`;
 
 function summary(step: MashStepLine): string {
   const temperature = withUnit(step.temperatureC, LIMITS.mashTemperatureC.unit);

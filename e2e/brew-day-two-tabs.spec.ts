@@ -72,8 +72,8 @@ async function seedRecipe(page: Page, context: BrowserContext) {
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
-  await expect(page.locator("#recipe-name")).toBeEnabled();
-  await expect(page.locator("#recipe-name")).toHaveValue(body.name);
+  await expect(page.getByRole("heading", { name: body.name, level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Brew this" })).not.toHaveAttribute("aria-disabled");
   return { api, recipeId: id };
 }
 
