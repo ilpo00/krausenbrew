@@ -30,6 +30,8 @@ Signed out, `/` is the option A page from `docs/v2/home-page/option-a-workbench.
 
 The page never names the reference tool, shows no BJCP name, number or range and no style-fit marker, and has no links to `/ingredients` inside `<main>`; its only `/starters` links are the six card names. Styles: `app/home.module.css`, tokens only; the hero heading's `clamp(2rem, 4.5vw, 3.25rem)` is the brief's one display size.
 
+New look signed out (#307, `ui=2` cookie only, `isV2` in `app/ui-v2.ts`): the same `app/page.tsx` sections with branches, on v2 foam (`app/v2-page.module.css` and `app/public-v2.module.css`), in one column. The h1, a one-sentence lede, Sign in, the folding [workbench](workbench.md), the proof figures as one block, `#how` with three one-line steps, the six starters as beer-colour tiles (name and style, two per row, `beerGround`) and the data note (`app/data-note.tsx`). No eyebrows, slider hint or "starting points" sentence. At 393 × 852 the page is at most 2.5 screens (2130 px), footer included (`e2e/public-v2.spec.ts`, which also covers the other public v2 views).
+
 ## Proof figures
 
 `lib/home/proof.ts` exports `RECIPES_MATCHED` (43) and `WATER_SNAPSHOTS_MATCHED` (8); the page reads the figures only from there. `packages/brew-calc/test/golden/user-recipes.test.ts` asserts that the user-recipe fixtures number `RECIPES_MATCHED` and all pass; `packages/brew-calc/test/golden/water.test.ts` ("reports the count") asserts that the checked water snapshots number `WATER_SNAPSHOTS_MATCHED` and all pass. A wrong constant fails `npm run test:golden`, so the page cannot drift from the fixtures.

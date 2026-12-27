@@ -11,4 +11,6 @@ Ingredients (#138, H9): public pages built from the bundled catalogue in `packag
 - 404: `app/ingredients/[kind]/[id]/not-found.tsx`, one `<h1>` "We couldn't find this ingredient" and links to `/ingredients` and `/starters`.
 - Styles: `app/starters/starters.module.css` plus `app/ingredients/ingredients.module.css` (tokens only). Links and buttons are at least 44 px tall and names wrap at 390 px.
 
+New look (#307, `ui=2` cookie only): both pages on v2 foam (`app/public-v2.module.css`). On an ingredient page the h1 comes first, then the Ingredients link and the kind, and the values note is replaced by the shared data note (`app/data-note.tsx`, which also defines the sources URL). `/ingredients` lists no values and has no note.
+
 Tests: `app/ingredients/page.test.tsx`, `app/ingredients/[kind]/[id]/page.test.tsx` (every catalogue row: h1, description, values, note, starters; `notFound`; signed out, without Supabase and signed in), `app/ingredients/[kind]/[id]/start-button.test.tsx`, `app/ingredients/[kind]/[id]/start-button-lazy.test.tsx`, `app/ingredients/[kind]/[id]/not-found.test.tsx`, `lib/recipe/start-ingredient.test.ts`, `e2e/ingredients.spec.ts` (404s, sign-in link, one h1, axe light and dark, 390 px) and the ingredient routes in `e2e/public-brands.spec.ts`.

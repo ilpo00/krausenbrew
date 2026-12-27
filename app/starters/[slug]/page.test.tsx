@@ -9,6 +9,12 @@ import { starterToBody } from "../../../lib/recipe/starter";
 import { numberRows } from "../../recipes/[id]/number-rows";
 
 const auth = vi.hoisted(() => ({ client: true, user: null as { id: string } | null }));
+const cookie = vi.hoisted(() => ({ ui: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => (cookie.ui === undefined ? undefined : { value: cookie.ui }) }),
+}));
+const NOTE =
+  /Ingredient values are typical, not yet checked against a cited source\. <a href="https:\/\/github\.com\/ilpo00\/krausenbrew\/blob\/main\/docs\/phase-2\/ingredient-data-sources\.md#8-bundled-datasets">Where these values come from<\/a>/g;
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
@@ -38,9 +44,29 @@ function amountAfter(html: string, name: string): string {
 beforeEach(() => {
   auth.client = true;
   auth.user = null;
+  cookie.ui = undefined;
 });
 
 describe("/starters/<slug>", () => {
+  it.each(cases)("%s: keeps the v1 eyebrow line above the h1 without the ui cookie", async (slug, starter) => {
+    const html = await render(slug);
+    expect(html).toMatch(new RegExp(`^<main[^>]*><p[^>]*><a [^>]*href="/starters">Starters</a> · ${escape(starter.style)}</p><h1`));
+    expect(html).not.toContain("Where these values come from");
+  });
+
+  it.each(cases)("%s: in v2 starts with the h1, then the back link and style, and has the data note once", async (slug, starter) => {
+    cookie.ui = "2";
+    const html = await render(slug);
+    expect(html).toMatch(
+      new RegExp(
+        `^<main[^>]*><h1[^>]*>${escape(starter.name)}</h1><p[^>]*><a [^>]*href="/starters">Starters</a><span>${escape(starter.style)}</span></p>`,
+      ),
+    );
+    expect(html).not.toContain(" · ");
+    expect(html.match(NOTE)).toHaveLength(1);
+    expect(html.match(/Ingredient values are typical/g)).toHaveLength(1);
+  });
+
   it.each(cases)("%s: shows the name as the only h1, the style words, blurb, ingredient lines, basis line and note", async (slug, starter) => {
     const html = await render(slug);
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);

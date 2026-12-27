@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { safeNext } from "../../lib/auth/next";
 import { createClient } from "../../lib/supabase/server";
+import { isV2 } from "../ui-v2";
 import { SignInForm } from "./sign-in-form";
 import type { SignInNotice } from "./messages";
 
@@ -22,6 +23,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       connected={supabase !== null}
       initialNotice={error ? (NOTICES[error] ?? "network") : null}
       next={safeNext(next)}
+      v2={await isV2()}
     />
   );
 }
