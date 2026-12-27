@@ -16,6 +16,10 @@
   --mute: color-mix(in srgb, var(--v2-on-foam) 65%, var(--v2-foam));
 }
 
+.newLook {
+  margin-top: var(--space-3);
+}
+
 .details {
   margin-top: var(--space-6);
   border-block: 2px solid var(--line);
