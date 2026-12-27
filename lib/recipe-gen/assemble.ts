@@ -16,6 +16,7 @@ import { computeNumbers, type Numbers } from "../recipe/calc";
 import { newLine } from "../recipe/edit";
 import type { RecipeIntent } from "./intent";
 import { closeMatches, resolveIngredient } from "./resolve";
+import type { Selections } from "./selections";
 
 export type Finding =
   | { kind: "unresolved"; line: "fermentable" | "hop" | "yeast"; id: string; matches: string[] }
@@ -27,7 +28,7 @@ export type Finding =
   | { kind: "drier-than-yeast"; yeastPercent: number; effectivePercent: number };
 
 export type Assembly = { body: RecipeBody; numbers: Numbers | null; findings: Finding[] };
-export type AssembleOptions = { dryHopGPerL: number };
+export type AssembleOptions = { dryHopGPerL: number; dryHop?: Selections["dryHop"] };
 
 const START_KG_PER_L = 0.2;
 const DRY_HOP_G_PER_L_MIN = 0.5;
@@ -52,7 +53,7 @@ export function assembleRecipe(
   options: AssembleOptions,
   own: OwnLibrary = { ingredients: [], styles: [] },
 ): Assembly {
-  const { dryHopGPerL } = options;
+  const { dryHopGPerL, dryHop } = options;
   if (!Number.isFinite(dryHopGPerL) || dryHopGPerL < DRY_HOP_G_PER_L_MIN || dryHopGPerL > DRY_HOP_G_PER_L_MAX) {
     throw new RangeError(`dryHopGPerL must be from ${DRY_HOP_G_PER_L_MIN} to ${DRY_HOP_G_PER_L_MAX} g/L; got ${dryHopGPerL}.`);
   }
@@ -78,7 +79,7 @@ export function assembleRecipe(
   if (intent.boilTimeMin < DMS_BOIL_TIME_MIN && pilsPercent > DMS_PILS_PERCENT) {
     findings.push({ kind: "dms", pilsPercent, boilTimeMin: intent.boilTimeMin });
   }
-  const hopping = resolveAll("hop", intent.hops);
+  const hopping = resolveAll("hop", dryHop === "out" ? intent.hops.filter((hop) => hop.role !== "dryHop") : intent.hops);
   const dryCount = hopping.filter(({ entry }) => entry.role === "dryHop").length;
 
   let body: RecipeBody = {

@@ -1,6 +1,14 @@
+import { CHOICE_SENTENCES, type Selections } from "./selections";
+
 export type IngredientReference = { id: string; maxG?: number };
 export type RequestReferences = { text?: string; recipeIds?: string[]; ingredients?: IngredientReference[] };
-export type ParsedRequest = { prompt: string; dryHopGPerL: number; boilTimeMin?: number; references: RequestReferences };
+export type ParsedRequest = {
+  prompt: string;
+  dryHopGPerL: number;
+  boilTimeMin?: number;
+  selections?: Selections;
+  references: RequestReferences;
+};
 export type RequestProblem = { path: string; message: string };
 export type RequestParse = { ok: true; request: ParsedRequest } | { ok: false; problems: RequestProblem[] };
 
@@ -30,9 +38,9 @@ export function parseGenerateRequest(json: unknown): RequestParse {
   };
 
   if (!isRecord(json)) return { ok: false, problems: [{ path: "", message: "Must be an object." }] };
-  keys(json, "", ["prompt", "dryHopGPerL", "boilTimeMin", "references"]);
+  keys(json, "", ["prompt", "dryHopGPerL", "boilTimeMin", "selections", "references"]);
 
-  const { prompt, dryHopGPerL, boilTimeMin } = json;
+  const { prompt, dryHopGPerL, boilTimeMin, selections } = json;
   if (typeof prompt !== "string" || prompt.length > PROMPT_MAX || prompt.trim() === "") {
     problem("prompt", `Must be text of 1 to ${PROMPT_MAX} characters.`);
   }
@@ -42,6 +50,18 @@ export function parseGenerateRequest(json: unknown): RequestParse {
   const wholeBoil = typeof boilTimeMin === "number" && Number.isInteger(boilTimeMin);
   if (boilTimeMin !== undefined && !(wholeBoil && boilTimeMin >= BOIL_TIME_MIN && boilTimeMin <= BOIL_TIME_MAX)) {
     problem("boilTimeMin", `Must be whole minutes from ${BOIL_TIME_MIN} to ${BOIL_TIME_MAX}.`);
+  }
+
+  if (selections !== undefined && !isRecord(selections)) {
+    problem("selections", "Must be an object.");
+  } else if (selections !== undefined) {
+    keys(selections, "selections", Object.keys(CHOICE_SENTENCES));
+    for (const [id, sentences] of Object.entries(CHOICE_SENTENCES)) {
+      const allowed = Object.keys(sentences);
+      if (Object.hasOwn(selections, id) && !allowed.includes(selections[id] as string)) {
+        problem(`selections.${id}`, `Must be one of ${allowed.join(", ")}.`);
+      }
+    }
   }
 
   const references = json.references ?? {};
@@ -91,6 +111,7 @@ export function parseGenerateRequest(json: unknown): RequestParse {
       prompt: (prompt as string).trim(),
       dryHopGPerL: dryHopGPerL as number,
       ...(boilTimeMin !== undefined && { boilTimeMin: boilTimeMin as number }),
+      ...(selections !== undefined && { selections: selections as Selections }),
       references: references as RequestReferences,
     },
   };

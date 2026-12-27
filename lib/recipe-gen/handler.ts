@@ -6,8 +6,9 @@ import { createClient as createServerClient } from "../supabase/server";
 import { runAttempts } from "./attempts";
 import type { GenerateReferences, ModelUsage } from "./model";
 import { selectFromEnv, type ModelSelection } from "./provider";
-import { removeFigures } from "./rationale";
+import { DESCRIPTION_LIMIT, RATIONALE_LIMIT, removeFigures, shorten } from "./rationale";
 import { isCloneRequest, parseGenerateRequest } from "./request";
+import { choiceSentences } from "./selections";
 
 export type GenerateDeps = {
   createClient?: () => Promise<SupabaseClient | null>;
@@ -38,7 +39,7 @@ export function createGenerateHandler({
     if (!read.ok) return fail(400, "invalid_request", { problems: [{ path: "", message: "Must be a JSON body." }] });
     const parsed = parseGenerateRequest(read.json);
     if (!parsed.ok) return fail(400, "invalid_request", { problems: parsed.problems });
-    const { prompt, dryHopGPerL, boilTimeMin, references } = parsed.request;
+    const { prompt, dryHopGPerL, boilTimeMin, selections = {}, references } = parsed.request;
 
     const selection = selectModel();
     if (selection.status !== "ready") return fail(503, "not_configured", { reason: selection.reason });
@@ -72,6 +73,8 @@ export function createGenerateHandler({
       own,
       dryHopGPerL,
       boilTimeMin,
+      choices: choiceSentences(selections),
+      dryHop: selections.dryHop,
     });
     const last = attempts[attempts.length - 1];
     const valid = attempts.filter((item) => "intent" in item);
@@ -94,8 +97,18 @@ export function createGenerateHandler({
     if ("error" in last) return fail(502, last.error);
     if ("problems" in last) return fail(502, "invalid_intent", { problems: last.problems });
     const { body, numbers, findings } = last.assembly;
-    const { rationale, targets, clone_of: cloneOf } = last.intent;
+    const { description, rationale, targets, clone_of: cloneOf } = last.intent;
     const clone = cloneOf !== null || isCloneRequest(prompt);
-    return Response.json({ body, numbers, findings, clone, retryCount: attempts.length - 1, rationale: removeFigures(rationale), targets, cloneOf });
+    return Response.json({
+      body,
+      numbers,
+      findings,
+      clone,
+      retryCount: attempts.length - 1,
+      description: shorten(removeFigures(description), DESCRIPTION_LIMIT),
+      rationale: shorten(removeFigures(rationale), RATIONALE_LIMIT),
+      targets,
+      cloneOf,
+    });
   };
 }

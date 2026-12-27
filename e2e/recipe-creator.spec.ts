@@ -56,6 +56,10 @@ const noOverflow = async (page: Page) =>
 
 const noViolations = async (page: Page) => expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
+const advanced = (page: Page) => page.locator("details", { has: page.locator("summary", { hasText: "Advanced" }) });
+const generateButton = (page: Page) => page.getByRole("button", { name: "Generate" });
+const option = (page: Page, group: string, name: string) => page.getByRole("group", { name: group }).getByRole("radio", { name });
+
 async function generateStout(page: Page) {
   await page.goto("/recipes/create");
   await prompt(page).fill("a dry stout");
@@ -161,6 +165,125 @@ test.describe("signed in", () => {
     await prompt(page).fill("a dry stout");
     await page.getByRole("button", { name: "Generate" }).click();
     await expect(page.locator("main").getByRole("alert")).toHaveText("The creator took too long to write a draft. Try again.");
+    await noOverflow(page);
+    await noViolations(page);
+  });
+
+  test("amateur: types a basic IPA, touches nothing else and gets a draft with a short intro", async ({ page }) => {
+    await signIn(page, "creator-amateur");
+    await page.goto("/recipes/create");
+    await prompt(page).fill("a basic IPA");
+    const sent = page.waitForRequest("**/api/recipes/generate");
+    await generateButton(page).click();
+    expect((await sent).postDataJSON()).toEqual({
+      prompt: "a basic IPA",
+      dryHopGPerL: 4,
+      boilTimeMin: 60,
+      selections: { dryHop: "in" },
+      references: {},
+    });
+    await expect(page.getByRole("heading", { name: "Basic IPA", level: 2 })).toBeFocused();
+    await expect(page.getByText("The finish is dry and pleasantly bitter.")).toBeVisible();
+    await expect(page.getByText("It is best enjoyed fresh.")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Why this recipe" })).toBeVisible();
+    await expect(page.getByText("Dry hop", { exact: true })).toBeVisible();
+    await noViolations(page);
+  });
+
+  test("hobbyist: taps IPA and Dry hop Out, gets no dry-hop line, and Try again keeps both", async ({ page }) => {
+    await signIn(page, "creator-hobbyist");
+    await page.goto("/recipes/create");
+    const shortcut = page.getByRole("button", { name: "IPA", exact: true });
+    await shortcut.click();
+    await expect(prompt(page)).toHaveValue("an IPA");
+    await expect(shortcut).toHaveAttribute("aria-pressed", "true");
+    await expect(shortcut).toBeFocused();
+    await option(page, "Dry hop", "Out").check();
+    await generateButton(page).click();
+    await expect(page.getByRole("heading", { name: "House IPA", level: 2 })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Ingredients" })).toBeVisible();
+    await expect(page.getByText("Whirlpool", { exact: false })).toBeVisible();
+    await expect(page.locator("main article").getByText(/dry hop/i)).toHaveCount(0);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(prompt(page)).toHaveValue("an IPA");
+    await expect(prompt(page)).toBeFocused();
+    await expect(option(page, "Dry hop", "Out")).toBeChecked();
+  });
+
+  test("semi-professional: Advanced values are sent exactly and kept, closed, after Try again", async ({ page }) => {
+    await signIn(page, "creator-semipro");
+    await page.goto("/recipes/create");
+    await prompt(page).fill("a basic IPA");
+    await advanced(page).locator("summary").click();
+    await page.getByLabel("Boil time (min)").fill("75");
+    await page.getByLabel("Dry-hop rate (g/L)").fill("6");
+    await page.getByLabel("Reference text (optional)").fill("Resinous, from my notes.");
+    const sent = page.waitForRequest("**/api/recipes/generate");
+    await generateButton(page).click();
+    expect((await sent).postDataJSON()).toEqual({
+      prompt: "a basic IPA",
+      dryHopGPerL: 6,
+      boilTimeMin: 75,
+      selections: { dryHop: "in" },
+      references: { text: "Resinous, from my notes." },
+    });
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(prompt(page)).toBeFocused();
+    await expect(advanced(page)).not.toHaveAttribute("open");
+    await expect(page.locator("#creator-boil")).toHaveValue("75");
+    await expect(page.locator("#creator-rate")).toHaveValue("6");
+    await expect(page.locator("#creator-text")).toHaveValue("Resinous, from my notes.");
+  });
+
+  test("an invalid boil time in a closed Advanced sends nothing, opens it and focuses the field", async ({ page }) => {
+    await signIn(page, "creator-invalid");
+    let requests = 0;
+    page.on("request", (request) => {
+      if (request.url().endsWith("/api/recipes/generate")) requests++;
+    });
+    await page.goto("/recipes/create");
+    await prompt(page).fill("a dry stout");
+    await advanced(page).locator("summary").click();
+    await page.getByLabel("Boil time (min)").fill("20");
+    await advanced(page).locator("summary").click();
+    await expect(advanced(page)).not.toHaveAttribute("open");
+    await generateButton(page).click();
+    await expect(advanced(page)).toHaveAttribute("open");
+    await expect(page.locator("#creator-boil")).toBeFocused();
+    await expect(generateButton(page)).toBeVisible();
+    expect(requests).toBe(0);
+  });
+
+  test("the dry-hop rate follows the named beer until the brewer types one", async ({ page }) => {
+    await signIn(page, "creator-rate");
+    await page.goto("/recipes/create");
+    const rate = page.locator("#creator-rate");
+    await prompt(page).fill("a hazy IPA");
+    await expect(rate).toHaveValue("12");
+    await expect(advanced(page)).not.toHaveAttribute("open");
+    await prompt(page).fill("a stout");
+    await expect(rate).toHaveValue("1");
+    await prompt(page).fill("a hazy IPA");
+    await advanced(page).locator("summary").click();
+    await rate.fill("7");
+    await prompt(page).fill("a stout");
+    await expect(rate).toHaveValue("7");
+  });
+
+  test("fits 393 x 852 with selections and Advanced open, with 44 px targets and no axe violations", async ({ page }) => {
+    await signIn(page, "creator-phone");
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.goto("/recipes/create");
+    await page.getByRole("button", { name: "IPA", exact: true }).click();
+    await advanced(page).locator("summary").click();
+    await expect(page.getByLabel("Boil time (min)")).toBeVisible();
+    const targets = page.locator("main button, main summary, main fieldset label");
+    await expect(targets).toHaveCount(6 + 8 + 1 + 1);
+    for (const target of await targets.all()) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await noOverflow(page);
+    await noViolations(page);
+    await option(page, "Dry hop", "Out").check();
+    await expect(page.getByText("Not used: dry hop is out.")).toBeVisible();
     await noOverflow(page);
     await noViolations(page);
   });

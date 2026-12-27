@@ -5,11 +5,13 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Ref } fr
 import { getOutbox } from "../../../lib/outbox/browser";
 import { DRY_HOP_GUIDANCE, DRY_HOP_GUIDANCE_LABEL, defaultDryHopGPerL } from "../../../lib/recipe-gen/dry-hop";
 import { isCloneRequest } from "../../../lib/recipe-gen/request";
+import { SHORTCUTS, selectionsToSend, shownSelections, styleFamily, type SelectionChoices } from "../../../lib/recipe-gen/selections";
 import { SCHEMA_VERSION, TABLE } from "../../../lib/recipe/body";
 import recipes from "../recipes.module.css";
 import { DraftPreview } from "./draft-preview";
 import {
   CLONE_WARNING,
+  DRY_HOP_UNUSED,
   NOT_SWITCHED_ON,
   PROMPT_NOTICE,
   REFERENCE_HINT,
@@ -20,17 +22,41 @@ import {
 } from "./messages";
 import styles from "./recipe-creator.module.css";
 
-const START_FAMILY = "pale-ipa";
+const UNUSED_ID = "creator-dry-hop-unused";
 
-export type FormValues = { prompt: string; text: string; boil: string; family: string; rate: string };
+type DryHopFields = { family: string; rate: string };
+
+export type FormValues = {
+  prompt: string;
+  text: string;
+  boil: string;
+  choices: SelectionChoices;
+  dryHop: DryHopFields | null;
+};
 
 export const INITIAL_VALUES: FormValues = {
   prompt: "",
   text: "",
   boil: "60",
-  family: START_FAMILY,
-  rate: String(defaultDryHopGPerL(START_FAMILY)),
+  choices: {},
+  dryHop: null,
 };
+
+const defaultDryHop = (family: string): DryHopFields => ({ family, rate: String(defaultDryHopGPerL(family)) });
+
+const dryHopFields = ({ prompt, dryHop }: FormValues): DryHopFields => dryHop ?? defaultDryHop(styleFamily(prompt).dryHopFamily);
+
+export function requestBody(values: FormValues) {
+  const selections = selectionsToSend(values.prompt, values.choices);
+  const fields = dryHopFields(values);
+  return {
+    prompt: values.prompt,
+    dryHopGPerL: Number(selections.dryHop === "out" ? defaultDryHop(fields.family).rate : fields.rate),
+    boilTimeMin: Number(values.boil),
+    ...(Object.keys(selections).length > 0 && { selections }),
+    references: values.text === "" ? {} : { text: values.text },
+  };
+}
 
 type FormProps = {
   values: FormValues;
@@ -45,6 +71,10 @@ type FormProps = {
 
 export function CreatorForm({ values, onChange, onGenerate, busy, off, message, notice, promptRef }: FormProps) {
   const set = (patch: Partial<FormValues>) => onChange({ ...values, ...patch });
+  const shown = shownSelections(values.prompt, values.choices);
+  const dryHopOut = shown.some(({ id, value }) => id === "dryHop" && value === "out");
+  const { family, rate } = dryHopFields(values);
+  const showShortcuts = values.prompt.trim() === "" || SHORTCUTS.some(({ text }) => text === values.prompt);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onGenerate();
@@ -68,84 +98,146 @@ export function CreatorForm({ values, onChange, onGenerate, busy, off, message, 
         />
         {isCloneRequest(values.prompt) && <p className={styles.clone}>{CLONE_WARNING}</p>}
       </div>
-      <div className={styles.field}>
-        <label htmlFor="creator-text" className={styles.label}>
-          Reference text (optional)
-        </label>
-        <textarea
-          id="creator-text"
-          className={styles.input}
-          rows={4}
-          maxLength={4000}
-          aria-describedby="creator-text-hint"
-          disabled={off}
-          value={values.text}
-          onChange={(event) => set({ text: event.target.value })}
-        />
-        <p id="creator-text-hint" className={styles.help}>
-          {REFERENCE_HINT}
-        </p>
-      </div>
-      <div className={styles.grid}>
-        <div className={styles.field}>
-          <label htmlFor="creator-boil" className={styles.label}>
-            Boil time (min)
-          </label>
-          <input
-            id="creator-boil"
-            type="number"
-            inputMode="numeric"
-            className={styles.input}
-            min={30}
-            max={90}
-            step={1}
-            required
-            disabled={off}
-            value={values.boil}
-            onChange={(event) => set({ boil: event.target.value })}
-          />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="creator-family" className={styles.label}>
-            Dry-hop style
-          </label>
-          <select
-            id="creator-family"
-            className={styles.input}
-            disabled={off}
-            value={values.family}
-            onChange={(event) => set({ family: event.target.value, rate: String(defaultDryHopGPerL(event.target.value)) })}
-          >
-            {DRY_HOP_GUIDANCE.map((family) => (
-              <option key={family.id} value={family.id}>
-                {family.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="creator-rate" className={styles.label}>
-            Dry-hop rate (g/L)
-          </label>
-          <input
-            id="creator-rate"
-            type="number"
-            inputMode="decimal"
-            className={styles.input}
-            min={0.5}
-            max={20}
-            step="any"
-            required
-            aria-describedby="creator-rate-hint"
-            disabled={off}
-            value={values.rate}
-            onChange={(event) => set({ rate: event.target.value })}
-          />
-          <p id="creator-rate-hint" className={styles.help}>
-            {DRY_HOP_GUIDANCE_LABEL}
+      {showShortcuts && (
+        <div role="group" aria-labelledby="creator-shortcuts" className={styles.field}>
+          <p id="creator-shortcuts" className={styles.help}>
+            Or start from a style
           </p>
+          <div className={styles.shortcuts}>
+            {SHORTCUTS.map(({ label, text }) => (
+              <button
+                key={text}
+                type="button"
+                className={`${recipes.signOut} ${styles.shortcut}`}
+                aria-pressed={values.prompt === text}
+                disabled={off}
+                onClick={() => set({ prompt: text })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
+      {shown.map(({ id, label, help, options, value }) => (
+        <fieldset key={id} className={styles.selection} aria-describedby={help && `creator-${id}-hint`}>
+          <legend className={styles.label}>{label}</legend>
+          {help && (
+            <p id={`creator-${id}-hint`} className={styles.help}>
+              {help}
+            </p>
+          )}
+          <div className={styles.options}>
+            {options.map((option) => (
+              <label key={option.value} className={styles.choice}>
+                <input
+                  type="radio"
+                  name={`creator-${id}`}
+                  value={option.value}
+                  checked={value === option.value}
+                  disabled={off}
+                  onChange={() => set({ choices: { ...values.choices, [id]: option.value } })}
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <details
+        className={styles.advanced}
+        onInvalidCapture={(event) => {
+          event.currentTarget.open = true;
+        }}
+      >
+        <summary>Advanced</summary>
+        <div className={styles.advancedFields}>
+          <div className={styles.grid}>
+            <div className={styles.field}>
+              <label htmlFor="creator-boil" className={styles.label}>
+                Boil time (min)
+              </label>
+              <input
+                id="creator-boil"
+                type="number"
+                inputMode="numeric"
+                className={styles.input}
+                min={30}
+                max={90}
+                step={1}
+                required
+                disabled={off}
+                value={values.boil}
+                onChange={(event) => set({ boil: event.target.value })}
+              />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="creator-family" className={styles.label}>
+                Dry-hop style
+              </label>
+              <select
+                id="creator-family"
+                className={styles.input}
+                aria-describedby={dryHopOut ? UNUSED_ID : undefined}
+                disabled={off || dryHopOut}
+                value={family}
+                onChange={(event) => set({ dryHop: defaultDryHop(event.target.value) })}
+              >
+                {DRY_HOP_GUIDANCE.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="creator-rate" className={styles.label}>
+                Dry-hop rate (g/L)
+              </label>
+              <input
+                id="creator-rate"
+                type="number"
+                inputMode="decimal"
+                className={styles.input}
+                min={0.5}
+                max={20}
+                step="any"
+                required
+                aria-describedby={dryHopOut ? `creator-rate-hint ${UNUSED_ID}` : "creator-rate-hint"}
+                disabled={off || dryHopOut}
+                value={rate}
+                onChange={(event) => set({ dryHop: { family, rate: event.target.value } })}
+              />
+              <p id="creator-rate-hint" className={styles.help}>
+                {DRY_HOP_GUIDANCE_LABEL}
+              </p>
+            </div>
+          </div>
+          {dryHopOut && (
+            <p id={UNUSED_ID} className={styles.help}>
+              {DRY_HOP_UNUSED}
+            </p>
+          )}
+          <div className={styles.field}>
+            <label htmlFor="creator-text" className={styles.label}>
+              Reference text (optional)
+            </label>
+            <textarea
+              id="creator-text"
+              className={styles.input}
+              rows={4}
+              maxLength={4000}
+              aria-describedby="creator-text-hint"
+              disabled={off}
+              value={values.text}
+              onChange={(event) => set({ text: event.target.value })}
+            />
+            <p id="creator-text-hint" className={styles.help}>
+              {REFERENCE_HINT}
+            </p>
+          </div>
+        </div>
+      </details>
       <p className={styles.help}>{PROMPT_NOTICE}</p>
       <div className={styles.actions}>
         <button type="submit" className={recipes.primary} aria-disabled={busy || off ? true : undefined}>
@@ -227,12 +319,7 @@ export function RecipeCreator({ userId, switchedOn }: { userId: string; switched
       const response = await fetch("/api/recipes/generate", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          prompt: values.prompt,
-          dryHopGPerL: Number(values.rate),
-          boilTimeMin: Number(values.boil),
-          references: values.text === "" ? {} : { text: values.text },
-        }),
+        body: JSON.stringify(requestBody(values)),
       });
       status = response.status;
       json = await response.json();
