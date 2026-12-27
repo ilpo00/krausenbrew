@@ -180,3 +180,27 @@
     font-size: var(--text-lg);
   }
 }
+
+.v2 {
+  box-shadow: none;
+}
+
+.try {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.fold {
+  margin-top: var(--space-3);
+}
+
+.fold summary {
+  line-height: 44px;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.fold summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

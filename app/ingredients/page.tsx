@@ -1,6 +1,9 @@
 import { catalog, type IngredientType } from "@krausenbrew/catalog";
 import Link from "next/link";
+import pub from "../public-v2.module.css";
 import styles from "../starters/starters.module.css";
+import { isV2 } from "../ui-v2";
+import v2Page from "../v2-page.module.css";
 import own from "./ingredients.module.css";
 
 const SECTIONS: { type: IngredientType; title: string }[] = [
@@ -9,9 +12,10 @@ const SECTIONS: { type: IngredientType; title: string }[] = [
   { type: "yeast", title: "Yeasts" },
 ];
 
-export default function IngredientsPage() {
+export default async function IngredientsPage() {
+  const v2 = await isV2();
   return (
-    <main className={styles.page}>
+    <main className={v2 ? `${v2Page.page} ${pub.page}` : styles.page}>
       <h1 className={styles.title}>Ingredients</h1>
       <p className={styles.lede}>The hops, malts and yeasts you can build a recipe from.</p>
       {SECTIONS.map(({ type, title }) => (

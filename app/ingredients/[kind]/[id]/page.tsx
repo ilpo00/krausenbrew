@@ -3,14 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { lovibondToEbc, oneDecimal, round } from "../../../../lib/library/colour";
 import { getUser } from "../../../app-nav";
+import { DataNote, SOURCES } from "../../../data-note";
 import { withUnit } from "../../../library/messages";
+import pub from "../../../public-v2.module.css";
 import recipes from "../../../recipes/recipes.module.css";
 import styles from "../../../starters/starters.module.css";
+import { isV2 } from "../../../ui-v2";
+import v2Page from "../../../v2-page.module.css";
 import own from "../../ingredients.module.css";
 import { LazyStartIngredientButton } from "./start-button-lazy";
 
 const KIND: Record<IngredientType, string> = { hop: "Hop", fermentable: "Fermentable", yeast: "Yeast" };
-const SOURCES = "https://github.com/ilpo00/krausenbrew/blob/main/docs/phase-2/ingredient-data-sources.md#8-bundled-datasets";
 
 const percent = (value: number) => withUnit(round(value * 100, 1), "%");
 
@@ -66,16 +69,25 @@ export default async function IngredientPage({
   const item = catalog.find((entry) => entry.type === kind && entry.id === id);
   if (!item) notFound();
 
+  const v2 = await isV2();
   const user = await getUser();
   const path = `/ingredients/${item.type}/${item.id}`;
   const using = starters.filter((starter) => uses(starter, item));
 
   return (
-    <main className={styles.page}>
-      <p className={styles.eyebrow}>
-        <Link href="/ingredients">Ingredients</Link> · {KIND[item.type]}
-      </p>
+    <main className={v2 ? `${v2Page.page} ${pub.page}` : styles.page}>
+      {!v2 && (
+        <p className={styles.eyebrow}>
+          <Link href="/ingredients">Ingredients</Link> · {KIND[item.type]}
+        </p>
+      )}
       <h1 className={styles.title}>{item.name}</h1>
+      {v2 && (
+        <p className={pub.crumb}>
+          <Link href="/ingredients">Ingredients</Link>
+          <span>{KIND[item.type]}</span>
+        </p>
+      )}
       <p className={styles.lede}>{item.description}</p>
       <div className={styles.start}>
         {user ? (
@@ -99,9 +111,13 @@ export default async function IngredientPage({
             </div>
           ))}
         </dl>
-        <p className={`${styles.note} ${own.note}`}>
-          Typical values, not yet checked against a cited source. <a href={SOURCES}>Where these values come from</a>
-        </p>
+        {v2 ? (
+          <DataNote />
+        ) : (
+          <p className={`${styles.note} ${own.note}`}>
+            Typical values, not yet checked against a cited source. <a href={SOURCES}>Where these values come from</a>
+          </p>
+        )}
       </section>
 
       <section aria-labelledby="starters-title" className={styles.section}>

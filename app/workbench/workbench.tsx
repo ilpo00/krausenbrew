@@ -79,7 +79,7 @@ function Slider({ id, row, value, text, mounted, disabled, onChange }: SliderPro
   );
 }
 
-export function Workbench({ starter }: { starter: Starter }) {
+export function Workbench({ starter, v2 = false }: { starter: Starter; v2?: boolean }) {
   const id = useId();
   const [amounts, setAmounts] = useState<Amounts>(() => starterAmounts(starter));
   const [reason, setReason] = useState<string | null>(null);
@@ -145,12 +145,23 @@ export function Workbench({ starter }: { starter: Starter }) {
     />
   );
 
+  const ingredients = (
+    <>
+      <h3 className={styles.group}>Malt</h3>
+      <ul className={styles.list}>{malts.map((row) => slider(row, formatKg))}</ul>
+      <h3 className={styles.group}>Hops</h3>
+      <ul className={styles.list}>{hops.map((row) => slider(row, formatGrams))}</ul>
+    </>
+  );
+  const tryIt = `Try it · ${PRESET.batchSizeL} L on a 30 L all-in-one`;
+
   return (
-    <section className={styles.card} aria-labelledby={`${id}-title`}>
+    <section className={v2 ? `${styles.card} ${styles.v2}` : styles.card} aria-labelledby={`${id}-title`}>
       <header className={styles.head}>
         <div>
-          <p className={styles.eyebrow}>Try it · {PRESET.batchSizeL} L on a 30 L all-in-one</p>
+          {!v2 && <p className={styles.eyebrow}>{tryIt}</p>}
           <h2 id={`${id}-title`}>{starter.name}</h2>
+          {v2 && <p className={styles.try}>{tryIt}</p>}
         </div>
         <button
           type="button"
@@ -184,10 +195,14 @@ export function Workbench({ starter }: { starter: Starter }) {
           <ul className={styles.list}>{targets.map(target)}</ul>
         </>
       )}
-      <h3 className={styles.group}>Malt</h3>
-      <ul className={styles.list}>{malts.map((row) => slider(row, formatKg))}</ul>
-      <h3 className={styles.group}>Hops</h3>
-      <ul className={styles.list}>{hops.map((row) => slider(row, formatGrams))}</ul>
+      {v2 ? (
+        <details className={styles.fold}>
+          <summary>Malt and hops</summary>
+          {ingredients}
+        </details>
+      ) : (
+        ingredients
+      )}
       <p className={styles.foot}>
         Yeast: {body.yeasts[0].name} · mash {starter.mashTemperatureC}
         {NBSP}°C. Numbers from the Krausenbrew calc engine, as you drag.
