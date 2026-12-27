@@ -53,6 +53,10 @@ With the `ui` cookie set to `2` ([New look switch](navigation.md#new-look-switch
 - **Edit and Done editing:** Edit swaps in the editor ([editing view](#editing-view-v2)) with a Done editing button above it. Done editing commits staged edits, closes open panels and returns. This is local state: a reload opens the reading view.
 - **Page width:** `recipe-reading.module.css` removes the page's padding and maximum width with `:has()` while the reading view is on the page.
 
+### Brew this waits for the save (#323)
+
+Brew this, in both views and both looks, commits staged edits, sends the recipe (`outbox.send`) and waits before it creates the batch, so one press is enough and the batch is built only from a body the server has saved. An edit made while waiting is sent too. The button reads "Starting…" meanwhile; `useBrewRun` (`use-brew.ts`) is held by `RecipeEditor`, so switching views keeps it busy and one wait makes at most one batch. No batch is made if the save is rejected, the server isn't reached, sign-in is needed, or the tab loses write access or leaves the page during the wait; the edit stays in the outbox. One `role="alert"` then says the recipe couldn't be saved, no batch was started, and why. Edit and Done editing clear the alert. Pressing again retries. Tests: `recipe-editor-reading.test.tsx`, `e2e/recipe-reading.spec.ts`, `e2e/recipe-editor.spec.ts`.
+
 Tests: `recipe-reading.test.tsx` (content and parity with v1), `recipe-editor-reading.test.tsx` (choosing the view, Edit, notices), `page.test.tsx` (cookie); `e2e/recipe-reading.spec.ts` skips without Supabase env vars and runs in the `supabase` CI job.
 
 ## Editing view (v2)
