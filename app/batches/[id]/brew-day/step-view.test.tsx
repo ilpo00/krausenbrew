@@ -162,6 +162,33 @@ describe("v2 step view", () => {
     expect(html).not.toContain("<fieldset disabled");
   });
 
+  const level = (html: string) => Number(html.match(/data-beer="[a-z]+" style="[^"]*--level:([^;"]+)/)?.[1]);
+
+  it("puts the level at 0 with nothing ticked and at 1 with everything ticked", () => {
+    expect(level(open([]))).toBe(0);
+    expect(level(open(IDS))).toBe(1);
+  });
+
+  it("does not count a ticked id that is not in the step list", () => {
+    expect(level(open(["gone"]))).toBe(0);
+    expect(level(open([...IDS, "gone"]))).toBe(1);
+  });
+
+  it("moves the level by one share for each step ticked or unticked", () => {
+    const share = 1 / STEPS.length;
+    const one = level(view({ body: { ...BODY, ticked: ["sparge"] } }));
+    const two = level(view({ body: { ...BODY, ticked: ["sparge", "mash-water"] } }));
+    expect(one).toBeCloseTo(share, 10);
+    expect(two - one).toBeCloseTo(share, 10);
+    expect(level(view({ body: { ...BODY, ticked: ["mash-water"] } }))).toBeCloseTo(two - share, 10);
+  });
+
+  it("keeps the foam edge first on the level", () => {
+    const html = open(["mash-water"]);
+    expect(html).toMatch(/<div[^>]*data-beer="[a-z]+"[^>]*--level:[^>]*><svg[^>]*data-testid="foam-edge"/);
+    expect(count(html, 'data-testid="foam-edge"')).toBe(1);
+  });
+
   it.each([
     ["pale", 8],
     ["dark", 80],
@@ -169,7 +196,7 @@ describe("v2 step view", () => {
     const numbers = { ...BODY.calc_snapshot.numbers, ebc };
     const html = open([], { ...BODY, calc_snapshot: { ...BODY.calc_snapshot, numbers } });
     const lower = html.slice(html.indexOf("data-beer"));
-    expect(html).toContain(`data-beer="${tone}" style="--v2-beer:${beerColour(ebcToSrm(ebc))}"`);
+    expect(html).toContain(`data-beer="${tone}" style="--v2-beer:${beerColour(ebcToSrm(ebc))};--level:0"`);
     expect(lower.match(/<svg[^>]*aria-hidden="true"[^>]*data-testid="foam-edge"/g)).toHaveLength(1);
     expect(lower).toContain(">Done</button>");
   });

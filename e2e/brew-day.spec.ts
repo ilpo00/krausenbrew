@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
 import { enterEditing, isNewLook } from "./editing";
 
@@ -344,6 +344,57 @@ test.describe("signed in", () => {
       expect(sizes.amountRight).toBeLessThanOrEqual(370);
       expect(sizes.amountHeight).toBeLessThan(sizes.amount * 1.5);
     }
+  });
+
+  const beerHeight = (page: Page) => page.locator("[data-beer]").evaluate((element) => element.getBoundingClientRect().height);
+
+  const clickDoneAndSample = (page: Page) =>
+    page.evaluate(async () => {
+      const beer = document.querySelector("[data-beer]")!;
+      const height = () => beer.getBoundingClientRect().height;
+      const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+      const before = height();
+      [...beer.querySelectorAll("button")].find((button) => button.textContent === "Done")!.click();
+      await wait(100);
+      const during = height();
+      await wait(300);
+      return { before, during, after: height() };
+    });
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`v2 raises the beer by one share on Done, ${reducedMotion}`, async ({ page, context }) => {
+      await page.emulateMedia({ reducedMotion });
+      await openBrewDay(page, context, `brewday-level-${reducedMotion}`, "2");
+      const { before, during, after } = await clickDoneAndSample(page);
+      expect(after - before).toBeCloseTo((213 - 144) / 14, 0);
+      if (reducedMotion === "reduce") {
+        expect(during).toBeCloseTo(after, 1);
+      } else {
+        expect(during).toBeGreaterThan(before + 0.5);
+        expect(during).toBeLessThan(after - 0.1);
+      }
+    });
+  }
+
+  test("v2 keeps Done on screen at 360 px and 390 px, empty and full", async ({ page, context }) => {
+    await openBrewDay(page, context, "brewday-level-narrow", "2");
+    const fits = async (width: number, target: Locator) => {
+      await page.setViewportSize({ width, height: 844 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      await expect(target).toBeInViewport({ ratio: 1 });
+    };
+    for (const width of [360, 390]) await fits(width, button(page, "Done"));
+    const empty = await beerHeight(page);
+    for (let index = 1; index <= 14; index++) {
+      await expect(button(page, new RegExp(`^Step ${index} of 14`))).toBeVisible();
+      await button(page, "Done").click();
+    }
+    await expect(heading(page, "All steps are done")).toBeVisible();
+    await expect.poll(() => beerHeight(page)).toBeCloseTo(empty + 213 - 144, 0);
+    for (const width of [360, 390]) await fits(width, page.getByRole("link", { name: "Back to the batch" }));
+    await button(page, "All steps").click();
+    await button(page, /^Fill the mash water/).click();
+    for (const width of [360, 390]) await fits(width, button(page, "Mark as not done"));
   });
 
   for (const ui of ["1", "2"]) {

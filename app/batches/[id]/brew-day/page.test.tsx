@@ -17,6 +17,10 @@ vi.mock("./brew-day-editor", () => ({
   },
 }));
 
+import { generateSteps } from "../../../../lib/batch/brew-day";
+import { EQUIPMENT, WATER, recipe } from "../../../../lib/batch/fixture";
+import { buildBatchBody } from "../../../../lib/batch/snapshot";
+import { Checklist } from "./checklist";
 import BrewDayPage from "./page";
 
 describe("brew-day page", () => {
@@ -30,5 +34,15 @@ describe("brew-day page", () => {
     state.ui = cookie;
     renderToStaticMarkup(await BrewDayPage({ params: Promise.resolve({ id: "b1" }) }));
     expect(state.editorProps).toHaveBeenCalledExactlyOnceWith({ ui: version, userId: "u1", batchId: "b1", server: null });
+  });
+
+  it("puts no level on the v1 page or its checklist", async () => {
+    state.ui = "1";
+    const body = buildBatchBody({ recipeId: "r1", recipe: recipe(), equipment: EQUIPMENT, waterProfiles: WATER })!;
+    const ticked = generateSteps(body.recipe_snapshot.recipe, body.calc_snapshot).map((step) => step.id);
+    const page = renderToStaticMarkup(await BrewDayPage({ params: Promise.resolve({ id: "b1" }) }));
+    const checklist = renderToStaticMarkup(<Checklist body={{ ...body, ticked }} batchId="b1" onToggle={() => undefined} />);
+    expect(checklist).toContain('type="checkbox"');
+    expect(page + checklist).not.toContain("--level");
   });
 });
