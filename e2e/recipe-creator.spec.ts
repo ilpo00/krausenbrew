@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -275,5 +275,108 @@ test.describe("signed in", () => {
     await noOverflow(page);
     await generateStout(page);
     await noOverflow(page);
+  });
+
+  test.describe("new look", () => {
+    test.beforeEach(async ({ context, baseURL }) => {
+      await context.addCookies([{ name: "ui", value: "2", url: baseURL! }]);
+    });
+
+    const styleOf = (target: Locator) =>
+      target.evaluate((el) => {
+        const { backgroundColor, color, borderTopStyle, borderTopColor } = getComputedStyle(el);
+        return { backgroundColor, color, borderTopStyle, borderTopColor };
+      });
+    const tall = async (targets: Locator) => {
+      for (const target of await targets.all()) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    };
+
+    for (const size of [
+      { width: 393, height: 852 },
+      { width: 360, height: 780 },
+    ]) {
+      test(`fits the new-look form at ${size.width} px with Advanced open`, async ({ page }) => {
+        await signIn(page, `creator-v2-form-${size.width}`);
+        await page.setViewportSize(size);
+        await page.goto("/recipes/create");
+        await page.getByRole("button", { name: "IPA", exact: true }).click();
+        await advanced(page).locator("summary").click();
+        const targets = page.locator("main button, main summary, main fieldset label");
+        await expect(targets).toHaveCount(6 + 8 + 1 + 1);
+        await tall(targets);
+        const reachable = [
+          prompt(page),
+          page.getByLabel("Boil time (min)"),
+          page.getByLabel("Reference text (optional)"),
+          page.getByText("Your description is sent to DeepSeek", { exact: false }),
+          generateButton(page),
+          ...(await targets.all()),
+        ];
+        for (const target of reachable) {
+          await target.scrollIntoViewIfNeeded();
+          await expect(target).toBeInViewport();
+        }
+        await noOverflow(page);
+        await noViolations(page);
+      });
+    }
+
+    test("shows, discards and saves a draft in the new look at 360 px", async ({ page }) => {
+      await signIn(page, "creator-v2-draft");
+      await page.setViewportSize({ width: 360, height: 780 });
+      await generateStout(page);
+      for (const name of ["Ingredients", "Computed by the engine", "Aimed at", "Why this recipe"]) {
+        await expect(page.getByRole("heading", { name })).toBeVisible();
+      }
+      await expect(page.getByText(RATIONALE)).toBeVisible();
+      const actions = page.locator("main button");
+      await expect(actions).toHaveText(["Save as recipe", "Try again"]);
+      await tall(actions);
+      await noOverflow(page);
+      await noViolations(page);
+      await page.getByRole("button", { name: "Try again" }).click();
+      await expect(prompt(page)).toBeFocused();
+      await generateButton(page).click();
+      await expect(page.getByRole("heading", { name: "Dry stout", level: 2 })).toBeFocused();
+      await page.getByRole("button", { name: "Save as recipe" }).click();
+      await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+    });
+
+    test("fills the pressed shortcut in the new look", async ({ page }) => {
+      await signIn(page, "creator-v2-pressed");
+      await page.goto("/recipes/create");
+      const pressed = page.getByRole("button", { name: "IPA", exact: true });
+      await pressed.click();
+      await expect(pressed).toHaveAttribute("aria-pressed", "true");
+      const other = page.getByRole("button", { name: "Stout", exact: true });
+      expect((await styleOf(pressed)).backgroundColor).not.toBe((await styleOf(other)).backgroundColor);
+    });
+
+    test("shows disabled controls as disabled in the new look when not switched on", async ({ page }) => {
+      await signIn(page, "creator-v2-off");
+      await page.route("**/api/recipes/generate", (route) =>
+        route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "not_configured", reason: "provider_unset" }) }),
+      );
+      await page.goto("/recipes/create");
+      await prompt(page).fill("a dry stout");
+      const enabled = { prompt: await styleOf(prompt(page)), generate: await styleOf(generateButton(page)) };
+      await generateButton(page).click();
+      const alert = page.locator("main").getByRole("alert");
+      await expect(alert).toHaveText("The recipe creator is not switched on yet.");
+      await expect(alert).toBeFocused();
+      await expect(prompt(page)).toBeDisabled();
+      expect(await styleOf(prompt(page))).not.toEqual(enabled.prompt);
+      expect(await styleOf(generateButton(page))).not.toEqual(enabled.generate);
+    });
+
+    test("has no axe violations in the new look's dark theme with the clone warning", async ({ page, context, baseURL }) => {
+      await context.addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
+      await signIn(page, "creator-v2-dark");
+      await page.goto("/recipes/create");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await prompt(page).fill("a Guinness clone");
+      await expect(page.getByText(CLONE_WARNING)).toBeVisible();
+      await noViolations(page);
+    });
   });
 });

@@ -1,6 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const ui = vi.hoisted(() => ({ v2: false }));
+vi.mock("../../ui-v2", () => ({ isV2: async () => ui.v2 }));
+vi.mock("../../v2-page.module.css", () => ({ default: { page: "v2-shell" } }));
+vi.mock("./recipe-creator-v2.module.css", () => ({ default: { page: "v2-creator" } }));
 const auth = vi.hoisted(() => ({ client: true, user: { id: "user-1" } as { id: string } | null }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
@@ -29,6 +33,7 @@ const switchOn = () => {
 beforeEach(() => {
   auth.client = true;
   auth.user = { id: "user-1" };
+  ui.v2 = false;
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -71,5 +76,19 @@ describe("/recipes/create", () => {
     expect(html).not.toContain("g/L");
     expect(html).toMatch(/<button type="submit"[^>]*>Generate<\/button>/);
     expect(html).not.toContain("aria-disabled");
+  });
+
+  it("renders v1 without the new look and the same controls in the v2 shell with it", async () => {
+    switchOn();
+    const v1 = await render();
+    expect(v1).toMatch(/^<main[^>]*><header[^>]*><h1/);
+    expect(v1).not.toContain("v2-");
+
+    ui.v2 = true;
+    const v2 = await render();
+    expect(v2).toMatch(/^<main><div class="v2-shell v2-creator"><h1>Create with a prompt<\/h1><form/);
+    expect(v2).not.toContain("<header");
+    const controls = (html: string) => html.match(/<(textarea|input|button|summary)[^>]*>/g);
+    expect(controls(v2)).toEqual(controls(v1));
   });
 });
