@@ -33,3 +33,4 @@ spec writers read it.
 - A rule keyed on wording nobody writes never fires; trigger on recorded events. (027)
 - Check an order test against what the step text promises, with two or more items of each kind (028)
 - In e2e, wait for the field to be editable before cutting the network: a value on screen may be the read-only server copy (029)
+- Keep a focus request until its target exists, and apply it only after a render made after the request (030)
