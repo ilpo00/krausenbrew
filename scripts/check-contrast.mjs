@@ -4,6 +4,7 @@ const file = process.argv[2] ?? "app/tokens.css";
 const css = readFileSync(file, "utf8");
 const cssV2 = readFileSync(process.argv[3] ?? "app/tokens-v2.css", "utf8");
 const beer = JSON.parse(readFileSync(process.argv[4] ?? "lib/recipe/beer-colours.json", "utf8"));
+const editorCss = readFileSync(process.argv[5] ?? "app/recipes/[id]/recipe-editor.module.css", "utf8");
 
 function block(re, css) {
   const m = css.match(re);
@@ -96,5 +97,34 @@ for (const [name, theme] of [["light", lightV2], ["dark", { ...lightV2, ...darkC
     console.log(`${ok ? "PASS" : "FAIL"} ${name.padEnd(5)} ${fg.padEnd(14)} on ${bg.padEnd(12)} ${r.toFixed(2).padStart(5)} (min ${TEXT})`);
   }
 }
-console.log(failed ? `${failed} failing` : `all ${(pairs.length + servingPairs.length) * 2 + v2Pairs} pairs pass WCAG AA`);
+const ground = editorCss.match(/^\.ground \{([\s\S]*?)^\}/m)?.[1];
+if (!ground) throw new Error("block not found: .ground");
+const declared = Object.fromEntries([...ground.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((x) => [x[1], x[2].trim()]));
+const mix = (a, b, share) =>
+  `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("")}`;
+function resolve(value, theme) {
+  const token = value.match(/^var\(--([\w-]+)\)$/);
+  if (token) return theme[token[1]] ?? resolve(declared[token[1]], theme);
+  const mixed = value.match(/^color-mix\(in srgb, (var\(--[\w-]+\)) (\d+)%, (var\(--[\w-]+\))\)$/);
+  if (!mixed) throw new Error(`unreadable colour on the editing ground: ${value}`);
+  return mix(resolve(mixed[1], theme), resolve(mixed[3], theme), Number(mixed[2]) / 100);
+}
+const groundPairs = [
+  ["ink", "surface", TEXT], ["ink", "surface-sunk", TEXT], ["mute", "surface", TEXT], ["mute", "surface-sunk", TEXT],
+  ["warn", "surface", TEXT], ["warn", "surface-sunk", TEXT], ["ink", "warn-bg", TEXT], ["warn", "warn-bg", TEXT],
+  ["danger", "surface", TEXT], ["surface", "danger", TEXT], ["ok", "surface", TEXT], ["accent", "surface", TEXT], ["on-accent", "accent", TEXT],
+  ["line-strong", "surface", UI], ["line-strong", "field", UI],
+];
+let groundCount = 0;
+for (const [name, theme] of [["light", { ...light, ...lightV2 }], ["dark", { ...dark, ...lightV2, ...darkChoiceV2 }]]) {
+  const colour = (token) => (declared[token] ? resolve(declared[token], theme) : theme[token]);
+  for (const [fg, bg, min] of groundPairs) {
+    const r = ratio(colour(fg), colour(bg));
+    const ok = r >= min;
+    if (!ok) failed++;
+    groundCount++;
+    console.log(`${ok ? "PASS" : "FAIL"} ${name.padEnd(5)} ${`editing-${fg}`.padEnd(19)} on ${bg.padEnd(12)} ${r.toFixed(2).padStart(5)} (min ${min})`);
+  }
+}
+console.log(failed ? `${failed} failing` : `all ${(pairs.length + servingPairs.length) * 2 + v2Pairs + groundCount} pairs pass WCAG AA`);
 process.exit(failed ? 1 : 0);
