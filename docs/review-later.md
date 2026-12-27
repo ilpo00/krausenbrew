@@ -1,82 +1,29 @@
 # Review later: decisions made without the user
 
-> Since 2026-12-03 the coordinator and the factory merge PRs without waiting for the user ([[proof-over-comments]]). Every judgment call made on the user's behalf is listed here. Triaged on 2026-12-27: 231 rows, of which 24 need the owner (12 questions), 149 are accepted unless the owner objects, and 58 are closed in [review-later-closed.md](review-later-closed.md).
+> Since 2026-12-03 the coordinator and the factory merge PRs without waiting for the user ([[proof-over-comments]]). Every judgment call made on the user's behalf is listed here. Triaged on 2026-12-27: 231 rows, of which 24 were behind 12 questions the owner [answered the same day](#answered-2026-12-27), 149 are accepted unless the owner objects, and 58 are closed in [review-later-closed.md](review-later-closed.md).
 
-**How to review this:** answer the 12 questions below, for example "1 yes, 2 yes, 5 later". Nothing else needs you. Skim the accepted list only if you are curious, and object by row number.
+**How to review this:** no question is waiting for an answer. Skim the accepted list only if you are curious, and object by row number.
 
 **Adding a row:** put it in the last table, [New since the last triage](#new-since-the-last-triage), with the next number after the highest in this file. Numbers are never reused, and the highest-numbered row stays in this file so the count continues.
 
-## Questions for the owner
+## Answered 2026-12-27
 
-### Brewing numbers
+The owner answered all 12 questions from the triage. Questions 3 and 4 stay open until the work behind them is done.
 
-**1. Do the 58 catalogue ingredients, six starter recipes (with fermentation plans) and nine water presets stay public as "typical, not checked" values?**  
-Agents wrote them from general knowledge. Every catalogue and starter row is still `verified: false`. The pages label those as typical values, but the water presets carry no such label.  
-*Recommended:* Yes, keep them, add the same label to the water presets, and check the ones you brew with against your own bags first. Do not call them verified until someone has read a source.  
-*Rows:* 21, 145, 225, 230
-
-**2. Are the four dry-hop ranges right: light lager 0.5 to 2, pale ale and IPA 2 to 8, dark beer and stout 0.5 to 2, hazy IPA 8 to 20 g/L?**  
-No source was found. The recipe creator offers these to every user.  
-*Recommended:* Yes, accept them as guidance, unless one looks wrong to you as a brewer.  
-*Rows:* 164
-
-**3. Will you save one Grainfather recipe with baking soda and no acid (issue #24)?**  
-Only you can. Two water constants were fitted to the same eight snapshots that test them, so that test is not independent. Residual alkalinity with baking soda stays marked as not verified until then.  
-*Recommended:* Yes. It is one saved recipe, and it is the only independent check of the baking-soda numbers.  
-*Rows:* 4, 6, 8
-
-**4. Should FG keep following the lowest mash step, however short that step is?**  
-This matches Grainfather, but a 63 °C lowest step turns a 75 % yeast into 85 %. A short low rest is over-credited, so FG can read too low.  
-*Recommended:* Yes, keep parity for now. Reopen it if your measured FG keeps landing above the calculated one.  
-*Rows:* 227
-
-**5. Do you want a button that works out the salt grams for a target water?**  
-You said earlier that you use baking soda "to reach a target". Today you enter grams and see the difference per ion.  
-*Recommended:* Not now. Try the new water presets on a real recipe first.  
-*Rows:* 3
-
-### Data permission
-
-**6. Will you send the permission emails to BJCP and the malt, hop and yeast suppliers?**  
-Only you can send them. Drafts: `docs/m3/bjcp-permission-email.md` and `docs/phase-2/supplier-permission-emails.md`. Without a yes there are no BJCP styles and no supplier data, so the catalogue stays small.  
-*Recommended:* Yes, send BJCP and Viking Malt first.  
-*Rows:* 19, 20, 146
-
-### Privacy and security
-
-**7. Should "Download my data" include the prompts you typed into the recipe creator?**  
-Prompts are kept until the account is deleted, cannot be deleted one by one, and are missing from the download.  
-*Recommended:* Yes, include them. Keep no single-prompt delete, because account deletion removes them.  
-*Rows:* 159, 221
-
-**8. Should new sign-ups be closed on the hosted app while you are the only user?**  
-On 2026-12-10 you parked the open-beta limits because you are the only user. The repo's config allows sign-ups, and nothing in the repo stops a stranger from registering. These trade-offs rest on that: no monthly generation limit, inline scripts allowed by the CSP, account deletion without a fresh sign-in, recipe drafts left on the device after sign-out, and users able to insert their own generation rows.  
-*Recommended:* Yes, close sign-ups in the Supabase dashboard and accept the five trade-offs until open beta. Then revisit all five before opening.  
-*Rows:* 30, 141, 203, 204, 222
-
-**9. Should new commits stop using your personal email address?**  
-The repo is public, and git on this Mac still uses that address. Rewriting old commits would break links.  
-*Recommended:* Yes, switch to your GitHub noreply address for new commits and leave the history alone.  
-*Rows:* 120
-
-### Accounts and cost
-
-**10. Should email sign-in codes be set up now, or the email option hidden until they are?**  
-You postponed the email service on 2026-12-04, probably to v2. The sign-in page still offers email codes, and Google is the only method known to work on the hosted app.  
-*Recommended:* Hide the email option until you connect an email service.  
-*Rows:* 119
-
-**11. May we remove the `account` and `branching` features from the Supabase connection in `.mcp.json`?**  
-They let an agent create projects and branches that cost money. No factory script or agent file uses them.  
-*Recommended:* Yes, remove both.  
-*Rows:* 110
-
-### Factory
-
-**12. Should the factory run the verifier agent on medium- and high-risk jobs?**  
-All agent reviews are paused. The retrospective recommends starting with the verifier, because it is the only check not written by the builder.  
-*Recommended:* Yes. Keep the code and UX reviews paused, and add the security review only after it catches a planted defect.  
-*Rows:* 220
+| Question | In a line | Answer | Rows |
+|---|---|---|---|
+| Q1 | Keep the unverified ingredients, starters and water presets public? | Yes, keep the values public and label the water presets (#270) | 21, 145, 225, 230 |
+| Q2 | Are the four dry-hop ranges right? | Dry-hop ranges are real; show total grams, not g/L (own issue) | 164 |
+| Q3 | Save a Grainfather recipe with baking soda and no acid? | The owner will save it; #24 stays open | 4, 6, 8 |
+| Q4 | Should FG keep following the lowest mash step? | "Do as best practice is"; being researched separately, stays open | 227 |
+| Q5 | A button that works out the salt grams for a target water? | No salt calculator | 3 |
+| Q6 | Send the permission emails to BJCP and the suppliers? | Later; the owner adds styles by hand when needed | 19, 20, 146 |
+| Q7 | Include the recipe creator prompts in "Download my data"? | Yes, include them (#270) | 159, 221 |
+| Q8 | Close new sign-ups on the hosted app? | Yes; the owner does it in the Supabase dashboard | 30, 141, 203, 204, 222 |
+| Q9 | Stop using the personal email address in new commits? | Yes, GitHub noreply address; done for this repo | 120 |
+| Q10 | Set up email sign-in codes now, or hide the option? | Hide email sign-in (#270) | 119 |
+| Q11 | Remove `account` and `branching` from `.mcp.json`? | Yes, remove both (#270) | 110 |
+| Q12 | Run the verifier agent on medium- and high-risk jobs? | Factory changes are handled in the factory session | 220 |
 
 ## Rows behind the questions
 
@@ -281,3 +228,6 @@ Work for an agent, not for the owner: rows 42, 48, 65, 102, 124, 148, 151, 180.
 | 239 | 2026-12-27 | #263: left out: the sticky OG, IBU and colour strip in the recipe editor (issue criterion 2, follow-up issue), reordering the editor sections, a web app manifest and icons | Build them in the same change | Scope set at intake | Issue #263 | Open the follow-up issues |
 | 240 | 2026-12-27 | Factory learning cycle: a ledger entry still escalates, because `factory/*` stays in `escalate_paths`; so a job that must record a lesson goes to the coordinator | Exempt `factory/learning/` and `factory/lessons.md` from escalation | Builders and spec writers read the lessons, so a builder editing them unreviewed could steer later jobs; loosening this was not among the agreed changes | `factory/config.json` `escalate_paths` | Exempt the two paths in `escalation_reasons` |
 | 241 | 2026-12-27 | Agent reviews stay paused (#225); the next step is the security reviewer's planted-defect test, and reviews are looked at again after 20 more jobs | Build the verifier stage first (the v2 retrospective) | The failures since 10 December were CI-only tests, an unsynced merge and a stopped ledger; none clearly needed a reviewer | `factory/config.json` `routing` | Route a reviewer |
+| 242 | 2026-12-27 | #270: with `NEXT_PUBLIC_EMAIL_SIGN_IN` not `1`, the refusal to send a code is in the browser function that calls `signInWithOtp`; the issue said "server action", but the app has none | Add a server action or proxy; an auth hook | A server action would not stop direct calls to Supabase's OTP endpoint either; only the dashboard's email provider and sign-up settings do | `app/sign-in/sign-in-methods.tsx`, `docs/features/auth.md` | Set the variable to `1` and rebuild |
+| 243 | 2026-12-27 | #270: the recipe editor's re-auth dialog follows the same switch, so by default it offers only Google, which leaves the editor (the draft is saved on the device first) | Keep email codes in the dialog | It shares the component, and a code there would always be refused | `app/recipes/[id]/reauth-dialog.tsx` | Set the variable to `1` and rebuild |
+| 244 | 2026-12-27 | #270: "Download my data" exports every stored column of `recipe_generation` under `recipe_generations`, including model, token counts and cost, and pending rows | Only prompt, references and date | Same rule as every other exported table, with no special case | `lib/account/export.ts` | Select fewer columns for that table |
