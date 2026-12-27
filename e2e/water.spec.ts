@@ -220,6 +220,7 @@ test.describe("water chemistry", () => {
     const { id, body } = await seedRecipe(api, equipmentId, "Typing", { ...newWater(), sourceProfileId: ids["Tap"] });
     await page.goto(`/recipes/${id}`);
     await expect(cell(page, "mash-calcium")).toHaveText("50");
+    await expect(page.getByLabel("Gypsum (g), mash")).toBeEditable();
 
     await context.setOffline(true);
     await page.route("**/*", (route) => route.abort());

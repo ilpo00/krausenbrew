@@ -289,14 +289,20 @@ describe("generateSteps fermentables, pitch, fermentation and dry hops", () => {
     expect(steps.find((step) => step.id === "late-f-l")?.title).toBe(`Add Lactose 0.3${NB}kg at flameout`);
   });
 
-  it("puts pitch directly after record-og, then fermentation steps in order, then dry hops", () => {
+  it("puts pitch directly after record-og, then fermentation steps with dry hops after the first", () => {
     const steps = run(full);
     const o = steps.map((step) => step.id);
-    expect(o.slice(o.indexOf("record-og"))).toEqual(["record-og", "pitch", "ferm-p", "ferm-c", "hop-h-dry"]);
+    expect(o.slice(o.indexOf("record-og"))).toEqual(["record-og", "pitch", "ferm-p", "hop-h-dry", "ferm-c"]);
     expect(steps.find((step) => step.id === "pitch")?.details).toEqual([base.yeasts[0].name]);
     expect(steps.find((step) => step.id === "ferm-p")?.title).toBe(`Primary: 18${NB}°C for 10${NB}days`);
     expect(steps.find((step) => step.id === "ferm-c")?.title).toBe(`Cold crash: 2${NB}°C for 1${NB}day`);
-    expect(steps.at(-1)).toEqual({ id: "hop-h-dry", title: `Dry hop: Dry 40${NB}g`, details: ["At the end of primary"], amount: `40${NB}g` });
+    expect(steps[o.indexOf("hop-h-dry")]).toEqual({ id: "hop-h-dry", title: `Dry hop: Dry 40${NB}g`, details: ["At the end of primary"], amount: `40${NB}g` });
+  });
+
+  it("puts fermentation and packaging misc after the last dry hop", () => {
+    const misc = (id: string, stage: MiscLine["stage"]): MiscLine => ({ id, name: id, amount: 1, unit: "g", stage, timeMin: null, notes: "" });
+    const o = ids({ ...full, hops: [...full.hops, hop("h-dry2", "Second", "dryHop", 10, 0)], misc: [misc("pack", "packaging"), misc("fin", "fermentation")] });
+    expect(o.slice(o.indexOf("pitch"))).toEqual(["pitch", "ferm-p", "hop-h-dry", "hop-h-dry2", "ferm-c", "misc-pack", "misc-fin"]);
   });
 
   it("puts dry hops after pitch when there are no fermentation steps", () => {
