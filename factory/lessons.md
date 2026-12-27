@@ -31,3 +31,4 @@ spec writers read it.
 - Signed-in and pgTAP tests skip locally, so a passing gate proves nothing about them until CI has passed. (025)
 - Never merge a PR tested against an older main: sync and wait for CI again. (026)
 - A rule keyed on wording nobody writes never fires; trigger on recorded events. (027)
+- Check an order test against what the step text promises, with two or more items of each kind (028)
