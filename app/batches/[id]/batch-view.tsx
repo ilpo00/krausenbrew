@@ -25,7 +25,7 @@ export type Actions = StatusActions & {
   tap: TapActions;
 };
 
-type Props = {
+export type BatchViewProps = {
   body: BatchBody;
   batchId: string;
   recipeId: string | null;
@@ -34,23 +34,43 @@ type Props = {
   actions: Actions;
 };
 
-const KIND_LABEL: Record<ReadingRole, string> = { og: "OG", fg: "FG" };
+export const KIND_LABEL: Record<ReadingRole, string> = { og: "OG", fg: "FG" };
 
 const formatWhen = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
-const sg = (value: number) => `${value.toFixed(3)}${NBSP}SG`;
+export const sg = (value: number) => `${value.toFixed(3)}${NBSP}SG`;
 
-export function StatusSection({ body, actions }: { body: BatchBody; actions: StatusActions }) {
+export const acceptedReadings = (entries: ReadingEntry[]) =>
+  entries.filter((entry) => entry.status.status !== "rejected").map((entry) => entry.reading);
+
+export function measuredFigures(readings: Reading[]) {
+  const latest = latestByRole(readings);
+  const pair = measuredGravities(readings);
+  const og = latest.og?.gravitySg ?? null;
+  const fg = latest.fg?.gravitySg ?? null;
+  return {
+    og,
+    fg,
+    abv: pair ? `${format("abv", abv(pair.og, pair.fg))}${NBSP}%` : null,
+    fgAboveOg: og !== null && fg !== null && fg > og,
+  };
+}
+
+export function StatusSection({ body, actions, inRow }: { body: BatchBody; actions: StatusActions; inRow?: boolean }) {
   const finished = body.status === "done";
   const archived = body.archived === true;
   return (
     <section aria-labelledby="status-title" className={styles.group}>
-      <h2 id="status-title" className={styles.subtitle}>
-        {TEXT.statusTitle}
-      </h2>
-      <p className={styles.statusLabel} id="batch-status-label">
-        {STATUS_LABELS[body.status]}
-      </p>
+      {!inRow && (
+        <>
+          <h2 id="status-title" className={styles.subtitle}>
+            {TEXT.statusTitle}
+          </h2>
+          <p className={styles.statusLabel} id="batch-status-label">
+            {STATUS_LABELS[body.status]}
+          </p>
+        </>
+      )}
       {!finished && (
         <div className={styles.field}>
           <label htmlFor="batch-status" className={styles.label}>
@@ -70,16 +90,18 @@ export function StatusSection({ body, actions }: { body: BatchBody; actions: Sta
           </select>
         </div>
       )}
-      {archived && <p className={styles.help}>{TEXT.archivedNote}</p>}
+      {!inRow && archived && <p className={styles.help}>{TEXT.archivedNote}</p>}
       <div className={styles.buttons}>
         {finished ? (
           <button type="button" className={`${styles.button} ${styles.quiet}`} onClick={actions.reopen}>
             {TEXT.reopen}
           </button>
         ) : (
-          <button type="button" className={styles.button} onClick={actions.finish}>
-            {TEXT.finish}
-          </button>
+          !inRow && (
+            <button type="button" className={styles.button} onClick={actions.finish}>
+              {TEXT.finish}
+            </button>
+          )
         )}
         {archived ? (
           <button type="button" className={`${styles.button} ${styles.quiet}`} onClick={actions.restore}>
@@ -104,18 +126,17 @@ function Missing() {
   );
 }
 
-function NumbersTable({ body, readings }: { body: BatchBody; readings: Reading[] }) {
+export function NumbersTable({ body, readings, inRow }: { body: BatchBody; readings: Reading[]; inRow?: boolean }) {
   const { numbers } = body.calc_snapshot;
-  const latest = latestByRole(readings);
-  const measured = (role: ReadingRole) => (latest[role]?.gravitySg != null ? sg(latest[role].gravitySg) : TEXT.notMeasured);
-  const og = latest.og?.gravitySg ?? null;
-  const fg = latest.fg?.gravitySg ?? null;
-  const pair = measuredGravities(readings);
+  const figures = measuredFigures(readings);
+  const measured = (role: ReadingRole) => (figures[role] !== null ? sg(figures[role]) : TEXT.notMeasured);
   return (
     <section aria-labelledby="numbers-title" className={styles.group}>
-      <h2 id="numbers-title" className={styles.subtitle}>
-        {TEXT.numbersTitle}
-      </h2>
+      {!inRow && (
+        <h2 id="numbers-title" className={styles.subtitle}>
+          {TEXT.numbersTitle}
+        </h2>
+      )}
       <p className={styles.help}>{TEXT.numbersNote}</p>
       <p className={styles.help}>{TEXT.fgNote}</p>
       <div className={styles.tableWrap}>
@@ -141,7 +162,7 @@ function NumbersTable({ body, readings }: { body: BatchBody; readings: Reading[]
             <tr>
               <th scope="row">Alcohol by volume</th>
               <td>{`${format("abv", numbers.abv)}${NBSP}%`}</td>
-              <td>{pair ? `${format("abv", abv(pair.og, pair.fg))}${NBSP}%` : <Missing />}</td>
+              <td>{figures.abv ?? <Missing />}</td>
             </tr>
             <tr>
               <th scope="row">Bitterness</th>
@@ -156,7 +177,7 @@ function NumbersTable({ body, readings }: { body: BatchBody; readings: Reading[]
           </tbody>
         </table>
       </div>
-      {og !== null && fg !== null && fg > og && (
+      {!inRow && figures.fgAboveOg && (
         <p role="alert" className={styles.alert}>
           {TEXT.fgAboveOg}
         </p>
@@ -165,13 +186,15 @@ function NumbersTable({ body, readings }: { body: BatchBody; readings: Reading[]
   );
 }
 
-function FermentationList({ body }: { body: BatchBody }) {
+export function FermentationList({ body, inRow }: { body: BatchBody; inRow?: boolean }) {
   const steps = body.recipe_snapshot.recipe.fermentationSteps ?? [];
   return (
     <section aria-labelledby="fermentation-title" className={styles.group}>
-      <h2 id="fermentation-title" className={styles.subtitle}>
-        {TEXT.fermentationTitle}
-      </h2>
+      {!inRow && (
+        <h2 id="fermentation-title" className={styles.subtitle}>
+          {TEXT.fermentationTitle}
+        </h2>
+      )}
       <p className={styles.help}>{TEXT.fermentationNote}</p>
       {steps.length === 0 ? (
         <p className={styles.help}>{TEXT.noFermentation}</p>
@@ -215,73 +238,104 @@ function ReadingItem({ entry, dismiss }: { entry: ReadingEntry; dismiss: (id: st
   );
 }
 
-export function BatchView({ body, batchId, recipeId, tapSlot, readings, actions }: Props) {
-  const sorted = [...readings].sort((a, b) => Date.parse(b.reading.measuredAt) - Date.parse(a.reading.measuredAt));
-  const { recipe } = body.recipe_snapshot;
+export function ReadingsSection({ entries, actions, inRow }: { entries: ReadingEntry[]; actions: Actions; inRow?: boolean }) {
+  const sorted = [...entries].sort((a, b) => Date.parse(b.reading.measuredAt) - Date.parse(a.reading.measuredAt));
+  return (
+    <section aria-labelledby="readings-title" className={styles.group}>
+      {!inRow && (
+        <h2 id="readings-title" tabIndex={-1} className={styles.subtitle}>
+          {TEXT.readingsTitle}
+        </h2>
+      )}
+      <p className={styles.help}>{TEXT.latestNote}</p>
+      {sorted.length === 0 ? (
+        <p className={styles.help}>{TEXT.noReadings}</p>
+      ) : (
+        <ul className={styles.readings}>
+          {sorted.map((entry) => (
+            <ReadingItem key={entry.reading.id} entry={entry} dismiss={actions.dismiss} />
+          ))}
+        </ul>
+      )}
+      <ReadingForm add={actions.addReading} />
+    </section>
+  );
+}
+
+export function batchLinks(batchId: string, recipeId: string | null) {
+  return (
+    <p className={styles.meta}>
+      {recipeId ? <Link href={`/recipes/${recipeId}`}>{TEXT.recipeLink}</Link> : <span>{TEXT.recipeDeleted}</span>}
+      <Link href={`/batches/${batchId}/brew-day`}>{TEXT.brewDayLink}</Link>
+      <Link href={`/batches/${batchId}/shopping-list`}>{TEXT.shoppingListLink}</Link>
+    </p>
+  );
+}
+
+export function cloneNote({ recipe }: BatchBody["recipe_snapshot"]) {
+  return (
+    recipe.clone === true && (
+      <div className={styles.clone}>
+        <p>{CLONE_WARNING}</p>
+        {recipe.cloneOf && <p>{`Clone of ${recipe.cloneOf}`}</p>}
+      </div>
+    )
+  );
+}
+
+export function brewDateField(body: BatchBody, actions: Actions) {
+  return (
+    <div className={styles.field}>
+      <label htmlFor="brew-date" className={styles.label}>
+        {TEXT.brewDate}
+      </label>
+      <input
+        id="brew-date"
+        type="date"
+        className={styles.input}
+        value={body.brewDate ?? ""}
+        onClick={openPicker}
+        onChange={(event) => actions.setBrewDate(event.target.value === "" ? null : event.target.value)}
+      />
+    </div>
+  );
+}
+
+export function notesField(body: BatchBody, actions: Actions, labelClass = styles.label) {
+  return (
+    <div className={styles.field}>
+      <label htmlFor="batch-notes" className={labelClass}>
+        {TEXT.notes}
+      </label>
+      <textarea
+        id="batch-notes"
+        className={styles.textarea}
+        defaultValue={body.notes}
+        maxLength={10000}
+        onChange={(event) => actions.stageNotes(event.target.value)}
+        onBlur={actions.flushNotes}
+      />
+    </div>
+  );
+}
+
+export function BatchView({ body, batchId, recipeId, tapSlot, readings, actions }: BatchViewProps) {
   return (
     <>
-      <p className={styles.meta}>
-        {recipeId ? <Link href={`/recipes/${recipeId}`}>{TEXT.recipeLink}</Link> : <span>{TEXT.recipeDeleted}</span>}
-        <Link href={`/batches/${batchId}/brew-day`}>{TEXT.brewDayLink}</Link>
-        <Link href={`/batches/${batchId}/shopping-list`}>{TEXT.shoppingListLink}</Link>
-      </p>
-      {recipe.clone === true && (
-        <div className={styles.clone}>
-          <p>{CLONE_WARNING}</p>
-          {recipe.cloneOf && <p>{`Clone of ${recipe.cloneOf}`}</p>}
-        </div>
-      )}
+      {batchLinks(batchId, recipeId)}
+      {cloneNote(body.recipe_snapshot)}
       <StatusSection body={body} actions={actions} />
       {body.status === "done" && <TapSection initialSlot={tapSlot} actions={actions.tap} />}
       <section aria-labelledby="details-title" className={styles.group}>
         <h2 id="details-title" className={styles.subtitle}>
           Details
         </h2>
-        <div className={styles.field}>
-          <label htmlFor="brew-date" className={styles.label}>
-            {TEXT.brewDate}
-          </label>
-          <input
-            id="brew-date"
-            type="date"
-            className={styles.input}
-            value={body.brewDate ?? ""}
-            onClick={openPicker}
-            onChange={(event) => actions.setBrewDate(event.target.value === "" ? null : event.target.value)}
-          />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="batch-notes" className={styles.label}>
-            {TEXT.notes}
-          </label>
-          <textarea
-            id="batch-notes"
-            className={styles.textarea}
-            defaultValue={body.notes}
-            maxLength={10000}
-            onChange={(event) => actions.stageNotes(event.target.value)}
-            onBlur={actions.flushNotes}
-          />
-        </div>
+        {brewDateField(body, actions)}
+        {notesField(body, actions)}
       </section>
-      <NumbersTable body={body} readings={readings.filter((entry) => entry.status.status !== "rejected").map((entry) => entry.reading)} />
+      <NumbersTable body={body} readings={acceptedReadings(readings)} />
       <FermentationList body={body} />
-      <section aria-labelledby="readings-title" className={styles.group}>
-        <h2 id="readings-title" tabIndex={-1} className={styles.subtitle}>
-          {TEXT.readingsTitle}
-        </h2>
-        <p className={styles.help}>{TEXT.latestNote}</p>
-        {sorted.length === 0 ? (
-          <p className={styles.help}>{TEXT.noReadings}</p>
-        ) : (
-          <ul className={styles.readings}>
-            {sorted.map((entry) => (
-              <ReadingItem key={entry.reading.id} entry={entry} dismiss={actions.dismiss} />
-            ))}
-          </ul>
-        )}
-        <ReadingForm add={actions.addReading} />
-      </section>
+      <ReadingsSection entries={readings} actions={actions} />
     </>
   );
 }

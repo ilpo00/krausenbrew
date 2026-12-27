@@ -12,6 +12,8 @@ export const TEXT = {
   shoppingListLink: "Shopping list",
   recipeLink: "Open the recipe",
   recipeDeleted: "This recipe was deleted. The batch keeps its own copy of it.",
+  linksTitle: "Links",
+  numbersRow: "Numbers",
   statusTitle: "Status",
   statusLabel: "Change status",
   finish: "Mark as finished",
