@@ -70,3 +70,6 @@ New [[fg-multi-step-mash]] (draft, waiting for the user): sources and apps compa
 
 ## [2026-12-27] decision | FG multi-step mash rule accepted
 The user chose to keep the lowest-step rule ([[fg-multi-step-mash]]). No engine change.
+
+## [2026-12-27] decision | UI v2 direction "Pour"
+[[design-direction]] amended: the user delegated the pick; direction A, built behind a `ui` cookie, off by default.

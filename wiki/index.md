@@ -21,7 +21,7 @@ Catalog of every page. Read this first for "why" questions. The schema is in `AG
 | [[ai-pipeline-deferred]] | No AI in v1; five commitments for v2 (ADR 0006) |
 | [[recipe-creator]] | v2 recipe creator: model proposes intent, engine computes; clone warning; editor hop roles, boil time in the intent, family-default dry-hop rate (ADR 0007, amended #155, #269) |
 | [[recipe-model-deepseek-flash]] | The recipe creator's model is DeepSeek Flash via plain `fetch` in JSON mode; off until provider, ceiling and key are set (#167) |
-| [[design-direction]] | Malt & hop refined: friendly and easygoing, hop-green accent, near-square inputs, tokens in `app/tokens.css` with an AA contrast check |
+| [[design-direction]] | Malt & hop refined: friendly and easygoing, hop-green accent, near-square inputs, tokens in `app/tokens.css` with an AA contrast check; v2 "Pour" behind a switch |
 | [[proof-over-comments]] | Every PR carries proof; minimal code comments; merges delegated to the factory until v1 works (2026-12-03), judgment calls logged in `docs/review-later.md` |
 | [[phase-0-decisions]] | Pilot audience, sign-in, dev DB, repo visibility, PWA-first, RAPT, cloud-first, factory as experiment, main protection by convention |
 | [[home-page]] | `/` is a workbench-hero storefront signed out and a dashboard signed in; starters we author; no anonymous tracking (draft, 2026-12-07) |
