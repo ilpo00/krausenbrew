@@ -19,8 +19,16 @@ export type EditGate = {
 
 export function createEditGate(): EditGate {
   let deps: GateDeps | null = null;
+  const writing = new Set<Promise<void>>();
   const queue = createCommitQueue<RecipeBody>(async (next) => {
-    await deps?.commit(next);
+    const write = deps?.commit(next);
+    if (!write) return;
+    writing.add(write);
+    try {
+      await write;
+    } finally {
+      writing.delete(write);
+    }
   });
   let current: RecipeBody | null = null;
   let writable = false;
@@ -47,7 +55,10 @@ export function createEditGate(): EditGate {
       else void queue.commit(next);
       return next;
     },
-    flush: () => queue.flush(),
+    async flush() {
+      await queue.flush();
+      await Promise.all(writing);
+    },
     hasPending: () => queue.hasPending(),
     async yieldEdits() {
       writable = false;

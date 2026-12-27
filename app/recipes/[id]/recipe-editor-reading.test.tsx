@@ -144,12 +144,13 @@ function realOutbox() {
     refreshSession: async () => false,
     currentUserId: async () => "u",
   };
-  const real = new Outbox({ ownerId: "u", store: openDraftStore("u", new IDBFactory()), transport });
+  const store = openDraftStore("u", new IDBFactory());
+  const real = new Outbox({ ownerId: "u", store, transport });
   const create = vi.spyOn(real, "create");
   outbox.real = real;
   const batches = () => create.mock.calls.map((call) => call[3] as BatchBody);
   const recipeSaves = () => saves.filter((save) => save.request.table === "recipe");
-  return { real, saves: recipeSaves, batches };
+  return { real, store, saves: recipeSaves, batches };
 }
 
 const Part = ({ element }: { element: Element }) => (element.type as (props: unknown) => React.ReactNode)(element.props);
@@ -347,6 +348,26 @@ describe("Brew this waits for the save", () => {
     await until(() => result !== "waiting");
     expect(result).toMatchObject({ ok: true });
     expect(server.batches().map((batch) => batch.recipe_snapshot.recipe.name)).toEqual(["Edited name"]);
+  });
+
+  it("waits for a commit still being written to this computer before it sends", async () => {
+    const server = realOutbox();
+    const editor = await openWith("editing");
+    let written = () => undefined as void;
+    const put = server.store.put.bind(server.store);
+    vi.spyOn(server.store, "put").mockImplementationOnce(async (draft) => {
+      await new Promise<void>((resolve) => (written = resolve));
+      await put(draft);
+    });
+    editor.stage("Edited name", "now");
+    const started = editor.run().start();
+    await settle();
+    expect(server.saves()).toHaveLength(0);
+
+    written();
+    await until(() => server.saves().length === 1);
+    server.saves()[0].answer();
+    expect(await started).toMatchObject({ ok: true });
   });
 
   it("saves an edit made while the save is in flight and puts it in the batch", async () => {
