@@ -3,7 +3,7 @@ import { SALTS, type FermentableLine, type HopLine, type MiscLine, type RecipeBo
 import type { CalcSnapshot } from "./body";
 import { SALT_NAME, amount, hopAmount, kgAmount, miscAmount } from "./format";
 
-export type Step = { id: string; title: string; details: string[] };
+export type Step = { id: string; title: string; details: string[]; amount?: string };
 
 function saltDetails(label: string, salts: SaltGrams): string[] {
   const parts = SALTS.filter((salt) => salts[salt] > 0).map((salt) => `${SALT_NAME[salt]} ${amount(salts[salt], "g", 2)}`);
@@ -19,15 +19,17 @@ function fermentableText(line: FermentableLine): string {
 }
 
 function hopStep(line: HopLine, title: string, details: string[]): Step {
-  return { id: `hop-${line.id}`, title, details };
+  return { id: `hop-${line.id}`, title, details, amount: hopAmount(line.massG) };
 }
 
 function miscStep(line: MiscLine, suffix: string): Step {
   const notes = line.notes.trim();
+  const quantity = miscAmount(line.amount, line.unit);
   return {
     id: `misc-${line.id}`,
-    title: `Add ${line.name.trim()} ${miscAmount(line.amount, line.unit)}${suffix}`,
+    title: `Add ${line.name.trim()} ${quantity}${suffix}`,
     details: notes === "" ? [] : [notes],
+    amount: quantity,
   };
 }
 
@@ -42,10 +44,12 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
   const mashSalts = saltDetails("Mash salts", recipe.water.mashSalts);
   const spargeSalts = saltDetails("Sparge salts", recipe.water.spargeSalts);
 
+  const mashWater = amount(numbers.mashL, "L");
   steps.push({
     id: "mash-water",
-    title: `Fill the mash water: ${amount(numbers.mashL, "L")}`,
+    title: `Fill the mash water: ${mashWater}`,
     details: mashSalts,
+    amount: mashWater,
   });
   const grain = recipe.fermentables.filter((line) => line.use === "mash" || line.use === "steep");
   if (grain.length > 0) {
@@ -53,20 +57,25 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
   }
   recipe.mashSteps.forEach((step, index) => {
     const time = step.timeMin === null ? "" : ` for ${amount(step.timeMin, "min")}`;
+    const temperature = amount(step.temperatureC, "°C");
     steps.push({
       id: index === 0 ? "mash" : `mash-${step.id}`,
-      title: `Mash at ${amount(step.temperatureC, "°C")}${time}`,
+      title: `Mash at ${temperature}${time}`,
       details: index === 0 ? mashHops.map((line) => `Mash hop: ${hopText(line)}`) : [],
+      amount: temperature,
     });
   });
   for (const line of misc("mash")) {
     steps.push(miscStep(line, line.timeMin === null ? "" : ` for ${amount(line.timeMin, "min", 0)}`));
   }
-  steps.push({ id: "sparge", title: `Sparge with ${amount(numbers.spargeL, "L")}`, details: spargeSalts });
+  const spargeWater = amount(numbers.spargeL, "L");
+  steps.push({ id: "sparge", title: `Sparge with ${spargeWater}`, details: spargeSalts, amount: spargeWater });
+  const preBoil = amount(numbers.preBoilL, "L");
   steps.push({
     id: "pre-boil",
-    title: `Check the pre-boil volume: ${amount(numbers.preBoilL, "L")}`,
+    title: `Check the pre-boil volume: ${preBoil}`,
     details: ["Take a gravity reading and record it on the batch page."],
+    amount: preBoil,
   });
   for (const line of recipe.hops.filter((hop) => hop.use === "firstWort")) {
     steps.push(hopStep(line, `First wort hops: ${hopText(line)}`, []));
@@ -75,7 +84,8 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
   if (extract.length > 0) {
     steps.push({ id: "grain-extract", title: "Add the extract", details: extract.map(fermentableText) });
   }
-  steps.push({ id: "boil", title: `Boil for ${amount(recipe.boilTimeMin, "min", 0)}`, details: [] });
+  const boilTime = amount(recipe.boilTimeMin, "min", 0);
+  steps.push({ id: "boil", title: `Boil for ${boilTime}`, details: [], amount: boilTime });
 
   const boilMisc = misc("boil");
   for (const line of boilMisc.filter((item) => item.timeMin === null)) steps.push(miscStep(line, ""));
@@ -93,7 +103,7 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
   ].sort((a, b) => b.minutes - a.minutes);
   for (const item of timed) steps.push(item.step);
   for (const line of recipe.fermentables.filter((item) => item.use === "late")) {
-    steps.push({ id: `late-${line.id}`, title: `Add ${fermentableText(line)} at flameout`, details: [] });
+    steps.push({ id: `late-${line.id}`, title: `Add ${fermentableText(line)} at flameout`, details: [], amount: kgAmount(line.massKg) });
   }
   for (const line of recipe.hops.filter((hop) => hop.use === "hopStand")) {
     const at = line.temperatureC === null ? "" : ` at ${amount(line.temperatureC, "°C", 0)}`;
@@ -102,15 +112,18 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
 
   for (const line of misc("whirlpool")) steps.push(miscStep(line, ""));
 
-  steps.push({ id: "chill", title: `Chill and transfer ${amount(numbers.postBoilL, "L")}`, details: [] });
+  const postBoil = amount(numbers.postBoilL, "L");
+  steps.push({ id: "chill", title: `Chill and transfer ${postBoil}`, details: [], amount: postBoil });
 
-  steps.push({ id: "record-og", title: `Record the original gravity: expected ${amount(numbers.og, "SG", 3)}`, details: [] });
+  const og = amount(numbers.og, "SG", 3);
+  steps.push({ id: "record-og", title: `Record the original gravity: expected ${og}`, details: [], amount: og });
   if (recipe.yeasts.length > 0) {
     steps.push({ id: "pitch", title: "Pitch the yeast", details: recipe.yeasts.map((line) => line.name) });
   }
   for (const step of fermentationSteps) {
     const days = amount(step.days, step.days === 1 ? "day" : "days");
-    steps.push({ id: `ferm-${step.id}`, title: `${step.name}: ${amount(step.temperatureC, "°C")} for ${days}`, details: [] });
+    const temperature = amount(step.temperatureC, "°C");
+    steps.push({ id: `ferm-${step.id}`, title: `${step.name}: ${temperature} for ${days}`, details: [], amount: temperature });
   }
   for (const line of recipe.hops.filter((hop) => hop.use === "dryHop")) {
     steps.push(hopStep(line, `Dry hop: ${hopText(line)}`, ["At the end of primary"]));
