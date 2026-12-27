@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { NavBar } from "./nav-bar";
 import styles from "./nav.module.css";
+import { LazySignOutButton } from "./sign-out-lazy";
 import { ThemeToggle } from "./theme-toggle";
 
 const LINKS = [
@@ -18,23 +20,27 @@ const LINKS = [
 
 export function NavLinks() {
   const pathname = usePathname();
+  const items = LINKS.map(({ href, label, className, itemClassName }) => {
+    const current = pathname === href || pathname.startsWith(`${href}/`);
+    return {
+      key: href,
+      className: itemClassName,
+      node: (
+        <Link href={href} className={className ? `${styles.link} ${className}` : styles.link} aria-current={current ? "page" : undefined}>
+          {label}
+        </Link>
+      ),
+    };
+  });
   return (
-    <nav aria-label="Main" className={styles.nav}>
-      <ul className={styles.list}>
-        {LINKS.map(({ href, label, className, itemClassName }) => {
-          const current = pathname === href || pathname.startsWith(`${href}/`);
-          return (
-            <li key={href} className={itemClassName}>
-              <Link href={href} className={className ? `${styles.link} ${className}` : styles.link} aria-current={current ? "page" : undefined}>
-                {label}
-              </Link>
-            </li>
-          );
-        })}
-        <li>
-          <ThemeToggle />
-        </li>
-      </ul>
-    </nav>
+    <NavBar
+      label="Main"
+      bar={items.slice(0, 2)}
+      menu={[
+        ...items.slice(2),
+        { key: "theme", node: <ThemeToggle /> },
+        { key: "sign-out", className: styles.narrowOnly, node: <LazySignOutButton scope="local" label="Sign out" /> },
+      ]}
+    />
   );
 }
