@@ -86,7 +86,7 @@ export function StepView(props: Props) {
   return (
     <div className={styles.screen}>
       <div className={styles.head}>
-        <div className={styles.bar}>
+        <div className={styles.bar} data-v2-row="">
           <Link className={styles.barItem} href={`/batches/${batchId}`}>
             {TEXT.leave}
           </Link>

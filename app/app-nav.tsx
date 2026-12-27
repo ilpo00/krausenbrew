@@ -12,7 +12,8 @@ export const getUser = cache(async () => {
 });
 
 export async function AppNav() {
-  return (await getUser()) ? <NavLinks /> : <PublicNav />;
+  const v2 = parseUi((await cookies()).get(UI_COOKIE)?.value) === "2";
+  return (await getUser()) ? <NavLinks v2={v2} /> : <PublicNav v2={v2} />;
 }
 
 export async function AppFooter() {
