@@ -69,6 +69,7 @@ test.describe("signed in", () => {
   test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
 
   test("shows the navigation on every page with the current one marked", async ({ page }) => {
+    test.skip(isNewLook(), "nav-v2.spec.ts covers the new look's navigation");
     await signIn(page, "nav");
     for (const [path, label] of [
       ["/recipes", "Recipes"],
