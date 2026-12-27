@@ -33,7 +33,7 @@ import { TEXT, withUnit } from "./messages";
 import { STAGE_LABEL } from "./misc-section";
 import { numberRows } from "./number-rows";
 import { USE_LABEL, dryHopText, fermentableFacts } from "./recipe-view";
-import { useBrew, type BrewInput } from "./use-brew";
+import { useBrew, type BrewInput, type BrewRun } from "./use-brew";
 import { ResultTables, STAGES } from "./water-section";
 import styles from "./recipe-reading.module.css";
 
@@ -50,7 +50,7 @@ type Props = {
   readOnly: boolean;
   headingRef: Ref<HTMLHeadingElement>;
   notices: ReactNode;
-  brew: BrewInput["brew"];
+  run: BrewRun;
   onEdit: () => void;
 };
 
@@ -317,7 +317,7 @@ export function BrewArea(props: BrewInput) {
   );
 }
 
-export function RecipeReading({ body, numbers, styleOptions, equipment, waterProfiles, readOnly, headingRef, notices, brew, onEdit }: Props) {
+export function RecipeReading({ body, numbers, styleOptions, equipment, waterProfiles, readOnly, headingRef, notices, run, onEdit }: Props) {
   const { fermentables, hops, yeasts } = body;
   const srm = numbers && ebcToSrm(numbers.ebc);
   const size = withUnit(kgNumber(body.batchSizeL), "L");
@@ -388,7 +388,7 @@ export function RecipeReading({ body, numbers, styleOptions, equipment, waterPro
               <p className={styles.notes}>{body.notes}</p>
             </>
           )}
-          <BrewArea canBrew={numbers !== null} readOnly={readOnly} brew={brew} />
+          <BrewArea canBrew={numbers !== null} readOnly={readOnly} run={run} />
         </div>
       </div>
     </div>

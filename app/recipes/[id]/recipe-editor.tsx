@@ -51,7 +51,7 @@ import { fitTargetButtonId } from "./fit-target-panel";
 import { BatchSection } from "./batch-section";
 import { EDIT_BUTTON_ID, RecipeReading } from "./recipe-reading";
 import { SaveStatus } from "./save-status";
-import type { BrewResult } from "./use-brew";
+import { useBrewRun, type BrewResult } from "./use-brew";
 import styles from "./recipe-editor.module.css";
 
 type Props = {
@@ -529,15 +529,23 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
   const brew = async (): Promise<BrewResult> => {
     const outbox = outboxRef.current;
     if (!outbox || !gate.body() || !gate.writable()) return { ok: false, reason: "failed" };
-    await gate.flush();
-    const recipe = gate.body();
-    if (!recipe || outbox.status(TABLE, recipeId).status !== "synced" || gate.hasPending()) return { ok: false, reason: "unsaved" };
+    let recipe: RecipeBody;
+    let save: DocStatus;
+    do {
+      await gate.flush();
+      recipe = gate.body()!;
+      await outbox.send(TABLE, recipeId);
+      save = outbox.status(TABLE, recipeId);
+    } while (gate.writable() && (save.status === "synced" || save.status === "pending") && (gate.body() !== recipe || gate.hasPending()));
+    if (!lockRef.current) return { ok: false, reason: "failed" };
+    if (!gate.writable() || save.status !== "synced") return { ok: false, reason: "unsaved", save };
     const batch = buildBatchBody({ recipeId, recipe, equipment, waterProfiles });
     if (!batch) return { ok: false, reason: "failed" };
     const id = crypto.randomUUID();
     await outbox.create(BATCH_TABLE, id, BATCH_SCHEMA_VERSION, batch);
     return { ok: true, id };
   };
+  const brewRun = useBrewRun(brew);
 
   const openDelete = () => {
     const flow = createDeleteFlow(
@@ -584,11 +592,13 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
   };
 
   const startEditing = () => {
+    brewRun.clear();
     setEditing(true);
     focusRef.current = "recipe-heading";
   };
 
   const doneEditing = () => {
+    brewRun.clear();
     void gate.flush();
     setAdding(null);
     setSubstituting(null);
@@ -678,7 +688,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
               {notices}
             </>
           }
-          brew={brew}
+          run={brewRun}
           onEdit={startEditing}
         />
         {reauthDialog}
@@ -730,7 +740,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
           lines={ui === "2" ? { openId: openLine, toggle: toggleLine } : undefined}
         />
       </ReadOnlyFrame>
-      <BatchSection canBrew={numbers !== null} readOnly={!live} batches={batches} brew={brew} />
+      <BatchSection canBrew={numbers !== null} readOnly={!live} batches={batches} run={brewRun} />
       <DeleteRecipeButton readOnly={!live} onOpen={openDelete} />
       {deletion && (
         <DeleteDialog

@@ -123,4 +123,23 @@ test.describe("recipe reading view", () => {
     await page.getByRole("button", { name: "Brew this" }).click();
     await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/);
   });
+
+  test("brews an edit with one press while its save is still on the way", async ({ page }) => {
+    await signIn(page, "reading-brew");
+    await copyStarter(page);
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(page.locator("#recipe-name")).toBeEnabled();
+    await page.route("**/rest/v1/rpc/save_document", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      await route.continue();
+    });
+
+    await page.locator("#recipe-name").fill("Brewed at once");
+    await page.getByRole("button", { name: "Done editing" }).click();
+    await page.getByRole("button", { name: "Brew this" }).click();
+    await expect(page.getByRole("button", { name: "Starting…" })).toHaveAttribute("aria-disabled", "true");
+
+    await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/, { timeout: 15_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Brewed at once");
+  });
 });
