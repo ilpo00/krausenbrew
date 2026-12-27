@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newRecipeBody, type RecipeBody } from "../lib/recipe/body";
+import { afterPanelId, enterEditing, lineAction, lineById } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -66,6 +67,7 @@ async function seed(page: Page, context: BrowserContext) {
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: equipmentId, style_id: null, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(body.name);
   return { id, api };
@@ -81,11 +83,12 @@ test.describe("fit to packs", () => {
   test("offers 150 g and 200 g for 180 g with a 200 g pack and saves the pick as one edit", async ({ page, context }) => {
     await signIn(page, "pack-fit");
     const { id, api } = await seed(page, context);
-    const button = page.locator("#h1-pack-fit");
+    const button = page.locator(afterPanelId("h1", "pack-fit"));
+    const fit = async () => (await lineAction(lineById(page, "h1"), `Fit ${HOP} to packs`)).click();
     const saved = async () => (await api.from("recipe").select("version, body").eq("id", id).single()).data!;
     const revisions = async () => (await api.from("document_revision").select("id").eq("subject_id", id)).data!.length;
 
-    await page.getByRole("button", { name: `Fit ${HOP} to packs` }).click();
+    await fit();
     await expect(page.getByRole("heading", { name: `Fit ${HOP} to packs` })).toBeFocused();
     await page.getByLabel("Pack size").fill("200");
     await expect(page.getByRole("radio")).toHaveCount(2);
@@ -98,7 +101,7 @@ test.describe("fit to packs", () => {
 
     const before = await saved();
     const revisionsBefore = await revisions();
-    await button.click();
+    await fit();
     await expect(page.getByLabel("Pack size")).toHaveValue("100");
     await page.getByLabel("Pack size").fill("200");
     await option(page, `150${NBSP}g (3/4 of a pack)`).check();
@@ -115,7 +118,7 @@ test.describe("fit to packs", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, "pack-fit-mobile");
     await seed(page, context);
-    await page.getByRole("button", { name: `Fit ${HOP} to packs` }).click();
+    await (await lineAction(lineById(page, "h1"), `Fit ${HOP} to packs`)).click();
     await expect(page.getByRole("radio")).toHaveCount(2);
     for (const name of ["Accept", "Cancel"]) {
       expect((await page.getByRole("button", { name, exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);

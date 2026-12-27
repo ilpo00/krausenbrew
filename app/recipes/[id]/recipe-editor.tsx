@@ -37,6 +37,7 @@ import { LOCK_NOTICE_ID, LockNotice, ReadOnlyFrame } from "./lock-notice";
 import { TEXT, statusView, type StatusView } from "./messages";
 import { createFermentationActions } from "./fermentation-section";
 import { useFocusRequest } from "./focus-request";
+import { lineToggleId, moreButtonId } from "./line-disclosure";
 import { createMashActions } from "./mash-section";
 import { createMiscActions } from "./misc-section";
 import { ReauthDialog } from "./reauth-dialog";
@@ -78,6 +79,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
   const [adding, setAdding] = useState<LineKind | null>(null);
   const [substituting, setSubstituting] = useState<Substituting | null>(null);
   const [fitting, setFitting] = useState<string | null>(null);
+  const [openLine, setOpenLine] = useState<string | null>(null);
   const [targeting, setTargeting] = useState(false);
   const [lockState, setLockState] = useState<LockState>("acquiring");
   const [asked, setAsked] = useState(0);
@@ -120,6 +122,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
     setAdding(null);
     setSubstituting(null);
     setFitting(null);
+    setOpenLine(null);
     setTargeting(false);
     setConflictOpen(false);
     setPrevious(null);
@@ -397,6 +400,22 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
     focusRef.current = id;
   }, [focusRef]);
 
+  const showLine = useCallback(
+    (id: string | null) => {
+      void gate.flush();
+      setSubstituting(null);
+      setFitting(null);
+      setOpenLine(id);
+    },
+    [gate],
+  );
+
+  const toggleLine = (id: string, fieldId: string) => {
+    const closing = openLine === id;
+    showLine(closing ? null : id);
+    focusRef.current = closing ? lineToggleId(id) : fieldId;
+  };
+
   const actions: Actions = useMemo(
     () => ({
       edit,
@@ -412,7 +431,11 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
           createFermentationActions(edit, moveFocus, () => crypto.randomUUID()).move(id, offset, button),
       },
       misc: {
-        add: () => createMiscActions(edit, moveFocus, () => crypto.randomUUID()).add(),
+        add: () => {
+          const id = crypto.randomUUID();
+          createMiscActions(edit, moveFocus, () => id).add();
+          if (ui === "2") showLine(id);
+        },
         remove: (id) => createMiscActions(edit, moveFocus, () => crypto.randomUUID()).remove(id),
       },
       openAdd: (kind) => {
@@ -431,6 +454,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
         const line = newLine(source, crypto.randomUUID(), current.boilTimeMin);
         if (!edit((latest) => addLine(latest, kind, line), "now")) return;
         setAdding(null);
+        if (ui === "2") showLine(line.id);
         focusRef.current = firstFieldId(kind, line.id);
       },
       openSubstitute: (kind, id) => {
@@ -441,7 +465,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
       },
       closeSubstitute: (id) => {
         setSubstituting(null);
-        focusRef.current = substituteButtonId(id);
+        focusRef.current = ui === "2" ? moreButtonId(id) : substituteButtonId(id);
       },
       substitute: (kind, id, source, amount) => {
         const newId = crypto.randomUUID();
@@ -451,7 +475,9 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
           "now",
         );
         setSubstituting(null);
-        focusRef.current = substituteButtonId(applied ? newId : id);
+        const shownId = applied ? newId : id;
+        if (ui === "2") showLine(shownId);
+        focusRef.current = ui === "2" ? moreButtonId(shownId) : substituteButtonId(shownId);
       },
       openPackFit: (id) => {
         setAdding(null);
@@ -461,12 +487,12 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
       },
       closePackFit: (id) => {
         setFitting(null);
-        focusRef.current = packFitButtonId(id);
+        focusRef.current = ui === "2" ? moreButtonId(id) : packFitButtonId(id);
       },
       fitPack: (id, massG) => {
         if (edit((latest) => updateLine(latest, "hops", id, { massG }), "now")) setFieldsKey((key) => key + 1);
         setFitting(null);
-        focusRef.current = packFitButtonId(id);
+        focusRef.current = ui === "2" ? moreButtonId(id) : packFitButtonId(id);
       },
       openFitTarget: () => {
         setAdding(null);
@@ -497,7 +523,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
         if (edit((latest) => moveLine(latest, kind, id, offset), "now")) focusRef.current = `${id}-${button}`;
       },
     }),
-    [edit, moveFocus, gate, focusRef],
+    [edit, moveFocus, gate, focusRef, ui, showLine],
   );
 
   const brew = async (): Promise<BrewResult> => {
@@ -568,6 +594,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
     setSubstituting(null);
     setFitting(null);
     setTargeting(false);
+    setOpenLine(null);
     setEditing(false);
     focusRef.current = EDIT_BUTTON_ID;
   };
@@ -659,7 +686,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
     );
   }
 
-  return (
+  const editor = (
     <>
       {ui === "2" && (
         <div>
@@ -700,6 +727,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
           fitting={fitting}
           targeting={targeting}
           actions={actions}
+          lines={ui === "2" ? { openId: openLine, toggle: toggleLine } : undefined}
         />
       </ReadOnlyFrame>
       <BatchSection canBrew={numbers !== null} readOnly={!live} batches={batches} brew={brew} />
@@ -716,4 +744,6 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
       {reauthDialog}
     </>
   );
+
+  return ui === "2" ? <div className={styles.ground}>{editor}</div> : editor;
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { enterEditing } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -35,6 +36,7 @@ async function newRecipe(page: Page): Promise<string> {
   await page.goto("/recipes");
   await page.getByRole("button", { name: "New recipe" }).click();
   await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue("Untitled recipe");
   return page.url().split("/").pop()!;
@@ -80,6 +82,7 @@ test.describe("signed in", () => {
     await expect(page.getByTestId("save-status")).toHaveText("Saved");
 
     await page.reload();
+    await enterEditing(page);
     await expect(name).toHaveValue("Pale");
     await expect(undo).toBeDisabled();
   });

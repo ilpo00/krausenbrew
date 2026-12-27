@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { enterEditing } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -50,6 +51,7 @@ async function newRecipe(page: Page): Promise<string> {
   await page.goto("/recipes");
   await page.getByRole("button", { name: "New recipe" }).click();
   await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue("Untitled recipe");
   return page.url().split("/").pop()!;
@@ -79,12 +81,14 @@ test.describe("signed in", () => {
 
     const other = await context.newPage();
     await other.goto(page.url());
+    await enterEditing(other);
     await expect(takeOver(other)).toBeVisible();
     await expect(other.locator("#recipe-name")).toBeDisabled();
     await expect(other.getByRole("button", { name: "Brew this" })).toHaveAttribute("aria-disabled", "true");
     await expect(takeOver(page)).toHaveCount(0);
 
     await takeOver(other).click();
+    await enterEditing(other);
     await expect(other.locator("#recipe-name")).toBeEnabled();
     await expect(other.locator("#recipe-name")).toHaveValue("First tab ale");
     await expect(other.getByRole("heading", { level: 1 })).toBeFocused();
@@ -96,6 +100,7 @@ test.describe("signed in", () => {
     await expect(status(other)).toHaveText("Saved", { timeout: 15_000 });
 
     await takeOver(page).click();
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Second tab ale");
     await expect(takeOver(other)).toBeVisible();
@@ -117,6 +122,7 @@ test.describe("signed in", () => {
 
     const other = await context.newPage();
     await other.goto(page.url());
+    await enterEditing(other);
     await expect(takeOver(other)).toBeVisible();
 
     await page.locator("#recipe-name").fill("Typed at the last moment");
@@ -142,6 +148,7 @@ test.describe("signed in", () => {
 
     const other = await context.newPage();
     await other.goto(page.url());
+    await enterEditing(other);
     await expect(takeOver(other)).toBeVisible();
 
     await page.locator("#recipe-name").fill("Typed then left");
@@ -161,9 +168,11 @@ test.describe("signed in", () => {
     await expect.poll(async () => (await api.from("recipe").select("id").eq("id", id)).data?.length).toBe(1);
     const other = await context.newPage();
     await other.goto(page.url());
+    await enterEditing(other);
     await expect(takeOver(other)).toBeVisible();
 
     await page.close();
+    await enterEditing(other);
     await expect(other.locator("#recipe-name")).toBeEnabled();
     await expect(takeOver(other)).toHaveCount(0);
   });

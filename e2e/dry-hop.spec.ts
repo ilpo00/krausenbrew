@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newRecipeBody, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing, lineById, openLine } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -80,6 +81,7 @@ async function seed(page: Page, context: BrowserContext) {
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: equipmentId, style_id: styleId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(body.name);
 }
@@ -94,6 +96,7 @@ test.describe("dry hop total", () => {
     await seed(page, context);
     const hops = page.locator('section[aria-labelledby="hops-title"]');
     await expect(hops.getByText("Typical for")).toHaveCount(0);
+    await openLine(lineById(page, "h1"));
     await hops.locator("#h1-use").selectOption("dryHop");
     await expect(hops).toContainText(`Dry hop 120${NBSP}g. Typical for a pale ale at 20${NBSP}L: 40-160${NBSP}g`, { useInnerText: false });
     await expect(hops.getByText("General guidance, not an engine result")).toBeVisible();

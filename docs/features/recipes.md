@@ -50,7 +50,19 @@ With the `ui` cookie set to `2` ([New look switch](navigation.md#new-look-switch
 - **What it shows:** name, batch size and strength on foam; then, on the beer's colour, the amounts, four closed `<details>` rows (Water, Mash, Fermentation, All the numbers), notes and Brew this. Without numbers there is no beer colour and no foam edge. The save status shows only when it is not "Saved".
 - **Top row:** Recipes and Edit are marked `data-v2-row`, so the site's Menu button joins that row instead of a bar above it ([v2 bar](navigation.md#v2-bar)). Editing has no such row and shows the full bar.
 - **What it reuses:** `numberRows`, `styleFits`, `attenuationInfo`, `dryHopSummary`, `computeWater` and `ResultTables`, the formatters in `lib/batch/format.ts`, and `useBrew` (`use-brew.ts`), the one hook behind Brew this in both views. The days on the Fermentation row come from `fermentationDays` (`lib/recipe/fermentation.ts`). Add a number to `RecipeView` and it must be added here too; the parity test covers the numbers v1 shows today.
-- **Edit and Done editing:** Edit swaps in v1's editor, on v1's ground, with a Done editing button above it. Done editing commits staged edits, closes open panels and returns. This is local state: a reload opens the reading view.
+- **Edit and Done editing:** Edit swaps in the editor ([editing view](#editing-view-v2)) with a Done editing button above it. Done editing commits staged edits, closes open panels and returns. This is local state: a reload opens the reading view.
 - **Page width:** `recipe-reading.module.css` removes the page's padding and maximum width with `:has()` while the reading view is on the page.
 
 Tests: `recipe-reading.test.tsx` (content and parity with v1), `recipe-editor-reading.test.tsx` (choosing the view, Edit, notices), `page.test.tsx` (cookie); `e2e/recipe-reading.spec.ts` skips without Supabase env vars and runs in the `supabase` CI job.
+
+## Editing view (v2)
+
+With `ui` `2`, Edit shows v1's `RecipeView` with its ingredient lines folded (#306). It is the same editor: same fields, ids, actions, gate, outbox, lock and focus request.
+
+- **State:** the open line's id lives in `RecipeEditor` and reaches `RecipeView` as the optional `lines` prop; without it the markup is v1's. One line is open at a time. Changing it flushes staged edits and closes a Substitute or Fit to packs panel. Done editing and losing the lock close it. A picked, substituted or added ingredient opens its line.
+- **Line** (`line-disclosure.tsx`): at rest one button with the amount and name (a yeast shows its attenuation), with the facts and every other value as text. Opening it shows the fields and focuses the amount; Escape in a field closes it. An entry that isn't valid is dropped with the line.
+- **More menu:** Move, Remove, Substitute and Fit to packs, and Up, Down and Remove on mash and fermentation steps, are v1's buttons with `role="menuitem"`. It opens in the page flow. Arrows move and wrap, Escape returns to More, Tab or a press outside closes it, and Up and Down keep it open. When a Substitute or Fit to packs panel closes, focus goes to More.
+- **Presses that move things:** the line button and More prevent `mousedown`'s default, so the field being typed in does not blur and add History above the list before the click lands. The menu closes on an outside `click`, not `pointerdown`, for the same reason.
+- **Look:** the `.ground` class in `recipe-editor.module.css` remaps v1's colour, font and small-text variables to v2's and removes the section cards.
+
+Tests: `recipe-view-lines.test.tsx`, `recipe-editor-lines.test.tsx`, the "new look lines" block in `e2e/recipe-editor.spec.ts`, and `scripts/check-contrast.test.ts`. The editor e2e specs run a second time with the cookie set ([CI](ci.md)), using the helpers in `e2e/editing.ts`; they skip without Supabase env vars.

@@ -700,3 +700,118 @@
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
+
+.lineToggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  border: 0;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.lineToggle:disabled {
+  cursor: not-allowed;
+}
+
+.lineToggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.amount {
+  font-size: var(--v2-text-amount);
+  font-weight: var(--v2-weight-bold);
+}
+
+.more {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 14rem;
+  gap: var(--space-2);
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+body:has(.ground) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.page:has(> .ground) {
+  box-sizing: border-box;
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+
+.ground {
+  --bg: var(--v2-foam);
+  --surface: var(--v2-foam);
+  --field: var(--v2-foam);
+  --surface-sunk: color-mix(in srgb, var(--v2-on-foam) 6%, var(--v2-foam));
+  --ink: var(--v2-on-foam);
+  --mute: color-mix(in srgb, var(--v2-on-foam) 75%, var(--v2-foam));
+  --line: color-mix(in srgb, var(--v2-on-foam) 22%, var(--v2-foam));
+  --line-strong: color-mix(in srgb, var(--v2-on-foam) 60%, var(--v2-foam));
+  --accent: var(--v2-on-foam);
+  --on-accent: var(--v2-foam);
+  --font-ui: var(--v2-font);
+  --font-num: var(--v2-font);
+  --text-xs: 1rem;
+  --text-sm: 1rem;
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6) max(1.25rem, calc((100% - 60rem) / 2));
+  background: var(--v2-foam);
+  color: var(--v2-on-foam);
+  font-family: var(--v2-font);
+  overflow-wrap: anywhere;
+}
+
+.ground .readOnly {
+  gap: var(--space-7);
+}
+
+.ground .group {
+  padding: 0;
+  background: var(--v2-foam);
+  border: 0;
+  border-radius: 0;
+}
+
+.ground .line,
+.ground .panel {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+/* iOS sends a tap on plain content to document only under cursor: pointer. */
+@media (hover: none) {
+  .ground:has([aria-haspopup="menu"][aria-expanded="true"]) {
+    cursor: pointer;
+  }
+}

@@ -13,6 +13,7 @@ import {
 } from "../../../lib/recipe/fermentation";
 import { LIMITS, parseLimited, parseWhole } from "../../../lib/recipe/fields";
 import { Field } from "./field";
+import { LineActions } from "./line-disclosure";
 import { TEXT, moveLabel, withUnit } from "./messages";
 import type { EditMode } from "./recipe-view";
 import styles from "./recipe-editor.module.css";
@@ -53,12 +54,14 @@ function StepItem({
   count,
   edit,
   actions,
+  menu,
 }: {
   step: FermentationStep;
   index: number;
   count: number;
   edit: Edit;
   actions: FermentationActions;
+  menu: boolean;
 }) {
   const first = index === 0;
   const last = index === count - 1;
@@ -112,7 +115,7 @@ function StepItem({
           onCommit={(days) => patch({ days }, "now")}
         />
       </div>
-      <div className={styles.lineActions}>
+      <LineActions menu={menu ? { id: step.id, name: step.name } : undefined}>
         <button
           type="button"
           id={`${step.id}-up`}
@@ -154,7 +157,7 @@ function StepItem({
         >
           Remove
         </button>
-      </div>
+      </LineActions>
     </li>
   );
 }
@@ -163,10 +166,12 @@ export function FermentationSection({
   body,
   edit,
   actions,
+  menu = false,
 }: {
   body: RecipeBody;
   edit: Edit;
   actions: FermentationActions;
+  menu?: boolean;
 }) {
   const steps = withFermentationSteps(body).fermentationSteps;
   const full = steps.length >= FERMENTATION_STEPS_MAX;
@@ -180,7 +185,7 @@ export function FermentationSection({
       ) : (
         <ul className={styles.lines}>
           {steps.map((step, index) => (
-            <StepItem key={step.id} step={step} index={index} count={steps.length} edit={edit} actions={actions} />
+            <StepItem key={step.id} step={step} index={index} count={steps.length} edit={edit} actions={actions} menu={menu} />
           ))}
         </ul>
       )}
