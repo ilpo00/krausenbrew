@@ -7,6 +7,14 @@ body {
   line-height: var(--leading);
 }
 
+@media (max-width: 599.98px) {
+  input,
+  select,
+  textarea {
+    font-size: max(1rem, 1em) !important;
+  }
+}
+
 body[data-display="true"] > nav {
   display: none;
 }
