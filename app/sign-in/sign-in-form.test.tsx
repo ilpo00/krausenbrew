@@ -1,13 +1,41 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { getSupabaseEnv } from "../../lib/supabase/env";
 import { SignInForm } from "./sign-in-form";
 import { MESSAGES, maskEmail, noticeForVerifyError } from "./messages";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
+const render = (connected: boolean) =>
+  renderToStaticMarkup(<SignInForm connected={connected} initialNotice={null} next="/recipes" />);
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("email sign-in switch", () => {
+  it("offers only Google unless NEXT_PUBLIC_EMAIL_SIGN_IN is 1", () => {
+    for (const value of [undefined, "", "0", "true"]) {
+      vi.stubEnv("NEXT_PUBLIC_EMAIL_SIGN_IN", value);
+      const html = render(true);
+      expect(html).toContain(">Continue with Google</button>");
+      expect(html).not.toContain("<input");
+      expect(html).not.toContain("Email me a code");
+      expect(html).not.toContain(">or</p>");
+    }
+  });
+
+  it("offers Google and email codes when NEXT_PUBLIC_EMAIL_SIGN_IN is 1", () => {
+    vi.stubEnv("NEXT_PUBLIC_EMAIL_SIGN_IN", "1");
+    const html = render(true);
+    expect(html).toContain(">Continue with Google</button>");
+    expect(html).toMatch(/<input id="email"/);
+    expect(html).toContain(">Email me a code</button>");
+    expect(html).toContain(">or</p>");
+  });
+});
+
 describe("not-connected state", () => {
   it("is what the page renders when the Supabase env vars are absent", () => {
+    vi.stubEnv("NEXT_PUBLIC_EMAIL_SIGN_IN", "1");
     expect(getSupabaseEnv()).toBeNull();
     const html = renderToStaticMarkup(<SignInForm connected={getSupabaseEnv() !== null} initialNotice={null} next="/recipes" />);
     expect(html.replaceAll("&#x27;", "'")).toContain("Sign-in isn't set up on this site yet.");

@@ -2,6 +2,16 @@
 
 Auth (#9): Supabase Auth with Google and a 6-digit email code, cookie sessions through `@supabase/ssr` (`lib/supabase/`, `/sign-in`, `/auth/callback`, `/recipes`). Env vars are listed in `.env.example`: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (without them the app builds and `/sign-in` shows "not connected"), plus the Google client id and secret read by `supabase/config.toml`. App code never reads a service-role key (`scripts/check-client-bundle.mjs` checks the build). RLS tests are pgTAP in `supabase/tests/database/` (`17-tap.test.sql` covers the `tap` table: another user cannot read or change taps, anon has no access); they and the Supabase Playwright specs (`e2e/sign-in-supabase.spec.ts`, skipped without env vars) run only in the `supabase` CI job (`supabase start` needs Docker), not in `npm test`.
 
+## Email sign-in switch (#270)
+
+Email codes are offered only when `NEXT_PUBLIC_EMAIL_SIGN_IN` is exactly `1` (`emailSignInEnabled`, `lib/auth/email-sign-in.ts`). By default `/sign-in` and the re-auth dialog offer only Google.
+
+- Next inlines the variable at build time: set it before `npm run build`, and rebuild after a change.
+- `sendEmailCode` (`app/sign-in/sign-in-methods.tsx`) is the only caller of `signInWithOtp`, for the first send and "Send a new code". It runs in the browser; there is no server action. When the switch is off it returns `otp_disabled` and does not call Supabase.
+- This is an app-level switch, not a security boundary. Anyone with the public anon key can still call Supabase's OTP endpoint directly; only the email provider and sign-up settings in the Supabase dashboard close that.
+- CI sets it to `1` for the whole `supabase` job, whose e2e tests sign in by code. The `checks` job leaves it unset and tests the default.
+- Tests: `app/sign-in/sign-in-form.test.tsx`, `app/sign-in/sign-in-methods.test.ts`, `app/recipes/[id]/reauth-dialog.test.tsx`, `e2e/sign-in.spec.ts` (default), `e2e/sign-in-supabase.spec.ts` (code sign-in).
+
 ## Sign-in `next` (#159)
 
 - `safeNext(value)` in `lib/auth/next.ts` returns `value` only when it is a string that starts with one `/` and has no `//`, `\`, `:` or control or whitespace character (U+0000 to U+0020, U+007F); anything else, including a non-string, an array or `""`, gives `/recipes`. Every reader and writer of `next` goes through it.

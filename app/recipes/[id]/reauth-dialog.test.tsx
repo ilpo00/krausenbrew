@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { newRecipeBody } from "../../../lib/recipe/body";
 import { startGoogle } from "../../sign-in/sign-in-methods";
 import { createEditGate } from "./edit-gate";
@@ -16,8 +16,11 @@ const dialog = () =>
     ),
   );
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("re-auth dialog markup", () => {
   it("is a labelled modal with both sign-in methods, Close and the Google line", () => {
+    vi.stubEnv("NEXT_PUBLIC_EMAIL_SIGN_IN", "1");
     const html = dialog();
     expect(html).toMatch(/<dialog[^>]*role="dialog"[^>]*aria-modal="true"/);
     const labelledBy = html.match(/aria-labelledby="([^"]+)"/)?.[1];
@@ -31,6 +34,17 @@ describe("re-auth dialog markup", () => {
     expect(html).toContain(TEXT.reauthGoogle);
     expect(html).not.toContain('role="status"');
     expect(html).not.toContain('role="alert"');
+  });
+
+  it("offers only Google unless NEXT_PUBLIC_EMAIL_SIGN_IN is 1", () => {
+    for (const value of [undefined, "", "0", "true"]) {
+      vi.stubEnv("NEXT_PUBLIC_EMAIL_SIGN_IN", value);
+      const html = dialog();
+      expect(html).toContain(">Continue with Google</button>");
+      expect(html).not.toContain("<input");
+      expect(html).not.toContain("Email me a code");
+      expect(html).not.toContain(">or</p>");
+    }
   });
 
   it("leaves the header showing the auth text with a button in place of the link", () => {
@@ -91,6 +105,7 @@ describe("re-auth dialog account check", () => {
   }
 
   it("explains a different account and offers the email step again", () => {
+    vi.stubEnv("NEXT_PUBLIC_EMAIL_SIGN_IN", "1");
     const { result, html } = check("someone-else");
     expect(result).toBe("restart");
     expect(html).toMatch(new RegExp(`<p role="alert"[^>]*>${TEXT.reauthOtherAccount}</p>`));

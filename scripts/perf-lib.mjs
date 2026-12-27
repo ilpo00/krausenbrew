@@ -1,6 +1,6 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const SIGNED_IN_ENV = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_MAILPIT_URL"];
+export const SIGNED_IN_ENV = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "NEXT_PUBLIC_EMAIL_SIGN_IN", "SUPABASE_MAILPIT_URL"];
 
 export const METRICS = ["lcp", "cls", "tbt", "inp", "totalBytes", "jsBytes", "requests"];
 const PRECISION = { lcp: 0, cls: 3, tbt: 0, inp: 0, totalBytes: 0, jsBytes: 0, requests: 0 };

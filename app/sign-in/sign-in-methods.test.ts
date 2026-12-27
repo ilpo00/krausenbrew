@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { startGoogle } from "./sign-in-methods";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { sendEmailCode, startGoogle } from "./sign-in-methods";
 
 function fakeGoogle(next?: string) {
   const order: string[] = [];
@@ -41,5 +41,30 @@ describe("startGoogle", () => {
     await google.result;
     expect(google.cookies).toEqual(["kb_next=%2Frecipes; Path=/auth/callback; Max-Age=600; SameSite=Lax"]);
     expect(google.redirectTo()).toBe("http://localhost:3000/auth/callback");
+  });
+});
+
+describe("sendEmailCode", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  const fakeOtp = () => {
+    const signInWithOtp = vi.fn(async () => ({ error: null }));
+    return { signInWithOtp, client: { auth: { signInWithOtp } } };
+  };
+
+  it("refuses without calling Supabase unless NEXT_PUBLIC_EMAIL_SIGN_IN is 1", async () => {
+    for (const value of [undefined, "", "0", "true"]) {
+      vi.stubEnv("NEXT_PUBLIC_EMAIL_SIGN_IN", value);
+      const { signInWithOtp, client } = fakeOtp();
+      expect(await sendEmailCode(client, "a@example.com")).toEqual({ error: { code: "otp_disabled" } });
+      expect(signInWithOtp).not.toHaveBeenCalled();
+    }
+  });
+
+  it("sends one code to the given address when NEXT_PUBLIC_EMAIL_SIGN_IN is 1", async () => {
+    vi.stubEnv("NEXT_PUBLIC_EMAIL_SIGN_IN", "1");
+    const { signInWithOtp, client } = fakeOtp();
+    expect(await sendEmailCode(client, "a@example.com")).toEqual({ error: null });
+    expect(signInWithOtp.mock.calls).toEqual([[{ email: "a@example.com" }]]);
   });
 });

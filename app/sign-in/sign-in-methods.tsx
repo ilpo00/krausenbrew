@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { emailSignInEnabled } from "../../lib/auth/email-sign-in";
 import { nextCookie } from "../../lib/auth/next";
 import { createClient } from "../../lib/supabase/browser";
 import {
@@ -20,6 +21,8 @@ type OAuthClient = {
   };
 };
 
+type OtpClient = { auth: { signInWithOtp(credentials: { email: string }): Promise<{ error: { code?: string } | null }> } };
+
 type GoogleOptions = { next?: string; beforeRedirect?: () => Promise<void>; writeCookie?: (cookie: string) => void };
 
 const writeDocumentCookie = (cookie: string) => {
@@ -34,6 +37,11 @@ export async function startGoogle(
   await beforeRedirect?.();
   writeCookie(nextCookie(next, origin.startsWith("https:")));
   return supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${origin}/auth/callback` } });
+}
+
+export async function sendEmailCode(supabase: OtpClient, email: string): Promise<{ error: { code?: string } | null }> {
+  if (!emailSignInEnabled()) return { error: { code: "otp_disabled" } };
+  return supabase.auth.signInWithOtp({ email });
 }
 
 type Props = {
@@ -104,7 +112,7 @@ export function SignInMethods({ connected, initialNotice, beforeGoogle, next, on
     if (!supabase) return;
     setBusy("send");
     setNotice(null);
-    const { error } = await supabase.auth.signInWithOtp({ email: address });
+    const { error } = await sendEmailCode(supabase, address);
     setBusy(null);
     if (error) {
       setNotice(noticeForSendError(error));
@@ -164,28 +172,32 @@ export function SignInMethods({ connected, initialNotice, beforeGoogle, next, on
           <button type="button" className={styles.secondary} disabled={disabled} onClick={google}>
             {busy === "google" ? "Opening Google…" : "Continue with Google"}
           </button>
-          <p className={styles.or}>or</p>
-          <form onSubmit={onSendCode} aria-busy={busy !== null}>
-            <label className={styles.label} htmlFor="email">
-              Email
-            </label>
-            <input
-              id="email"
-              ref={emailField}
-              type="email"
-              name="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              required
-              disabled={disabled}
-              className={styles.field}
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-            <button type="submit" className={styles.primary} disabled={disabled}>
-              {busy === "send" ? "Sending…" : "Email me a code"}
-            </button>
-          </form>
+          {emailSignInEnabled() && (
+            <>
+              <p className={styles.or}>or</p>
+              <form onSubmit={onSendCode} aria-busy={busy !== null}>
+                <label className={styles.label} htmlFor="email">
+                  Email
+                </label>
+                <input
+                  id="email"
+                  ref={emailField}
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  required
+                  disabled={disabled}
+                  className={styles.field}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+                <button type="submit" className={styles.primary} disabled={disabled}>
+                  {busy === "send" ? "Sending…" : "Email me a code"}
+                </button>
+              </form>
+            </>
+          )}
         </>
       ) : (
         <form onSubmit={onVerify} aria-busy={busy !== null}>
