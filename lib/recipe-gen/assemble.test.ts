@@ -39,6 +39,24 @@ const own: OwnLibrary = {
 };
 
 describe("assembleRecipe", () => {
+  it("drops every dry-hop line without a finding when dry hop is out, and keeps the known one otherwise", () => {
+    const intent: RecipeIntent = {
+      ...PALE_ALE,
+      hops: [...PALE_ALE.hops, { id: "no-such-hop", role: "dryHop", timeMin: 0, bitternessPercent: 0 }],
+    };
+    const before = structuredClone(intent);
+    const out = assembleRecipe(intent, PRESET, { ...options, dryHop: "out" });
+    expect(out.body.hops.map((line) => line.use)).toEqual(["boil", "boil", "hopStand"]);
+    expect(out.findings).toEqual([]);
+    expect(Math.abs(out.numbers!.ibu - PALE_ALE.targets.ibu)).toBeLessThanOrEqual(3);
+    expect(intent).toEqual(before);
+    for (const choice of [{}, { dryHop: "in" as const }]) {
+      const kept = assembleRecipe(intent, PRESET, { ...options, ...choice });
+      expect(kept.body.hops.filter((line) => line.use === "dryHop").map((line) => line.ref)).toEqual([{ kind: "catalog", id: "citra" }]);
+      expect(kept.findings).toContainEqual(expect.objectContaining({ kind: "unresolved", id: "no-such-hop" }));
+    }
+  });
+
   it("assembles the stout from FakeModel within OG 0.003, IBU 3 and EBC 4 of its targets", async () => {
     const validation = validateIntent(await new FakeModel(FIXTURES).generate({ prompt: "a dry stout" }));
     expect(validation.ok).toBe(true);

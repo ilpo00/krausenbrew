@@ -2,11 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PRESET, PRESET_NAME } from "../equipment/preset";
 import { newRecipeBody } from "../recipe/body";
-import { FIXTURES, MISSPELT_MALT, STOUT } from "./fixtures";
+import { BASIC_IPA, FIXTURES, IPA, MISSPELT_MALT, STOUT } from "./fixtures";
 import { DeepSeekModel } from "./deepseek";
 import { createGenerateHandler } from "./handler";
 import { FakeModel } from "./model";
 import type { ModelSelection } from "./provider";
+import { CHOICE_SENTENCES } from "./selections";
 
 const RECIPE_ID = "0b6f9a52-3c1e-4d7a-9e2b-5f8c1d4a7e60";
 const OTHER_ID = "7d2c4e18-9a3b-4f6e-8c1d-2b5a7e9f0c31";
@@ -463,6 +464,50 @@ describe("POST /api/recipes/generate handler", () => {
     expect(engine(json)).toEqual(engine(clean));
     expect(fake.completed[1].p_intent).toEqual(stated);
     expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a first draft", IPA, 0],
+    ["a retried draft", { ...IPA, yeast: "clean-american-ale-dyr" }, 1],
+  ])("returns no dry-hop line with dry hop out on %s, and stores the model's own line", async (_case, intent, retryCount) => {
+    const uses = (json: { body: { hops: { use: string }[] } }) => json.body.hops.map((hop) => hop.use);
+    useModel({ "an IPA": intent });
+    const out = await (await post({ prompt: "an IPA", dryHopGPerL: 4, selections: { dryHop: "out" } })).json();
+    expect(out.retryCount).toBe(retryCount);
+    expect(uses(out)).toEqual(["boil", "boil", "hopStand"]);
+    expect(fake.completed[0].p_intent).toEqual(intent);
+    const kept = await (await post({ prompt: "an IPA", dryHopGPerL: 4, selections: { dryHop: "in" } })).json();
+    expect(uses(kept)).toContain("dryHop");
+  });
+
+  it("sends the fixed choice sentences without digits on the first call and the retry, and no key without selections", async () => {
+    const selections = { dryHop: "in", strength: "stronger", bitterness: "firmer" };
+    await post({ prompt: "a stout with a misspelt malt", dryHopGPerL: 1, selections });
+    expect(generate).toHaveBeenCalledTimes(2);
+    const [first, retry] = generate.mock.calls.map((call: unknown[]) => (call[0] as { choices: string[] }).choices);
+    expect(first).toEqual([CHOICE_SENTENCES.dryHop.in, CHOICE_SENTENCES.strength.stronger, CHOICE_SENTENCES.bitterness.firmer]);
+    expect(retry).toEqual(first);
+    for (const sentence of Object.values(CHOICE_SENTENCES).flatMap((item) => Object.values(item))) expect(sentence).not.toMatch(/\d/);
+    for (const extra of [{}, { selections: {} }]) {
+      await post({ prompt: "a dry stout", dryHopGPerL: 1, ...extra });
+      expect(generate.mock.lastCall![0]).not.toHaveProperty("choices");
+    }
+  });
+
+  it("shortens the description and rationale, without figures, and stores the full text", async () => {
+    const intent = {
+      ...BASIC_IPA,
+      description: `It lands near 6% ABV. ${BASIC_IPA.description}`,
+      rationale: `Mash at 66 C. ${BASIC_IPA.rationale}`,
+    };
+    useModel({ "a basic IPA": intent });
+    const json = await (await post({ prompt: "a basic IPA", dryHopGPerL: 4 })).json();
+    expect(json.description).toBe(
+      "A classic American IPA with a bright citrus aroma. The malt stays in the background. The finish is dry and pleasantly bitter.",
+    );
+    expect(json.rationale.length).toBeLessThanOrEqual(400);
+    expect(json.rationale).toMatch(/^Pale malt gives a clean base.*grapefruit and flowers\.$/);
+    expect(fake.completed[0].p_intent).toEqual(intent);
   });
 
   it("answers with the intent's rationale, targets and a null cloneOf for the stout", async () => {
