@@ -70,3 +70,17 @@ With `ui` `2`, Edit shows v1's `RecipeView` with its ingredient lines folded (#3
 - **Look:** the `.ground` class in `recipe-editor.module.css` remaps v1's colour, font and small-text variables to v2's and removes the section cards.
 
 Tests: `recipe-view-lines.test.tsx`, `recipe-editor-lines.test.tsx`, the "new look lines" block in `e2e/recipe-editor.spec.ts`, and `scripts/check-contrast.test.ts`. The editor e2e specs run a second time with the cookie set ([CI](ci.md)), using the helpers in `e2e/editing.ts`; they skip without Supabase env vars.
+
+## Hop use defaults (#324)
+
+Changing a hop line's Use in the editor sets the time and temperature for the new use in the same edit (`hopUsePatch`, `lib/recipe/hop-use.ts`):
+
+| New use | `timeMin` | `temperatureC` |
+| --- | --- | --- |
+| Whirlpool (`hopStand`) | 20 | null |
+| Dry hop | 0 | null |
+| Boil | the recipe's boil time | null |
+| First wort | the recipe's boil time | null |
+| Mash | unchanged | null |
+
+A null whirlpool temperature is calculated at the engine's `DEFAULT_HOP_STAND_C`. The Time field is keyed on the use, so it shows the new time; a time typed afterwards is kept. Saved recipes are not rewritten. Tests: `lib/recipe/hop-use-patch.test.ts`, `app/recipes/[id]/recipe-view-hop-use.test.tsx`.
