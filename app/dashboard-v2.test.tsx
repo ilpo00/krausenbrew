@@ -42,10 +42,11 @@ function render(batches: RecentBatches | null, props: Partial<DashboardProps> = 
   ).replaceAll("&#x27;", "'");
 }
 
-const next = (html: string) => {
-  const start = html.indexOf('aria-labelledby="next-title"');
+const panel = (html: string, id: string) => {
+  const start = html.indexOf(`aria-labelledby="${id}"`);
   return start < 0 ? "" : html.slice(start, html.indexOf("</section>", start));
 };
+const next = (html: string) => panel(html, "next-title");
 
 describe("DashboardV2", () => {
   it("puts the next step panel before New recipe and every other panel, preferring the brewing batch", () => {
@@ -100,5 +101,44 @@ describe("DashboardV2", () => {
     const html = render(batches);
     expect(html).not.toContain("next-title");
     expect(html).toContain(`>${text}</p>`);
+  });
+
+  it("batch rows carry the snapshot beer colour", () => {
+    const rows = [8, 80].map((ebc, index) => {
+      const row = batch(`b${index}`, "planned");
+      row.body.calc_snapshot = { ...row.body.calc_snapshot, numbers: { ...row.body.calc_snapshot.numbers, ebc } };
+      return row;
+    });
+    const html = render(list(...rows));
+    expect(panel(html, "batches-title").match(/<span[^>]*data-beer[^>]*><\/span>/g)).toEqual(
+      [
+        ["pale", 8],
+        ["dark", 80],
+      ].map(([tone, ebc]) => `<span aria-hidden="true" data-beer="${tone}" style="--v2-beer:${beerColour(ebcToSrm(Number(ebc)))}"></span>`),
+    );
+    for (const id of ["continue-title", "build-around-title"]) {
+      expect(panel(html, id)).not.toBe("");
+      expect(panel(html, id)).not.toContain("data-beer");
+    }
+  });
+
+  it("keeps the card actions and their order", () => {
+    const pick = pickBuildAround(new Date("2026-01-01T00:00:00Z"));
+    const html = render(list(batch("b1", "planned")));
+    const cards = ["continue-title", "batches-title", "build-around-title"].map((id) => panel(html, id)).join("");
+    expect([...cards.matchAll(/<(h2|a|button)\b[^>]*>([^<]*)<\/\1>/g)].map((match) => match[2])).toEqual([
+      "Continue",
+      "Open recipe",
+      "All recipes",
+      "Batches",
+      "Batch log",
+      "Brew day checklist",
+      "Shopping list",
+      "Finished batches",
+      "Build around",
+      `Start a recipe with ${pick.name}`,
+    ]);
+    expect(html.indexOf('id="continue-title"')).toBeLessThan(html.indexOf('id="batches-title"'));
+    expect(html.indexOf('id="batches-title"')).toBeLessThan(html.indexOf('id="build-around-title"'));
   });
 });

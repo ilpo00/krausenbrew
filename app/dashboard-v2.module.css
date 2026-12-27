@@ -59,3 +59,63 @@
 .new {
   display: flex;
 }
+
+div.cards {
+  gap: 1.75rem;
+}
+
+.cards section {
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.cards h2 {
+  font-family: var(--v2-font);
+  font-size: var(--v2-text-lg);
+  font-weight: var(--v2-weight-heavy);
+}
+
+.cards h3 {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--v2-text-md);
+  font-weight: var(--v2-weight-semibold);
+}
+
+.cards h3 span {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.08em;
+  border-radius: 4px;
+  background: var(--v2-beer);
+}
+
+.cards p,
+.cards dt,
+.cards dd,
+.cards a,
+.cards button {
+  font-size: 1rem;
+}
+
+.cards a {
+  color: var(--v2-on-foam);
+}
+
+.cards button {
+  min-height: 44px;
+  max-width: 100%;
+  border-radius: 999px;
+  white-space: normal;
+}
+
+.cards a:focus-visible,
+.cards button:focus-visible {
+  outline: 3px solid var(--v2-on-foam);
+  outline-offset: 3px;
+  box-shadow: none;
+}
