@@ -1,0 +1,81 @@
+.page {
+  --page-width: 40rem;
+  line-height: 1.35;
+}
+
+.page > h1 {
+  font-size: var(--v2-text-title);
+  font-weight: var(--v2-weight-heavy);
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--space-3) var(--space-5);
+}
+
+.fields + div {
+  margin-top: var(--space-4);
+}
+
+.page section {
+  margin-top: var(--space-4);
+}
+
+.group {
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.heading {
+  margin: 0;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--v2-text-lg);
+  font-weight: var(--v2-weight-bold);
+}
+
+.count {
+  font-size: var(--text-sm);
+}
+
+.chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toggle[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
