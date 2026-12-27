@@ -23,7 +23,7 @@ export type DashboardProps = {
 
 const formatBrewDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
-function Continue({ userId, recipe, equipment, library }: Omit<DashboardProps, "name" | "batches" | "pick">) {
+export function Continue({ userId, recipe, equipment, library }: Omit<DashboardProps, "name" | "batches" | "pick">) {
   if (recipe.status === "none") {
     return (
       <section className={styles.panel} aria-labelledby="continue-title">
@@ -55,7 +55,7 @@ function Continue({ userId, recipe, equipment, library }: Omit<DashboardProps, "
   return <LazyContinueRecipe userId={userId} recipe={recipe} equipment={equipment} styles={library.styles} />;
 }
 
-function Batches({ batches }: { batches: RecentBatches | null }) {
+export function Batches({ batches }: { batches: RecentBatches | null }) {
   return (
     <section className={styles.panel} aria-labelledby="batches-title">
       <h2 id="batches-title" className={styles.title}>
@@ -122,7 +122,7 @@ function Batches({ batches }: { batches: RecentBatches | null }) {
   );
 }
 
-function BuildAroundPanel({ userId, pick }: { userId: string; pick: BuildAround }) {
+export function BuildAroundPanel({ userId, pick }: { userId: string; pick: BuildAround }) {
   const hop = pick.type === "hop";
   return (
     <section className={styles.panel} aria-labelledby="build-around-title">
@@ -146,8 +146,11 @@ function BuildAroundPanel({ userId, pick }: { userId: string; pick: BuildAround 
   );
 }
 
+export function showsBatches({ recipe, batches }: DashboardProps): boolean {
+  return recipe.status !== "none" || batches === null || batches.batches.length > 0;
+}
+
 export function Dashboard(props: DashboardProps) {
-  const showBatches = props.recipe.status !== "none" || props.batches === null || props.batches.batches.length > 0;
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -156,7 +159,7 @@ export function Dashboard(props: DashboardProps) {
       </header>
       <div className={styles.panels}>
         <Continue userId={props.userId} recipe={props.recipe} equipment={props.equipment} library={props.library} />
-        {showBatches && <Batches batches={props.batches} />}
+        {showsBatches(props) && <Batches batches={props.batches} />}
         <BuildAroundPanel userId={props.userId} pick={props.pick} />
       </div>
     </div>

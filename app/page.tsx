@@ -1,6 +1,7 @@
 import { ENGINE_VERSION } from "@krausenbrew/brew-calc";
 import { starters, type Starter } from "@krausenbrew/catalog";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { displayName } from "../lib/account/display-name";
 import { listRecentBatches } from "../lib/batch/repository";
 import { pickBuildAround } from "../lib/home/build-around";
@@ -11,8 +12,10 @@ import { format, type FitKey } from "../lib/recipe/style-fit";
 import { listEquipmentOrCreate, loadLatestRecipe } from "../lib/recipe/repository";
 import { beerColour, starterAmounts, workbenchNumbers } from "../lib/recipe/workbench";
 import { createClient } from "../lib/supabase/server";
+import { parseUi, UI_COOKIE } from "../lib/ui-version";
 import { getUser } from "./app-nav";
 import { Dashboard } from "./dashboard";
+import { DashboardV2 } from "./dashboard-v2";
 import styles from "./home.module.css";
 import nav from "./nav.module.css";
 import { Workbench } from "./workbench/workbench";
@@ -68,6 +71,7 @@ export default async function Home() {
   const user = await getUser();
   const supabase = user && (await createClient());
   if (user && supabase) {
+    const View = parseUi((await cookies()).get(UI_COOKIE)?.value) === "2" ? DashboardV2 : Dashboard;
     const [recipe, equipment, library, batches] = await Promise.all([
       loadLatestRecipe(supabase),
       listEquipmentOrCreate(supabase),
@@ -76,7 +80,7 @@ export default async function Home() {
     ]);
     return (
       <main data-engine-version={ENGINE_VERSION}>
-        <Dashboard
+        <View
           userId={user.id}
           name={displayName(user.user_metadata)}
           recipe={recipe}

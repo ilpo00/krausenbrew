@@ -1,0 +1,51 @@
+.page {
+  --page-width: 40rem;
+}
+
+.page h1 {
+  font-size: var(--v2-text-title);
+  font-weight: var(--v2-weight-heavy);
+  line-height: 1;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid color-mix(in srgb, var(--v2-on-foam) 22%, transparent);
+  border-radius: var(--radius-card);
+}
+
+.row[data-beer] {
+  border-color: var(--v2-beer);
+  background: var(--v2-beer);
+  color: var(--v2-on-beer);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  flex: 1 0 100%;
+  min-width: 0;
+  min-height: 48px;
+  color: inherit;
+  font-size: var(--v2-text-lg);
+  font-weight: var(--v2-weight-heavy);
+}
+
+.name:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
