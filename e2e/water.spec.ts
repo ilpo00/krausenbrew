@@ -306,3 +306,127 @@ test.describe("water chemistry", () => {
     expect((await api.from("water_profile").select("id")).data).toHaveLength(0);
   });
 });
+
+test.describe("water profiles, new look", () => {
+  test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
+  test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
+  test.use({ viewport: { width: 393, height: 852 } });
+
+  const card = (page: Page, name: string) => page.getByRole("region", { name });
+  const edit = (page: Page, name: string) => page.getByRole("button", { name: `Edit ${name}`, exact: true });
+  const value = (page: Page, name: string, ion: string) =>
+    card(page, name).locator("dl > div").filter({ hasText: ion }).locator("dd");
+  const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+  async function newLook(page: Page, context: BrowserContext, baseURL: string, tag: string, names: string[] = ["Tap"]) {
+    await signIn(page, tag);
+    const api = await serverClient(context);
+    for (const name of names) {
+      const created = await api.from("water_profile").insert({ id: crypto.randomUUID(), name, schema_version: 1, body: TAP });
+      expect(created.error).toBeNull();
+    }
+    await context.addCookies([{ name: "ui", value: "2", url: baseURL }]);
+    await page.goto("/water");
+    return api;
+  }
+
+  test("shows names and ions, and saves from one tap away", async ({ page, context, baseURL }) => {
+    await newLook(page, context, baseURL!, "water-v2-save");
+    await expect(page.getByRole("heading", { name: "Tap", level: 2 })).toBeVisible();
+    for (const [ion, ppm] of [["Calcium", 50], ["Magnesium", 10], ["Sodium", 15], ["Chloride", 30], ["Sulfate", 40], ["Bicarbonate", 122]] as const) {
+      await expect(value(page, "Tap", ion)).toHaveText(String(ppm));
+      await expect(value(page, "Tap", ion)).toBeVisible();
+    }
+    await expect(card(page, "Tap").getByLabel("Name")).toBeHidden();
+    await expect(card(page, "Tap").getByLabel("Calcium")).toBeHidden();
+
+    await edit(page, "Tap").click();
+    await expect(card(page, "Tap").getByLabel("Name")).toBeVisible();
+    await card(page, "Tap").getByLabel("Calcium").fill("80");
+    await card(page, "Tap").getByRole("button", { name: "Save Tap" }).click();
+    await expect(page.getByRole("status")).toHaveText(/^Saved\./);
+    await expect(page.getByRole("status")).toBeFocused();
+    await expect(value(page, "Tap", "Calcium")).toHaveText("80");
+    await expect(card(page, "Tap").getByLabel("Calcium")).toBeVisible();
+  });
+
+  test("keeps one draft and returns focus on Cancel", async ({ page, context, baseURL }) => {
+    await newLook(page, context, baseURL!, "water-v2-draft", []);
+    const add = page.getByRole("button", { name: "New profile" });
+    await add.click();
+    const name = card(page, "New profile").getByLabel("Name");
+    await expect(name).toBeFocused();
+    await add.click();
+    await expect(card(page, "New profile")).toHaveCount(1);
+    await expect(name).toBeFocused();
+    await card(page, "New profile").getByRole("button", { name: "Cancel" }).click();
+    await expect(card(page, "New profile")).toHaveCount(0);
+    await expect(add).toBeFocused();
+  });
+
+  test("shows a range error on the focused field", async ({ page, context, baseURL }) => {
+    await newLook(page, context, baseURL!, "water-v2-invalid");
+    await edit(page, "Tap").click();
+    await card(page, "Tap").getByLabel("Sulfate").fill("1001");
+    await card(page, "Tap").getByRole("button", { name: "Save Tap" }).click();
+    await expect(page.getByText("Sulfate must be between 0 and 1000 ppm.")).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText(/out of range/);
+    await expect(card(page, "Tap").getByLabel("Sulfate")).toBeVisible();
+    await expect(card(page, "Tap").getByLabel("Sulfate")).toBeFocused();
+  });
+
+  test("marks a closed card with pending edits as Not saved", async ({ page, context, baseURL }) => {
+    await newLook(page, context, baseURL!, "water-v2-unsaved");
+    const tap = card(page, "Tap");
+    await edit(page, "Tap").click();
+    await tap.getByLabel("Calcium").fill("80");
+    await edit(page, "Tap").click();
+    await expect(tap.getByText("Not saved")).toBeVisible();
+    await expect(value(page, "Tap", "Calcium")).toHaveText("50");
+
+    await edit(page, "Tap").click();
+    await tap.getByRole("button", { name: "Save Tap" }).click();
+    await expect(page.getByRole("status")).toHaveText(/^Saved\./);
+    await edit(page, "Tap").click();
+    await expect(value(page, "Tap", "Calcium")).toHaveText("80");
+    await expect(tap.getByText("Not saved")).toHaveCount(0);
+
+    await edit(page, "Tap").click();
+    await tap.getByLabel("Calcium").fill("90");
+    await expect(page.getByRole("status")).toHaveCount(0);
+  });
+
+  test("deletes from the editor after a confirmation", async ({ page, context, baseURL }) => {
+    await newLook(page, context, baseURL!, "water-v2-delete");
+    await edit(page, "Tap").click();
+    const remove = page.getByRole("button", { name: "Delete Tap" });
+    await remove.click();
+    await expect(page.getByRole("button", { name: "Keep it" })).toBeFocused();
+    await page.getByRole("button", { name: "Keep it" }).click();
+    await expect(remove).toBeFocused();
+    await remove.click();
+    await page.getByRole("button", { name: "Delete profile" }).click();
+    await expect(card(page, "Tap")).toHaveCount(0);
+    await expect(page.getByRole("status")).toHaveText("Deleted \u201cTap\u201d.");
+    await expect(page.getByRole("status")).toBeFocused();
+  });
+
+  test("fits 393 and 360 px with a long name, closed and open", async ({ page, context, baseURL }) => {
+    const long = "W".repeat(100);
+    await newLook(page, context, baseURL!, "water-v2-fits", [long, "Tap"]);
+    for (const width of [393, 360]) {
+      await page.setViewportSize({ width, height: 852 });
+      for (const name of [long, "Tap"]) {
+        expect((await edit(page, name).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      expect(await fits(page), `closed at ${width}`).toBe(true);
+      await edit(page, long).click();
+      await edit(page, "Tap").click();
+      await page.getByRole("button", { name: `Delete ${long}` }).click();
+      expect(await fits(page), `open at ${width}`).toBe(true);
+      await page.getByRole("button", { name: "Keep it" }).click();
+      await edit(page, long).click();
+      await edit(page, "Tap").click();
+    }
+  });
+});

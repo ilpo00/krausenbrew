@@ -9,7 +9,7 @@ import styles from "./water.module.css";
 type Item = { id: string; profile: WaterProfile | null };
 type Focus = { to: "notice" | "add" };
 
-export function WaterView({ initial }: { initial: WaterProfile[] }) {
+export function WaterView({ initial, v2 }: { initial: WaterProfile[]; v2?: boolean }) {
   const [items, setItems] = useState<Item[]>(() => initial.map((profile) => ({ id: profile.id, profile })));
   const [notice, setNotice] = useState<string | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
@@ -46,6 +46,7 @@ export function WaterView({ initial }: { initial: WaterProfile[] }) {
           <li key={item.id}>
             <ProfileForm
               id={item.id}
+              v2={v2}
               initial={item.profile}
               onSaved={(profile) =>
                 setItems((current) => current.map((other) => (other.id === item.id ? { ...other, profile } : other)))
