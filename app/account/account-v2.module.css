@@ -1,0 +1,43 @@
+.page {
+  --page-width: 40rem;
+  --warn: var(--v2-on-foam);
+  --danger: var(--v2-on-foam);
+  line-height: 1.35;
+}
+
+.page > h1 {
+  font-size: var(--v2-text-title);
+  font-weight: var(--v2-weight-heavy);
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+}
+
+.page dialog {
+  --mute: color-mix(in srgb, var(--v2-on-foam) 65%, var(--v2-foam));
+}
+
+.details {
+  margin-top: var(--space-6);
+  border-block: 2px solid var(--line);
+}
+
+.details summary {
+  min-height: 44px;
+  line-height: 44px;
+  font-size: var(--v2-text-md);
+  font-weight: var(--v2-weight-bold);
+  cursor: pointer;
+}
+
+.details summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.details > :not(summary) {
+  margin-top: var(--space-3);
+}
+
+.details > :last-child {
+  margin-bottom: var(--space-3);
+}

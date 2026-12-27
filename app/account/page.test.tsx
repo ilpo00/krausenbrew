@@ -100,4 +100,35 @@ describe("/account", () => {
     const html = await render();
     expect(html).toMatch(new RegExp(`<input id="display-name"[^>]*maxLength="40"[^>]*value="${value}"`, "i"));
   });
+
+  it("keeps the old view, with no disclosure, without the ui cookie", async () => {
+    const html = await render();
+    expect(html).toMatch(/^<main[^>]*><h1/);
+    expect(html).not.toContain("<details");
+  });
+
+  it("shows the essentials at rest and the rest in a closed Details with the new look", async () => {
+    auth.ui = "2";
+    const html = await render();
+    expect(html).toMatch(/^<main><div[^>]*><h1/);
+    const parts = html.match(/^(.*)(<details[^>]*>)(.*)<\/details>(.*)$/);
+    expect(parts).not.toBeNull();
+    const [, before, opening, inside, after] = parts!;
+
+    const atRest = ["brewer@example.com", 'id="display-name"', ">Sign out</button>", ">Download my data</button>"].map((text) => before.indexOf(text));
+    expect(atRest).not.toContain(-1);
+    expect(atRest).toEqual([...atRest].sort((a, b) => a - b));
+
+    expect(opening).not.toMatch(/ open\b/);
+    expect(inside).toMatch(/^<summary>Details<\/summary>/);
+    expect(inside).toContain("<dt>Signed in with</dt><dd>Email code</dd>");
+    expect(inside).toContain(">Sign out everywhere</button>");
+    expect(inside).toMatch(/href="\/equipment"[^>]*>Equipment<\/a>/);
+    expect(inside).toMatch(/href="\/water"[^>]*>Water<\/a>/);
+    expect(inside).toMatch(/Appearance<\/legend>.*<\/fieldset><label[^>]*><input type="checkbox"[^>]* checked=""[^>]*\/>New look<\/label>$/);
+    expect(before).not.toContain("Sign out everywhere");
+
+    expect(after).toMatch(/^<h2[^>]*>Delete account<\/h2><div><button [^>]*>Delete account<\/button><\/div><\/div><\/main>$/);
+    expect(html).not.toContain("<dialog");
+  });
 });
