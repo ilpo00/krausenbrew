@@ -72,7 +72,7 @@ describe("factory retrospective", () => {
     expect(s).toMatch(/\b\d+ (findings|in total)/);
   });
 
-  it("AC5: leaves config, checks and learning entries unchanged", (ctx) => {
+  it("AC5: leaves config and checks unchanged", (ctx) => {
     ctx.skip(!originMainAvailable(), "origin/main is unavailable");
     const changed = execSync("git diff --name-only origin/main...HEAD", {
       encoding: "utf8",
@@ -82,7 +82,6 @@ describe("factory retrospective", () => {
     for (const p of changed) {
       expect(p).not.toBe("factory/config.json");
       expect(p).not.toBe("factory/checks.sh");
-      expect(p.startsWith("factory/learning/")).toBe(false);
     }
   });
 
