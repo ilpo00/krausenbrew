@@ -1,5 +1,5 @@
 import { catalog, type CatalogItem, type IngredientType, type Starter } from "@krausenbrew/catalog";
-import { DEFAULT_MASH_STEP_ID, newRecipeBody, type FermentableLine, type HopLine, type RecipeBody, type YeastLine } from "./body";
+import { DEFAULT_MASH_STEP_ID, DEFAULT_MASH_TIME_MIN, newRecipeBody, type FermentableLine, type HopLine, type RecipeBody, type YeastLine } from "./body";
 import { roundHopG, roundKg } from "../batch/format";
 import { newLine } from "./edit";
 
@@ -27,6 +27,6 @@ export function starterToBody(starter: Starter): RecipeBody {
     fermentables,
     hops,
     yeasts,
-    mashSteps: [{ id: DEFAULT_MASH_STEP_ID, temperatureC: starter.mashTemperatureC, timeMin: null }],
+    mashSteps: [{ id: DEFAULT_MASH_STEP_ID, temperatureC: starter.mashTemperatureC, timeMin: DEFAULT_MASH_TIME_MIN }],
   };
 }
