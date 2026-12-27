@@ -1,9 +1,11 @@
+import { starters } from "@krausenbrew/catalog";
 import type { ReactElement, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { EQUIPMENT, WATER, recipe } from "../../../../lib/batch/fixture";
 import { generateSteps } from "../../../../lib/batch/brew-day";
 import { buildBatchBody } from "../../../../lib/batch/snapshot";
+import { starterToBody } from "../../../../lib/recipe/starter";
 import { Checklist } from "./checklist";
 
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
@@ -56,6 +58,14 @@ describe("Checklist", () => {
 
   it("shows nothing as ticked for a batch saved without ticks", () => {
     expect(html()).not.toContain('checked=""');
+  });
+
+  it("lists the dry hop of the Citra starter before its warm finish", () => {
+    const citra = starters.find((starter) => starter.slug === "citra-pale-ale")!;
+    const next = buildBatchBody({ recipeId: "r1", recipe: { ...starterToBody(citra), equipmentProfileId: base.equipmentProfileId }, equipment: EQUIPMENT, waterProfiles: WATER })!;
+    const text = renderToStaticMarkup(<Checklist body={next} batchId="b1" onToggle={() => undefined} />);
+    expect(text.indexOf("Primary: ")).toBeLessThan(text.indexOf("Dry hop: "));
+    expect(text.indexOf("Dry hop: ")).toBeLessThan(text.indexOf("Warm finish: "));
   });
 
   it("has no timer, countdown or time element", () => {

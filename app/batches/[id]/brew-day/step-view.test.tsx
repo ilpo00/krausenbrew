@@ -1,3 +1,5 @@
+import { ebcToSrm } from "@krausenbrew/brew-calc";
+import { starters } from "@krausenbrew/catalog";
 import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -7,7 +9,7 @@ import { stepCopy } from "../../../../lib/batch/brew-day-copy";
 import { EQUIPMENT, WATER, recipe } from "../../../../lib/batch/fixture";
 import { LOCK_TEXT, LockNotice } from "../../../../lib/batch/lock-notice";
 import { buildBatchBody } from "../../../../lib/batch/snapshot";
-import { ebcToSrm } from "@krausenbrew/brew-calc";
+import { starterToBody } from "../../../../lib/recipe/starter";
 import { beerColour } from "../../../../lib/recipe/workbench";
 import { TEXT } from "./messages";
 import { StepByStep } from "./step-by-step";
@@ -109,6 +111,15 @@ describe("v2 step view", () => {
     expect(buttons(list).map((item) => item.label)).toEqual(expected);
     expect(buttons(list).filter((item) => item.attributes.includes('aria-current="step"'))).toHaveLength(1);
     expect(html).toContain('aria-expanded="true"');
+  });
+
+  it("lists the dry hop of the Citra starter before its warm finish", () => {
+    const citra = starters.find((starter) => starter.slug === "citra-pale-ale")!;
+    const body = buildBatchBody({ recipeId: "r1", recipe: { ...starterToBody(citra), equipmentProfileId: base.equipmentProfileId }, equipment: EQUIPMENT, waterProfiles: WATER })!;
+    const steps = generateSteps(body.recipe_snapshot.recipe, body.calc_snapshot);
+    const html = view({ body, steps, listOpen: true });
+    const labels = buttons(html.slice(html.indexOf("<ol"), html.indexOf("</ol>"))).map((item) => item.label.split(":")[0]);
+    expect(labels.slice(labels.indexOf("Primary"))).toEqual(["Primary", "Dry hop", "Warm finish"]);
   });
 
   it("offers Mark as not done instead of Done on a ticked step", () => {
