@@ -4,7 +4,7 @@ import { loadOrCreateProfile } from "../equipment/repository";
 import type { OwnLibrary } from "../library/repository";
 import { validateRecipeBody, withWater, type RecipeBody } from "./body";
 
-export type RecipeSummary = { id: string; name: string; updatedAt: string; styleName: string | null };
+export type RecipeSummary = { id: string; name: string; updatedAt: string; styleName: string | null; body: RecipeBody | null };
 export type EquipmentOption = { id: string; name: string; body: EquipmentBody };
 export type LoadedRecipe = { status: "found"; version: number; body: RecipeBody } | { status: "missing" | "failed" };
 export type LatestRecipe =
@@ -54,7 +54,7 @@ export async function loadConflictRevision(supabase: SupabaseClient, id: string)
 export async function listRecipes(supabase: SupabaseClient, library: OwnLibrary | null): Promise<RecipeSummary[] | null> {
   const { data, error } = await supabase
     .from("recipe")
-    .select("id, name, updated_at, style_id")
+    .select("id, name, updated_at, style_id, body")
     .is("deleted_at", null)
     .order("updated_at", { ascending: false });
   if (error) return null;
@@ -64,6 +64,7 @@ export async function listRecipes(supabase: SupabaseClient, library: OwnLibrary 
     name: row.name,
     updatedAt: row.updated_at,
     styleName: row.style_id ? (styleNames.get(row.style_id) ?? null) : null,
+    body: validateRecipeBody(row.body) ? withWater(row.body) : null,
   }));
 }
 

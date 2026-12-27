@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { recipe } from "../batch/fixture";
 import { PRESET, PRESET_NAME } from "../equipment/preset";
-import { listEquipmentOrCreate, loadLatestRecipe } from "./repository";
+import { listEquipmentOrCreate, listRecipes, loadLatestRecipe } from "./repository";
 
 type Result = { data: unknown; error: unknown };
 
@@ -33,6 +33,25 @@ describe("loadLatestRecipe", () => {
     expect(await loadLatestRecipe(fakeClient({ data: null, error: null }))).toEqual({ status: "none" });
     expect(await loadLatestRecipe(fakeClient({ data: null, error: { message: "x" } }))).toEqual({ status: "failed" });
     expect(await loadLatestRecipe(fakeClient({ data: { id: "r1", name: "x", style_id: null, body: {} }, error: null }))).toEqual({ status: "failed" });
+  });
+});
+
+describe("listRecipes", () => {
+  it("selects body and returns it validated, or null when it is invalid", async () => {
+    const steps: unknown[][] = [];
+    const { water, ...withoutWater } = recipe();
+    expect(water).toBeDefined();
+    const rows = [
+      { id: "r1", name: "Good", updated_at: "2026-12-01T00:00:00Z", style_id: null, body: withoutWater },
+      { id: "r2", name: "Bad", updated_at: "2026-11-01T00:00:00Z", style_id: null, body: {} },
+    ];
+    const chain: Record<string, unknown> = { then: (resolve: (value: unknown) => unknown) => resolve({ data: rows, error: null }) };
+    for (const method of ["select", "is", "order"]) chain[method] = (...args: unknown[]) => (steps.push([method, ...args]), chain);
+    const listed = await listRecipes({ from: () => chain } as unknown as SupabaseClient, null);
+    expect(steps[0]).toEqual(["select", "id, name, updated_at, style_id, body"]);
+    expect(listed?.map((row) => row.id)).toEqual(["r1", "r2"]);
+    expect(listed?.[0].body).toMatchObject({ name: "Pale ale", water: expect.anything() });
+    expect(listed?.[1].body).toBeNull();
   });
 });
 
