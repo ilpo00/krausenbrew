@@ -62,8 +62,8 @@ const EXPECTED: [string, keyof typeof STEP_COPY][] = [
   ["record-og", "recordOg"],
   ["pitch", "pitch"],
   ["ferm-p", "fermentationStep"],
-  ["ferm-w", "fermentationStep"],
   ["hop-h-dry", "dryHop"],
+  ["ferm-w", "fermentationStep"],
   ["misc-m-ferm", "fermentationMisc"],
   ["misc-m-pack", "packagingMisc"],
 ];

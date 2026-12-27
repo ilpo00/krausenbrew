@@ -120,14 +120,15 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
   if (recipe.yeasts.length > 0) {
     steps.push({ id: "pitch", title: "Pitch the yeast", details: recipe.yeasts.map((line) => line.name) });
   }
-  for (const step of fermentationSteps) {
+  const fermentation = fermentationSteps.map((step): Step => {
     const days = amount(step.days, step.days === 1 ? "day" : "days");
     const temperature = amount(step.temperatureC, "°C");
-    steps.push({ id: `ferm-${step.id}`, title: `${step.name}: ${temperature} for ${days}`, details: [], amount: temperature });
-  }
-  for (const line of recipe.hops.filter((hop) => hop.use === "dryHop")) {
-    steps.push(hopStep(line, `Dry hop: ${hopText(line)}`, ["At the end of primary"]));
-  }
+    return { id: `ferm-${step.id}`, title: `${step.name}: ${temperature} for ${days}`, details: [], amount: temperature };
+  });
+  const dryHops = recipe.hops
+    .filter((hop) => hop.use === "dryHop")
+    .map((line) => hopStep(line, `Dry hop: ${hopText(line)}`, ["At the end of primary"]));
+  steps.push(...fermentation.slice(0, 1), ...dryHops, ...fermentation.slice(1));
   for (const line of allMisc.filter((item) => item.stage === "fermentation" || item.stage === "packaging")) {
     steps.push(miscStep(line, ""));
   }

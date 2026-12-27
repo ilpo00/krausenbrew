@@ -84,4 +84,24 @@ describe("ticks against the generated steps", () => {
     expect(done).toEqual(["pitch"]);
     for (const id of ["grain", "grain-extract", "late-fl", "ferm-p"]) expect(ids).toContain(id);
   });
+
+  it("keeps a saved dry-hop tick on the dry hop after the primary", () => {
+    const base = recipe();
+    const next = {
+      ...base,
+      hops: [...base.hops, { ...base.hops[0], id: "dry", use: "dryHop" as const }],
+      fermentationSteps: [
+        { id: "p", name: "Primary", temperatureC: 18, days: 7 },
+        { id: "w", name: "Warm finish", temperatureC: 21, days: 3 },
+      ],
+    };
+    const b = buildBatchBody({ recipeId: "r1", recipe: next, equipment: EQUIPMENT, waterProfiles: WATER })!;
+    const steps = generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot);
+    const ticked = new Set(["hop-dry"]);
+    expect(steps.slice(-3).map((step) => [step.id, ticked.has(step.id)])).toEqual([
+      ["ferm-p", false],
+      ["hop-dry", true],
+      ["ferm-w", false],
+    ]);
+  });
 });
