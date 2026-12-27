@@ -7,6 +7,7 @@ import { lovibondToEbc, oneDecimal, round } from "../../lib/library/colour";
 import type { OwnIngredient, OwnStyle } from "../../lib/library/repository";
 import { searchOwn } from "../../lib/library/search";
 import type { StyleBody } from "../../lib/library/style";
+import v2Page from "../v2-page.module.css";
 import { deleteCustomIngredient, deleteCustomStyle } from "./actions";
 import { DeleteDialog, type DeleteState } from "./delete-dialog";
 import { Notice } from "./form-parts";
@@ -25,11 +26,13 @@ import {
 } from "./messages";
 import { StyleForm } from "./style-form";
 import styles from "./library.module.css";
+import v2Styles from "./library-v2.module.css";
 
 type Props = {
   initialIngredients: OwnIngredient[];
   initialStyles: OwnStyle[];
   loadFailed: boolean;
+  v2?: boolean;
 };
 
 type Row = {
@@ -37,6 +40,7 @@ type Row = {
   name: string;
   type: keyof typeof KIND_LABEL;
   origin: "Catalogue" | "Yours";
+  main: ReactNode;
   values: ReactNode;
   typical: boolean;
   own?: Own;
@@ -81,6 +85,15 @@ function styleValues(body: StyleBody): ReactNode {
   );
 }
 
+function fermentableMain(body: FermentableBody): ReactNode {
+  return (
+    <>
+      <span>{withUnit(body.potentialPpg, "PPG")}</span>
+      <span>{withUnit(oneDecimal(lovibondToEbc(body.colourLovibond)), "EBC")}</span>
+    </>
+  );
+}
+
 function catalogRow(item: CatalogItem): Row {
   const values =
     item.type === "fermentable"
@@ -88,7 +101,8 @@ function catalogRow(item: CatalogItem): Row {
       : item.type === "hop"
         ? hopValues(item)
         : yeastValues(item);
-  return { key: `catalogue-${item.type}-${item.id}`, name: item.name, type: item.type, origin: "Catalogue", values, typical: !item.verified };
+  const main = item.type === "fermentable" ? fermentableMain(item) : values;
+  return { key: `catalogue-${item.type}-${item.id}`, name: item.name, type: item.type, origin: "Catalogue", main, values, typical: !item.verified };
 }
 
 function ingredientRow(item: OwnIngredient): Row {
@@ -98,15 +112,17 @@ function ingredientRow(item: OwnIngredient): Row {
       : item.kind === "hop"
         ? hopValues(item.body as HopBody)
         : yeastValues(item.body as YeastBody);
-  return { key: `own-${item.id}`, name: item.name, type: item.kind, origin: "Yours", values, typical: false, own: { type: "ingredient", item } };
+  const main = item.kind === "fermentable" ? fermentableMain(item.body as FermentableBody) : values;
+  return { key: `own-${item.id}`, name: item.name, type: item.kind, origin: "Yours", main, values, typical: false, own: { type: "ingredient", item } };
 }
 
 function styleRow(item: OwnStyle): Row {
   const own: Own = { type: "style", item };
-  return { key: `own-${item.id}`, name: item.name, type: "style", origin: "Yours", values: styleValues(item.body), typical: false, own };
+  const main = `OG ${item.body.ogMin.toFixed(3)}–${item.body.ogMax.toFixed(3)}`;
+  return { key: `own-${item.id}`, name: item.name, type: "style", origin: "Yours", main, values: styleValues(item.body), typical: false, own };
 }
 
-export function LibraryView({ initialIngredients, initialStyles, loadFailed }: Props) {
+export function LibraryView({ initialIngredients, initialStyles, loadFailed, v2 }: Props) {
   const [ingredients, setIngredients] = useState(initialIngredients);
   const [ownStyles, setOwnStyles] = useState(initialStyles);
   const [query, setQuery] = useState("");
@@ -114,6 +130,8 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
   const [deleting, setDeleting] = useState<(Own & DeleteState) | null>(null);
   const [notice, setNotice] = useState<{ text: string } | null>(null);
   const [returnTo, setReturnTo] = useState<{ id: string } | null>(null);
+  const [openRows, setOpenRows] = useState<ReadonlySet<string>>(new Set());
+  const [openForms, setOpenForms] = useState({ ingredient: false, style: false });
   const noticeRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const editBusy = useRef(false);
@@ -137,8 +155,22 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
     setEditing(own);
   }
 
+  function toggleRow(key: string) {
+    setOpenRows((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
+
+  function toggleForm(form: "ingredient" | "style") {
+    if (!openForms[form]) setReturnTo({ id: `${form}-name` });
+    setOpenForms({ ...openForms, [form]: !openForms[form] });
+  }
+
   function cancelEdit(id: string) {
     setEditing(null);
+    setOpenRows((current) => new Set(current).add(`own-${id}`));
     setReturnTo({ id: editButtonId(id) });
   }
 
@@ -185,8 +217,52 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
   ];
   const noneOfYours = ingredients.length === 0 && ownStyles.length === 0 && !loadFailed;
 
-  return (
-    <main className={styles.page}>
+  const rowActions = (own: Own, name: string) => (
+    <span className={styles.rowActions}>
+      <button
+        id={editButtonId(own.item.id)}
+        type="button"
+        className={styles.secondary}
+        aria-label={editName(name)}
+        onClick={() => openEdit(own)}
+      >
+        {MESSAGES.edit}
+      </button>
+      <button
+        id={deleteButtonId(own.item.id)}
+        type="button"
+        className={styles.secondary}
+        aria-label={deleteName(name)}
+        onClick={() => {
+          setNotice(null);
+          setDeleting({ ...own, busy: false, failure: null });
+        }}
+      >
+        {MESSAGES.delete}
+      </button>
+    </span>
+  );
+
+  const createForm = (form: "ingredient" | "style") =>
+    form === "ingredient" ? (
+      <IngredientForm onCreated={(item) => setIngredients((current) => [item, ...current])} />
+    ) : (
+      <StyleForm onCreated={(item) => setOwnStyles((current) => [item, ...current])} />
+    );
+
+  const dialog = deleting && (
+    <DeleteDialog
+      name={deleting.item.name}
+      warning={deleting.type === "style" ? MESSAGES.deleteStyleWarning : MESSAGES.deleteIngredientWarning}
+      busy={deleting.busy}
+      failure={deleting.failure}
+      onCancel={cancelDelete}
+      onConfirm={() => void confirmDelete()}
+    />
+  );
+
+  const content = (
+    <>
       <h1 className={styles.title}>{MESSAGES.title}</h1>
       {loadFailed && (
         <p role="alert" className={styles.notice}>
@@ -203,15 +279,40 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
           type="search"
           name="search"
           autoComplete="off"
-          aria-describedby="library-search-help"
+          aria-describedby={v2 ? undefined : "library-search-help"}
           className={styles.input}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <p id="library-search-help" className={styles.help}>
-          {MESSAGES.searchHelp}
-        </p>
+        {!v2 && (
+          <p id="library-search-help" className={styles.help}>
+            {MESSAGES.searchHelp}
+          </p>
+        )}
       </div>
+      {v2 && (
+        <>
+          <div className={v2Styles.add}>
+            {(["ingredient", "style"] as const).map((form) => (
+              <button
+                key={form}
+                type="button"
+                className={`${styles.secondary} ${v2Styles.addButton}`}
+                aria-expanded={openForms[form]}
+                aria-controls={`library-new-${form}`}
+                onClick={() => toggleForm(form)}
+              >
+                {form === "ingredient" ? MESSAGES.newIngredientTitle : MESSAGES.newStyleTitle}
+              </button>
+            ))}
+          </div>
+          {(["ingredient", "style"] as const).map((form) => (
+            <div key={form} id={`library-new-${form}`} className={`${v2Styles.white} ${v2Styles.newForm}`} hidden={!openForms[form]}>
+              {createForm(form)}
+            </div>
+          ))}
+        </>
+      )}
       {notice && (
         <div className={styles.results}>
           <Notice ref={noticeRef} role="status">
@@ -220,7 +321,7 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
         </div>
       )}
       {editing && (
-        <div className={styles.results}>
+        <div className={v2 ? `${styles.results} ${v2Styles.white}` : styles.results}>
           {editing.type === "ingredient" ? (
             <IngredientForm
               key={editing.item.id}
@@ -260,6 +361,37 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
         {noneOfYours && query.trim() === "" && <p className={styles.help}>{MESSAGES.emptyOwn}</p>}
         {rows.length === 0 ? (
           <p className={styles.help}>{noMatches(query)}</p>
+        ) : v2 ? (
+          <ul className={v2Styles.list}>
+            {rows.map(({ own, ...row }) => {
+              const open = openRows.has(row.key);
+              const detailId = `library-detail-${row.key}`;
+              return (
+                <li key={row.key} className={v2Styles.row}>
+                  <button
+                    type="button"
+                    className={v2Styles.toggle}
+                    aria-expanded={open}
+                    aria-controls={detailId}
+                    onClick={() => toggleRow(row.key)}
+                  >
+                    <span className={v2Styles.name}>
+                      <strong>{row.name}</strong>
+                      <span className={v2Styles.label}>
+                        {KIND_LABEL[row.type]} · {row.origin}
+                      </span>
+                    </span>
+                    <span className={v2Styles.main}>{row.main}</span>
+                  </button>
+                  <div id={detailId} className={v2Styles.detail} hidden={!open}>
+                    <p>{row.values}</p>
+                    {row.typical && <p className={styles.small}>{MESSAGES.typicalValue}</p>}
+                    {own && rowActions(own, row.name)}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
@@ -285,31 +417,7 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
                     <td className={styles.values}>
                       {row.values}
                       {row.typical && <span className={`${styles.small} ${styles.typical}`}>{MESSAGES.typicalValue}</span>}
-                      {own && (
-                        <span className={styles.rowActions}>
-                          <button
-                            id={editButtonId(own.item.id)}
-                            type="button"
-                            className={styles.secondary}
-                            aria-label={editName(row.name)}
-                            onClick={() => openEdit(own)}
-                          >
-                            {MESSAGES.edit}
-                          </button>
-                          <button
-                            id={deleteButtonId(own.item.id)}
-                            type="button"
-                            className={styles.secondary}
-                            aria-label={deleteName(row.name)}
-                            onClick={() => {
-                              setNotice(null);
-                              setDeleting({ ...own, busy: false, failure: null });
-                            }}
-                          >
-                            {MESSAGES.delete}
-                          </button>
-                        </span>
-                      )}
+                      {own && rowActions(own, row.name)}
                     </td>
                     <td className={styles.originCol}>{row.origin}</td>
                   </tr>
@@ -319,20 +427,20 @@ export function LibraryView({ initialIngredients, initialStyles, loadFailed }: P
           </div>
         )}
       </section>
-      <div className={styles.forms}>
-        <IngredientForm onCreated={(item) => setIngredients((current) => [item, ...current])} />
-        <StyleForm onCreated={(item) => setOwnStyles((current) => [item, ...current])} />
-      </div>
-      {deleting && (
-        <DeleteDialog
-          name={deleting.item.name}
-          warning={deleting.type === "style" ? MESSAGES.deleteStyleWarning : MESSAGES.deleteIngredientWarning}
-          busy={deleting.busy}
-          failure={deleting.failure}
-          onCancel={cancelDelete}
-          onConfirm={() => void confirmDelete()}
-        />
+      {!v2 && (
+        <div className={styles.forms}>
+          {createForm("ingredient")}
+          {createForm("style")}
+        </div>
       )}
+      {v2 ? <div className={v2Styles.white}>{dialog}</div> : dialog}
+    </>
+  );
+
+  if (!v2) return <main className={styles.page}>{content}</main>;
+  return (
+    <main>
+      <div className={`${v2Page.page} ${v2Styles.page}`}>{content}</div>
     </main>
   );
 }

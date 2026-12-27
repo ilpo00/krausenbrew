@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { listOwn } from "../../lib/library/repository";
 import { createClient } from "../../lib/supabase/server";
+import { isV2 } from "../ui-v2";
 import { LibraryView } from "./library-view";
 
 export default async function LibraryPage() {
@@ -15,6 +16,7 @@ export default async function LibraryPage() {
       initialIngredients={own?.ingredients ?? []}
       initialStyles={own?.styles ?? []}
       loadFailed={own === null}
+      v2={await isV2()}
     />
   );
 }
