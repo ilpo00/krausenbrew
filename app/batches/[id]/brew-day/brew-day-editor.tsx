@@ -7,12 +7,15 @@ import { LOCK_TEXT, LockNotice, ReadOnlyFrame } from "../../../../lib/batch/lock
 import { useBatchDocument } from "../../../../lib/batch/use-batch-document";
 import { DeletedNotice } from "../../../../lib/outbox/deleted-notice";
 import { getSupabaseEnv } from "../../../../lib/supabase/env";
+import type { UiVersion } from "../../../../lib/ui-version";
 import { Checklist } from "./checklist";
 import { TEXT, statusView, type StatusView } from "./messages";
+import { StepByStep } from "./step-by-step";
 import { useWakeLock } from "./use-wake-lock";
 import styles from "./brew-day.module.css";
 
 type Props = {
+  ui: UiVersion;
   userId: string;
   batchId: string;
   server: { version: number; body: BatchBody; recipeId: string | null } | null;
@@ -21,7 +24,7 @@ type Props = {
 const SAVING: StatusView = { text: TEXT.saving, signIn: false };
 const SAVED: StatusView = { text: TEXT.saved, signIn: false };
 
-export function BrewDayEditor({ userId, batchId, server }: Props) {
+export function BrewDayEditor({ ui, userId, batchId, server }: Props) {
   const focusHeading = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -85,6 +88,21 @@ export function BrewDayEditor({ userId, batchId, server }: Props) {
     return <p role="alert" className={styles.notice}>{TEXT.loadFailed}</p>;
   }
   if (writable && phase === "opening") return <p className={styles.notice}>{TEXT.opening}</p>;
+
+  if (ui === "2") {
+    return (
+      <StepByStep
+        body={body}
+        batchId={batchId}
+        writable={writable}
+        view={view}
+        localStoreFailed={localStoreFailed}
+        lockNotice={writable ? null : <LockNotice progress={progress} hasBatch onTakeOver={takeOver} />}
+        headingRef={headingRef}
+        onToggle={toggle}
+      />
+    );
+  }
 
   return (
     <>
