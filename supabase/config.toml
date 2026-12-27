@@ -27,11 +27,17 @@ site_url = "http://localhost:3000"
 additional_redirect_urls = ["http://localhost:3000/**", "http://localhost:3000/auth/callback"]
 enable_signup = true
 
+[auth.rate_limit]
+token_verifications = 30
+sign_in_sign_ups = 30
+email_sent = 2
+
 [auth.email]
 enable_signup = true
 enable_confirmations = false
 otp_length = 6
 otp_expiry = 600
+max_frequency = "1s"
 
 [auth.email.template.confirmation]
 subject = "Your Krausenbrew sign-in code"
