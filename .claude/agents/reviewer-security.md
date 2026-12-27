@@ -2,7 +2,7 @@
 name: reviewer-security
 description: Factory review lens. Reviews a job branch for security issues and writes round-N/review-security.md.
 tools: Read, Grep, Glob, Bash, Write
-model: sonnet
+model: claude-sonnet-5-6
 effort: medium
 ---
 

@@ -2,7 +2,7 @@
 name: spec-writer
 description: Factory step 2. Turns an accepted GitHub issue and intake's scope into factory/jobs/<job-id>/spec.md with testable acceptance criteria.
 tools: Read, Grep, Glob, Bash, Write
-model: sonnet
+model: claude-sonnet-5-6
 effort: medium
 ---
 

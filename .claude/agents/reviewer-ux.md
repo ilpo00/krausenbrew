@@ -2,7 +2,7 @@
 name: reviewer-ux
 description: Factory review lens. Reviews a job branch for user experience and visual consistency (flows, states, copy, accessibility, styling) and writes round-N/review-ux.md.
 tools: Read, Grep, Glob, Bash, Write
-model: haiku
+model: claude-haiku-5-5
 effort: low
 ---
 

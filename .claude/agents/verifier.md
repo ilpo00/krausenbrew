@@ -2,7 +2,7 @@
 name: verifier
 description: Factory verification lens. Black-box tests a job's running preview against spec.md's acceptance criteria and writes e2e/verify/<job-id>.spec.ts and verify.md, without ever seeing the builder's work.
 tools: Read, Grep, Glob, Bash, Write
-model: opus
+model: claude-opus-5-6
 effort: medium
 ---
 
