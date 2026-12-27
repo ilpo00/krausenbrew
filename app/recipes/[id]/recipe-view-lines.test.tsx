@@ -5,6 +5,7 @@ import { NBSP } from "../../../lib/recipe/fields";
 import { newRecipeBody, type RecipeBody } from "../../../lib/recipe/body";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import type { LineState } from "./line-disclosure";
+import { TEXT } from "./messages";
 import { RecipeView, type Actions } from "./recipe-view";
 
 const NOOP = {} as Actions;
@@ -34,15 +35,15 @@ const body: RecipeBody = {
 
 const lines = (openId: string | null): LineState => ({ openId, toggle: () => undefined });
 
-function render(state?: LineState) {
+function render(state?: LineState, current: RecipeBody = body) {
   return renderToStaticMarkup(
     <RecipeView
-      body={body}
+      body={current}
       styleOptions={[]}
       equipment={[{ id: "e1", name: "Brew Monk", body: PRESET }]}
       waterProfiles={[]}
       ingredients={[]}
-      numbers={computeNumbers(body, PRESET)}
+      numbers={computeNumbers(current, PRESET)}
       adding={null}
       substituting={null}
       fitting={null}
@@ -127,5 +128,32 @@ describe("v2 open line", () => {
     expect(html).not.toContain("-toggle");
     expect(html).not.toContain('role="menu"');
     for (const id of ["f1-mass", "f2-mass", "h1-mass", "h2-mass", "y1-attenuation", "m1-amount"]) expect(html).toContain(`id="${id}"`);
+  });
+});
+
+const headings = (html: string) => [...html.matchAll(/<h2\b[^>]*>(.*?)<\/h2>/g)].map((match) => match[1]);
+
+describe("v2 section order", () => {
+  const twoOfEach: RecipeBody = { ...body, yeasts: [...body.yeasts, { id: "y2", name: "Saison", attenuation: 0.85 }] };
+  const html = () => render(lines(null), twoOfEach);
+
+  it("puts the ingredient sections before water, mash and misc", () => {
+    const order = headings(html());
+    for (const ingredient of ["Fermentables", "Hops", "Yeast"]) {
+      expect(order).toContain(ingredient);
+      for (const later of ["Water", "Mash steps", "Misc"]) expect(order.indexOf(ingredient)).toBeLessThan(order.indexOf(later));
+    }
+  });
+
+  it("keeps water, mash, misc, the unverified notice, fermentation and taste after the ingredients", () => {
+    const rendered = html();
+    expect(headings(rendered).slice(2)).toEqual(["Fermentables", "Hops", "Yeast", "Water", "Mash steps", "Misc", "Fermentation", "Taste"]);
+    const notice = rendered.indexOf(TEXT.unverifiedHelp);
+    expect(notice).toBeGreaterThan(rendered.indexOf('id="misc-title"'));
+    expect(notice).toBeLessThan(rendered.indexOf('id="fermentation-title"'));
+  });
+
+  it("keeps Numbers between Basics and Fermentables", () => {
+    expect(headings(html()).slice(0, 3)).toEqual(["Basics", "Numbers", "Fermentables"]);
   });
 });

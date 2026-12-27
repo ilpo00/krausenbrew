@@ -427,6 +427,25 @@ export function RecipeView(props: ViewProps) {
   const baseline = useRef<number | null>(null);
   const setBasic = (patch: Partial<RecipeBody>, mode: EditMode) => actions.edit((current) => ({ ...current, ...patch }), mode);
 
+  const processSections = (
+    <>
+      <WaterSection body={body} profiles={props.waterProfiles} numbers={numbers} edit={actions.edit} />
+
+      <MashSection body={body} edit={actions.edit} actions={actions.mash} menu={props.lines !== undefined} />
+
+      <MiscSection body={body} edit={actions.edit} actions={actions.misc} lines={props.lines} />
+
+      {anyUnverified && <p className={styles.notice}>{TEXT.unverifiedHelp}</p>}
+    </>
+  );
+  const ingredientSections = (
+    <>
+      <Section kind="fermentables" props={props} />
+      <Section kind="hops" props={props} />
+      <Section kind="yeasts" props={props} />
+    </>
+  );
+
   return (
     <>
       {body.clone === true && (
@@ -563,16 +582,17 @@ export function RecipeView(props: ViewProps) {
         )}
       </section>
 
-      <WaterSection body={body} profiles={props.waterProfiles} numbers={numbers} edit={actions.edit} />
-
-      <MashSection body={body} edit={actions.edit} actions={actions.mash} menu={props.lines !== undefined} />
-
-      <MiscSection body={body} edit={actions.edit} actions={actions.misc} lines={props.lines} />
-
-      {anyUnverified && <p className={styles.notice}>{TEXT.unverifiedHelp}</p>}
-      <Section kind="fermentables" props={props} />
-      <Section kind="hops" props={props} />
-      <Section kind="yeasts" props={props} />
+      {props.lines ? (
+        <>
+          {ingredientSections}
+          {processSections}
+        </>
+      ) : (
+        <>
+          {processSections}
+          {ingredientSections}
+        </>
+      )}
 
       <FermentationSection body={body} edit={actions.edit} actions={actions.fermentation} menu={props.lines !== undefined} />
 

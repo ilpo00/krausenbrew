@@ -57,7 +57,7 @@ Tests: `recipe-reading.test.tsx` (content and parity with v1), `recipe-editor-re
 
 ## Editing view (v2)
 
-With `ui` `2`, Edit shows v1's `RecipeView` with its ingredient lines folded (#306). It is the same editor: same fields, ids, actions, gate, outbox, lock and focus request.
+With `ui` `2`, Edit shows v1's `RecipeView` with its ingredient lines folded (#306). It is the same editor: same fields, ids, actions, gate, outbox, lock and focus request. The section order differs: Basics, Numbers, Fermentables, Hops, Yeast, Water, Mash steps, Misc, the unverified notice, Fermentation, Taste (v1 has Water, Mash steps, Misc and the notice above the ingredients) (#325).
 
 - **State:** the open line's id lives in `RecipeEditor` and reaches `RecipeView` as the optional `lines` prop; without it the markup is v1's. One line is open at a time. Changing it flushes staged edits and closes a Substitute or Fit to packs panel. Done editing and losing the lock close it. A picked, substituted or added ingredient opens its line.
 - **Line** (`line-disclosure.tsx`): at rest one button with the amount and name (a yeast shows its attenuation), with the facts and every other value as text. Opening it shows the fields and focuses the amount; Escape in a field closes it. An entry that isn't valid is dropped with the line.
