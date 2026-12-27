@@ -143,6 +143,8 @@ test.describe("account", () => {
     }));
     expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
 
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Menu" }).click();
     const controls = [
       ...(await page.getByRole("navigation", { name: "Main" }).getByRole("link").all()),
       ...(await page.locator("main").locator("a, button").all()),

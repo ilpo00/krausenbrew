@@ -57,7 +57,7 @@
 }
 
 .code {
-  font-size: var(--text-lg);
+  font-size: var(--text-lg) !important;
   letter-spacing: 0.4em;
   text-align: center;
   font-family: var(--font-num);
