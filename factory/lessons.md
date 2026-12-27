@@ -40,3 +40,4 @@ spec writers read it.
 - A one-row layout measured with macOS fonts can wrap on Linux: check 360 px in a Linux browser, with the longest label the row can show (034)
 - A redesigned page must keep the next step for the current state visible and primary, not inside a closed row (035)
 - When a select changes what another field means, set that field in the same edit and remount its input (036)
+- A restyled page must put what the user came to change near the top at phone width, not keep the old section order (038)
