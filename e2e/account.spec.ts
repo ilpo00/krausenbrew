@@ -42,6 +42,12 @@ async function signIn(page: Page, address: string, sent = 1) {
   await expect(page).toHaveURL(onAccount);
 }
 
+async function setLook(page: Page, ui: "1" | "2") {
+  await page.context().addCookies([{ name: "ui", value: ui, url: test.info().project.use.baseURL! }]);
+}
+
+const openDetails = (page: Page) => page.locator("main summary").filter({ hasText: "Details" }).click();
+
 async function serverClient(context: BrowserContext) {
   const cookies = (await context.cookies()).filter((cookie) => /-auth-token(\.\d+)?$/.test(cookie.name));
   const joined = cookies
@@ -79,62 +85,71 @@ test.describe("account", () => {
   test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
   test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
 
-  test("returns to /account after an email-code sign-in and signs out", async ({ page }) => {
-    const address = newAddress("account");
-    await page.goto("/account");
-    await expect(page).toHaveURL(/\/sign-in\?next=\/account$/);
-    await enterCode(page, address);
-    await expect(page).toHaveURL(onAccount);
-    await expect(page.getByRole("heading", { name: "Account", level: 1 })).toBeVisible();
-    await expect(page.getByText(address)).toBeVisible();
-    await expect(page.getByText("Email code", { exact: true })).toBeVisible();
+  for (const ui of ["1", "2"] as const) {
+    test.describe(`with ui=${ui}`, () => {
+      test("returns to /account after an email-code sign-in and signs out", async ({ page }) => {
+        await setLook(page, ui);
+        const address = newAddress("account");
+        await page.goto("/account");
+        await expect(page).toHaveURL(/\/sign-in\?next=\/account$/);
+        await enterCode(page, address);
+        await expect(page).toHaveURL(onAccount);
+        await expect(page.getByRole("heading", { name: "Account", level: 1 })).toBeVisible();
+        await expect(page.getByText(address)).toBeVisible();
+        if (ui === "2") await openDetails(page);
+        await expect(page.getByText("Email code", { exact: true })).toBeVisible();
 
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
-    await expect(page).toHaveURL(/\/sign-in$/);
-    await page.goto("/account");
-    await expect(page).toHaveURL(/\/sign-in\?next=\/account$/);
-  });
+        await page.getByRole("button", { name: "Sign out", exact: true }).click();
+        await expect(page).toHaveURL(/\/sign-in$/);
+        await page.goto("/account");
+        await expect(page).toHaveURL(/\/sign-in\?next=\/account$/);
+      });
 
-  test("downloads the user's own data and nobody else's", async ({ page, context, browser }) => {
-    const other = await browser.newContext();
-    const otherPage = await other.newPage();
-    await signIn(otherPage, newAddress("account-other"));
-    await seed(other, "Other brewer's");
-    await other.close();
+      test("downloads the user's own data and nobody else's", async ({ page, context, browser }) => {
+        await setLook(page, ui);
+        const other = await browser.newContext();
+        const otherPage = await other.newPage();
+        await signIn(otherPage, newAddress("account-other"));
+        await seed(other, "Other brewer's");
+        await other.close();
 
-    await signIn(page, newAddress("account-own"));
-    await seed(context, "My own");
+        await signIn(page, newAddress("account-own"));
+        await seed(context, "My own");
 
-    const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download my data" }).click();
-    const file = await download;
-    expect(file.suggestedFilename()).toMatch(/^krausenbrew-data-\d{4}-\d{2}-\d{2}\.json$/);
-    const text = await readFile(await file.path(), "utf8");
-    const data = JSON.parse(text) as Record<string, unknown>;
-    for (const key of ["recipes", "batches", "readings", "equipment", "water_profiles", "ingredients", "styles", "recipe_generations"]) {
-      expect(data[key], key).toHaveLength(1);
-    }
-    expect(text).toContain("My own");
-    expect(data.recipe_generations).toEqual([expect.objectContaining({ prompt: "My own prompt" })]);
-    expect(text).not.toContain("Other brewer's");
-  });
+        const download = page.waitForEvent("download");
+        await page.getByRole("button", { name: "Download my data" }).click();
+        const file = await download;
+        expect(file.suggestedFilename()).toMatch(/^krausenbrew-data-\d{4}-\d{2}-\d{2}\.json$/);
+        const text = await readFile(await file.path(), "utf8");
+        const data = JSON.parse(text) as Record<string, unknown>;
+        for (const key of ["recipes", "batches", "readings", "equipment", "water_profiles", "ingredients", "styles", "recipe_generations"]) {
+          expect(data[key], key).toHaveLength(1);
+        }
+        expect(text).toContain("My own");
+        expect(data.recipe_generations).toEqual([expect.objectContaining({ prompt: "My own prompt" })]);
+        expect(text).not.toContain("Other brewer's");
+      });
 
-  test("Sign out everywhere also signs out a second browser", async ({ page, browser }) => {
-    const address = newAddress("account-everywhere");
-    await signIn(page, address);
+      test("Sign out everywhere also signs out a second browser", async ({ page, browser }) => {
+        await setLook(page, ui);
+        const address = newAddress("account-everywhere");
+        await signIn(page, address);
 
-    const second = await browser.newContext();
-    const secondPage = await second.newPage();
-    // Supabase sends one code per address per second.
-    await secondPage.waitForTimeout(1500);
-    await signIn(secondPage, address, 2);
+        const second = await browser.newContext();
+        const secondPage = await second.newPage();
+        // Supabase sends one code per address per second.
+        await secondPage.waitForTimeout(1500);
+        await signIn(secondPage, address, 2);
 
-    await page.getByRole("button", { name: "Sign out everywhere" }).click();
-    await expect(page).toHaveURL(/\/sign-in$/);
-    await secondPage.reload();
-    await expect(secondPage).toHaveURL(/\/sign-in\?next=\/account$/);
-    await second.close();
-  });
+        if (ui === "2") await openDetails(page);
+        await page.getByRole("button", { name: "Sign out everywhere" }).click();
+        await expect(page).toHaveURL(/\/sign-in$/);
+        await secondPage.reload();
+        await expect(secondPage).toHaveURL(/\/sign-in\?next=\/account$/);
+        await second.close();
+      });
+    });
+  }
 
   test("fits 390 px with 44 px targets", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -209,26 +224,38 @@ test.describe("account", () => {
     await expect(body).toHaveCSS("background-color", "rgb(25, 26, 20)");
   });
 
-  test("New look sets data-ui, survives a reload and switches back", async ({ page }) => {
+  test("New look toggles both ways, keeps the checkbox visible and focused and survives a reload", async ({ page }) => {
     await signIn(page, newAddress("account-ui"));
     await page.waitForLoadState("networkidle");
     const html = page.locator("html");
     const newLook = page.getByRole("checkbox", { name: "New look" });
     await expect(html).toHaveAttribute("data-ui", "1");
     await expect(newLook).not.toBeChecked();
+    await expect(newLook).not.toBeFocused();
 
     await newLook.check();
     await expect(html).toHaveAttribute("data-ui", "2");
+    await expect(page.locator("main details")).toHaveAttribute("open", "");
+    await expect(newLook).toBeVisible();
+    await expect(newLook).toBeFocused();
     await page.reload();
     await expect(html).toHaveAttribute("data-ui", "2");
-    await expect(newLook).toBeChecked();
-
+    await expect(page.locator("main details")).not.toHaveAttribute("open");
+    await expect(newLook).toBeHidden();
     await page.waitForLoadState("networkidle");
+    await openDetails(page);
+    await expect(newLook).toBeChecked();
+    await expect(newLook).not.toBeFocused();
+
     await newLook.uncheck();
     await expect(html).toHaveAttribute("data-ui", "1");
+    await expect(page.locator("main details")).toHaveCount(0);
+    await expect(newLook).toBeVisible();
+    await expect(newLook).toBeFocused();
     await page.reload();
     await expect(html).toHaveAttribute("data-ui", "1");
     await expect(newLook).not.toBeChecked();
+    await expect(newLook).not.toBeFocused();
   });
 
   test("the New look row is 44 px high at 390 px without horizontal scroll", async ({ page }) => {
@@ -239,26 +266,65 @@ test.describe("account", () => {
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
 
-  test("deletes the account, removes the drafts on the device and signs out", async ({ page }) => {
-    await signIn(page, newAddress("account-delete"));
-    await page.goto("/recipes");
-    await page.getByRole("button", { name: "New recipe" }).click();
-    await expect(page.locator("#recipe-name")).toBeEnabled();
-    expect(await draftDatabases(page)).toHaveLength(1);
+  test("the new look shows the essentials at 390 px and keeps 44 px targets in Details", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setLook(page, "2");
+    const address = newAddress("account-v2-with-a-rather-long-address-that-has-to-wrap");
+    await signIn(page, address);
+    const main = page.locator("main");
+    const everywhere = main.getByRole("button", { name: "Sign out everywhere" });
+    const newLook = main.getByRole("checkbox", { name: "New look" });
+    for (const shown of [
+      main.getByText(address),
+      main.getByLabel("Display name (optional)"),
+      main.getByRole("button", { name: "Sign out", exact: true }),
+      main.getByRole("button", { name: "Download my data" }),
+      main.getByRole("button", { name: "Delete account" }),
+    ]) {
+      await expect(shown).toBeVisible();
+    }
+    await expect(everywhere).toBeHidden();
+    await expect(newLook).toBeHidden();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Account" }).click();
-    await expect(page).toHaveURL(onAccount);
-    await page.getByRole("button", { name: "Delete account" }).click();
-    const dialog = page.getByRole("dialog", { name: "Delete your account?" });
-    const confirm = dialog.getByRole("button", { name: "Delete my account" });
-    await expect(confirm).toHaveAttribute("aria-disabled", "true");
-    await dialog.getByLabel("Type delete to confirm").fill("delete");
-    await confirm.click();
-
-    await expect(page).toHaveURL((current) => current.pathname === "/");
-    await expect(page.getByRole("heading", { name: "Turn a recipe you found into a brew day on your system.", level: 1 })).toBeVisible();
-    await expect.poll(() => draftDatabases(page)).toEqual([]);
-    await page.goto("/account");
-    await expect(page).toHaveURL(/\/sign-in\?next=\/account$/);
+    await openDetails(page);
+    await expect(everywhere).toBeVisible();
+    await expect(newLook).toBeVisible();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    const targets = await main.locator("summary, a, button, input:not([type=radio], [type=checkbox]), label:has(input)").all();
+    expect(targets).toHaveLength(13);
+    for (const target of targets) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
+
+  for (const ui of ["1", "2"] as const) {
+    test.describe(`with ui=${ui}`, () => {
+      test("deletes the account, removes the drafts on the device and signs out", async ({ page }) => {
+        await signIn(page, newAddress("account-delete"));
+        await page.goto("/recipes");
+        await page.getByRole("button", { name: "New recipe" }).click();
+        await expect(page.locator("#recipe-name")).toBeEnabled();
+        expect(await draftDatabases(page)).toHaveLength(1);
+
+        await setLook(page, ui);
+        await page.goto("/account");
+        await expect(page.locator("html")).toHaveAttribute("data-ui", ui);
+        await page.getByRole("button", { name: "Delete account" }).click();
+        const dialog = page.getByRole("dialog", { name: "Delete your account?" });
+        const confirm = dialog.getByRole("button", { name: "Delete my account" });
+        await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+        await expect(confirm).toHaveAttribute("aria-disabled", "true");
+        await dialog.getByLabel("Type delete to confirm").fill("delet");
+        await expect(confirm).toHaveAttribute("aria-disabled", "true");
+        await dialog.getByLabel("Type delete to confirm").fill("delete");
+        await expect(confirm).not.toHaveAttribute("aria-disabled", "true");
+        await confirm.click();
+
+        await expect(page).toHaveURL((current) => current.pathname === "/");
+        await expect(page.getByRole("heading", { name: "Turn a recipe you found into a brew day on your system.", level: 1 })).toBeVisible();
+        await expect.poll(() => draftDatabases(page)).toEqual([]);
+        await page.goto("/account");
+        await expect(page).toHaveURL(/\/sign-in\?next=\/account$/);
+      });
+    });
+  }
 });

@@ -5,12 +5,14 @@ import { displayName } from "../../lib/account/display-name";
 import { createClient } from "../../lib/supabase/server";
 import { parseUi, UI_COOKIE } from "../../lib/ui-version";
 import { UiSwitch } from "../ui-switch";
+import v2Page from "../v2-page.module.css";
 import { Appearance } from "./appearance";
 import { DeleteAccount } from "./delete-account";
 import { DisplayNameForm } from "./display-name-form";
 import { DownloadButton } from "./download-button";
 import { SignOutButton } from "./sign-out-button";
 import styles from "./account.module.css";
+import v2Styles from "./account-v2.module.css";
 
 export default async function AccountPage() {
   const supabase = await createClient();
@@ -23,35 +25,82 @@ export default async function AccountPage() {
 
   const ui = parseUi((await cookies()).get(UI_COOKIE)?.value);
 
-  return (
-    <main className={styles.page}>
-      <h1 className={styles.title}>Account</h1>
-      <dl className={styles.identity}>
-        <dt>Email</dt>
-        <dd>{user.email}</dd>
-        <dt>Signed in with</dt>
-        <dd>{google ? "Google" : "Email code"}</dd>
-      </dl>
-      <DisplayNameForm initial={displayName(user.user_metadata)} />
-      <div className={styles.actions}>
-        <SignOutButton scope="local" label="Sign out" />
-        <SignOutButton scope="global" label="Sign out everywhere" />
-      </div>
-      <h2 className={styles.subtitle}>Your setup</h2>
-      <div className={styles.actions}>
-        <Link href="/equipment" className={styles.link}>
-          Equipment
-        </Link>
-        <Link href="/water" className={styles.link}>
-          Water
-        </Link>
-      </div>
+  const signedInWith = google ? "Google" : "Email code";
+  const heading = <h1 className={styles.title}>Account</h1>;
+  const name = <DisplayNameForm initial={displayName(user.user_metadata)} />;
+  const signOut = <SignOutButton scope="local" label="Sign out" />;
+  const signOutEverywhere = <SignOutButton scope="global" label="Sign out everywhere" />;
+  const setupLinks = (
+    <div className={styles.actions}>
+      <Link href="/equipment" className={styles.link}>
+        Equipment
+      </Link>
+      <Link href="/water" className={styles.link}>
+        Water
+      </Link>
+    </div>
+  );
+  const appearance = (
+    <>
       <Appearance />
       <UiSwitch initial={ui} />
-      <h2 className={styles.subtitle}>Your data</h2>
-      <DownloadButton />
+    </>
+  );
+  const deletion = (
+    <>
       <h2 className={styles.subtitle}>Delete account</h2>
       <DeleteAccount userId={user.id} />
+    </>
+  );
+
+  if (ui !== "2")
+    return (
+      <main className={styles.page}>
+        {heading}
+        <dl className={styles.identity}>
+          <dt>Email</dt>
+          <dd>{user.email}</dd>
+          <dt>Signed in with</dt>
+          <dd>{signedInWith}</dd>
+        </dl>
+        {name}
+        <div className={styles.actions}>
+          {signOut}
+          {signOutEverywhere}
+        </div>
+        <h2 className={styles.subtitle}>Your setup</h2>
+        {setupLinks}
+        {appearance}
+        <h2 className={styles.subtitle}>Your data</h2>
+        <DownloadButton />
+        {deletion}
+      </main>
+    );
+  return (
+    <main>
+      <div className={`${v2Page.page} ${v2Styles.page}`}>
+        {heading}
+        <dl className={styles.identity}>
+          <dt>Email</dt>
+          <dd>{user.email}</dd>
+        </dl>
+        {name}
+        <div className={styles.actions}>
+          {signOut}
+          <DownloadButton />
+        </div>
+        <details className={v2Styles.details}>
+          <summary>Details</summary>
+          <dl className={styles.identity}>
+            <dt>Signed in with</dt>
+            <dd>{signedInWith}</dd>
+          </dl>
+          {signOutEverywhere}
+          {setupLinks}
+          {appearance}
+        </details>
+        {deletion}
+      </div>
     </main>
   );
 }
