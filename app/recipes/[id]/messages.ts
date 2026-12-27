@@ -71,7 +71,7 @@ export const TEXT = {
   waterNoSource: "Choose a source water to see the ions.",
   waterNeedMore: "Add equipment, a fermentable and a yeast to see the ions.",
   waterPresetNote: "Typical values, not yet checked against a cited source.",
-  waterUnverified: "Residual alkalinity with baking soda or slaked lime isn't verified against Grainfather yet.",
+  waterUnverified: "Residual alkalinity with baking soda or slaked lime isn't verified against a reference tool yet.",
   brewThis: "Brew this",
   brewStarting: "Starting…",
   brewNeedsNumbers: "Add equipment, a fermentable and a yeast to brew this.",
