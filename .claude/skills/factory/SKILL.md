@@ -77,7 +77,9 @@ Spawn every agent with the Agent tool, in the background, with
 `subagent_type` set to the agent's name. Pass `model` from `job.json`
 `agents` for the reviewers, and never for intake, spec-writer or builder: their frontmatter
 sets model and effort. The one exception: when intake rated `RISK: high`, spawn
-the builder with `effort: "high"`. Each agent replies with one line;
+the builder with `model: "opus"` and `effort: "high"`. Model tiers: Sonnet 5.6 by
+default, Opus 5.6 for the hard cases (high risk, verifier), Haiku 5.5 for the easy
+ones (intake, light reviews). Each agent replies with one line;
 you are notified when it finishes, and you advance that job then. While agents
 run, don't poll and don't wait: end your turn with a one-line status.
 
