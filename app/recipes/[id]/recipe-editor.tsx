@@ -531,7 +531,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   if (live && phase === "opening") return <p className={styles.notice}>{TEXT.opening}</p>;
 
   const names: Names = {
-    style: (id) => (id === null ? "None" : (styleOptions.find((style) => style.id === id)?.name ?? id)),
+    style: (id) => styleOptions.find((style) => style.id === id)?.name ?? "No style",
     equipment: (id) => (id === null ? "None" : (equipment.find((profile) => profile.id === id)?.name ?? id)),
     waterProfile: (id) => (id === null ? "None" : (waterProfiles.find((profile) => profile.id === id)?.name ?? id)),
   };
