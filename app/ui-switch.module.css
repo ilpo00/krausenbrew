@@ -1,0 +1,13 @@
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 44px;
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+
+.switch input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

@@ -1,7 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const auth = vi.hoisted(() => ({ client: true, user: null as { id: string; email: string; user_metadata?: Record<string, unknown> } | null, method: "otp", provider: "email" }));
+const auth = vi.hoisted(() => ({ client: true, user: null as { id: string; email: string; user_metadata?: Record<string, unknown> } | null, method: "otp", provider: "email", ui: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: (name: string) => (name === "ui" && auth.ui !== undefined ? { value: auth.ui } : undefined) }),
+}));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`NEXT_REDIRECT ${path}`);
@@ -32,6 +35,7 @@ describe("/account", () => {
     auth.user = { id: "u1", email: "brewer@example.com" };
     auth.method = "otp";
     auth.provider = "email";
+    auth.ui = undefined;
   });
 
   it("sends a signed-out visitor to sign-in with a way back", async () => {
@@ -66,6 +70,18 @@ describe("/account", () => {
     }
     expect(html).toMatch(/<a [^>]*href="\/equipment"[^>]*>Equipment<\/a>/);
     expect(html).toMatch(/<a [^>]*href="\/water"[^>]*>Water<\/a>/);
+  });
+
+  it.each([
+    ["unchecked with no cookie", undefined, false],
+    ["checked with ui=2", "2", true],
+  ])("has one New look checkbox next to Appearance, %s", async (_label, ui, checked) => {
+    auth.ui = ui;
+    const html = await render();
+    const boxes = html.match(/<input type="checkbox"[^>]*>/g);
+    expect(boxes).toHaveLength(1);
+    expect(boxes![0].includes("checked")).toBe(checked);
+    expect(html).toMatch(/<\/fieldset><label[^>]*><input type="checkbox"[^>]*\/>New look<\/label>/);
   });
 
   it("ends with a Delete account section after Download my data, with no dialog yet", async () => {

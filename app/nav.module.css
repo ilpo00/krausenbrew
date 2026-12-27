@@ -182,3 +182,13 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.footerSwitch {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.footerSwitch label {
+  margin-left: var(--space-2);
+}

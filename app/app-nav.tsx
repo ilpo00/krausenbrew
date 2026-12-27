@@ -1,5 +1,7 @@
+import { cookies } from "next/headers";
 import { cache } from "react";
 import { createClient } from "../lib/supabase/server";
+import { parseUi, UI_COOKIE } from "../lib/ui-version";
 import { NavLinks } from "./nav-links";
 import { PublicFooter } from "./public-footer";
 import { PublicNav } from "./public-nav";
@@ -14,5 +16,5 @@ export async function AppNav() {
 }
 
 export async function AppFooter() {
-  return (await getUser()) ? null : <PublicFooter />;
+  return (await getUser()) ? null : <PublicFooter ui={parseUi((await cookies()).get(UI_COOKIE)?.value)} />;
 }
