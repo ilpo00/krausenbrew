@@ -64,3 +64,6 @@ New [[recipe-model-deepseek-flash]]: the user chose `deepseek-flash` for the [[r
 
 ## [2026-12-27] decision | recipe creator: dry-hop rate no longer a brewer option (#269)
 [[recipe-creator]] amended: the server uses the named beer's family default; the recipe editor shows the dry-hop total and a typical range in grams. ADR 0007 has a dated amendment section.
+
+## [2026-12-27] decision | FG for multi-step mashes (proposed)
+New [[fg-multi-step-mash]] (draft, waiting for the user): sources and apps compared, seven rules run against the 48 golden recipes, recommendation to keep the lowest-step rule.

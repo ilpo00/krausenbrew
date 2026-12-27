@@ -11,6 +11,7 @@ Catalog of every page. Read this first for "why" questions. The schema is in `AG
 | [[docs-in-repo]] | Long-term context lives in `wiki/` in the repo, with Obsidian as the reader |
 | [[product-name]] | Krausenbrew, the name check, and the one trademark to watch |
 | [[water-acid-constants]] | Water acids use correct per-acid constants; Grainfather's stale-constant bug is a recorded deviation |
+| [[fg-multi-step-mash]] | Proposed: FG keeps using the lowest mash step; no sourced duration rule keeps single-step parity |
 | [[v1-desktop-first]] | v1 is a desktop-first web app for one brewhouse; revises D6, narrows D2 and D3 |
 | [[v1-stack]] | Next.js on Vercel + Supabase, client-rendered, no server writes of user data; prod on Free with keep-alive + encrypted nightly dump until v1.1 (ADR 0001) |
 | [[v1-data-model]] | Versioned JSONB documents, ingredient facts copied into recipes, frozen batch snapshots, catalogue as repo JSON, per-owner RLS with composite FKs (ADR 0002) |
