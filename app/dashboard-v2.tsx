@@ -49,9 +49,9 @@ export function DashboardV2(props: DashboardProps) {
       <div className={styles.new}>
         <LazyNewRecipeButton userId={props.userId} />
       </div>
-      <div className={panels.panels}>
+      <div className={`${panels.panels} ${styles.cards}`}>
         <Continue userId={props.userId} recipe={props.recipe} equipment={props.equipment} library={props.library} />
-        {showsBatches(props) && <Batches batches={props.batches} />}
+        {showsBatches(props) && <Batches batches={props.batches} swatches />}
         <BuildAroundPanel userId={props.userId} pick={props.pick} />
       </div>
     </div>
