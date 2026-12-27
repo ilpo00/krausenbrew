@@ -182,9 +182,14 @@ describe("mash steps in the body", () => {
   it("accepts a body without mashSteps and defaults it on load", () => {
     expect(validateRecipeBody(legacy)).toBe(true);
     expect(withMashSteps(legacy as RecipeBody).mashSteps).toEqual([
-      { id: DEFAULT_MASH_STEP_ID, temperatureC: DEFAULT_MASH_TEMPERATURE_C, timeMin: null },
+      { id: DEFAULT_MASH_STEP_ID, temperatureC: DEFAULT_MASH_TEMPERATURE_C, timeMin: 60 },
     ]);
     expect(newRecipeBody("x").mashSteps).toEqual([defaultMashStep()]);
+  });
+
+  it("starts a new recipe with one 66 C step of 60 min", () => {
+    expect(newRecipeBody("x").mashSteps).toEqual([{ id: DEFAULT_MASH_STEP_ID, temperatureC: 66, timeMin: 60 }]);
+    expect(withMashSteps(legacy as RecipeBody).mashSteps).toEqual(newRecipeBody("x").mashSteps);
   });
 
   it("accepts one to ten steps within the limits", () => {

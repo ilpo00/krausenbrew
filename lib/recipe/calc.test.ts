@@ -30,6 +30,14 @@ describe("numbers follow the mash steps", () => {
     expect(computeNumbers(legacy as RecipeBody, PRESET)).toEqual(computeNumbers(withSteps(step("a", 66)), PRESET));
   });
 
+  it("gives identical numbers for an untimed and a 60 min first mash step", () => {
+    const timed = (timeMin: number | null) => {
+      const inputs = toEngineInputs(withSteps({ ...step("a", 67), timeMin }), PRESET);
+      return calculateRecipe(inputs.recipe, inputs.equipment);
+    };
+    expect(timed(60)).toEqual(timed(null));
+  });
+
   it("moves FG in the direction the engine says for a different temperature", () => {
     const base = computeNumbers(withSteps(step("a", 66)), PRESET)!;
     const changed = computeNumbers(withSteps(step("a", 68)), PRESET)!;

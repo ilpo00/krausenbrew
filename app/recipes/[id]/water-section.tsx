@@ -1,10 +1,10 @@
 import { WATER_PRESETS, waterPresetById } from "@krausenbrew/catalog";
 import Link from "next/link";
-import type { SaltGrams, WaterResult, WaterTargets } from "@krausenbrew/brew-calc";
+import type { SaltGrams, WaterResult } from "@krausenbrew/brew-calc";
 import { SALTS, SALT_LABEL, type RecipeBody } from "../../../lib/recipe/body";
 import type { Numbers } from "../../../lib/recipe/calc";
 import { LIMITS, parseLimited } from "../../../lib/recipe/fields";
-import { computeWater, type WaterProfileOption } from "../../../lib/recipe/water";
+import { computeWater, type WaterOutcome, type WaterProfileOption } from "../../../lib/recipe/water";
 import { Field } from "./field";
 import { TEXT } from "./messages";
 import { Select } from "./select";
@@ -14,7 +14,7 @@ import styles from "./recipe-editor.module.css";
 type Stage = "mash" | "sparge";
 type Edit = (update: (body: RecipeBody) => RecipeBody, mode: EditMode) => void;
 
-const STAGES: { stage: Stage; title: string; salts: "mashSalts" | "spargeSalts" }[] = [
+export const STAGES: { stage: Stage; title: string; salts: "mashSalts" | "spargeSalts" }[] = [
   { stage: "mash", title: "Mash", salts: "mashSalts" },
   { stage: "sparge", title: "Sparge", salts: "spargeSalts" },
 ];
@@ -108,6 +108,19 @@ function ResultTable({
   );
 }
 
+export function ResultTables({ outcome }: { outcome: WaterOutcome }) {
+  return STAGES.map(({ stage, title }) => (
+    <ResultTable
+      key={stage}
+      title={title}
+      stage={stage}
+      result={outcome.result[stage]}
+      target={outcome.target ? outcome.target[stage] : null}
+      unsetRows={outcome.unsetRows}
+    />
+  ));
+}
+
 export function WaterSection({
   body,
   profiles,
@@ -133,17 +146,6 @@ export function WaterSection({
     edit((current) => ({ ...current, water: { ...current.water, ...patch } }), "now");
   const setSalt = (salts: "mashSalts" | "spargeSalts", salt: keyof SaltGrams, grams: number, mode: EditMode) =>
     edit((current) => ({ ...current, water: { ...current.water, [salts]: { ...current.water[salts], [salt]: grams } } }), mode);
-  const tables = (outcome: { result: WaterTargets; target: WaterTargets | null; unsetRows: readonly string[] }) =>
-    STAGES.map(({ stage, title }) => (
-      <ResultTable
-        key={stage}
-        title={title}
-        stage={stage}
-        result={outcome.result[stage]}
-        target={outcome.target ? outcome.target[stage] : null}
-        unsetRows={outcome.unsetRows}
-      />
-    ));
 
   return (
     <section aria-labelledby="water-title" className={styles.group}>
@@ -214,7 +216,7 @@ export function WaterSection({
       </div>
 
       {outcome ? (
-        tables(outcome)
+        <ResultTables outcome={outcome} />
       ) : (
         <p className={styles.help}>{known(water.sourceProfileId) === "" ? TEXT.waterNoSource : TEXT.waterNeedMore}</p>
       )}

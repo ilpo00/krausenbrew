@@ -30,7 +30,7 @@ type Edit = (update: (body: RecipeBody) => RecipeBody, mode: EditMode) => void;
 export const miscAddId = "misc-add";
 export const miscNameId = (id: string) => `${id}-name`;
 
-const STAGE_LABEL: Record<MiscStage, string> = {
+export const STAGE_LABEL: Record<MiscStage, string> = {
   mash: "Mash",
   boil: "Boil",
   whirlpool: "Whirlpool",

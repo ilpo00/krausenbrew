@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { listBatchesForRecipe } from "../../../lib/batch/repository";
 import { listOwn } from "../../../lib/library/repository";
@@ -5,6 +6,7 @@ import { conflictFromRevision } from "../../../lib/recipe/compare";
 import { listEquipmentOrCreate, loadConflictRevision, loadRecipe } from "../../../lib/recipe/repository";
 import { listWaterProfiles } from "../../../lib/water/repository";
 import { createClient } from "../../../lib/supabase/server";
+import { parseUi, UI_COOKIE } from "../../../lib/ui-version";
 import { TEXT } from "./messages";
 import { RecipeEditor } from "./recipe-editor";
 import styles from "./recipe-editor.module.css";
@@ -15,6 +17,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
   if (!supabase || !user) redirect("/sign-in");
 
+  const ui = parseUi((await cookies()).get(UI_COOKIE)?.value);
   const [recipe, equipment, library, waterProfiles, batches, revision] = await Promise.all([
     loadRecipe(supabase, id),
     listEquipmentOrCreate(supabase),
@@ -32,6 +35,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
         </p>
       ) : (
         <RecipeEditor
+          ui={ui}
           userId={user.id}
           recipeId={id}
           server={recipe.status === "found" ? { version: recipe.version, body: recipe.body } : null}

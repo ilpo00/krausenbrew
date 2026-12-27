@@ -25,6 +25,7 @@ import type { StyleOption } from "../../../lib/recipe/style-fit";
 import { loadConflictRevision, loadRecipe, type EquipmentOption, type LoadedRecipe } from "../../../lib/recipe/repository";
 import type { WaterProfileOption } from "../../../lib/recipe/water";
 import type { OwnIngredient } from "../../../lib/library/repository";
+import type { UiVersion } from "../../../lib/ui-version";
 import { focusRecipesHeadingNext } from "../recipes-heading";
 import { ConflictNotice, RestoredNotice, type ConflictDeps, type RestoreState } from "./conflict-notice";
 import { DELETE_BUTTON_ID, DeleteDialog, DeleteRecipeButton } from "./delete-dialog";
@@ -46,11 +47,14 @@ import type { Substituting } from "./substitute-panel";
 import { substituteButtonId } from "./substitute-panel";
 import { packFitButtonId } from "./pack-fit-panel";
 import { fitTargetButtonId } from "./fit-target-panel";
-import { BatchSection, type BrewResult } from "./batch-section";
+import { BatchSection } from "./batch-section";
+import { EDIT_BUTTON_ID, RecipeReading } from "./recipe-reading";
 import { SaveStatus } from "./save-status";
+import type { BrewResult } from "./use-brew";
 import styles from "./recipe-editor.module.css";
 
 type Props = {
+  ui?: UiVersion;
   userId: string;
   recipeId: string;
   server: { version: number; body: RecipeBody } | null;
@@ -66,7 +70,7 @@ const ASKING_SLOW_MS = 4000;
 
 type Phase = "opening" | "ready" | "missing" | "invalid";
 
-export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment, waterProfiles, ingredients, batches, conflict: pageConflict }: Props) {
+export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions, equipment, waterProfiles, ingredients, batches, conflict: pageConflict }: Props) {
   const [phase, setPhase] = useState<Phase>("opening");
   const [body, setBody] = useState<RecipeBody | null>(null);
   const [view, setView] = useState<StatusView>({ text: TEXT.saved, signIn: false });
@@ -90,6 +94,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const [deletion, setDeletion] = useState<DeleteState | null>(null);
   const [history, setHistoryState] = useState<History>(clear);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [reopened, setReopened] = useState(0);
   const router = useRouter();
   const deleteFlow = useRef<DeleteFlow | null>(null);
@@ -552,6 +557,21 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
     lockRef.current?.requestHandover();
   };
 
+  const startEditing = () => {
+    setEditing(true);
+    focusRef.current = "recipe-heading";
+  };
+
+  const doneEditing = () => {
+    void gate.flush();
+    setAdding(null);
+    setSubstituting(null);
+    setFitting(null);
+    setTargeting(false);
+    setEditing(false);
+    focusRef.current = EDIT_BUTTON_ID;
+  };
+
   const progress = asked === 0 ? "idle" : refused ? "refused" : slow ? "slow" : "asking";
 
   const readOnlyBody = useMemo(
@@ -583,19 +603,76 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
   const equipmentBody = equipment.find((profile) => profile.id === shown.equipmentProfileId)?.body ?? null;
   const numbers = computeNumbers(shown, equipmentBody);
 
+  const saveStatus = (
+    <SaveStatus
+      view={view}
+      localStoreFailed={localStoreFailed}
+      onSignIn={(opener) => dispatchReauth({ type: "request", opener })}
+    />
+  );
+  const notices = (
+    <>
+      {!live && !interim && (
+        <LockNotice progress={progress} hasRecipe onTakeOver={takeOver} />
+      )}
+      {live && conflict && (
+        <ConflictNotice yours={shown} other={conflict.body} names={names} deps={conflictDeps} />
+      )}
+      {live && previous && <RestoredNotice onPutBack={putBack} onDismiss={() => {
+          setPrevious(null);
+          focusRef.current = "recipe-heading";
+        }} />}
+    </>
+  );
+  const reauthDialog = live && reauth.open && (
+    <ReauthDialog
+      ownerId={userId}
+      opener={reauth.opener}
+      fallback={reauthFallback}
+      flush={flushEdits}
+      onDismiss={dismissReauth}
+    />
+  );
+
+  if (ui === "2" && !editing) {
+    return (
+      <>
+        <RecipeReading
+          body={shown}
+          numbers={numbers}
+          styleOptions={styleOptions}
+          equipment={equipment}
+          waterProfiles={waterProfiles}
+          readOnly={!live}
+          headingRef={headingRef}
+          notices={
+            <>
+              {live && (view.text !== TEXT.saved || localStoreFailed) && saveStatus}
+              {notices}
+            </>
+          }
+          brew={brew}
+          onEdit={startEditing}
+        />
+        {reauthDialog}
+      </>
+    );
+  }
+
   return (
     <>
+      {ui === "2" && (
+        <div>
+          <button type="button" className={styles.secondary} onClick={doneEditing}>
+            {TEXT.doneEditing}
+          </button>
+        </div>
+      )}
       <header className={styles.header}>
         <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
           {shown.name}
         </h1>
-        {live && (
-          <SaveStatus
-            view={view}
-            localStoreFailed={localStoreFailed}
-            onSignIn={(opener) => dispatchReauth({ type: "request", opener })}
-          />
-        )}
+        {live && saveStatus}
       </header>
       <EditHistory
         entries={entries}
@@ -608,16 +685,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
         onRedo={onRedo}
         onJump={onJump}
       />
-      {!live && !interim && (
-        <LockNotice progress={progress} hasRecipe onTakeOver={takeOver} />
-      )}
-      {live && conflict && (
-        <ConflictNotice yours={shown} other={conflict.body} names={names} deps={conflictDeps} />
-      )}
-      {live && previous && <RestoredNotice onPutBack={putBack} onDismiss={() => {
-          setPrevious(null);
-          focusRef.current = "recipe-heading";
-        }} />}
+      {notices}
       <ReadOnlyFrame writable={live}>
         <RecipeView
           key={`${fieldsKey}-${live}`}
@@ -645,15 +713,7 @@ export function RecipeEditor({ userId, recipeId, server, styleOptions, equipment
           onRecount={() => void deleteFlow.current?.count()}
         />
       )}
-      {live && reauth.open && (
-        <ReauthDialog
-          ownerId={userId}
-          opener={reauth.opener}
-          fallback={reauthFallback}
-          flush={flushEdits}
-          onDismiss={dismissReauth}
-        />
-      )}
+      {reauthDialog}
     </>
   );
 }

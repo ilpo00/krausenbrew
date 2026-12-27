@@ -51,6 +51,15 @@ export function unmount() {
   active = false;
 }
 
+export function withRealHooks<T>(run: () => T): T {
+  active = false;
+  try {
+    return run();
+  } finally {
+    active = true;
+  }
+}
+
 function resetHooks() {
   slots = [];
   cursor = 0;

@@ -1,4 +1,4 @@
-import { FERMENTATION_NAME_MAX, FERMENTATION_STEPS_MAX, MASH_STEPS_MAX, MISC_MAX_LINES, MISC_NAME_MAX, MISC_NOTES_MAX } from "../../../lib/recipe/body";
+import { DEFAULT_MASH_TIME_MIN, FERMENTATION_NAME_MAX, FERMENTATION_STEPS_MAX, MASH_STEPS_MAX, MISC_MAX_LINES, MISC_NAME_MAX, MISC_NOTES_MAX } from "../../../lib/recipe/body";
 import { NBSP } from "../../../lib/recipe/fields";
 import type { DocStatus } from "../../../lib/outbox/types";
 
@@ -42,7 +42,7 @@ export const TEXT = {
   mashMax: `A recipe can have at most ${MASH_STEPS_MAX} mash steps`,
   mashFirst: "This is the first step",
   mashFinal: "This is the last step",
-  mashTimeHint: "Leave minutes empty for no set time.",
+  mashTimeHint: `An empty first step shows ${DEFAULT_MASH_TIME_MIN} min on brew day. Other empty steps have no set time.`,
   fermentationTitle: "Fermentation",
   fermentationAdd: "Add step",
   fermentationEmpty: "No fermentation steps yet.",
@@ -72,6 +72,12 @@ export const TEXT = {
   waterNeedMore: "Add equipment, a fermentable and a yeast to see the ions.",
   waterPresetNote: "Typical values, not yet checked against a cited source.",
   waterUnverified: "Residual alkalinity with baking soda or slaked lime isn't verified against a reference tool yet.",
+  recipesLink: "Recipes",
+  edit: "Edit",
+  doneEditing: "Done editing",
+  readingEmpty: "No ingredients yet. Choose Edit to add them.",
+  aboveStyle: "Above style range",
+  belowStyle: "Below style range",
   brewThis: "Brew this",
   brewStarting: "Starting…",
   brewNeedsNumbers: "Add equipment, a fermentable and a yeast to brew this.",
