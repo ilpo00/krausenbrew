@@ -4,4 +4,4 @@ The first step of each (`scripts/ci-changes.mjs`) picks a mode and skips steps, 
 
 `npm run perf` (Lighthouse, [performance](performance.md)) is on demand only: no job or step runs it.
 
-The `supabase` job retries `supabase start` once (after `supabase stop --no-backup`) when it fails, for Docker networking errors on the runner. Test failures are never retried.
+The `supabase` job retries `supabase start` once (after `supabase stop --no-backup`) when it fails, for Docker networking errors on the runner. Test failures are never retried. After pgTAP, one step starts a second, temporary auth container and checks that repeated wrong sign-in codes get a 429 ([auth](auth.md#sign-in-abuse-limits-201)).

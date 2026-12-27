@@ -114,6 +114,11 @@ jobs:
           supabase start -x "$EXCLUDE" || { echo "::warning::supabase start failed; retrying once"; supabase stop --no-backup || true; supabase start -x "$EXCLUDE"; }
       - run: supabase test db
         if: steps.changes.outputs.supabase == 'true'
+      - name: Check that repeated wrong sign-in codes get a 429
+        if: steps.changes.outputs.supabase == 'true'
+        run: npx vitest run scripts/auth-rate-limit.test.ts
+        env:
+          SUPABASE_AUTH_CONTAINER: supabase_auth_krausenbrew
       - name: Export local Supabase URL and anon key
         if: steps.changes.outputs.supabase == 'true'
         run: |
