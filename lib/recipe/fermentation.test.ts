@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FERMENTATION_STEPS_MAX, newRecipeBody, type FermentationStep, type RecipeBody } from "./body";
 import {
   addFermentationStep,
+  fermentationDays,
   moveFermentationStep,
   removeFermentationStep,
   updateFermentationStep,
@@ -18,6 +19,13 @@ const withSteps = (...fermentationSteps: FermentationStep[]): RecipeBody => ({ .
 const ids = (body: RecipeBody) => body.fermentationSteps!.map((s) => s.id);
 
 describe("fermentation helpers", () => {
+  it("sums the days over no field, no steps, one step and several", () => {
+    expect(fermentationDays(newRecipeBody("x"))).toBe(0);
+    expect(fermentationDays(withSteps())).toBe(0);
+    expect(fermentationDays(withSteps(step("a", { days: 1 })))).toBe(1);
+    expect(fermentationDays(withSteps(step("a", { days: 10 }), step("b", { days: 3 })))).toBe(13);
+  });
+
   it("adds a Primary step at 20 C for 7 days to a body with no field", () => {
     const next = addFermentationStep(newRecipeBody("x"), "a");
     expect(next.fermentationSteps).toEqual([{ id: "a", name: "Primary", temperatureC: 20, days: 7 }]);
