@@ -580,4 +580,160 @@ test.describe("signed in", () => {
       expect(box!.width).toBeGreaterThanOrEqual(44);
     }
   });
+
+  test.describe("new look", () => {
+    test.use({ viewport: { width: 393, height: 852 } });
+
+    test.beforeEach(async ({ context, baseURL }) => {
+      await context.addCookies([{ name: "ui", value: "2", url: baseURL }]);
+    });
+
+    const rows = (page: Page) => page.getByRole("region", { name: "Results" }).getByRole("listitem");
+    const listRow = (page: Page, name: string) => rows(page).filter({ has: page.getByText(name, { exact: true }) });
+    const toggle = (page: Page, name: string) => listRow(page, name).locator("button[aria-expanded]");
+    const opener = (page: Page, form: "ingredient" | "style") => page.getByRole("button", { name: `New ${form}`, exact: true });
+
+    async function open(page: Page, tag: string) {
+      await signIn(page, tag);
+      await page.goto("/library");
+      await page.waitForLoadState("networkidle");
+    }
+
+    async function addOwnHop(page: Page, name: string) {
+      if ((await opener(page, "ingredient").getAttribute("aria-expanded")) === "false") await opener(page, "ingredient").click();
+      await addHop(page, name);
+    }
+
+    test("shows search and the first row, fits 360 and 393 px and keeps 44 px targets", async ({ page }) => {
+      await open(page, "library-v2-fit");
+      await expect(page.getByLabel("Search the library")).toBeInViewport();
+      await expect(rows(page).first()).toBeInViewport();
+      const long = unique("Averyveryveryveryveryverylongunbrokenhopnamefromthebackyard");
+      await addOwnHop(page, long);
+      await toggle(page, long).click();
+      for (const width of [393, 360]) {
+        await page.setViewportSize({ width, height: 852 });
+        for (const form of ["ingredient", "style"] as const) {
+          if ((await opener(page, form).getAttribute("aria-expanded")) === "false") await opener(page, form).click();
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}`).toBeLessThanOrEqual(width);
+        const targets = [opener(page, "ingredient"), opener(page, "style"), ...(await rows(page).getByRole("button").all())];
+        for (const target of targets) {
+          if (!(await target.isVisible())) continue;
+          expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        }
+      }
+    });
+
+    test("filters by search and opens a row by tap and by Enter", async ({ page }) => {
+      await open(page, "library-v2-search");
+      const search = page.getByLabel("Search the library");
+      await search.fill("Cascade");
+      await expect(listRow(page, "Cascade")).toHaveCount(1);
+      await expect(listRow(page, "Pilsner malt")).toHaveCount(0);
+      await search.fill("zzzz");
+      await expect(page.getByText("Nothing matches “zzzz”. Check the spelling, or try another word.")).toBeVisible();
+      await expect(rows(page)).toHaveCount(0);
+
+      await search.fill("Cascade");
+      const button = toggle(page, "Cascade");
+      const detail = listRow(page, "Cascade").getByText("typical value");
+      await expect(detail).toBeHidden();
+      await button.click();
+      await expect(button).toHaveAttribute("aria-expanded", "true");
+      await expect(detail).toBeVisible();
+      await button.click();
+      await expect(detail).toBeHidden();
+      await button.press("Enter");
+      await expect(detail).toBeVisible();
+      await button.press("Enter");
+      await expect(button).toHaveAttribute("aria-expanded", "false");
+      await expect(detail).toBeHidden();
+    });
+
+    test("opens each create form on its Name field and adds an item to the list", async ({ page }) => {
+      await open(page, "library-v2-add");
+      const hop = unique("New hop");
+      const style = unique("New style");
+
+      await expect(ingredientForm(page)).toBeHidden();
+      await opener(page, "ingredient").click();
+      await expect(ingredientForm(page).getByLabel("Name")).toBeFocused();
+      await ingredientForm(page).getByLabel("Name").fill("Half typed");
+      await opener(page, "ingredient").click();
+      await expect(ingredientForm(page)).toBeHidden();
+      await opener(page, "ingredient").click();
+      await expect(ingredientForm(page).getByLabel("Name")).toHaveValue("Half typed");
+      await addHop(page, hop);
+      await expect(ingredientForm(page).getByRole("status")).toBeFocused();
+      await expect(listRow(page, hop)).toHaveCount(1);
+
+      await opener(page, "style").click();
+      await expect(styleForm(page).getByLabel("Name")).toBeFocused();
+      await addStyle(page, style);
+      await expect(styleForm(page).getByRole("status")).toBeFocused();
+      await expect(listRow(page, style)).toContainText("OG 1.044–1.056");
+    });
+
+    test("saves an edit from a row's detail and returns focus on Cancel", async ({ page }) => {
+      await open(page, "library-v2-edit");
+      const hop = unique("Edit hop");
+      await addOwnHop(page, hop);
+      await toggle(page, hop).click();
+      await rowButton(page, "Edit", hop).click();
+      const form = editRegion(page, "ingredient");
+      await expect(form.getByLabel("Name")).toBeFocused();
+      await form.getByRole("button", { name: "Cancel" }).click();
+      await expect(rowButton(page, "Edit", hop)).toBeFocused();
+
+      await page.keyboard.press("Enter");
+      await toggle(page, hop).click();
+      await form.getByRole("button", { name: "Cancel" }).click();
+      await expect(rowButton(page, "Edit", hop)).toBeFocused();
+
+      await page.keyboard.press("Enter");
+      await form.getByLabel("Alpha acid").fill("7.5");
+      await form.getByRole("button", { name: "Save changes" }).click();
+      await expect(status(page, `Saved changes to “${hop}”.`)).toBeFocused();
+      await expect(listRow(page, hop)).toContainText("α 7.5 %");
+    });
+
+    test("deletes from a row's detail after a failure and a cancel", async ({ page }) => {
+      await open(page, "library-v2-delete");
+      const hop = unique("Gone hop");
+      await addOwnHop(page, hop);
+      await toggle(page, hop).click();
+      await page.route("**/library", (route) =>
+        isAction(route.request().method(), route.request().headers()) ? route.abort() : route.continue(),
+      );
+      await confirmDelete(page, hop);
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("alert")).toHaveText(/^Couldn't save\./);
+      await expect(listRow(page, hop)).toHaveCount(1);
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await expect(rowButton(page, "Delete", hop)).toBeFocused();
+
+      await page.unroute("**/library");
+      await confirmDelete(page, hop);
+      await expect(status(page, `Deleted “${hop}”.`)).toBeFocused();
+      await expect(listRow(page, hop)).toHaveCount(0);
+    });
+
+    test("keeps the create form and delete dialog white with ink text in the dark theme", async ({ page, context, baseURL }) => {
+      await context.addCookies([{ name: "theme", value: "dark", url: baseURL }]);
+      await open(page, "library-v2-dark");
+      const white = { background: "rgb(255, 255, 255)", colour: "rgb(10, 6, 1)" };
+      const colours = (node: Element) => ({ background: getComputedStyle(node).backgroundColor, colour: getComputedStyle(node).color });
+
+      await opener(page, "ingredient").click();
+      expect(await ingredientForm(page).evaluate(colours)).toEqual(white);
+      expect(await ingredientForm(page).getByLabel("Name").evaluate(colours)).toEqual(white);
+
+      const hop = unique("Dark hop");
+      await addHop(page, hop);
+      await toggle(page, hop).click();
+      await rowButton(page, "Delete", hop).click();
+      expect(await page.getByRole("dialog").evaluate(colours)).toEqual(white);
+    });
+  });
 });

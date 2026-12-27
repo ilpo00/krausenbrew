@@ -1,0 +1,127 @@
+.page {
+  --page-width: 40rem;
+  line-height: 1.35;
+}
+
+.page h1 {
+  font-size: var(--v2-text-title);
+  font-weight: var(--v2-weight-heavy);
+  line-height: 1;
+}
+
+.white {
+  --ink: var(--v2-ink);
+  --mute: var(--v2-ink);
+  --surface: var(--v2-white);
+  --surface-sunk: var(--v2-white);
+  --field: var(--v2-white);
+  --line: color-mix(in srgb, var(--v2-ink) 22%, transparent);
+  --line-strong: color-mix(in srgb, var(--v2-ink) 55%, transparent);
+  --accent: var(--v2-ink);
+  --accent-hover: var(--v2-ink);
+  --on-accent: var(--v2-white);
+  --warn: var(--v2-ink);
+  --danger: var(--v2-ink);
+  --focus-ring: 0 0 0 3px var(--v2-ink);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+.white input[aria-invalid="true"] {
+  border-width: 3px;
+}
+
+.white input[type="checkbox"] {
+  accent-color: var(--v2-ink);
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.addButton {
+  flex: 1 1 9rem;
+  font-weight: var(--v2-weight-bold);
+}
+
+.addButton[aria-expanded="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.newForm {
+  margin-top: var(--space-3);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  background: none;
+  color: inherit;
+  border: 0;
+  border-radius: var(--radius-card);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name strong {
+  font-size: var(--v2-text-md);
+  font-weight: var(--v2-weight-heavy);
+}
+
+.label {
+  font-size: var(--text-sm);
+}
+
+.main {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  font-weight: var(--v2-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.detail {
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.detail p {
+  margin: 0;
+}
