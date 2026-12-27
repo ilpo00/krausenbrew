@@ -38,6 +38,18 @@ describe("main navigation", () => {
     }
   });
 
+  it("puts everything after Recipes behind a closed Menu button, Sign out included", () => {
+    pathname.current = "/";
+    const html = renderToStaticMarkup(<NavLinks />);
+    expect(html).toContain('aria-expanded="false"');
+    const controlled = /aria-controls="([^"]+)"/.exec(html)![1].split(" ");
+    const items = [...html.matchAll(/<li id="([^"]+)"[^>]*data-menu=""/g)].map(([, id]) => id);
+    expect(controlled).toEqual(items);
+    expect(items).toHaveLength(8);
+    expect(html.indexOf(">Recipes<")).toBeLessThan(html.indexOf(">Menu<"));
+    expect(html.indexOf(">Menu<")).toBeLessThan(html.indexOf(">Equipment<"));
+  });
+
   it("wraps its links instead of scrolling at narrow widths", () => {
     const css = readFileSync(new URL("./nav.module.css", import.meta.url), "utf8");
     expect(css.match(/\.list \{([^}]*)\}/)?.[1]).toContain("flex-wrap: wrap;");
