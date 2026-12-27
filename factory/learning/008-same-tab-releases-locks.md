@@ -3,10 +3,9 @@ source: reviewer-finding
 class: race
 area: [outbox, batch, recipe]
 escape: unit tests of the page open path
-prevention: lesson
-why_not_automated: lib/batch/open-batch.test.ts covers the batch and brew-day pages only; the recipe editor's same gap is unverified (docs/review-later.md row 124).
-status: open
-refs: [#81]
+prevention: check:e2e/recipe-back.spec.ts
+status: prevented
+refs: [#81, #291]
 ---
 # Same-tab navigation releases document locks; server-rendered data may be stale.
 
