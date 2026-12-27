@@ -99,6 +99,14 @@ describe("water section", () => {
     expect(soda).toContain(TEXT.waterUnverified.replace("'", "&#x27;"));
   });
 
+  it("names a reference tool and not Grainfather in the unverified note", () => {
+    const soda = render(withWater({ sourceProfileId: "src", spargeSalts: { ...noSalts(), bakingSoda: 1 } }));
+    expect(TEXT.waterUnverified).toContain("a reference tool");
+    expect(TEXT.waterUnverified).not.toMatch(/Grainfather/i);
+    expect(soda).toContain(TEXT.waterUnverified.replace("'", "&#x27;"));
+    expect(soda).not.toMatch(/Grainfather/i);
+  });
+
   it("shows result, target and signed difference per row at 0 dp from the engine", () => {
     const body = withWater({ sourceProfileId: "src", targetProfileId: "tgt", mashSalts: { ...noSalts(), gypsum: 4 } });
     const html = render(body);
