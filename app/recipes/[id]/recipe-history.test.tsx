@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { newRecipeBody, type RecipeBody } from "../../../lib/recipe/body";
 import type { LockState } from "../../../lib/outbox/doc-lock";
+import type { StyleOption } from "../../../lib/recipe/style-fit";
 import { ConflictNotice, createConflictActions } from "./conflict-notice";
 import { EditHistory } from "./edit-history";
 import { hooksOver, mount, unmount } from "./hooks-harness";
@@ -106,8 +107,8 @@ function find(node: unknown, type: unknown): { props: Record<string, unknown> } 
   return find((node.props as { children?: unknown }).children, type);
 }
 
-async function openEditor() {
-  const view = mount(RecipeEditor, props);
+async function openEditor(styleOptions: StyleOption[] = []) {
+  const view = mount(RecipeEditor, { ...props, styleOptions });
   view.render();
   view.flushEffects();
   lock.listeners.forEach((listener) => listener("held" satisfies LockState));
@@ -346,5 +347,47 @@ describe("editor history when not writable", () => {
     expect(buttons.every((button) => button.includes('disabled=""'))).toBe(true);
     expect(html).toContain(TEXT.historyReadOnly);
     expect(html).toContain("Name: B to C");
+  });
+});
+
+describe("a style that is not in the library", () => {
+  const STYLES: StyleOption[] = [
+    {
+      id: "s1",
+      name: "House pale",
+      body: { ogMin: 1.04, ogMax: 1.048, fgMin: 1.008, fgMax: 1.012, ibuMin: 20, ibuMax: 40, srmMin: 3, srmMax: 6, abvMin: 4, abvMax: 5 },
+    },
+  ];
+  const styled = (styleId: string | null): RecipeBody => ({ ...newRecipeBody("Pale"), styleId });
+
+  async function compareView(yours: string | null, other: string | null) {
+    outbox.body = styled(yours);
+    outbox.conflict = { version: 3, body: styled(other) };
+    const editor = await openEditor(STYLES);
+    const notice = find(editor.tree(), ConflictNotice)!.props as ComponentProps<typeof ConflictNotice>;
+    createConflictActions(notice.deps).toggle();
+    return editor.html().match(/<section id="conflict-comparison".*?<\/section>/)![0];
+  }
+
+  const styleRow = (yours: string, other: string) =>
+    new RegExp(`<th scope="row">Style</th><td[^>]*>${yours}</td><td[^>]*>${other}</td>`);
+
+  it("reads No style in Compare for an id the library does not have", async () => {
+    const view = await compareView("style-gone", "s1");
+    expect(view).toMatch(styleRow("No style", "House pale"));
+    expect(view).not.toContain("style-gone");
+    expect(outbox.commit).not.toHaveBeenCalled();
+  });
+
+  it("reads No style in Compare for a null style id", async () => {
+    const view = await compareView("s1", null);
+    expect(view).toMatch(styleRow("House pale", "No style"));
+  });
+
+  it("reads No style in the History entry when the missing style is replaced", async () => {
+    outbox.body = styled("style-gone");
+    const editor = await openEditor(STYLES);
+    editor.edit((body) => ({ ...body, styleId: "s1" }), "now");
+    expect(labels(editor.history())).toEqual(["Style: No style to House pale"]);
   });
 });
