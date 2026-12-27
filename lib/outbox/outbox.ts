@@ -189,7 +189,15 @@ export class Outbox {
     server: { version: number; body: unknown } | null,
   ): Promise<{ body: unknown; fromDraft: boolean } | null> {
     const existing = this.docs.get(keyOf(table, id));
-    if (existing) return { body: existing.body, fromDraft: existing.dirtySince !== null };
+    if (existing) {
+      if (server && existing.dirtySince === null && server.version > existing.baseVersion) {
+        existing.baseVersion = server.version;
+        existing.baseBody = server.body;
+        existing.body = server.body;
+        existing.conflict = null;
+      }
+      return { body: existing.body, fromDraft: existing.dirtySince !== null };
+    }
 
     let draft: Draft | undefined;
     let storeFailed: unknown = null;

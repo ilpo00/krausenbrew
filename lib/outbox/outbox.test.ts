@@ -206,6 +206,29 @@ describe("local draft", () => {
     expect(await outbox.open(TABLE, "other", 1, null)).toBeNull();
   });
 
+  it("moves a clean open document to a newer server row and saves on top of it", async () => {
+    const { outbox, requests } = setup();
+    await outbox.open(TABLE, ID, 1, { version: 1, body: { name: "old" } });
+    expect(await outbox.open(TABLE, ID, 1, { version: 3, body: { name: "newer" } })).toEqual({ body: { name: "newer" }, fromDraft: false });
+    await outbox.commit(TABLE, ID, { name: "mine" });
+    expect((await outbox.peekDraft(TABLE, ID))?.baseVersion).toBe(3);
+    await outbox.send(TABLE, ID);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ expectedVersion: 3, overwriteReason: null, body: { name: "mine" } });
+  });
+
+  it("keeps the open document when it has an unsent edit or the server row is not newer", async () => {
+    const { outbox } = setup();
+    await outbox.open(TABLE, ID, 1, { version: 2, body: { name: "a" } });
+    for (const version of [1, 2]) {
+      expect(await outbox.open(TABLE, ID, 1, { version, body: { name: "other" } })).toEqual({ body: { name: "a" }, fromDraft: false });
+      expect(await outbox.peekDraft(TABLE, ID)).toEqual({ baseVersion: 2, body: { name: "a" }, dirty: false });
+    }
+    await outbox.commit(TABLE, ID, { name: "unsent" });
+    expect(await outbox.open(TABLE, ID, 1, { version: 5, body: { name: "newer" } })).toEqual({ body: { name: "unsent" }, fromDraft: true });
+    expect(await outbox.peekDraft(TABLE, ID)).toEqual({ baseVersion: 2, body: { name: "unsent" }, dirty: true });
+  });
+
   it("creates a document with expected_version 0", async () => {
     const { outbox, requests } = setup();
     await outbox.create(TABLE, "new-id", 1, { name: "fresh" });
