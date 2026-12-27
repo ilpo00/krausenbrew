@@ -19,6 +19,7 @@ vi.mock("../../lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: server.user } }) } }),
 }));
 vi.mock("../../lib/supabase/browser", () => ({ createClient: () => ({}) }));
+vi.mock("../ui-v2", () => ({ isV2: async () => false }));
 vi.mock("../../lib/tap/repository", () => ({ listTaps: taps.list }));
 
 import ServingPage from "./page";
