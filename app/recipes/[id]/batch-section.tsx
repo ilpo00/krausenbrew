@@ -1,13 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
 import type { BatchSummary } from "../../../lib/batch/repository";
 import { TEXT } from "./messages";
+import { useBrew, type BrewResult } from "./use-brew";
 import styles from "./recipe-editor.module.css";
-
-export type BrewResult = { ok: true; id: string } | { ok: false; reason: "unsaved" | "failed" };
 
 type Props = { canBrew: boolean; readOnly?: boolean; batches: BatchSummary[] | null; brew: () => Promise<BrewResult> };
 
@@ -20,32 +17,7 @@ function batchLabel(batch: BatchSummary): string {
 }
 
 export function BatchSection({ canBrew, readOnly = false, batches, brew }: Props) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<"unsaved" | "failed" | null>(null);
-  const notice = useRef<HTMLParagraphElement>(null);
-
-  useEffect(() => {
-    if (problem) notice.current?.focus();
-  }, [problem]);
-
-  async function start() {
-    if (busy || !canBrew || readOnly) return;
-    setBusy(true);
-    setProblem(null);
-    let result: BrewResult;
-    try {
-      result = await brew();
-    } catch {
-      result = { ok: false, reason: "failed" };
-    }
-    if (result.ok) {
-      router.push(`/batches/${result.id}`);
-      return;
-    }
-    setProblem(result.reason);
-    setBusy(false);
-  }
+  const { start, notice, label, disabled, reason, failure } = useBrew({ canBrew, readOnly, brew });
 
   return (
     <section aria-labelledby="batches-title" className={styles.group}>
@@ -56,21 +28,21 @@ export function BatchSection({ canBrew, readOnly = false, batches, brew }: Props
         <button
           type="button"
           className={styles.secondary}
-          aria-disabled={busy || !canBrew || readOnly ? true : undefined}
-          aria-describedby={readOnly || !canBrew ? "brew-reason" : undefined}
+          aria-disabled={disabled ? true : undefined}
+          aria-describedby={reason ? "brew-reason" : undefined}
           onClick={start}
         >
-          {busy ? TEXT.brewStarting : TEXT.brewThis}
+          {label}
         </button>
       </div>
-      {(readOnly || !canBrew) && (
+      {reason && (
         <p id="brew-reason" className={styles.help}>
-          {readOnly ? TEXT.brewReadOnly : TEXT.brewNeedsNumbers}
+          {reason}
         </p>
       )}
-      {problem && (
+      {failure && (
         <p ref={notice} tabIndex={-1} role="alert" className={styles.notice}>
-          {problem === "unsaved" ? TEXT.brewUnsaved : TEXT.brewFailed}
+          {failure}
         </p>
       )}
       {batches === null ? (
