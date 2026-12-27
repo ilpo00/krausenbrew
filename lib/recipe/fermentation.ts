@@ -1,5 +1,9 @@
 import { FERMENTATION_STEPS_MAX, withFermentationSteps, type FermentationStep, type RecipeBody } from "./body";
 
+export function fermentationDays(body: RecipeBody): number {
+  return withFermentationSteps(body).fermentationSteps.reduce((sum, step) => sum + step.days, 0);
+}
+
 export function addFermentationStep(body: RecipeBody, id: string): RecipeBody {
   const steps = withFermentationSteps(body).fermentationSteps;
   if (steps.length >= FERMENTATION_STEPS_MAX) return body;

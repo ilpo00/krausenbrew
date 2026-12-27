@@ -140,4 +140,28 @@ test.describe("signed in", () => {
     await expect(boil(page)).toHaveValue("75");
     await renameKeeps(page, api, id, 75);
   });
+
+  test("Back in the new look shows the saved boil time and a rename keeps it", async ({ page, context, baseURL }) => {
+    await signIn(page, "backreading");
+    const api = await serverClient(context);
+    const id = await openFromList(page);
+    await context.addCookies([{ name: "ui", value: "2", url: baseURL! }]);
+    await page.goto("/recipes");
+    await page.getByRole("link", { name: "Back ale" }).click();
+    const edit = page.getByRole("button", { name: "Edit", exact: true });
+    await edit.click();
+    await expect(boil(page)).toBeEnabled();
+    await setBoil(page, api, id, 90);
+    await page.getByRole("button", { name: "Done editing" }).click();
+    await page.getByRole("main").getByRole("link", { name: "Recipes", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Recipes", level: 1 })).toBeVisible();
+
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "Back ale", level: 1 })).toBeVisible();
+    await expect(page.locator("details").filter({ hasText: "All the numbers" })).toContainText(/Boil time\s*90\smin/);
+    await edit.click();
+    await expect(boil(page)).toBeEnabled();
+    await expect(boil(page)).toHaveValue("90");
+    await renameKeeps(page, api, id, 90);
+  });
 });
