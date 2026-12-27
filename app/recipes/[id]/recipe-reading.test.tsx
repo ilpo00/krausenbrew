@@ -3,6 +3,7 @@ import { ebcToSrm } from "@krausenbrew/brew-calc";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PRESET } from "../../../lib/equipment/preset";
+import type { SyncStatus } from "../../../lib/outbox/types";
 import { newRecipeBody, noSalts, validateRecipeBody, type RecipeBody } from "../../../lib/recipe/body";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import type { StyleOption } from "../../../lib/recipe/style-fit";
@@ -12,7 +13,7 @@ import { CLONE_WARNING } from "../create/messages";
 import { TEXT } from "./messages";
 import { BrewArea, RecipeReading } from "./recipe-reading";
 import { RecipeView, type Actions } from "./recipe-view";
-import type { BrewResult } from "./use-brew";
+import { useBrewRun, type BrewResult } from "./use-brew";
 
 vi.mock("react", async (original) => ({ ...(await original<typeof import("react")>()), ...hooksOver(await original<typeof import("react")>()) }));
 const push = vi.hoisted(() => vi.fn());
@@ -82,11 +83,13 @@ function read(body: RecipeBody, { equipment = EQUIPMENT, readOnly = false }: Opt
       readOnly={readOnly}
       headingRef={{ current: null }}
       notices={null}
-      brew={async () => ({ ok: false, reason: "failed" })}
+      run={IDLE}
       onEdit={() => undefined}
     />,
   );
 }
+
+const IDLE = { busy: false, problem: null, start: async () => null, clear: () => undefined };
 
 const plain = (html: string) =>
   html
@@ -199,7 +202,7 @@ describe("rows", () => {
 
     const numbers = { ...computeNumbers(FULL, PRESET)!, mashL: 30.2, spargeL: 0.04 };
     const html = renderToStaticMarkup(
-      <RecipeReading body={FULL} numbers={numbers} styleOptions={[]} equipment={EQUIPMENT} waterProfiles={[]} readOnly={false} headingRef={{ current: null }} notices={null} brew={async () => ({ ok: true, id: "b" })} onEdit={() => undefined} />,
+      <RecipeReading body={FULL} numbers={numbers} styleOptions={[]} equipment={EQUIPMENT} waterProfiles={[]} readOnly={false} headingRef={{ current: null }} notices={null} run={IDLE} onEdit={() => undefined} />,
     );
     expect(summaries(html)[0]).toBe("Water 30.2 L");
   });
@@ -317,16 +320,23 @@ describe("Brew this", () => {
 
   type Area = { props: { children: [{ props: { onClick: () => Promise<void> } }, unknown, { props: { ref: { current: unknown } } } | null] } };
 
+  const Brewing = ({ brew }: { brew: () => Promise<BrewResult> }) => BrewArea({ canBrew: true, readOnly: false, run: useBrewRun(brew) });
+  const unsaved = (status: SyncStatus, reason: string | null = null): BrewResult => ({ ok: false, reason: "unsaved", save: { status, reason, localStoreFailed: false } });
+  const because = (why: string) => `This recipe couldn't be saved, so no batch was started: ${why}.`;
+
   it.each([
-    ["unsaved", async (): Promise<BrewResult> => ({ ok: false, reason: "unsaved" }), TEXT.brewUnsaved],
+    ["rejected", async () => unsaved("rejected", "unknown_reference"), because("its style or equipment is gone")],
+    ["signed out", async () => unsaved("auth-required"), because("sign in to sync it")],
+    ["offline", async () => unsaved("local-only"), because("the server couldn't be reached")],
     ["failed", async (): Promise<BrewResult> => ({ ok: false, reason: "failed" }), TEXT.brewFailed],
     ["thrown", async (): Promise<BrewResult> => Promise.reject(new Error("no")), TEXT.brewFailed],
   ])("shows one focused alert when a brew is %s", async (_case, brew, message) => {
-    const view = mount(BrewArea, { canBrew: true, readOnly: false, brew });
+    const view = mount(Brewing, { brew });
     const area = () => view.render() as unknown as Area;
     const first = area();
     view.flushEffects();
-    await first.props.children[0].props.onClick();
+    first.props.children[0].props.onClick();
+    await new Promise((resolve) => setTimeout(resolve));
     const failed = area();
     const focus = vi.fn();
     failed.props.children[2]!.props.ref.current = { focus };
@@ -339,8 +349,9 @@ describe("Brew this", () => {
   });
 
   it("opens the new batch when a brew starts", async () => {
-    const view = mount(BrewArea, { canBrew: true, readOnly: false, brew: async () => ({ ok: true, id: "b1" }) });
+    const view = mount(Brewing, { brew: async () => ({ ok: true, id: "b1" }) });
     await (view.render() as unknown as Area).props.children[0].props.onClick();
+    await new Promise((resolve) => setTimeout(resolve));
     expect(push).toHaveBeenCalledWith("/batches/b1");
   });
 });

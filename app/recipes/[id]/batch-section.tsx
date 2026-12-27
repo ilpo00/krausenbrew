@@ -3,10 +3,10 @@
 import Link from "next/link";
 import type { BatchSummary } from "../../../lib/batch/repository";
 import { TEXT } from "./messages";
-import { useBrew, type BrewResult } from "./use-brew";
+import { useBrew, type BrewRun } from "./use-brew";
 import styles from "./recipe-editor.module.css";
 
-type Props = { canBrew: boolean; readOnly?: boolean; batches: BatchSummary[] | null; brew: () => Promise<BrewResult> };
+type Props = { canBrew: boolean; readOnly?: boolean; batches: BatchSummary[] | null; run: BrewRun };
 
 const formatDay = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 const formatCreated = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
@@ -16,8 +16,8 @@ function batchLabel(batch: BatchSummary): string {
   return `Started ${formatCreated.format(new Date(batch.createdAt))}`;
 }
 
-export function BatchSection({ canBrew, readOnly = false, batches, brew }: Props) {
-  const { start, notice, label, disabled, reason, failure } = useBrew({ canBrew, readOnly, brew });
+export function BatchSection({ canBrew, readOnly = false, batches, run }: Props) {
+  const { start, notice, label, disabled, reason, failure } = useBrew({ canBrew, readOnly, run });
 
   return (
     <section aria-labelledby="batches-title" className={styles.group}>

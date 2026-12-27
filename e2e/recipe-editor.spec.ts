@@ -105,6 +105,23 @@ test.describe("signed in", () => {
     await expect(page.getByText(/Updated .*\sUTC/).first()).toBeVisible();
   });
 
+  test("brews with one click straight from the field being typed in", async ({ page }) => {
+    await signIn(page, "brew-typing");
+    await page.goto("/starters/citra-pale-ale");
+    await page.getByRole("button", { name: "Start from this" }).click();
+    await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+    await enterEditing(page);
+    await expect(page.locator("#recipe-name")).toBeEnabled();
+    const brew = page.getByRole("button", { name: "Brew this" });
+    await expect(brew).not.toHaveAttribute("aria-disabled");
+
+    await page.locator("#recipe-name").fill("Typed and brewed");
+    await brew.click();
+
+    await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/, { timeout: 15_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Typed and brewed");
+  });
+
   test("shows Saving… until the server acknowledges the edit, then Saved", async ({ page, context }) => {
     await signIn(page, "held");
     const api = await serverClient(context);

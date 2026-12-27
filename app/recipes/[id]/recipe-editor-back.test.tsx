@@ -260,7 +260,7 @@ describe("RecipeEditor with the reading view opens the newest version", () => {
     const editor = openReading();
     await editor.settle();
     expect(editor.reading()).toMatchObject({ readOnly: true, body: { boilTimeMin: 60 } });
-    expect(await editor.reading().brew()).toEqual({ ok: false, reason: "failed" });
+    expect(await editor.reading().run.start()).toEqual({ ok: false, reason: "failed" });
 
     answer(found(2, withBoil(90)));
     await editor.settle();
