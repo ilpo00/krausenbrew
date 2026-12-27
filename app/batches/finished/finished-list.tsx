@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { STATUS_LABELS } from "../../../lib/batch/body";
 import type { RecentBatch } from "../../../lib/batch/repository";
-import styles from "./finished.module.css";
+import v1Styles from "./finished.module.css";
+import v2Styles from "./finished-v2.module.css";
 
 const formatBrewDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
-export function FinishedList({ batches }: { batches: RecentBatch[] | null }) {
+export function FinishedList({ batches, v2 = false }: { batches: RecentBatch[] | null; v2?: boolean }) {
+  const styles = v2 ? v2Styles : v1Styles;
   return (
     <>
       <h1 className={styles.title}>Finished batches</h1>
