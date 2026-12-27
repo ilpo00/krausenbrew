@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { STATUS_LABELS } from "../../../lib/batch/body";
 import {
@@ -7,7 +8,6 @@ import {
   ReadingsSection,
   StatusSection,
   acceptedReadings,
-  batchLinks,
   brewDateField,
   cloneNote,
   measuredFigures,
@@ -42,6 +42,8 @@ export function BatchViewV2({ body, batchId, recipeId, tapSlot, readings, action
     { label: KIND_LABEL.fg, value: figures.fg === null ? null : sg(figures.fg) },
     { label: "ABV", value: figures.abv },
   ];
+  const brewDayNext = body.status === "planned" || body.status === "brewing";
+  const brewDayHref = `/batches/${batchId}/brew-day`;
   return (
     <>
       <p className={styles.status} id="batch-status-label">
@@ -62,14 +64,27 @@ export function BatchViewV2({ body, batchId, recipeId, tapSlot, readings, action
         </p>
       )}
       {brewDateField(body, actions)}
+      {brewDayNext && (
+        <Link href={brewDayHref} className={styles.primary}>
+          {TEXT.brewDayLink}
+        </Link>
+      )}
+      <Link href={`/batches/${batchId}/shopping-list`} className={styles.listLink}>
+        {TEXT.shoppingListLink}
+      </Link>
       {body.status !== "done" && (
-        <button type="button" className={styles.primary} onClick={actions.finish}>
+        <button type="button" className={styles.secondary} onClick={actions.finish}>
           {TEXT.finish}
         </button>
       )}
       {cloneNote(body.recipe_snapshot)}
       <div>
-        <Row title={TEXT.linksTitle}>{batchLinks(batchId, recipeId)}</Row>
+        <Row title={TEXT.linksTitle}>
+          <p className={shared.meta}>
+            {recipeId ? <Link href={`/recipes/${recipeId}`}>{TEXT.recipeLink}</Link> : <span>{TEXT.recipeDeleted}</span>}
+            {!brewDayNext && <Link href={brewDayHref}>{TEXT.brewDayLink}</Link>}
+          </p>
+        </Row>
         <Row title={TEXT.statusTitle} titleId="status-title">
           <StatusSection body={body} actions={actions} inRow />
         </Row>
