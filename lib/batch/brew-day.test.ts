@@ -49,7 +49,7 @@ describe("generateSteps", () => {
     expect(flat(generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot))).toEqual([
       ["mash-water", `Fill the mash water: ${b.calc_snapshot.numbers.mashL.toFixed(1)}${NB}L`, `Mash salts: Gypsum 3${NB}g, Calcium chloride 0.25${NB}g`],
       ["grain", "Add the grain", `${base.fermentables[0].name} 5${NB}kg`],
-      ["mash", `Mash at 66${NB}°C`],
+      ["mash", `Mash at 66${NB}°C for 60${NB}min`],
       ["sparge", `Sparge with ${b.calc_snapshot.numbers.spargeL.toFixed(1)}${NB}L`, `Sparge salts: Gypsum 1${NB}g`],
       ["pre-boil", `Check the pre-boil volume: ${b.calc_snapshot.numbers.preBoilL.toFixed(1)}${NB}L`, "Take a gravity reading and record it on the batch page."],
       ["boil", `Boil for 60${NB}min`],
@@ -151,6 +151,28 @@ describe("generateSteps with mash steps", () => {
     expect(steps[4].title).toBe(`Mash at 78.5${NB}°C for 10${NB}min`);
   });
 
+  const mashTitles = (...times: (number | null)[]) =>
+    run({ ...rich, mashSteps: times.map((timeMin, index) => ({ id: `m${index}`, temperatureC: 67, timeMin })) })
+      .filter((step) => step.id.startsWith("mash") && step.id !== "mash-water")
+      .map((step) => step.title);
+
+  it("shows 60 min for an untimed first step without changing the body", () => {
+    const b = batch({ ...rich, mashSteps: [{ id: "m1", temperatureC: 67, timeMin: null }] });
+    const before = structuredClone(b.recipe_snapshot.recipe);
+    const steps = generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot);
+    expect(steps[2]).toMatchObject({ id: "mash", title: `Mash at 67${NB}°C for 60${NB}min`, amount: `67${NB}°C` });
+    expect(b.recipe_snapshot.recipe).toEqual(before);
+  });
+
+  it("shows the default on the first of several untimed steps only", () => {
+    expect(mashTitles(null, null, null)).toEqual([`Mash at 67${NB}°C for 60${NB}min`, `Mash at 67${NB}°C`, `Mash at 67${NB}°C`]);
+  });
+
+  it("shows an explicit first-step time as stored, including 0", () => {
+    expect(mashTitles(45, null)).toEqual([`Mash at 67${NB}°C for 45${NB}min`, `Mash at 67${NB}°C`]);
+    expect(mashTitles(0, null)).toEqual([`Mash at 67${NB}°C for 0${NB}min`, `Mash at 67${NB}°C`]);
+  });
+
   it("keeps the mash hops on the first step only", () => {
     const steps = run(twoStep);
     expect(steps[2].details).toEqual([`Mash hop: Mash hop 5${NB}g`]);
@@ -164,7 +186,7 @@ describe("generateSteps with mash steps", () => {
     const old = { ...b.recipe_snapshot.recipe } as Partial<RecipeBody>;
     delete old.mashSteps;
     expect(generateSteps(old as RecipeBody, b.calc_snapshot)).toEqual(explicit);
-    expect(explicit[2]).toEqual({ id: "mash", title: `Mash at 66${NB}°C`, details: [`Mash hop: Mash hop 5${NB}g`], amount: `66${NB}°C` });
+    expect(explicit[2]).toEqual({ id: "mash", title: `Mash at 66${NB}°C for 60${NB}min`, details: [`Mash hop: Mash hop 5${NB}g`], amount: `66${NB}°C` });
   });
 });
 

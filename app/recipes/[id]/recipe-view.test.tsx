@@ -318,6 +318,12 @@ describe("mash steps in the view", () => {
     expect(second).toContain(">Mash steps</h2>");
     expect(second).toContain(TEXT.fgNote);
   });
+
+  it("starts a new recipe at 60 min and says what an empty time shows", () => {
+    const html = render(newRecipeBody("x"));
+    expect(html).toMatch(/<input[^>]*id="mash-step-1-time"[^>]*value="60"/);
+    expect(html).toContain("An empty first step shows 60 min on brew day. Other empty steps have no set time.");
+  });
 });
 
 describe("clone note", () => {

@@ -14,7 +14,7 @@ function numbers(starter: Starter) {
 }
 
 describe("starterToBody", () => {
-  it.each(cases)("%s: gives a valid body with the starter's lines and mash temperature", (_slug, starter) => {
+  it.each(cases)("%s: gives a valid body with the starter's lines, mash temperature and 60 min mash", (_slug, starter) => {
     const body = starterToBody(starter);
     expect(validateRecipeBody(body)).toBe(true);
     expect(body.name).toBe(starter.name);
@@ -25,7 +25,7 @@ describe("starterToBody", () => {
       starter.hops.map((line) => [{ kind: "catalog", id: line.id }, line.massG, line.use, line.timeMin]),
     );
     expect(body.yeasts.map((line) => line.ref)).toEqual([{ kind: "catalog", id: starter.yeast }]);
-    expect(body.mashSteps).toEqual([{ id: DEFAULT_MASH_STEP_ID, temperatureC: starter.mashTemperatureC, timeMin: null }]);
+    expect(body.mashSteps).toEqual([{ id: DEFAULT_MASH_STEP_ID, temperatureC: starter.mashTemperatureC, timeMin: 60 }]);
     const ids = [...body.fermentables, ...body.hops, ...body.yeasts].map((line) => line.id);
     expect(new Set(ids).size).toBe(ids.length);
   });

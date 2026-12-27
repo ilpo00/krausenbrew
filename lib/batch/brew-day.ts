@@ -1,5 +1,5 @@
 import type { SaltGrams } from "@krausenbrew/brew-calc";
-import { SALTS, type FermentableLine, type HopLine, type MiscLine, type RecipeBody, withFermentationSteps, withMashSteps, withMisc, withWater } from "../recipe/body";
+import { DEFAULT_MASH_TIME_MIN, SALTS, type FermentableLine, type HopLine, type MiscLine, type RecipeBody, withFermentationSteps, withMashSteps, withMisc, withWater } from "../recipe/body";
 import type { CalcSnapshot } from "./body";
 import { SALT_NAME, amount, hopAmount, kgAmount, miscAmount } from "./format";
 
@@ -56,7 +56,8 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot): Step[] {
     steps.push({ id: "grain", title: "Add the grain", details: grain.map(fermentableText) });
   }
   recipe.mashSteps.forEach((step, index) => {
-    const time = step.timeMin === null ? "" : ` for ${amount(step.timeMin, "min")}`;
+    const timeMin = step.timeMin ?? (index === 0 ? DEFAULT_MASH_TIME_MIN : null);
+    const time = timeMin === null ? "" : ` for ${amount(timeMin, "min")}`;
     const temperature = amount(step.temperatureC, "°C");
     steps.push({
       id: index === 0 ? "mash" : `mash-${step.id}`,

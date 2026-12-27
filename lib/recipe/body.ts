@@ -15,6 +15,7 @@ export const SCHEMA_VERSION = 1;
 export const TABLE = "recipe";
 export const MAX_NAME_LENGTH = 100;
 export const DEFAULT_MASH_TEMPERATURE_C = 66;
+export const DEFAULT_MASH_TIME_MIN = 60;
 export const DEFAULT_MASH_STEP_ID = "mash-step-1";
 export const MASH_TEMPERATURE_MIN_C = 30;
 export const MASH_TEMPERATURE_MAX_C = 80;
@@ -121,7 +122,7 @@ export function newWater(): WaterSelection {
 }
 
 export function defaultMashStep(): MashStepLine {
-  return { id: DEFAULT_MASH_STEP_ID, temperatureC: DEFAULT_MASH_TEMPERATURE_C, timeMin: null };
+  return { id: DEFAULT_MASH_STEP_ID, temperatureC: DEFAULT_MASH_TEMPERATURE_C, timeMin: DEFAULT_MASH_TIME_MIN };
 }
 
 export function newRecipeBody(name: string): RecipeBody {
