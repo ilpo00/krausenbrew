@@ -1,6 +1,6 @@
 # UI v2: three directions
 
-Status: **proposal, waiting for the owner's pick.** No app code changes here. The palette, radii and type in [`design-direction.md`](../../../wiki/decisions/design-direction.md) stay in force until a pick is recorded there.
+Status: **A picked (2026-12-27)**, recorded in [`design-direction.md`](../../../wiki/decisions/design-direction.md). v2 ships behind a switch, off by default; v1 rules stay in force for v1.
 
 North star (owner, 2026-12-27): focus on essentials, make brewing simple and fun, explain only when needed.
 

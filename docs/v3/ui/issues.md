@@ -1,6 +1,6 @@
 # Building v2
 
-Written for direction A. Issues 1, 3 and 9 stay the same for B or C. Not filed on GitHub yet: the owner picks a direction first.
+Written for direction A, picked 2026-12-27.
 
 ## Shipping v2 next to v1
 
