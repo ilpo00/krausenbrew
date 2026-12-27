@@ -82,6 +82,7 @@ export function StepView(props: Props) {
   const title = step ? (copy?.title ?? step.title) : TEXT.allDone;
   const isTicked = step !== null && ticked.has(step.id);
   const srm = ebcToSrm(body.calc_snapshot.numbers.ebc);
+  const level = steps.filter((item) => ticked.has(item.id)).length / steps.length;
 
   return (
     <div className={styles.screen}>
@@ -164,7 +165,7 @@ export function StepView(props: Props) {
           )}
         </div>
       </div>
-      <div className={styles.beer} data-beer={beerTone(srm)} style={{ "--v2-beer": beerColour(srm) } as CSSProperties}>
+      <div className={styles.beer} data-beer={beerTone(srm)} style={{ "--v2-beer": beerColour(srm), "--level": level } as CSSProperties}>
         <FoamEdge />
         <div className={styles.actions}>
           {!step && (
