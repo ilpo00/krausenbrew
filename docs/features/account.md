@@ -8,15 +8,15 @@ It shows the email and how the current session signed in: "Google" when the sess
 - **Display name** (#235, `app/account/display-name-form.tsx`): optional, at most 40 characters, see [Display name](#display-name).
 - Links to Equipment and Water.
 - **Appearance**: the same device, light or dark, see [Theme](theme.md).
-- **New look**: a checkbox directly after Appearance (`app/ui-switch.tsx`) that writes the `ui` cookie (`1` or `2`), which the root layout turns into `data-ui` on `<html>`; with no valid cookie it is `DEFAULT_UI` (`lib/ui-version.ts`). See [New look switch](navigation.md#new-look-switch). Tests: `app/account/page.test.tsx`, `app/ui-switch.test.tsx`, and `e2e/account.spec.ts` (switch, reload, 390 px).
+- **New look**: a checkbox (`app/ui-switch.tsx`), directly after Appearance in the old view and at rest in the [new look view](#new-look-view), that writes the `ui` cookie (`1` or `2`), which the root layout turns into `data-ui` on `<html>`; with no valid cookie it is `DEFAULT_UI` (`lib/ui-version.ts`). See [New look switch](navigation.md#new-look-switch). Tests: `app/account/page.test.tsx`, `app/ui-switch.test.tsx`, and `e2e/account.spec.ts` (switch, reload, 390 px).
 - **Download my data** (`app/account/download-button.tsx`) builds `krausenbrew-data-YYYY-MM-DD.json` in the browser (the date is UTC) through the user's own session and RLS, with `buildExport` (`lib/account/export.ts`).
 - **Delete account** (#235) is the last section, see [Delete account](#delete-account).
 
 ## New look view
 
-With `ui` = `2` the page is the v2 shell (`app/v2-page.module.css` and `app/account/account-v2.module.css`); the old view is unchanged otherwise. At rest it shows, in order: Email, the display name form, Sign out, Download my data, a closed native `<details>` labelled "Details", then Delete account. Details holds "Signed in with", Sign out everywhere, the Equipment and Water links, Appearance and New look. The components are the same as in the old view. Alerts and the Delete account confirm button use the v2 ink colours, not red.
+With `ui` = `2` the page is the v2 shell (`app/v2-page.module.css` and `app/account/account-v2.module.css`); the old view is unchanged otherwise. At rest it shows, in order: Email, the display name form, Sign out, Download my data, New look, a closed native `<details>` labelled "Details", then Delete account. Details holds "Signed in with", Sign out everywhere, the Equipment and Water links and Appearance. New look is outside Details so the way back to the old look is one step away. The components are the same as in the old view. Alerts and the Delete account confirm button use the v2 ink colours, not red.
 
-Toggling New look replaces one view with the other, so the checkbox is a new element. `UiSwitch` remembers the toggle and, when a switch with the chosen value appears, opens the `<details>` around it and focuses it. A normal page load does neither. The footer switch on public pages stays mounted and takes focus after the refresh, which also clears the request.
+Toggling New look replaces one view with the other, so the checkbox is a new element. `UiSwitch` remembers the toggle and, when a switch with the chosen value appears, focuses it (and first opens a `<details>` around it, if there is one). A normal page load does neither. The footer switch on public pages stays mounted and takes focus after the refresh, which also clears the request.
 
 ## Display name
 

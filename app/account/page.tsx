@@ -40,12 +40,6 @@ export default async function AccountPage() {
       </Link>
     </div>
   );
-  const appearance = (
-    <>
-      <Appearance />
-      <UiSwitch initial={ui} />
-    </>
-  );
   const deletion = (
     <>
       <h2 className={styles.subtitle}>Delete account</h2>
@@ -70,7 +64,8 @@ export default async function AccountPage() {
         </div>
         <h2 className={styles.subtitle}>Your setup</h2>
         {setupLinks}
-        {appearance}
+        <Appearance />
+        <UiSwitch initial={ui} />
         <h2 className={styles.subtitle}>Your data</h2>
         <DownloadButton />
         {deletion}
@@ -89,6 +84,9 @@ export default async function AccountPage() {
           {signOut}
           <DownloadButton />
         </div>
+        <div className={v2Styles.newLook}>
+          <UiSwitch initial={ui} />
+        </div>
         <details className={v2Styles.details}>
           <summary>Details</summary>
           <dl className={styles.identity}>
@@ -97,7 +95,7 @@ export default async function AccountPage() {
           </dl>
           {signOutEverywhere}
           {setupLinks}
-          {appearance}
+          <Appearance />
         </details>
         {deletion}
       </div>

@@ -75,13 +75,34 @@ describe("/account", () => {
   it.each([
     ["unchecked with no cookie", undefined, false],
     ["checked with ui=2", "2", true],
-  ])("has one New look checkbox next to Appearance, %s", async (_label, ui, checked) => {
+  ])("has one New look checkbox, %s", async (_label, ui, checked) => {
     auth.ui = ui;
     const html = await render();
     const boxes = html.match(/<input type="checkbox"[^>]*>/g);
     expect(boxes).toHaveLength(1);
     expect(boxes![0].includes("checked")).toBe(checked);
+  });
+
+  it("keeps the New look checkbox directly after Appearance in the old view", async () => {
+    const html = await render();
     expect(html).toMatch(/<\/fieldset><label[^>]*><input type="checkbox"[^>]*\/>New look<\/label>/);
+  });
+
+  it("shows New look at rest, before the Details summary, with the new look", async () => {
+    auth.ui = "2";
+    const html = await render();
+    expect(html.indexOf("New look")).toBeGreaterThan(html.indexOf(">Download my data</button>"));
+    expect(html.indexOf("New look")).toBeLessThan(html.indexOf("<summary>Details</summary>"));
+  });
+
+  it("has New look once on the page and in no disclosure with the new look", async () => {
+    auth.ui = "2";
+    const html = await render();
+    expect(html.match(/New look/g)).toHaveLength(1);
+    for (const [disclosure] of html.matchAll(/<details[\s\S]*?<\/details>/g)) {
+      expect(disclosure).not.toContain("New look");
+      expect(disclosure).not.toContain('type="checkbox"');
+    }
   });
 
   it("ends with a Delete account section after Download my data, with no dialog yet", async () => {
@@ -115,7 +136,7 @@ describe("/account", () => {
     expect(parts).not.toBeNull();
     const [, before, opening, inside, after] = parts!;
 
-    const atRest = ["brewer@example.com", 'id="display-name"', ">Sign out</button>", ">Download my data</button>"].map((text) => before.indexOf(text));
+    const atRest = ["brewer@example.com", 'id="display-name"', ">Sign out</button>", ">Download my data</button>", "New look</label>"].map((text) => before.indexOf(text));
     expect(atRest).not.toContain(-1);
     expect(atRest).toEqual([...atRest].sort((a, b) => a - b));
 
@@ -125,7 +146,7 @@ describe("/account", () => {
     expect(inside).toContain(">Sign out everywhere</button>");
     expect(inside).toMatch(/href="\/equipment"[^>]*>Equipment<\/a>/);
     expect(inside).toMatch(/href="\/water"[^>]*>Water<\/a>/);
-    expect(inside).toMatch(/Appearance<\/legend>.*<\/fieldset><label[^>]*><input type="checkbox"[^>]* checked=""[^>]*\/>New look<\/label>$/);
+    expect(inside).toMatch(/Appearance<\/legend>.*<\/fieldset>$/);
     expect(before).not.toContain("Sign out everywhere");
 
     expect(after).toMatch(/^<h2[^>]*>Delete account<\/h2><div><button [^>]*>Delete account<\/button><\/div><\/div><\/main>$/);

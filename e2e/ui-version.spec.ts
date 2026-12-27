@@ -79,3 +79,44 @@ test("ui=2 leaves the body font and colours as they are", async ({ page, baseURL
     expect(await bodyStyle({ ui: "2" })).toEqual(await bodyStyle({}));
   }
 });
+
+for (const width of [360, 390]) {
+  test(`with ui=2 the footer fits ${width} px with 44 px targets`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await setCookies(page, baseURL!, { ui: "2" });
+    await page.goto("/");
+    const footer = page.getByRole("contentinfo");
+    await expect(footer).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    const targets = await footer.locator("a, label").all();
+    expect(targets).toHaveLength(4);
+    for (const target of targets) {
+      const box = (await target.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+  });
+}
+
+test("with ui=2 Tab leaves main for the footer links and New look, each with a focus ring", async ({ page, baseURL }) => {
+  await setCookies(page, baseURL!, { ui: "2" });
+  await page.goto("/");
+  await page.locator("main").locator("a[href], button, input, summary").filter({ visible: true }).last().focus();
+  const footer = page.getByRole("contentinfo");
+  const stops = [
+    footer.getByRole("link", { name: "How it's built" }),
+    footer.getByRole("link", { name: "Ingredient data and sources" }),
+    footer.getByRole("link", { name: "Sign in" }),
+    footer.getByRole("checkbox", { name: "New look" }),
+  ];
+  for (const stop of stops) {
+    await page.keyboard.press("Tab");
+    await expect(stop).toBeFocused();
+    await expect(stop).toHaveCSS("outline-style", "solid");
+  }
+});
