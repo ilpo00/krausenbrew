@@ -5,14 +5,14 @@ import { BatchSection } from "./batch-section";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined }) }));
 vi.mock("next/link", () => ({ default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => <a href={href} className={className}>{children}</a> }));
 
-const brew = async () => ({ ok: false as const, reason: "failed" as const });
+const IDLE = { busy: false, problem: null, start: async () => null, clear: () => undefined };
 
 describe("BatchSection", () => {
   it("lists the batches with links and the Brew this button", () => {
     const html = renderToStaticMarkup(
       <BatchSection
         canBrew
-        brew={brew}
+        run={IDLE}
         batches={[
           { id: "b1", status: "planned", brewDate: "2026-12-04", createdAt: "2026-12-01T10:00:00Z" },
           { id: "b2", status: "done", brewDate: null, createdAt: "2026-11-01T10:00:00Z" },
@@ -30,7 +30,7 @@ describe("BatchSection", () => {
   });
 
   it("disables the button with a visible reason when the numbers cannot be computed", () => {
-    const html = renderToStaticMarkup(<BatchSection canBrew={false} brew={brew} batches={[]} />);
+    const html = renderToStaticMarkup(<BatchSection canBrew={false} run={IDLE} batches={[]} />);
     expect(html).toContain('aria-disabled="true"');
     expect(html).toContain('aria-describedby="brew-reason"');
     expect(html).toContain("Add equipment, a fermentable and a yeast to brew this.");

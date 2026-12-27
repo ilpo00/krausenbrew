@@ -57,7 +57,7 @@ function frame(writable: boolean) {
           actions={NOOP}
         />
       </ReadOnlyFrame>
-      <BatchSection canBrew readOnly={!writable} batches={[]} brew={async () => ({ ok: false, reason: "failed" })} />
+      <BatchSection canBrew readOnly={!writable} batches={[]} run={{ busy: false, problem: null, start: async () => null, clear: () => undefined }} />
     </>,
   );
 }
