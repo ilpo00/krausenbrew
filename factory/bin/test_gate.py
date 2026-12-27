@@ -257,6 +257,7 @@ class VerdictTest(unittest.TestCase):
                     mock.patch.object(gate, "stale_server_warning", return_value=None), \
                     mock.patch.object(gate, "run_checks", return_value=(code, "log\n", 1)), \
                     mock.patch.object(gate, "fail_on_base", return_value=([], [])), \
+                    mock.patch.object(gate, "ci_check", return_value=("pass", "checks SUCCESS", "")), \
                     mock.patch.object(gate.subprocess, "run", return_value=failed) as run:
                 with self.assertRaises(SystemExit) as ctx:
                     gate.gate("001-x", merge=False)
@@ -410,7 +411,7 @@ def entry(cls="race", prevention="lesson", status="open"):
 
 def gh_answer(body, labels=()):
     def answer(args):
-        if "body,labels" in args:
+        if "body,labels" in args or args[1:3] == ["issue", "view"]:
             return subprocess.CompletedProcess(args, 0, json.dumps(
                 {"body": body, "labels": [{"name": n} for n in labels]}), "")
         return subprocess.CompletedProcess(args, 1, "", "not this call")
@@ -418,7 +419,9 @@ def gh_answer(body, labels=()):
 
 
 class LedgerGateTest(unittest.TestCase):
-    def run_gate(self, files, pr=None, gh=None, base=None):
+    def run_gate(self, files, pr=None, gh=None, base=None, issue=None, round=1, jobfiles=None,
+                 ci=("pass", "checks SUCCESS, supabase SUCCESS", "")):
+        self.ci_calls = []
         with tempfile.TemporaryDirectory() as d:
             factory = Path(d) / "factory"
             worktree = Path(d) / "wt"
@@ -431,10 +434,18 @@ class LedgerGateTest(unittest.TestCase):
             sh(worktree, "git", "add", "-A")
             sh(worktree, "git", "commit", "-qm", "branch")
             job_dir = factory / "jobs" / "001-x"
-            (job_dir / "round-1").mkdir(parents=True)
-            (job_dir / "job.json").write_text(json.dumps({"worktree": str(worktree), "round": 1, "pr": pr}))
+            (job_dir / f"round-{round}").mkdir(parents=True)
+            (job_dir / "job.json").write_text(json.dumps(
+                {"worktree": str(worktree), "round": round, "pr": pr, "issue": issue}))
+            for name, text in (jobfiles or {}).items():
+                (job_dir / name).parent.mkdir(parents=True, exist_ok=True)
+                (job_dir / name).write_text(text)
             real = subprocess.run
             gh_calls = []
+
+            def fake_ci(pr_number, commit):
+                self.ci_calls.append(pr_number)
+                return ci
 
             def fake(args, **kwargs):
                 if args[0] != "gh":
@@ -447,43 +458,82 @@ class LedgerGateTest(unittest.TestCase):
                     mock.patch.object(gate, "run_install", return_value=(0, "install\n", None)), \
                     mock.patch.object(gate, "stale_server_warning", return_value=None), \
                     mock.patch.object(gate, "run_checks", return_value=(0, "log\n", 1)), \
+                    mock.patch.object(gate, "ci_check", side_effect=fake_ci), \
                     mock.patch.object(gate.subprocess, "run", side_effect=fake):
                 with self.assertRaises(SystemExit) as ctx:
                     gate.gate("001-x", merge=False)
-            checks = (job_dir / "round-1" / "checks.md").read_text()
+            path = job_dir / f"round-{round}" / "checks.md"
+            checks = path.read_text() if path.exists() else None
+            if checks is None:
+                return ctx.exception.code, None, gh_calls
         self.assertLess(checks.index("## Ledger"), checks.index("## checks.sh"))
         return ctx.exception.code, checks, gh_calls
 
-    def test_bug_fix_pr_needs_a_ledger_entry(self):
+    def test_bug_fix_pr_needs_a_ledger_entry_or_a_reason(self):
         code, checks, _ = self.run_gate({}, pr=7, gh=gh_answer("Fixes #5"))
         self.assertEqual(code, 1)
         self.assertTrue(checks.startswith("GATE: FAIL\n"))
-        self.assertIn("- Defect fix: claimed, no ledger entry added\n", checks)
-        self.assertIn("record the defect with factory/bin/learn add", checks)
+        self.assertIn("- Lesson: required (the PR claims a fix), missing\n", checks)
+        self.assertIn("record it with factory/bin/learn add", checks)
+        self.assertEqual(self.ci_calls, [])
         code, checks, _ = self.run_gate({"factory/learning/001-new.md": entry()}, pr=7, gh=gh_answer("Fixes #5"))
         self.assertEqual(code, 0)
-        self.assertTrue(checks.startswith("GATE: PASS\n"))
-        self.assertIn("- Defect fix: claimed, ledger entry added or updated\n", checks)
+        self.assertIn("- Lesson: required (the PR claims a fix), ledger entry added or updated\n", checks)
         self.assertIn("- Ledger: 1 entry, 0 problems, 0 warnings\n", checks)
+        code, checks, _ = self.run_gate({}, pr=7, gh=gh_answer("Fixes #5"),
+                                        jobfiles={"build.md": "## No lesson\nA typo.\n"})
+        self.assertEqual(code, 0)
+        self.assertIn("- Lesson: required (the PR claims a fix), none: A typo.\n", checks)
 
-    def test_closes_pr_and_job_without_pr_pass(self):
+    def test_earlier_failure_feedback_and_bug_issue_require_a_lesson(self):
+        cases = (
+            (dict(round=2, jobfiles={"round-1/checks.md": "GATE: FAIL\n"}), "gate failed in round 1"),
+            (dict(jobfiles={"feedback-1.md": "# Feedback 1\n"}), "feedback after escalation"),
+            (dict(issue=5, gh=gh_answer("", ["bug"])), "the issue is a bug"),
+        )
+        for kwargs, reason in cases:
+            code, checks, _ = self.run_gate({}, **kwargs)
+            self.assertEqual(code, 1, reason)
+            self.assertIn(f"- Lesson: required ({reason}), missing\n", checks)
+
+    def test_clean_job_needs_no_lesson(self):
         code, checks, gh_calls = self.run_gate({}, pr=7, gh=gh_answer("Closes #5", ["factory"]))
         self.assertEqual(code, 0)
-        self.assertIn("- Defect fix: not claimed\n", checks)
+        self.assertIn("- Lesson: not required\n", checks)
         self.assertEqual(gh_calls[0], ["gh", "pr", "view", "7", "--json", "body,labels"])
-        code, checks, gh_calls = self.run_gate({})
+        code, checks, gh_calls = self.run_gate({}, round=2, jobfiles={"round-1/checks.md": "GATE: PASS\n"})
         self.assertEqual(code, 0)
-        self.assertTrue(checks.startswith("GATE: PASS\n"))
-        self.assertIn("- Defect fix: skipped (job has no PR)\n", checks)
-        self.assertIn("- Ledger: 0 entries, 0 problems, 0 warnings\n", checks)
+        self.assertIn("- Lesson: not required\n", checks)
         self.assertEqual(gh_calls, [])
 
-    def test_gh_failure_reports_not_checked(self):
+    def test_gh_failure_reports_not_fully_checked(self):
         failed = lambda args: subprocess.CompletedProcess(args, 1, "", "HTTP 502: Bad Gateway")
         code, checks, _ = self.run_gate({}, pr=7, gh=failed)
         self.assertEqual(code, 0)
-        self.assertTrue(checks.startswith("GATE: PASS\n"))
-        self.assertIn("- Defect fix: not checked (`gh pr view 7` failed: HTTP 502: Bad Gateway)\n", checks)
+        self.assertIn("- Lesson: not fully checked (`gh pr view 7` failed: HTTP 502: Bad Gateway)\n", checks)
+
+    def test_ci_failure_fails_the_gate_with_its_log(self):
+        code, checks, _ = self.run_gate({}, pr=7, gh=gh_answer("Closes #5"),
+                                        ci=("fail", "CI failed on abc1234: supabase FAILURE", "e2e/a.spec.ts:3 failed"))
+        self.assertEqual(code, 1)
+        self.assertTrue(checks.startswith("GATE: FAIL\n"))
+        self.assertIn("- CI: CI failed on abc1234: supabase FAILURE\n", checks)
+        self.assertIn("e2e/a.spec.ts:3 failed", checks)
+        self.assertEqual(self.ci_calls, [7])
+
+    def test_ci_pass_is_recorded_and_in_the_proof(self):
+        code, checks, _ = self.run_gate({}, pr=7, gh=gh_answer("Closes #5"))
+        self.assertEqual(code, 0)
+        self.assertIn("- CI: checks SUCCESS, supabase SUCCESS\n", checks)
+        self.assertIn("CI: checks SUCCESS, supabase SUCCESS", proof.render(checks, "", "", "", ""))
+
+    def test_unknown_ci_writes_no_verdict(self):
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            code, checks, _ = self.run_gate({}, pr=7, gh=gh_answer("Closes #5"),
+                                            ci=("unknown", "CI was stopped on abc1234", ""))
+        self.assertEqual(code, 2)
+        self.assertIsNone(checks)
+        self.assertIn("run the gate again", err.getvalue())
 
     def test_prevented_check_target_must_exist_in_worktree(self):
         target = "factory/bin/only-in-this-worktree.test.ts"

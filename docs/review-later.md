@@ -271,3 +271,5 @@ Work for an agent, not for the owner: rows 42, 48, 65, 102, 124, 148, 151, 180.
 
 | # | Date | Decision | Alternatives | Why this one | Where | Reversible by |
 |---|---|---|---|---|---|---|
+| 232 | 2026-12-27 | Factory learning cycle: a ledger entry still escalates, because `factory/*` stays in `escalate_paths`; so a job that must record a lesson goes to the coordinator | Exempt `factory/learning/` and `factory/lessons.md` from escalation | Builders and spec writers read the lessons, so a builder editing them unreviewed could steer later jobs; loosening this was not among the agreed changes | `factory/config.json` `escalate_paths` | Exempt the two paths in `escalation_reasons` |
+| 233 | 2026-12-27 | Agent reviews stay paused (#225); the next step is the security reviewer's planted-defect test, and reviews are looked at again after 20 more jobs | Build the verifier stage first (the v2 retrospective) | The failures since 10 December were CI-only tests, an unsynced merge and a stopped ledger; none clearly needed a reviewer | `factory/config.json` `routing` | Route a reviewer |

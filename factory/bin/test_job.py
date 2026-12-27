@@ -95,5 +95,65 @@ class AdvanceReviewTest(unittest.TestCase):
             self.advance(job.Refused("`proof 001-x` failed: no checks.md"))
 
 
+def rollup(conclusion, mergeable="MERGEABLE", head="abc1234"):
+    checks = [{"name": n, "status": "COMPLETED", "conclusion": conclusion, "startedAt": "1",
+               "detailsUrl": "https://github.com/o/r/actions/runs/42/job/1"} for n in ("checks", "supabase")]
+    return {"headRefOid": head, "mergeable": mergeable, "statusCheckRollup": checks}
+
+
+class CiChecksTest(unittest.TestCase):
+    def verdict(self, view):
+        with mock.patch.object(job, "gh_json", return_value=view):
+            return job.ci_checks(7, "abc1234")
+
+    def test_pass_fail_conflict_and_stopped(self):
+        self.assertEqual(self.verdict(rollup("SUCCESS"))[0], "pass")
+        verdict, detail, runs = self.verdict(rollup("FAILURE"))
+        self.assertEqual((verdict, runs), ("fail", ["42"]))
+        self.assertIn("supabase FAILURE", detail)
+        self.assertIn("conflicts", self.verdict(rollup("SUCCESS", "CONFLICTING"))[1])
+        self.assertEqual(self.verdict(rollup("CANCELLED"))[0], "unknown")
+
+
+class MergeResyncTest(unittest.TestCase):
+    def merge(self, behind):
+        calls = []
+        j = {"id": "001-x", "stage": "merging", "pr": 7, "round": 1, "branch": "factory/001-x", "worktree": "/w"}
+
+        def fake_git(_job, *args, check=True):
+            calls.append(("git", args[0]))
+            return subprocess.CompletedProcess(args, 0, "abc1234\n", "")
+
+        def fake_gh(*args):
+            calls.append(("gh", args[1]))
+            return ""
+
+        ok = subprocess.CompletedProcess([], 0, "", "")
+        with mock.patch.object(job, "sync", side_effect=lambda x: x), \
+                mock.patch.object(job, "save"), \
+                mock.patch.object(job, "advance", side_effect=lambda x, stage: x), \
+                mock.patch.object(job, "pr_state", return_value="OPEN"), \
+                mock.patch.object(job, "git", side_effect=fake_git), \
+                mock.patch.object(job, "gh", side_effect=fake_gh), \
+                mock.patch.object(job, "gh_json", return_value={"isDraft": False}), \
+                mock.patch.object(job, "wait_for_ci", return_value=None), \
+                mock.patch.object(job, "behind_base", side_effect=behind), \
+                mock.patch.object(job, "run"), \
+                mock.patch.object(job.subprocess, "run", return_value=ok), \
+                mock.patch("builtins.print"):
+            job.cmd_merge(j)
+        return calls
+
+    def test_syncs_again_when_the_base_moved(self):
+        calls = self.merge([True, False])
+        self.assertEqual(calls.count(("git", "merge")), 2)
+        self.assertEqual(calls.count(("gh", "merge")), 1)
+
+    def test_merges_once_when_up_to_date(self):
+        calls = self.merge([False])
+        self.assertEqual(calls.count(("git", "merge")), 1)
+        self.assertEqual(calls.count(("gh", "merge")), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -127,7 +127,12 @@ gate's `round-<N-1>/checks.md`, the reviews in `round-<N-1>/`, or
   once with the refusal. If it refuses again, stop this job and tell the user.
 - `STATUS: BLOCKED`: `factory/bin/job advance <id> needs-human`.
 
-**gate.** Run `factory/bin/gate <id>`. It prints `GATE: PASS` or `GATE: FAIL`.
+**gate.** Run `factory/bin/gate <id>` **in the background**: after the local
+checks pass it waits for both CI checks on the pushed commit (up to
+`ci_timeout_minutes`), so a signed-in or pgTAP failure reaches the builder. It
+prints `GATE: PASS` or `GATE: FAIL`; on exit 2 (CI cancelled or unfinished) run
+it again. A job that fixes a bug or went wrong needs a ledger entry or a
+`## No lesson` reason in build.md, or the gate fails.
 A criteria trace failure (a spec `AC<n>` id with no test row in build.md, or a
 row naming a missing file or test) is a gate FAIL; the builder fixes it like
 any other. So is a new or changed test file that passes on the base branch or
@@ -162,12 +167,13 @@ finished:
 **approve.** No agent. Run `factory/bin/job decide <id>`; it writes
 `decision.md` by rule.
 
-- `APPROVE`: if the job left judgment calls or follow-ups worth keeping, add the
+- `APPROVE`: if build.md's `## Notes` or follow-ups hold something worth keeping, add the
   rows to `docs/review-later.md` in the job's worktree, commit and push (never a
   separate docs PR; `advance <id> gate` refuses a branch that changes only
   `docs/review-later.md`). Then run `factory/bin/job merge <id>` **in the
   background**: it syncs with the base, gates again, waits for the required CI
-  checks and merges, ending in `merged` or `needs-human`.
+  checks and merges, syncing again if the base moved meanwhile. It ends in
+  `merged` or `needs-human`.
 - `ESCALATE`: `factory/bin/job advance <id> needs-human`. It marks the PR ready,
   posts the decision on it and labels the issue `factory:needs-human`.
 
@@ -181,6 +187,9 @@ next related job.
 
 A job is finished for this run when it reaches `merged`, `rejected`,
 `needs-info` or `needs-human`.
+
+`main` accepts only a PR that is up to date with it. Before merging one by hand,
+run `gh pr update-branch <pr>` and wait for both checks.
 
 A person can merge a job's PR by hand at any stage. `factory/bin/job queue`
 then moves the job to `merged`; stop any agents still running for it.

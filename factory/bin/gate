@@ -56,11 +56,18 @@ for another reason, fails the gate. Playwright and pgTAP files are not run and
 only warn. build.md's `## Fail-on-base waivers` table (`| File | Reason |`)
 skips a file; a waiver with no reason fails the gate.
 
+When everything local passes and the job has a PR, the gate (not `--merge` or
+`--hook`) waits for config.json `required_checks` on the pushed commit: they run
+the signed-in and pgTAP tests the local checks skip. A failed check fails the
+gate and appends the failed steps' log to the checks log. A cancelled or
+unfinished run writes no verdict and exits 2.
+
 Three ledger rules use factory/bin/learn from the gate's own directory:
-- Defect fix: when the job's PR body has a line starting `Fix`, `Fixes` or
-  `Fixed #n`, or the PR is labelled `bug`, the branch must add, modify or rename
-  into a factory/learning/ entry. A job without a PR skips the rule; a `gh`
-  failure reports it as not checked and leaves the verdict alone.
+- Lesson: when the job had feedback or a failed gate in an earlier round, its
+  issue or PR is labelled `bug`, or the PR body has a line starting `Fix`,
+  `Fixes` or `Fixed #n`, the branch must add, modify or rename into a
+  factory/learning/ entry, or build.md must give the reason under `## No
+  lesson`. A `gh` failure is reported and leaves the verdict alone.
 - Every entry in the worktree's factory/learning/ must pass `learn` validation
   against the worktree, so a `prevented` entry's `check:` target must exist there.
 - A class `learn report` flags (two or more entries, none with a `check:`
@@ -87,6 +94,7 @@ FACTORY = REPO / "factory"
 CONFIG = json.loads((FACTORY / "config.json").read_text())
 CHECKS = FACTORY / "checks.sh"
 TAIL = 80
+CI_TAIL = 200
 SIZE_BUDGET = 400
 SIZE_EXCLUDED = ("package-lock.json", "next-env.d.ts")
 SIZE_MARKER = "<!-- factory:size -->"
@@ -99,6 +107,9 @@ VERIFIER_SPEC = VERIFY_DIR + "{job_id}.spec.ts"
 _loader = importlib.machinery.SourceFileLoader("learn", str(Path(__file__).resolve().parent / "learn"))
 learn = importlib.util.module_from_spec(importlib.util.spec_from_loader("learn", _loader))
 _loader.exec_module(learn)
+_job_loader = importlib.machinery.SourceFileLoader("job", str(Path(__file__).resolve().parent / "job"))
+job_lib = importlib.util.module_from_spec(importlib.util.spec_from_loader("job", _job_loader))
+_job_loader.exec_module(job_lib)
 
 
 def die(msg):
@@ -290,26 +301,78 @@ def ledger_changed(diff):
     return False
 
 
-def defect_fix(pr, worktree):
-    """(summary, problems) for the defect-fix rule."""
-    if not pr:
-        return "Defect fix: skipped (job has no PR)", []
-    try:
-        res = subprocess.run(["gh", "pr", "view", str(pr), "--json", "body,labels"],
-                             cwd=REPO, capture_output=True, text=True)
-        if res.returncode != 0:
-            raise OSError(res.stderr.strip() or f"exit {res.returncode}")
-        data = json.loads(res.stdout)
-        claimed = fix_claimed(data.get("body"), [label["name"] for label in data.get("labels") or []])
-    except (OSError, ValueError, KeyError, TypeError) as e:
-        return f"Defect fix: not checked (`gh pr view {pr}` failed: {e})", []
-    if not claimed:
-        return "Defect fix: not claimed", []
+def gh_view(*args):
+    res = subprocess.run(["gh", *args], cwd=REPO, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise OSError(res.stderr.strip() or f"exit {res.returncode}")
+    return json.loads(res.stdout)
+
+
+def earlier_trouble(job_dir, round_number):
+    """What already went wrong in this job: feedback, or a failed gate in an earlier round."""
+    reasons = []
+    if any(job_dir.glob("feedback-*.md")):
+        reasons.append("feedback after escalation")
+    for n in range(1, round_number):
+        files = (job_dir / f"round-{n}" / name for name in ("checks.md", "merge-checks.md"))
+        if any(f.exists() and f.read_text().startswith("GATE: FAIL") for f in files):
+            reasons.append(f"gate failed in round {n}")
+    return reasons
+
+
+def lesson_rule(job, job_dir, worktree):
+    """(summary, problems): a job that fixes a bug or went wrong leaves a ledger entry or says why not."""
+    reasons = earlier_trouble(job_dir, job["round"])
+    pr, issue = job.get("pr"), job.get("issue")
+    unchecked = []
+    if pr:
+        try:
+            data = gh_view("pr", "view", str(pr), "--json", "body,labels")
+            if fix_claimed(data.get("body"), [label["name"] for label in data.get("labels") or []]):
+                reasons.append("the PR claims a fix")
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            unchecked.append(f"`gh pr view {pr}` failed: {e}")
+    if issue:
+        try:
+            data = gh_view("issue", "view", str(issue), "--json", "labels")
+            if "bug" in [label["name"] for label in data["labels"]]:
+                reasons.append("the issue is a bug")
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            unchecked.append(f"`gh issue view {issue}` failed: {e}")
+    if not reasons:
+        if unchecked:
+            return f"Lesson: not fully checked ({'; '.join(unchecked)})", []
+        return "Lesson: not required", []
+    why = ", ".join(reasons)
     if ledger_changed(git(worktree, "diff", "--name-status", f"origin/{CONFIG['base_branch']}...HEAD")):
-        return "Defect fix: claimed, ledger entry added or updated", []
-    return "Defect fix: claimed, no ledger entry added", [
-        "defect fix claimed (a Fixes #n line or the bug label) but the branch adds or updates no "
-        "factory/learning/ entry; record the defect with factory/bin/learn add"]
+        return f"Lesson: required ({why}), ledger entry added or updated", []
+    build = job_dir / "build.md"
+    waiver = (section(build.read_text(), "No lesson") or "").strip() if build.exists() else ""
+    if waiver:
+        return f"Lesson: required ({why}), none: {' '.join(waiver.split())}", []
+    return f"Lesson: required ({why}), missing", [
+        f"lesson required ({why}): record it with factory/bin/learn add in the worktree, "
+        "or give the reason under `## No lesson` in build.md"]
+
+
+def ci_failure_log(run_ids):
+    """The end of each failed run's log, for checks.log."""
+    parts = []
+    for run_id in run_ids:
+        res = subprocess.run(["gh", "run", "view", run_id, "--log-failed"], cwd=REPO,
+                             capture_output=True, text=True)
+        out = res.stdout if res.returncode == 0 else f"`gh run view {run_id}` failed: {res.stderr.strip()}"
+        parts.append(f"CI run {run_id}, failed steps:\n" + "\n".join(out.rstrip().splitlines()[-CI_TAIL:]))
+    return "\n\n".join(parts)
+
+
+def ci_check(pr, commit):
+    """(verdict, detail, log) of the required CI checks on the pushed commit."""
+    try:
+        verdict, detail, runs = job_lib.ci_checks(pr, commit)
+    except (job_lib.Refused, ValueError, KeyError) as e:
+        die(f"couldn't read CI for PR #{pr}: {e}; run the gate again")
+    return verdict, detail, ci_failure_log(runs)
 
 
 def ledger_check(worktree):
@@ -666,7 +729,7 @@ def gate(job_id, merge):
     size = branch_size(worktree)
     read = lambda name: (path.read_text() if (path := FACTORY / "jobs" / job_id / name).exists() else None)
     ids, table, problems = trace_problems(read("spec.md"), read("build.md"), worktree)
-    fix_summary, fix_problems = defect_fix(job.get("pr"), worktree)
+    fix_summary, fix_problems = lesson_rule(job, FACTORY / "jobs" / job_id, worktree)
     entries, ledger_problems, ledger_warnings = ledger_check(worktree)
     ledger = fix_problems + ledger_problems
     review_later = review_later_duplicates(worktree)
@@ -682,6 +745,20 @@ def gate(job_id, merge):
     verdict = ("PASS" if code == 0 and not protected and not problems and not ledger and not base_problems
                and not review_later
                else "FAIL")
+    ci_summary, ci_section, ci_problem = "CI: not waited for", "Not waited for.", None
+    if merge:
+        ci_summary, ci_section = "CI: checked by `job merge`", "Checked by `job merge`."
+    elif verdict == "PASS" and job.get("pr"):
+        ci_verdict, detail, ci_log = ci_check(job["pr"], commit)
+        if ci_verdict == "unknown":
+            die(f"{detail}; no verdict written, run the gate again")
+        ci_summary, ci_section = f"CI: {detail}", detail
+        if ci_verdict == "fail":
+            verdict, ci_problem = "FAIL", detail
+            log += "\n\n" + ci_log
+            ci_section += "\n\n```\n" + ci_log + "\n```" if ci_log else ""
+    elif verdict == "FAIL":
+        ci_summary, ci_section = "CI: not waited for (local checks failed)", "Not waited for: local checks failed."
     name = "merge-checks" if merge else "checks"
     (round_dir / f"{name}.log").write_text(log)
     tail = "\n".join(log.rstrip().splitlines()[-TAIL:])
@@ -695,6 +772,7 @@ def gate(job_id, merge):
         trace_summary(ids, problems),
         fail_on_base_summary(base_results, base_problems),
         fix_summary,
+        ci_summary,
         ledger_summary(entries, ledger_problems, ledger_warnings),
         f"Review-later row numbers: {len(review_later)} duplicate{'s' if len(review_later) != 1 else ''}"
         if review_later else "Review-later row numbers: no duplicates",
@@ -708,6 +786,7 @@ def gate(job_id, merge):
         + ("\n".join(f"- {p}" for p in protected) if protected else "None changed.")
         + "\n\n## Criteria trace\n" + trace_section(ids, table, problems)
         + "\n\n## Fail on base\n" + fail_on_base_section(base_results, base_problems)
+        + "\n\n## CI\n" + ci_section
         + "\n\n## Ledger\n"
         + ("\n".join([f"- {p}" for p in ledger] + [f"- Warning: {w}" for w in ledger_warnings])
            if ledger or ledger_warnings else "No problems or warnings.")
@@ -721,7 +800,8 @@ def gate(job_id, merge):
           + (f", criteria trace: {'; '.join(problems)}" if problems else "")
           + (f", fail on base: {'; '.join(base_problems)}" if base_problems else "")
           + (f", ledger: {'; '.join(ledger)}" if ledger else "")
-          + (f", review-later: {'; '.join(review_later)}" if review_later else "") + ")")
+          + (f", review-later: {'; '.join(review_later)}" if review_later else "")
+          + (f", {ci_problem}" if ci_problem else "") + ")")
     sys.exit(0 if verdict == "PASS" else 1)
 
 
