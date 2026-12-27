@@ -5,6 +5,12 @@ import { lovibondToEbc, oneDecimal, round } from "../../../../lib/library/colour
 import { withUnit } from "../../../library/messages";
 
 const auth = vi.hoisted(() => ({ client: true, user: null as { id: string } | null }));
+const cookie = vi.hoisted(() => ({ ui: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => (cookie.ui === undefined ? undefined : { value: cookie.ui }) }),
+}));
+const NOTE =
+  /Ingredient values are typical, not yet checked against a cited source\. <a href="https:\/\/github\.com\/ilpo00\/krausenbrew\/blob\/main\/docs\/phase-2\/ingredient-data-sources\.md#8-bundled-datasets">Where these values come from<\/a>/g;
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
@@ -66,6 +72,7 @@ function usedBy(item: CatalogItem): string[] {
 beforeEach(() => {
   auth.client = true;
   auth.user = null;
+  cookie.ui = undefined;
 });
 
 describe("/ingredients/<kind>/<id>", () => {
@@ -161,5 +168,29 @@ describe("/ingredients/<kind>/<id>", () => {
       hop.alphaMinPercent = saved.min;
       hop.alphaMaxPercent = saved.max;
     }
+  });
+});
+
+describe("/ingredients/<kind>/<id> heading and data note", () => {
+  const word = { hop: "Hop", fermentable: "Fermentable", yeast: "Yeast" };
+
+  it.each(cases)("%s: keeps the v1 eyebrow line and note without the ui cookie", async (_label, item) => {
+    cookie.ui = undefined;
+    const html = await render(item.type, item.id);
+    expect(html).toMatch(new RegExp(`^<main[^>]*><p[^>]*><a [^>]*href="/ingredients">Ingredients</a> · ${word[item.type]}</p><h1`));
+    expect(html).toContain("Typical values, not yet checked against a cited source.");
+    expect(html.match(NOTE)).toBeNull();
+  });
+
+  it.each(cases)("%s: in v2 starts with the h1, then the back link and kind, and has the data note once", async (_label, item) => {
+    cookie.ui = "2";
+    const html = await render(item.type, item.id);
+    cookie.ui = undefined;
+    expect(html).toMatch(
+      new RegExp(`^<main[^>]*><h1[^>]*>[^<]+</h1><p[^>]*><a [^>]*href="/ingredients">Ingredients</a><span>${word[item.type]}</span></p>`),
+    );
+    expect(html).not.toContain(" · ");
+    expect(html.match(NOTE)).toHaveLength(1);
+    expect(html).not.toContain("Typical values, not yet checked");
   });
 });

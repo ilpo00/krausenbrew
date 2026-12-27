@@ -8,8 +8,12 @@ import { NBSP } from "../../../lib/recipe/fields";
 import { HOP_USE_LABEL } from "../../../lib/recipe/hop-use";
 import { starterToBody } from "../../../lib/recipe/starter";
 import { getUser } from "../../app-nav";
+import { DataNote } from "../../data-note";
+import pub from "../../public-v2.module.css";
 import { numberRows } from "../../recipes/[id]/number-rows";
 import recipes from "../../recipes/recipes.module.css";
+import { isV2 } from "../../ui-v2";
+import v2Page from "../../v2-page.module.css";
 import styles from "../starters.module.css";
 import { Process } from "./process";
 import { LazyStartButton } from "./start-button-lazy";
@@ -26,16 +30,25 @@ export default async function StarterPage({
   const starter = starters.find((item) => item.slug === slug);
   if (!starter) notFound();
 
+  const v2 = await isV2();
   const user = await getUser();
   const body = starterToBody(starter);
   const rows = numberRows(computeNumbers(body, PRESET));
 
   return (
-    <main className={styles.page}>
-      <p className={styles.eyebrow}>
-        <Link href="/starters">Starters</Link> · {starter.style}
-      </p>
+    <main className={v2 ? `${v2Page.page} ${pub.page}` : styles.page}>
+      {!v2 && (
+        <p className={styles.eyebrow}>
+          <Link href="/starters">Starters</Link> · {starter.style}
+        </p>
+      )}
       <h1 className={styles.title}>{starter.name}</h1>
+      {v2 && (
+        <p className={pub.crumb}>
+          <Link href="/starters">Starters</Link>
+          <span>{starter.style}</span>
+        </p>
+      )}
       <p className={styles.lede}>{starter.blurb}</p>
       <div className={styles.start}>
         {user ? (
@@ -78,7 +91,7 @@ export default async function StarterPage({
         <ul className={styles.lines}>
           <li className={styles.line}>{body.yeasts[0].name}</li>
         </ul>
-        <p className={styles.note}>Ingredient values are typical, not yet checked against a cited source.</p>
+        {v2 ? <DataNote /> : <p className={styles.note}>Ingredient values are typical, not yet checked against a cited source.</p>}
       </section>
 
       <section aria-labelledby="process-title" className={styles.section}>

@@ -1,11 +1,21 @@
 import { catalog } from "@krausenbrew/catalog";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import IngredientsPage from "./page";
+
+const cookie = vi.hoisted(() => ({ ui: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => (cookie.ui === undefined ? undefined : { value: cookie.ui }) }),
+}));
 
 const escape = (text: string) => renderToStaticMarkup(<>{text}</>);
 const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const html = renderToStaticMarkup(<IngredientsPage />);
+const render = async (ui?: string) => {
+  cookie.ui = ui;
+  return renderToStaticMarkup(await IngredientsPage());
+};
+const html = await render();
+const v2 = await render("2");
 
 function section(title: string): string {
   const start = html.indexOf(`>${title}</h2>`);
@@ -42,5 +52,15 @@ describe("/ingredients", () => {
     expect(links.sort()).toEqual(catalog.map((item) => `/ingredients/${item.type}/${item.id}`).sort());
     const text = catalog.reduce((rest, item) => rest.replace(escape(item.name), ""), html).replace(/<[^>]*>/g, " ");
     expect(text).not.toMatch(/\d/);
+  });
+});
+
+describe("/ingredients with ui=2", () => {
+  it("changes only the main element's skin, with the h1 first and no data note", () => {
+    const body = (markup: string) => markup.slice(markup.indexOf(">") + 1);
+    expect(v2.slice(0, v2.indexOf(">"))).not.toBe(html.slice(0, html.indexOf(">")));
+    expect(body(v2)).toBe(body(html));
+    expect(v2).toMatch(/^<main[^>]*><h1/);
+    expect(v2).not.toContain("Ingredient values");
   });
 });
