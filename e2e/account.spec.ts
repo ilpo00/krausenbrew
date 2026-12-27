@@ -235,15 +235,13 @@ test.describe("account", () => {
 
     await newLook.check();
     await expect(html).toHaveAttribute("data-ui", "2");
-    await expect(page.locator("main details")).toHaveAttribute("open", "");
+    await expect(page.locator("main details")).not.toHaveAttribute("open");
     await expect(newLook).toBeVisible();
     await expect(newLook).toBeFocused();
     await page.reload();
     await expect(html).toHaveAttribute("data-ui", "2");
-    await expect(page.locator("main details")).not.toHaveAttribute("open");
-    await expect(newLook).toBeHidden();
+    await expect(newLook).toBeVisible();
     await page.waitForLoadState("networkidle");
-    await openDetails(page);
     await expect(newLook).toBeChecked();
     await expect(newLook).not.toBeFocused();
 
@@ -279,17 +277,16 @@ test.describe("account", () => {
       main.getByLabel("Display name (optional)"),
       main.getByRole("button", { name: "Sign out", exact: true }),
       main.getByRole("button", { name: "Download my data" }),
+      newLook,
       main.getByRole("button", { name: "Delete account" }),
     ]) {
       await expect(shown).toBeVisible();
     }
     await expect(everywhere).toBeHidden();
-    await expect(newLook).toBeHidden();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 
     await openDetails(page);
     await expect(everywhere).toBeVisible();
-    await expect(newLook).toBeVisible();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
     const targets = await main.locator("summary, a, button, input:not([type=radio], [type=checkbox]), label:has(input)").all();
     expect(targets).toHaveLength(13);
