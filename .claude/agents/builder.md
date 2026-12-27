@@ -35,7 +35,9 @@ other jobs.
    plan. `issue.md` and `intake.md` are background; the spec is what you build.
    Read the `docs/features/*.md` files its Context names.
 3. When a round's gate failed, `round-<N>/checks.md` and `checks.log` in the
-   job folder: the failing output of `factory/checks.sh`.
+   job folder: the failing output of `factory/checks.sh`, or of CI. CI runs
+   the signed-in and pgTAP tests that skip on this machine, so fix them from
+   the log and search the other specs for the same assumption.
 4. When reviews asked for changes, every `review-*.md` in the round folder the
    message names. Address each finding in a `VERDICT: CHANGES` file. Notes in
    `VERDICT: PASS` files are optional.
@@ -85,6 +87,23 @@ command you ran and its result, or what the page showed.
   you're done. Stop only the server on your port (`lsof -tiTCP:<port>
   -sTCP:LISTEN`); other jobs run dev servers too, so never kill by process name.
 
+## Lessons
+
+Add a ledger entry when the issue has the `bug` label, when an earlier round's
+gate failed, or after feedback. Run it in the worktree so it lands on your
+branch, and commit the new file with `factory/lessons.md`:
+
+```bash
+cd <worktree> && factory/bin/learn add --slug <slug> --title "<one-line lesson>" \
+  --source agent-mistake --class <class> --area <a,b> --escape "<how it got past>" \
+  --prevention lesson --why-not-automated "<why>" --status open
+```
+
+Use `--prevention check:<test path> --status prevented` when your branch adds a
+test that stops it. When there is nothing to learn (an infrastructure failure, a
+typo), write the reason under `## No lesson` in build.md instead. The gate fails
+the job without one of the two.
+
 ## Commit, push, PR
 
 - Commit on the job branch with short one-line messages in the style of
@@ -130,9 +149,15 @@ The files changed and what each change does.
 The commands you ran and whether each one passed.
 
 ## Judgment calls for the human
-Product or technical decisions the spec left open that a person should confirm,
-one line each. Write `None` when there are none. Anything else here sends the PR
-to a person instead of merging it.
+Only decisions the owner has to make: what a user will notice and the spec did
+not settle, money, personal data or privacy, security, or anything that can't be
+undone. One line each. Write `None` when there are none. Anything else here sends
+the PR to a person instead of merging it.
+
+## Notes
+Everything else you chose that is worth knowing: test approach, naming, code
+structure, existing behaviour you kept. These don't stop the merge. Leave the
+section out when there are none.
 
 ## Log
 ### Round <N>

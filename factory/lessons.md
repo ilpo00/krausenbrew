@@ -28,3 +28,6 @@ spec writers read it.
 - Blame root-relative load errors on branch files (022)
 - Trace pgTAP descriptions in the criteria trace (023)
 - Starter blurbs state no numbers (024)
+- Signed-in and pgTAP tests skip locally, so a passing gate proves nothing about them until CI has passed. (025)
+- Never merge a PR tested against an older main: sync and wait for CI again. (026)
+- A rule keyed on wording nobody writes never fires; trigger on recorded events. (027)

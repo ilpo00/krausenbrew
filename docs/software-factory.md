@@ -1,8 +1,27 @@
 # Krausenbrew: Software Factory
 
-> Status: **draft, decisions folded in** · 2026-11-17, updated 2026-11-21
-> Covers phase 8 of `docs/00-foundations.md` early, so the dev system is understood before it's needed, and gives input to decision **D10**. The factory is **installed but idle**: nothing in it can run until the items marked *blocker* below are done.
-> **v1 backlog (2026-11-22):** how the factory tracks and builds issues #7–#18 (board, build order, pre-flight before leaving idle, spec lifecycle) is in [factory-workflow.md](factory-workflow.md); one high-level spec per issue is in [specs/](specs/README.md).
+## How it runs (2026-12-27)
+
+The orchestrator is the session that runs `/factory`; `.claude/skills/factory/SKILL.md` is the contract and `factory/bin/job` the only writer of job state.
+
+| Step | Who | What | Leaves the line when |
+|---|---|---|---|
+| Intake | `intake` (Haiku) | accepts, rescopes, rates risk and surfaces | NEEDS-INFO, REJECT |
+| Spec | `spec-writer` (Sonnet) | numbered acceptance criteria | over the cost cap |
+| Build | `builder` (Sonnet; high effort on high risk) | code, tests, draft PR, `build.md` | BLOCKED |
+| Gate | `factory/bin/gate` | `checks.sh`, criteria trace, fail-on-base, lesson rule, protected paths, then both CI checks | FAIL goes back to the builder, then to a person after `max_rounds` |
+| Review | paused (2026-12-05) | `config.json` routes no reviewers; the verifier is not a stage | |
+| Decide | `job decide` | escalates high risk, the security surface, `escalate_paths`, owner decisions in `build.md`, a missing Proof | ESCALATE |
+| Merge | `job merge` | syncs with `main`, gates, waits for CI, syncs again if `main` moved, squash merges | conflict, red gate or CI |
+
+Limits: 2 jobs at once, 2 build rounds, $6 a job (`factory/config.json`, `factory/bin/job`). Models are pinned in `.claude/agents/*.md`. `main` accepts only a PR that is up to date with it. Details and the defect ledger: [features/software-factory.md](features/software-factory.md). Retrospective: [m4/factory-retrospective.md](m4/factory-retrospective.md).
+
+## History: the adoption plan (2026-11-17 to 21)
+
+Everything below is the plan as written then. Its models, stages and "idle" state are superseded by the section above.
+
+> Status: draft, decisions folded in. Covers phase 8 of `docs/00-foundations.md` early and gives input to decision D10.
+> **v1 backlog (2026-11-22):** how the factory tracks and builds issues #7–#18 is in [factory-workflow.md](factory-workflow.md); one high-level spec per issue is in [specs/](specs/README.md).
 
 ## 0. Decisions (user, 2026-11-21)
 

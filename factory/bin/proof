@@ -37,7 +37,8 @@ def gate_lines(checks_md):
     commit = re.search(r"^COMMIT: (\S+)", checks_md, re.M)
     lines = [f"- Commit {commit.group(1)}"] if commit else []
     for line in section(checks_md, "Summary").splitlines():
-        if line.startswith(("- Port ", "- checks.sh ", "- Criteria trace: ", "- Fail on base: ")):
+        if line.startswith(("- Port ", "- checks.sh ", "- Criteria trace: ", "- Fail on base: ",
+                            "- CI: ", "- Lesson: ")):
             lines.append(line)
         if line.startswith("- Fail on base: "):
             lines += [f"  {item}" for item in section(checks_md, "Fail on base").splitlines() if item.startswith("- ")]
