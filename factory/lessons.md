@@ -38,3 +38,4 @@ spec writers read it.
 - A click is lost when the blur it causes commits something that moves the button: commit before the button appears, and click it at once after leaving the field in a test (032)
 - Empty-state text must be true for what the query filters out: a list of open batches that is empty does not mean there are no batches (033)
 - A one-row layout measured with macOS fonts can wrap on Linux: check 360 px in a Linux browser, with the longest label the row can show (034)
+- A redesigned page must keep the next step for the current state visible and primary, not inside a closed row (035)

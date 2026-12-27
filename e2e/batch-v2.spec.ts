@@ -117,9 +117,17 @@ test.describe("signed in, new look", () => {
 
     await expect(status).toHaveText("Planned");
     for (const item of [heading, status, page.locator("#brew-date"), page.locator("dl"), finish]) await inViewport(page, item);
-    expect(await fits(page)).toBe(true);
+    const brewDay = page.getByRole("link", { name: "Brew day checklist" });
+    const shoppingList = page.getByRole("link", { name: "Shopping list" });
+    await expect(brewDay).toHaveAttribute("href", /\/brew-day$/);
+    await expect(shoppingList).toHaveAttribute("href", /\/shopping-list$/);
+    for (const link of [brewDay, shoppingList]) {
+      await inViewport(page, link);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
     for (const width of [360, 393]) {
       await page.setViewportSize({ width, height: 852 });
+      expect(await fits(page), `at rest at ${width}`).toBe(true);
       for (const title of ["Links", "Status", "Numbers", "Fermentation", "Readings", "Notes"]) {
         const summary = row(page, title).locator("summary");
         expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -130,9 +138,7 @@ test.describe("signed in, new look", () => {
     }
 
     await open(page, "Links");
-    for (const [name, href] of [["Open the recipe", /\/recipes\//], ["Brew day checklist", /\/brew-day$/], ["Shopping list", /\/shopping-list$/]] as const) {
-      await expect(page.getByRole("link", { name })).toHaveAttribute("href", href);
-    }
+    await expect(page.getByRole("link", { name: "Open the recipe" })).toHaveAttribute("href", /\/recipes\//);
     await open(page, "Notes");
     await page.locator("#batch-notes").fill("Rainy day");
     await open(page, "Readings");
