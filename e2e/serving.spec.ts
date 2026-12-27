@@ -164,6 +164,80 @@ test.describe("signed in", () => {
     expect(await noScroll(page)).toBe(true);
   });
 
+  test("new look: two beers fit both iPad sizes and stay inside their blocks on phones", async ({ page, context, baseURL }) => {
+    const names = ["Grapefruitdoubledryhoppedimperialharbourpale", NAMES[1]];
+    await signIn(page, "serving-v2");
+    await page.goto("/equipment");
+    await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
+    const api = await serverClient(context);
+    const style = await seedStyle(api, "Test pale ale");
+    await finishAndTap(page, api, names[0], style, { bitterness: 4, roast: 1 }, 1);
+    await finishAndTap(page, api, names[1], style, { body: 5 }, 2);
+    await context.addCookies([{ name: "ui", value: "2", url: baseURL! }]);
+
+    const display = page.getByRole("button", { name: "Display", exact: true });
+    const exit = page.getByRole("button", { name: "Exit display mode" });
+    const nav = page.getByRole("navigation", { name: "Main" });
+    const beers = page.locator("main li[data-beer]");
+
+    for (const [width, height] of [
+      [1024, 768],
+      [1180, 820],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/serving");
+      await expect(beers).toHaveCount(2);
+      expect(await noScroll(page)).toBe(true);
+      await display.click();
+      await expect(exit).toBeFocused();
+      await expect(nav).toBeHidden();
+      expect(await noScroll(page)).toBe(true);
+      await exit.click();
+      await expect(nav).toBeVisible();
+    }
+
+    for (const width of [393, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/serving");
+      await expect(beers).toHaveCount(2);
+      const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      const outside = () =>
+        beers.evaluateAll((blocks) =>
+          blocks.flatMap((block) => {
+            const box = block.getBoundingClientRect();
+            return [...block.querySelectorAll("dt, dd")]
+              .filter((figure) => {
+                const range = document.createRange();
+                range.selectNodeContents(figure);
+                const text = range.getBoundingClientRect();
+                return text.left < box.left || text.right > box.right || text.top < box.top || text.bottom > box.bottom;
+              })
+              .map((figure) => figure.textContent);
+          }),
+        );
+      expect(await fits()).toBe(true);
+      expect(await outside()).toEqual([]);
+      expect((await display.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await display.click();
+      expect(await fits()).toBe(true);
+      expect(await outside()).toEqual([]);
+      expect((await exit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await exit.click();
+      await expect(display).toBeVisible();
+    }
+  });
+
+  test("new look: the empty state fits 360 px", async ({ page, context, baseURL }) => {
+    await signIn(page, "serving-v2-empty");
+    await context.addCookies([{ name: "ui", value: "2", url: baseURL! }]);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/serving");
+    await expect(page.getByText("Nothing is on tap.")).toBeVisible();
+    const link = page.getByRole("link", { name: "Finished batches" });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
   test("shows the empty state with nothing on tap", async ({ page }) => {
     await signIn(page, "serving-empty");
     await page.goto("/serving");
