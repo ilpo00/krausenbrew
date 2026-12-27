@@ -70,6 +70,7 @@ export const TEXT = {
   waterManage: "Manage water profiles",
   waterNoSource: "Choose a source water to see the ions.",
   waterNeedMore: "Add equipment, a fermentable and a yeast to see the ions.",
+  waterPresetNote: "Typical values, not yet checked against a cited source.",
   waterUnverified: "Residual alkalinity with baking soda or slaked lime isn't verified against Grainfather yet.",
   brewThis: "Brew this",
   brewStarting: "Starting…",

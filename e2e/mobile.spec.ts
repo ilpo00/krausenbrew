@@ -53,6 +53,7 @@ function recipeBody(equipmentId: string): RecipeBody {
   const water = newWater();
   water.mashSalts.gypsum = 1.2;
   water.spargeSalts.gypsum = 0.5;
+  water.targetProfileId = "preset:ipa";
   return {
     name: "Phone ale",
     styleId: null,
@@ -202,6 +203,7 @@ test("the theme switch in the menu changes the theme", async ({ page }) => {
 });
 
 test("sign-in fields are at least 16 px", async ({ page }) => {
+  test.skip(process.env.NEXT_PUBLIC_EMAIL_SIGN_IN !== "1", "Without email sign-in the page has no fields");
   await visit(page, "/sign-in");
   await expectLargeControls(page);
 });
@@ -317,6 +319,7 @@ test.describe("signed in", () => {
       expect(await overflow(page), path).toBeLessThanOrEqual(0);
     };
     await openRecipe(page, recipeId);
+    await expect(page.getByText("Typical values, not yet checked against a cited source.")).toBeVisible();
     await expectFits("the recipe editor");
     for (const path of [
       "/",
