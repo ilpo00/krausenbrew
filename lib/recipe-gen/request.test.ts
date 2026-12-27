@@ -9,6 +9,40 @@ const paths = (input: unknown) => {
 };
 
 describe("parseGenerateRequest", () => {
+  it.each([
+    ["dryHop", ["in", "out"]],
+    ["strength", ["lighter", "stronger"]],
+    ["bitterness", ["softer", "firmer"]],
+    ["body", ["lighter", "fuller"]],
+  ])("accepts every allowed %s selection", (id, values) => {
+    for (const value of values) {
+      expect(parseGenerateRequest({ ...valid, selections: { [id]: value } })).toEqual({
+        ok: true,
+        request: { ...valid, selections: { [id]: value }, references: {} },
+      });
+    }
+  });
+
+  it("accepts all selections together, and a body without the key", () => {
+    const selections = { dryHop: "out", strength: "stronger", bitterness: "firmer", body: "fuller" };
+    expect(parseGenerateRequest({ ...valid, selections })).toMatchObject({ ok: true, request: { selections } });
+    const without = parseGenerateRequest(valid);
+    expect(without.ok && without.request).not.toHaveProperty("selections");
+  });
+
+  it.each([
+    ["an unknown selection", { colour: "dark" }, "selections.colour"],
+    ["an inherited key name", { toString: "in" }, "selections.toString"],
+    ["Typical", { strength: "typical" }, "selections.strength"],
+    ["another selection's value", { dryHop: "lighter" }, "selections.dryHop"],
+    ["a boolean", { dryHop: true }, "selections.dryHop"],
+    ["a null value", { body: null }, "selections.body"],
+    ["a list", ["out"], "selections"],
+    ["null", null, "selections"],
+  ])("rejects %s in selections with its path", (_case, selections, path) => {
+    expect(paths({ ...valid, selections })).toEqual([path]);
+  });
+
   it("accepts a prompt and rate, trims the prompt and defaults references to an empty object", () => {
     expect(parseGenerateRequest({ ...valid, prompt: "  a dry stout \n" })).toEqual({
       ok: true,

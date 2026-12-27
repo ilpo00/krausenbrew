@@ -111,6 +111,24 @@ export const DRY_MASH_LAGER: RecipeIntent = {
   ],
 };
 
+export const IPA: RecipeIntent = {
+  ...PALE_ALE,
+  name: "House IPA",
+  description: "A clear, golden IPA with a firm, clean finish.",
+  rationale: "Pale malt keeps the base simple so the hops lead. Citra goes in late for a bright citrus aroma.",
+  style: { kind: "text", text: "American IPA" },
+  targets: { og: 1.06, ibu: 55, ebc: null, batchSizeL: 23 },
+};
+
+export const BASIC_IPA: RecipeIntent = {
+  ...IPA,
+  name: "Basic IPA",
+  description:
+    "A classic American IPA with a bright citrus aroma. The malt stays in the background. The finish is dry and pleasantly bitter. It is best enjoyed fresh. Serve it cool in a tall glass.",
+  rationale:
+    "Pale malt gives a clean base that lets the hops lead. A little light Munich malt adds a soft bready note without making the beer sweet. Biscuit malt rounds off the middle and keeps the pale base from tasting thin. Magnum is a clean bittering hop that stays out of the way of the aroma. Cascade late in the boil brings grapefruit and flowers. Citra in the whirlpool and in the fermenter adds ripe citrus and a little tropical fruit.",
+};
+
 export const FIXTURES: Record<string, RecipeIntent> = {
   "a dry stout": STOUT,
   "a hoppy pale ale": PALE_ALE,
@@ -122,5 +140,7 @@ export const FIXTURES: Record<string, RecipeIntent> = {
   "a beer from malts we do not stock": UNKNOWN_MALTS,
   "a stout as pale as water": PALE_STOUT,
   "a Vienna lager mashed with a low first rest": DRY_MASH_LAGER,
+  "a basic IPA": BASIC_IPA,
+  "an IPA": IPA,
   "a Guinness clone": { ...STOUT, clone_of: "Guinness Draught" },
 };

@@ -45,3 +45,26 @@ export function removeFigures(rationale: string): string {
     .filter(Boolean)
     .join(" ");
 }
+
+export type TextLimit = { sentences?: number; characters?: number };
+
+export const DESCRIPTION_LIMIT = { sentences: 3 };
+export const RATIONALE_LIMIT = { characters: 400 };
+
+export function shorten(text: string, { sentences = Infinity, characters = Infinity }: TextLimit): string {
+  const all = text
+    .split(SENTENCE_BOUNDARY)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+  if (all.length <= sentences && text.length <= characters) return text;
+  let kept = "";
+  for (const sentence of all.slice(0, sentences)) {
+    const next = kept === "" ? sentence : `${kept} ${sentence}`;
+    if (next.length > characters) break;
+    kept = next;
+  }
+  if (kept !== "" || all.length === 0) return kept;
+  const cut = all[0].slice(0, characters);
+  const wordEnd = cut.search(/\s\S*$/);
+  return `${cut.slice(0, wordEnd === -1 ? characters - 1 : wordEnd).replace(/[\s,;:–-]+$/, "")}…`;
+}

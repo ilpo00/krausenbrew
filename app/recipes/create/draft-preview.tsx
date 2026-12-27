@@ -40,7 +40,7 @@ export function DraftPreview({ draft, heading }: { draft: Draft; heading?: Ref<H
       <h2 id="draft-title" ref={heading} tabIndex={-1} className={styles.draftTitle}>
         {body.name}
       </h2>
-      <p>{draft.rationale}</p>
+      {draft.description.trim() !== "" && <p>{draft.description}</p>}
       {draft.clone && (
         <div className={styles.clone}>
           <p>{CLONE_WARNING}</p>
@@ -100,6 +100,12 @@ export function DraftPreview({ draft, heading }: { draft: Draft; heading?: Ref<H
               <li key={index}>{findingText(finding)}</li>
             ))}
           </ul>
+        </section>
+      )}
+      {draft.rationale.trim() !== "" && (
+        <section aria-labelledby="draft-why">
+          <h3 id="draft-why">Why this recipe</h3>
+          <p>{draft.rationale}</p>
         </section>
       )}
     </article>

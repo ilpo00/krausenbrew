@@ -69,8 +69,31 @@ describe("DeepSeekModel request", () => {
   });
 });
 
+describe("DeepSeekModel choices", () => {
+  it("adds choices to the user message in one fetch when present, and leaves the message unchanged when absent", async () => {
+    const fetcher = stubFetch(async () => reply(JSON.stringify(STOUT)));
+    const model = new DeepSeekModel({ apiKey: KEY, fetch: fetcher });
+    await model.generate({ ...request, choices: ["Make the body fuller than is typical for the style."] });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    await model.generate(request);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(sent(fetcher, 0).messages[1].content)).toEqual({
+      ...request,
+      choices: ["Make the body fuller than is typical for the style."],
+    });
+    expect(sent(fetcher, 1).messages[1].content).toBe(JSON.stringify(request));
+  });
+});
+
 describe("buildSystemPrompt", () => {
   const prompt = buildSystemPrompt();
+
+  it("asks for a short description and rationale and lets a choice win over the prompt", () => {
+    const line = (key: string) => prompt.split("\n").find((item) => item.startsWith(`- ${key}:`));
+    expect(line("description")).toMatch(/two or three sentences.*what the beer is and its style.*no figures/);
+    expect(line("rationale")).toContain("at most 400 characters");
+    expect(prompt).toContain("when a choice and the prompt disagree, the choice wins");
+  });
 
   it("names JSON mode, the intent keys, hop roles, refusal and no amounts", () => {
     for (const word of ["JSON", "sharePercent", "clone_of", "boilTimeMin", "refusal", "targets", "temperatureC", ...HOP_ROLES]) {
