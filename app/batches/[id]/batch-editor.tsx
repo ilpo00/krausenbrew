@@ -15,9 +15,11 @@ import { putOnTap, takeOffTap, type TapSlot } from "../../../lib/tap/repository"
 import { SaveStatus } from "../../recipes/[id]/save-status";
 import { TEXT as RECIPE_TEXT, type StatusView } from "../../recipes/[id]/messages";
 import { BatchView, type Actions, type ReadingEntry } from "./batch-view";
+import { BatchViewV2 } from "./batch-view-v2";
 import { TEXT, statusView } from "./messages";
 import { statusActions } from "./status-actions";
 import styles from "./batch.module.css";
+import v2Styles from "./batch-v2.module.css";
 
 const SYNCED: DocStatus = { status: "synced", reason: null, localStoreFailed: false };
 
@@ -27,12 +29,13 @@ type Props = {
   server: { version: number; body: BatchBody; recipeId: string | null } | null;
   readings: Reading[];
   tapSlot: TapSlot | null;
+  v2?: boolean;
 };
 
 const SAVING: StatusView = { text: TEXT.saving, signIn: false };
 const SAVED: StatusView = { text: "Saved", signIn: false };
 
-export function BatchEditor({ userId, batchId, server, readings: serverReadings, tapSlot }: Props) {
+export function BatchEditor({ userId, batchId, server, readings: serverReadings, tapSlot, v2 }: Props) {
   const [readings, setReadings] = useState<ReadingEntry[]>(() => serverReadings.map((reading) => ({ reading, status: SYNCED })));
   const [announcement, setAnnouncement] = useState("");
   const focusRef = useRef<string | null>(null);
@@ -75,6 +78,8 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings,
     const target = id === "batch-heading" ? headingRef.current : document.getElementById(id);
     if (!target) return;
     focusRef.current = null;
+    const row = target.closest("details");
+    if (row) row.open = true;
     target.focus();
     requestAnimationFrame(() => {
       if (document.activeElement !== target && target.isConnected) target.focus();
@@ -154,12 +159,19 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings,
       : view.text === RECIPE_TEXT.saved && rowStates.includes("local-only")
         ? { text: RECIPE_TEXT.localOnly, signIn: false }
         : view;
+  const View = v2 ? BatchViewV2 : BatchView;
+  const { name } = body.recipe_snapshot.recipe;
 
   return (
     <>
-      <header className={styles.header}>
-        <h1 ref={headingRef} tabIndex={-1} className={styles.title} id="batch-heading">
-          {body.recipe_snapshot.recipe.name}
+      <header className={v2 ? v2Styles.header : styles.header}>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className={v2 ? `${styles.title} ${name.length > 30 ? v2Styles.longName : v2Styles.name}` : styles.title}
+          id="batch-heading"
+        >
+          {name}
         </h1>
         {writable && <SaveStatus view={shown} localStoreFailed={localStoreFailed} />}
       </header>
@@ -170,7 +182,7 @@ export function BatchEditor({ userId, batchId, server, readings: serverReadings,
       )}
       {!writable && <LockNotice progress={progress} hasBatch onTakeOver={takeOver} />}
       <ReadOnlyFrame writable={writable}>
-        <BatchView body={body} batchId={batchId} recipeId={recipeId} tapSlot={tapSlot} readings={readings} actions={actions} />
+        <View body={body} batchId={batchId} recipeId={recipeId} tapSlot={tapSlot} readings={readings} actions={actions} />
       </ReadOnlyFrame>
     </>
   );

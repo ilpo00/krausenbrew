@@ -14,7 +14,7 @@ export const TAP_TITLE_ID = "tap-title";
 
 type Message = { text: string; failed: boolean };
 
-export function TapSection({ initialSlot, actions }: { initialSlot: TapSlot | null; actions: TapActions }) {
+export function TapSection({ initialSlot, actions, inRow }: { initialSlot: TapSlot | null; actions: TapActions; inRow?: boolean }) {
   const [slot, setSlot] = useState<TapSlot | null>(initialSlot);
   const [choice, setChoice] = useState<TapSlot>(1);
   const [busy, setBusy] = useState(false);
@@ -41,9 +41,11 @@ export function TapSection({ initialSlot, actions }: { initialSlot: TapSlot | nu
 
   return (
     <section aria-labelledby={TAP_TITLE_ID} className={styles.group}>
-      <h2 id={TAP_TITLE_ID} tabIndex={-1} className={styles.subtitle}>
-        {TEXT.tapTitle}
-      </h2>
+      {!inRow && (
+        <h2 id={TAP_TITLE_ID} tabIndex={-1} className={styles.subtitle}>
+          {TEXT.tapTitle}
+        </h2>
+      )}
       <p className={styles.help}>{slot === null ? TEXT.tapNotOn : TEXT.tapOn(slot)}</p>
       <div className={styles.field}>
         <label htmlFor="tap-choice" className={styles.label}>
