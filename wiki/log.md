@@ -61,3 +61,6 @@ New [[recipe-creator]] (draft) from ADR 0007: prompts plus references (pasted te
 
 ## [2026-12-08] decision | recipe model DeepSeek Flash (#167)
 New [[recipe-model-deepseek-flash]]: the user chose `deepseek-flash` for the [[recipe-creator]]; the adapter uses plain `fetch` in JSON mode and stays off until provider, ceiling and key are set. [[recipe-creator]] no longer says the model is not chosen.
+
+## [2026-12-27] decision | recipe creator: dry-hop rate no longer a brewer option (#269)
+[[recipe-creator]] amended: the server uses the named beer's family default; the recipe editor shows the dry-hop total and a typical range in grams. ADR 0007 has a dated amendment section.
