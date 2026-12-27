@@ -15,7 +15,7 @@ import {
 import { hopAmount, hopGNumber, kgAmount, kgNumber } from "../../../lib/batch/format";
 import { attenuationInfo, type Numbers } from "../../../lib/recipe/calc";
 import { dryHopSummary, type DryHopSummary } from "../../../lib/recipe/dry-hop-summary";
-import { HOP_USE_LABEL } from "../../../lib/recipe/hop-use";
+import { HOP_USE_LABEL, hopUsePatch } from "../../../lib/recipe/hop-use";
 import { updateLine, type Line, type Source } from "../../../lib/recipe/edit";
 import type { Amount } from "../../../lib/recipe/substitute";
 import { LIMITS, NBSP, parseLimited, type LimitKey } from "../../../lib/recipe/fields";
@@ -119,13 +119,14 @@ function numberField(
   actions: Actions,
   kind: LineKind,
   line: Line,
-  props: { id: string; label: string; limit: LimitKey; initial: string; patch: (value: number) => Partial<Line>; onEnter?: () => void },
+  props: { key?: string; id: string; label: string; limit: LimitKey; initial: string; patch: (value: number) => Partial<Line>; onEnter?: () => void },
 ) {
-  const { id, label, limit, initial, patch, onEnter } = props;
+  const { key, id, label, limit, initial, patch, onEnter } = props;
   const apply = (mode: EditMode) => (value: number) =>
     actions.edit((body) => updateLine(body, kind, line.id, patch(value)), mode);
   return (
     <Field
+      key={key}
       id={id}
       label={label}
       labelledBy={`${line.id}-name`}
@@ -211,7 +212,7 @@ function LineItem({
           labelledBy={`${item.id}-name`}
           value={item.use}
           options={HOP_USES.map((value) => ({ value, label: USE_LABEL[value] }))}
-          onChange={(use) => setSelect({ use })}
+          onChange={(use) => actions.edit((body) => updateLine(body, kind, item.id, hopUsePatch(use, body.boilTimeMin)), "now")}
         />
         {numberField(actions, kind, item, {
           id: `${item.id}-mass`,
@@ -221,6 +222,7 @@ function LineItem({
           patch: (massG) => ({ massG }),
         })}
         {numberField(actions, kind, item, {
+          key: `${item.id}-time-${item.use}`,
           id: `${item.id}-time`,
           label: "Time",
           limit: "timeMin",
