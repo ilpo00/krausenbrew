@@ -2,24 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = Number(process.env.PORT ?? 3000);
 
-const NEW_LOOK_SPECS = [
-  "recipe-editor",
-  "recipe-editor-keyboard",
-  "recipe-history",
-  "recipe-two-tabs",
-  "recipe-single-tab",
-  "recipe-conflict",
-  "recipe-session-expiry",
-  "recipe-delete",
-  "misc",
-  "fermentation",
-  "pack-fit",
-  "substitution",
-  "fit-to-target",
-  "round-amounts",
-  "dry-hop",
-  "picker-add-own",
-];
+const SKIPPED_IN_NEW_LOOK = ["batch-v2", "nav", "nav-v2", "public-v2", "security-headers", "ui-version"];
 
 export default defineConfig({
   testDir: "e2e",
@@ -33,7 +16,7 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     {
       name: "chromium-new-look",
-      testMatch: NEW_LOOK_SPECS.map((spec) => `${spec}.spec.ts`),
+      testIgnore: SKIPPED_IN_NEW_LOOK.map((spec) => `**/${spec}.spec.ts`),
       use: {
         ...devices["Desktop Chrome"],
         storageState: {
