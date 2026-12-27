@@ -137,6 +137,16 @@ describe("adding lines", () => {
     expect(stored.fermentables[0].verified).toBe(false);
   });
 
+  it("keeps v1's water, mash and misc sections above the ingredient sections", () => {
+    const { malt, hop, yeast } = catalogue();
+    let current = body();
+    current = addLine(current, "fermentables", { ...malt, id: "f2" } as Line);
+    current = addLine(current, "hops", { ...hop, id: "h2" } as Line);
+    current = addLine(current, "yeasts", { ...yeast, id: "y2" });
+    const order = [...render(current).matchAll(/<h2\b[^>]*>(.*?)<\/h2>/g)].map((match) => match[1]);
+    expect(order).toEqual(["Basics", "Numbers", "Water", "Mash steps", "Misc", "Fermentables", "Hops", "Yeast", "Fermentation", "Taste"]);
+  });
+
   it("marks unverified catalogue lines and not custom or verified ones", () => {
     const html = render(body());
     expect(html.match(/>unverified</g)).toHaveLength(3);
