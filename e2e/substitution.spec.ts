@@ -5,6 +5,7 @@ import type { FermentableUse, HopForm, HopUse } from "@krausenbrew/brew-calc";
 import { calculateRecipe, hopMassForSameIbu } from "../packages/brew-calc/src/index";
 import { PRESET } from "../lib/equipment/preset";
 import { newWater, toEngineInputs, type RecipeBody } from "../lib/recipe/body";
+import { afterPanelId, enterEditing, isNewLook, lineAction, lineNamed, openLine } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -128,6 +129,7 @@ async function seed(page: Page, context: BrowserContext, fixtureId: number, styl
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: equipmentId, style_id: styleId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(body.name);
   return { id, body, api };
@@ -167,7 +169,7 @@ test.describe("substitution", () => {
     const old = body.hops[0];
     const before = numbersFor(body);
 
-    await page.getByRole("button", { name: `Substitute ${old.name}` }).click();
+    await (await lineAction(lineNamed(page, old.name), `Substitute ${old.name}`)).click();
     await pick(page, newHop.name);
     await expect(page.getByRole("heading", { name: new RegExp(`^Replace ${old.name} with ${newHop.name}`) })).toBeFocused();
     await expect(page.getByText("Lines marked unverified use typical catalogue values")).toHaveCount(1);
@@ -196,7 +198,7 @@ test.describe("substitution", () => {
     await signIn(page, "sub-malt");
     const { body } = await seed(page, context, 561365, { ogMin: 1.04, ogMax: 1.048 });
     const old = body.fermentables[0];
-    await page.getByRole("button", { name: `Substitute ${old.name}` }).click();
+    await (await lineAction(lineNamed(page, old.name), `Substitute ${old.name}`)).click();
     await pick(page, newMalt.name);
     const after = numbersFor({
       ...body,
@@ -216,29 +218,31 @@ test.describe("substitution", () => {
     const lineId = (await firstHop().getAttribute("data-line-id"))!;
     const names = body.hops.map((hop) => hop.name);
 
-    await page.getByRole("button", { name: `Substitute ${old.name}` }).click();
+    await (await lineAction(lineNamed(page, old.name), `Substitute ${old.name}`)).click();
     await page.keyboard.press("Escape");
-    await expect(page.locator(`#${lineId}-substitute`)).toBeFocused();
+    await expect(page.locator(afterPanelId(lineId, "substitute"))).toBeFocused();
     await expect(page.getByRole("searchbox")).toHaveCount(0);
 
-    await page.getByRole("button", { name: `Substitute ${old.name}` }).click();
+    await (await lineAction(lineNamed(page, old.name), `Substitute ${old.name}`)).click();
     await pick(page, newHop.name);
     await page.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.locator(`#${lineId}-substitute`)).toBeFocused();
+    await expect(page.locator(afterPanelId(lineId, "substitute"))).toBeFocused();
     await expect(firstHop().locator("strong")).toHaveText(old.name);
 
-    await page.getByRole("button", { name: `Substitute ${old.name}` }).click();
+    await (await lineAction(lineNamed(page, old.name), `Substitute ${old.name}`)).click();
     await pick(page, newHop.name);
     const afterIbu = (await cell(page, "after", "ibu").textContent())!;
     await page.getByRole("button", { name: "Accept" }).click();
     await expect(firstHop().locator("strong")).toHaveText(newHop.name);
-    await expect(page.locator(":focus")).toHaveAccessibleName(`Substitute ${newHop.name}`);
+    await expect(page.locator(":focus")).toHaveAccessibleName(`${isNewLook() ? "More actions for" : "Substitute"} ${newHop.name}`);
     await expect(status(page)).toHaveText("Saved");
     await expect.poll(async () => (await api.from("recipe").select("body").eq("id", id).single()).data?.body.hops[0].name).toBe(newHop.name);
     await expect(page.getByTestId("number-ibu")).toHaveText(afterIbu);
 
     await page.reload();
+    await enterEditing(page);
     const line = firstHop();
+    await openLine(line);
     await expect(line.locator("strong")).toHaveText(newHop.name);
     await expect(line.locator('input[id$="-mass"]')).toHaveValue(String(old.massG));
     await expect(line).toContainText(`α${NBSP}${newHop.alphaAcidPercent.toFixed(1)}${NBSP}%`);
@@ -246,10 +250,11 @@ test.describe("substitution", () => {
     expect(await hopSection(page).locator("li strong").allTextContents()).toEqual([newHop.name, ...names.slice(1)]);
 
     const saved = (await api.from("recipe").select("body").eq("id", id).single()).data!.body;
-    await page.getByRole("button", { name: `Substitute ${newHop.name}` }).click();
+    await (await lineAction(lineNamed(page, newHop.name), `Substitute ${newHop.name}`)).click();
     await pick(page, catalogueHops.find((item) => item.name !== newHop.name)!.name);
     await page.getByRole("button", { name: "Cancel" }).click();
     await page.reload();
+    await enterEditing(page);
     await expect(firstHop().locator("strong")).toHaveText(newHop.name);
     expect((await api.from("recipe").select("body").eq("id", id).single()).data!.body).toEqual(saved);
   });
@@ -260,7 +265,7 @@ test.describe("substitution", () => {
     const { body } = await seed(page, context, 425636, { ogMin: 1.04, ogMax: 1.048 });
     const dryIndex = body.hops.findIndex((hop) => hop.use === "dryHop");
     const dry = body.hops[dryIndex];
-    const button = page.getByRole("button", { name: `Substitute ${dry.name}` });
+    const button = await lineAction(lineNamed(page, dry.name), `Substitute ${dry.name}`);
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await button.click();
     await pick(page, newHop.name);

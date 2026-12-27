@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { enterEditing, lineAction, openLine } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -35,6 +36,7 @@ async function newRecipe(page: Page): Promise<string> {
   await page.goto("/recipes");
   await page.getByRole("button", { name: "New recipe" }).click();
   await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue("Untitled recipe");
   return page.url().split("/").pop()!;
@@ -63,16 +65,20 @@ test.describe("signed in", () => {
     await expect(status(page)).toHaveText("Saved", { timeout: 15_000 });
 
     await page.reload();
+    await enterEditing(page);
     const reloaded = page.getByRole("region", { name: "Misc" });
+    await openLine(reloaded.locator("li").first());
     await expect(reloaded.getByLabel("Name")).toHaveValue("Whirlfloc tablet");
     await expect(reloaded.getByLabel("Amount")).toHaveValue("2");
     await expect(reloaded.getByLabel("Unit")).toHaveValue("each");
     await expect(reloaded.getByLabel("Stage")).toHaveValue("whirlpool");
 
-    await reloaded.getByRole("button", { name: "Remove Whirlfloc tablet" }).click();
+    await (await lineAction(reloaded.locator("li").first(), "Remove Whirlfloc tablet")).click();
     await expect(reloaded.getByRole("button", { name: "Add misc" })).toBeFocused();
     await expect(status(page)).toHaveText("Saved", { timeout: 15_000 });
     await page.reload();
+    await enterEditing(page);
+    await expect(page.getByRole("region", { name: "Misc" }).getByRole("listitem")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Misc" }).getByLabel("Name")).toHaveCount(0);
   });
 });

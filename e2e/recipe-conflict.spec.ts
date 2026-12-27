@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { enterEditing } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -50,6 +51,7 @@ async function newRecipe(page: Page): Promise<string> {
   await page.goto("/recipes");
   await page.getByRole("button", { name: "New recipe" }).click();
   await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue("Untitled recipe");
   return page.url().split("/").pop()!;
@@ -64,6 +66,7 @@ async function secondDevice(browser: Browser, context: BrowserContext, url: stri
   const other = await browser.newContext({ storageState: await context.storageState() });
   const page = await other.newPage();
   await page.goto(url);
+  await enterEditing(page);
   await expect(status(page)).toHaveText("Saved", { timeout: 15_000 });
   return { other, page };
 }
@@ -136,6 +139,7 @@ test.describe("signed in", () => {
     await b.getByRole("button", { name: "Dismiss" }).click();
     await expect(b.getByRole("heading", { level: 1 })).toBeFocused();
     await b.reload();
+    await enterEditing(b);
     await expect(name(b)).toHaveValue("Name from A");
     const afterReload = await kept();
     expect(afterReload.data).toHaveLength(1);
@@ -174,6 +178,7 @@ test.describe("signed in", () => {
     await overwrite(page, b, other, "Reload from A", "Reload from B");
 
     await b.reload();
+    await enterEditing(b);
     await expect(notice(b)).toBeVisible();
     await b.getByRole("button", { name: "Compare" }).click();
     await expect(b.getByRole("region", { name: "Your version and the other version" })).toContainText("Reload from A");
@@ -184,6 +189,7 @@ test.describe("signed in", () => {
     await name(b).fill("Edited after dismiss");
     await expect(status(b)).toHaveText("Saved", { timeout: 15_000 });
     await b.reload();
+    await enterEditing(b);
     await expect(name(b)).toHaveValue("Edited after dismiss");
     await expect(notice(b)).toHaveCount(0);
     await other.close();

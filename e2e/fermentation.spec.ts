@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing, setLook } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -71,6 +72,7 @@ async function seedRecipe(page: Page, context: BrowserContext) {
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(body.name);
   return id;
@@ -107,6 +109,7 @@ test.describe("signed in", () => {
     await expect(status(page)).toHaveText("Saved", { timeout: 15_000 });
 
     await page.reload();
+    await enterEditing(page);
     const reloaded = page.getByRole("region", { name: "Fermentation" });
     await expect(reloaded.getByLabel("Name")).toHaveValue("Kveik primary");
     await expect(reloaded.getByLabel("Temperature")).toHaveValue("35");
@@ -121,12 +124,14 @@ test.describe("signed in", () => {
     await expect(list.getByRole("textbox")).toHaveCount(0);
 
     await page.goto(`/recipes/${recipeId}`);
+    await enterEditing(page);
     const again = page.getByRole("region", { name: "Fermentation" });
     await again.getByLabel("Name").fill("Changed later");
     await expect(status(page)).toHaveText("Saved", { timeout: 15_000 });
     await page.goto(`/batches/${batchId}`);
     await expect(page.getByRole("region", { name: "Fermentation" }).getByRole("listitem")).toContainText("Kveik primary");
 
+    await setLook(context, "1");
     await page.goto(`/batches/${batchId}/brew-day`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("checkbox", { name: /^Kveik primary: 35\s*°C for 4\s*days/ })).toBeVisible();

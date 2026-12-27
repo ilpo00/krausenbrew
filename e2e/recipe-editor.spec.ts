@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { enterEditing, isNewLook, lineAction, lineById, lineNamed } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -50,6 +51,7 @@ async function newRecipe(page: Page): Promise<string> {
   await page.goto("/recipes");
   await page.getByRole("button", { name: "New recipe" }).click();
   await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue("Untitled recipe");
   return page.url().split("/").pop()!;
@@ -93,6 +95,7 @@ test.describe("signed in", () => {
     await expect(status(page)).toHaveText("Saved");
 
     await page.reload();
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Golden ale");
 
@@ -143,6 +146,7 @@ test.describe("signed in", () => {
     await page.locator("#recipe-name").fill("Draft only");
     await page.locator("#recipe-name").blur();
     await page.reload();
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Draft only");
     expect((await api.from("recipe").select("name").eq("id", id).single()).data?.name).toBe("Untitled recipe");
@@ -218,7 +222,8 @@ test.describe("signed in", () => {
       await page.keyboard.press("Tab");
       expect(await active()).toBe(expected);
     }
-    for (const expected of ["mash-step-1-temperature", "mash-step-1-time", "mash-step-1-up", "mash-step-1-down", "mash-step-1-remove", "mash-add", "misc-add"]) {
+    const stepActions = isNewLook() ? ["mash-step-1-more"] : ["mash-step-1-up", "mash-step-1-down", "mash-step-1-remove"];
+    for (const expected of ["mash-step-1-temperature", "mash-step-1-time", ...stepActions, "mash-add", "misc-add"]) {
       await page.keyboard.press("Tab");
       expect(await active()).toBe(expected);
     }
@@ -241,13 +246,13 @@ test.describe("signed in", () => {
     await expect(page.locator(":focus")).toHaveAttribute("id", /-mass$/);
 
     const names = await page.locator("#fermentables-title + ul > li strong").allTextContents();
-    const moveUp = page.getByRole("button", { name: `Move ${names[1]} up` });
+    const moveUp = await lineAction(lineNamed(page, names[1]), `Move ${names[1]} up`);
     await moveUp.focus();
     await page.keyboard.press("Space");
     await expect(page.locator("#fermentables-title + ul > li strong").first()).toHaveText(names[1]);
     await expect(moveUp).toBeFocused();
 
-    await page.locator("#fermentables-title + ul > li").first().getByRole("button", { name: /^Remove / }).focus();
+    await (await lineAction(page.locator("#fermentables-title + ul > li").first(), /^Remove /)).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("#fermentables-title + ul > li")).toHaveCount(1);
     await expect(page.locator("#fermentables-add")).toBeFocused();
@@ -279,7 +284,162 @@ test.describe("signed in", () => {
     await page.locator("#mash-add").click();
     await expect(page.locator("#mash-title + ul > li")).toHaveCount(2);
     await expect(page.locator("#mash-title + ul > li").nth(1).getByLabel("Temperature")).toBeFocused();
-    await page.locator("#mash-title + ul > li").nth(1).getByRole("button", { name: /^Remove / }).click();
+    await (await lineAction(page.locator("#mash-title + ul > li").nth(1), /^Remove /)).click();
     await expect(page.locator("#mash-add")).toBeFocused();
+  });
+
+  test.describe("new look lines", () => {
+    test.beforeEach(() => test.skip(!isNewLook(), "new look only"));
+
+    const LONG_NAME = "Extra long hop name ".repeat(5);
+
+    async function seedLines(page: Page, context: BrowserContext) {
+      const api = await serverClient(context);
+      await page.goto("/equipment");
+      await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
+      const equipmentId = (await api.from("equipment_profile").select("id").single()).data!.id as string;
+      const malt = (id: string, name: string) => ({ id, name, massKg: 5, potentialPpg: 37, colourLovibond: 2, use: "mash", fermentable: true });
+      const hop = (id: string, name: string) => ({ id, name, form: "pellet", massG: 180, alphaAcidPercent: 5, use: "boil", timeMin: 60, temperatureC: null });
+      const id = crypto.randomUUID();
+      const body = {
+        name: "Lines ale",
+        styleId: null,
+        equipmentProfileId: equipmentId,
+        batchSizeL: 23,
+        boilTimeMin: 60,
+        fermentables: [malt("f1", "Pale malt"), malt("f2", "Wheat malt")],
+        hops: [hop("h1", LONG_NAME.trim()), hop("h2", "Second hop")],
+        yeasts: [{ id: "y1", name: "Ale yeast", attenuation: 0.75 }],
+      };
+      const created = await api.from("recipe").insert({ id, name: body.name, schema_version: 1, equipment_profile_id: equipmentId, body });
+      expect(created.error).toBeNull();
+      await page.goto(`/recipes/${id}`);
+      await enterEditing(page);
+      await expect(page.locator("#recipe-name")).toBeEnabled();
+      return { id, api };
+    }
+
+    const toggle = (page: Page, id: string) => page.locator(`#${id}-toggle`);
+    const more = (page: Page, id: string) => page.locator(`#${id}-more`);
+
+    test("opens and closes a line and works the More menu by keyboard", async ({ page, context }) => {
+      await signIn(page, "lines-keys");
+      await seedLines(page, context);
+
+      await toggle(page, "f1").focus();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#f1-mass")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(toggle(page, "f1")).toBeFocused();
+      await expect(toggle(page, "f1")).toHaveAttribute("aria-expanded", "false");
+      await expect(page.locator("#f1-mass")).toHaveCount(0);
+
+      await page.keyboard.press("Enter");
+      const items = lineById(page, "f1").getByRole("menuitem");
+      await more(page, "f1").focus();
+      await page.keyboard.press("Enter");
+      await expect(items.first()).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(items.nth(1)).toBeFocused();
+      await page.keyboard.press("ArrowUp");
+      await page.keyboard.press("ArrowUp");
+      await expect(items.last()).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(items.first()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(more(page, "f1")).toBeFocused();
+      await expect(items).toHaveCount(0);
+
+      await page.keyboard.press("Space");
+      await expect(items.first()).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(items).toHaveCount(0);
+      await expect(page.locator("#f2-toggle")).toBeFocused();
+    });
+
+    test("keeps the menu open and focused on Move down, and Remove focuses the add button", async ({ page, context }) => {
+      await signIn(page, "lines-move");
+      await seedLines(page, context);
+      const rows = page.locator("#fermentables-title + ul > li strong");
+
+      const down = await lineAction(lineById(page, "f1"), "Move Pale malt down");
+      await down.focus();
+      await page.keyboard.press("Enter");
+      await expect(rows).toHaveText(["Wheat malt", "Pale malt"]);
+      await expect(down).toBeFocused();
+      await expect(more(page, "f1")).toHaveAttribute("aria-expanded", "true");
+
+      await (await lineAction(lineById(page, "f1"), "Remove Pale malt")).press("Enter");
+      await expect(rows).toHaveText(["Wheat malt"]);
+      await expect(page.locator("#fermentables-add")).toBeFocused();
+    });
+
+    test("saves an amount and opens the other line on one click, also on the first edit", async ({ page, context }) => {
+      // Nothing scrolls at this height, so scroll anchoring cannot hide a target that moves.
+      await page.setViewportSize({ width: 1280, height: 3000 });
+      await signIn(page, "lines-click");
+      const { id, api } = await seedLines(page, context);
+      await toggle(page, "f1").click();
+      await expect(page.locator("#f1-mass")).toBeFocused();
+      await expect(page.getByRole("heading", { name: /^History/ })).toHaveCount(0);
+
+      await page.keyboard.type("7");
+      await toggle(page, "f2").click();
+
+      await expect(toggle(page, "f2")).toHaveAttribute("aria-expanded", "true");
+      await expect(page.locator("#f2-mass")).toBeFocused();
+      await expect(toggle(page, "f1")).toContainText(/7\s*kg/);
+      await expect(page.getByRole("heading", { name: "History (1)" })).toBeVisible();
+      await expect.poll(async () => (await api.from("recipe").select("body").eq("id", id).single()).data!.body.fermentables[0].massKg).toBe(7);
+    });
+
+    test.describe("touch at 390 px", () => {
+      test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+      test("taps a line, More and an item without horizontal scroll, with 44 px targets", async ({ page, context }) => {
+        await signIn(page, "lines-touch");
+        await seedLines(page, context);
+        const noOverflow = async () =>
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+        const tallEnough = async (locator: Locator) => expect((await locator.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+        await tallEnough(toggle(page, "h1"));
+        await toggle(page, "h1").tap();
+        await noOverflow();
+        await tallEnough(more(page, "h1"));
+        await more(page, "h1").tap();
+        const items = lineById(page, "h1").getByRole("menuitem");
+        await expect(items).toHaveCount(5);
+        for (const item of await items.all()) await tallEnough(item);
+        await noOverflow();
+
+        await page.getByRole("heading", { name: "Basics" }).tap();
+        await expect(items).toHaveCount(0);
+        await more(page, "h1").tap();
+        await items.filter({ hasText: "Down" }).tap();
+        await expect(page.locator("#hops-title + ul > li strong").first()).toHaveText("Second hop");
+      });
+    });
+
+    test("puts the editor on the foam ground in both themes with no beer colour", async ({ page, context }) => {
+      await signIn(page, "lines-ground");
+      await seedLines(page, context);
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme });
+        const { foam, backgrounds, sections } = await page.evaluate(() => {
+          const ground = document.querySelector("main > div")!;
+          const probe = ground.appendChild(document.createElement("i"));
+          probe.style.background = "var(--v2-foam)";
+          const foam = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          const found = [...ground.querySelectorAll("section")];
+          return { foam, sections: found.length, backgrounds: [ground, ...found].map((node) => getComputedStyle(node).backgroundColor) };
+        });
+        expect(foam).toBe(colorScheme === "light" ? "rgb(255, 255, 255)" : "rgb(20, 16, 11)");
+        expect(sections).toBeGreaterThan(5);
+        for (const background of backgrounds) expect(background, colorScheme).toBe(foam);
+        await expect(page.locator("[data-beer]")).toHaveCount(0);
+      }
+    });
   });
 });

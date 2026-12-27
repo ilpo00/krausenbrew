@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing, setLook } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -100,6 +101,7 @@ async function brewThis(page: Page, api: Api, name: string): Promise<string> {
 
 async function openRecipePage(page: Page, id: string, name: string) {
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(name);
 }
@@ -147,11 +149,13 @@ test.describe("signed in", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/recipes");
     await page.getByRole("link", { name: "Doomed ale", exact: true }).click();
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Doomed ale");
     await page.locator(`a[href="/batches/${first}"]`).click();
     await expect(page).toHaveURL(new RegExp(`/batches/${first}$`));
     await page.getByRole("link", { name: "Open the recipe" }).click();
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Doomed ale");
 
@@ -257,6 +261,7 @@ test.describe("signed in", () => {
 
     const other = await context.newPage();
     await other.goto(`/recipes/${recipe}`);
+    await enterEditing(other);
     await expect(other.getByRole("button", { name: "Open in another tab: edit here instead" })).toBeVisible();
     await expect(deleteButton(other)).toHaveAttribute("aria-disabled", "true");
     await expect(other.getByText("Edit this recipe in this tab to delete it.")).toBeVisible();
@@ -267,17 +272,21 @@ test.describe("signed in", () => {
     await deleteButton(page).click();
     await expect(dialog(page)).toBeVisible();
     await takeOver(other).click();
+    await enterEditing(other);
     await expect(other.locator("#recipe-name")).toBeEnabled();
     await expect(dialog(page)).toHaveCount(0);
     await expect(page.locator("#recipe-lock-notice")).toBeFocused();
     await expect(deleteButton(page)).toHaveAttribute("aria-disabled", "true");
     await takeOver(page).click();
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(other.locator("#recipe-name")).toBeDisabled();
 
     const brewDay = await context.newPage();
+    await setLook(context, "1");
     await brewDay.goto(`/batches/${brewDayBatch}/brew-day`);
     await expect(brewDay.getByRole("checkbox").first()).toBeEnabled();
+    await setLook(context, "2");
     const batchPage = await context.newPage();
     await batchPage.goto(`/batches/${pageBatch}`);
     await expect(batchPage.locator("#batch-notes")).toBeEnabled();

@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newRecipeBody, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing, lineById, openLine } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -66,6 +67,7 @@ async function seed(page: Page, context: BrowserContext) {
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: equipmentId, style_id: null, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(body.name);
 }
@@ -84,9 +86,11 @@ test.describe("scaled amounts", () => {
     await expect(scale).toBeVisible();
     await scale.click();
 
+    await openLine(lineById(page, "f1"));
     await expect(page.locator("#f1-mass")).toHaveValue("3.76");
-    await expect(page.locator("#m1-amount")).toHaveValue("1.5");
     await expect(page.locator("#f1-mass")).toHaveValue(/^\d+(\.\d{1,2})?$/);
+    await openLine(lineById(page, "m1"));
+    await expect(page.locator("#m1-amount")).toHaveValue("1.5");
     await expect(page.locator("#m1-amount")).toHaveValue(/^\d+(\.\d)?$/);
   });
 
@@ -98,12 +102,17 @@ test.describe("scaled amounts", () => {
     await page.locator("#recipe-batch").press("Tab");
     await page.getByRole("button", { name: "Scale ingredients" }).click();
 
+    await openLine(lineById(page, "f1"));
     await expect(page.locator("#f1-mass")).toHaveValue("3.76");
+    await openLine(lineById(page, "m1"));
     await expect(page.locator("#m1-amount")).toHaveValue("1.5");
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
     await page.reload();
+    await enterEditing(page);
     await expect(page.locator("#recipe-batch")).toHaveValue("17.3");
+    await openLine(lineById(page, "f1"));
     await expect(page.locator("#f1-mass")).toHaveValue("3.76");
+    await openLine(lineById(page, "m1"));
     await expect(page.locator("#m1-amount")).toHaveValue("1.5");
   });
 });
