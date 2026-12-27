@@ -262,12 +262,20 @@
 }
 
 .actions {
+  --level-floor: 144px;
   box-sizing: border-box;
-  min-height: 213px;
+  min-height: calc(var(--level-floor) + var(--level) * (213px - var(--level-floor)));
+  transition: min-height 300ms ease-out;
   padding: 0 1.25rem 1.25rem;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actions {
+    transition: none;
+  }
 }
 
 .actions fieldset {
