@@ -1,6 +1,6 @@
 ---
 type: decision
-status: draft
+status: stable
 updated: 2026-12-27
 sources: [phase-2-research]
 tags: [calc-engine, final-gravity, mash, grainfather]
@@ -8,7 +8,7 @@ tags: [calc-engine, final-gravity, mash, grainfather]
 
 # FG for multi-step mashes: keep the lowest-step rule
 
-**Status: proposed (2026-12-27), waiting for the user.** Recommendation: keep Grainfather's lowest-step rule. Brewing sources agree that the length of each rest matters. None found gives a duration rule that also leaves our single-step results unchanged. No engine code changes with this page.
+**Status: accepted (2026-12-27): the user chose to keep it.** We keep Grainfather's lowest-step rule. Brewing sources agree that the length of each rest matters. None found gives a duration rule that also leaves our single-step results unchanged. No engine code changes with this page.
 
 ## The question
 `apparentAttenuation` in `packages/brew-calc/src/gravity.ts` adjusts the yeast's attenuation by 2.25 points per °C from 67.5 °C, using the **lowest** mash step in 59 to 72.5 °C and ignoring its length. For 63 °C / 25 min, 67 °C / 45 min, 76 °C / 10 min and a 75 % yeast it gives 85.1 %, the same as a full hour at 63 °C. The user asked for best practice.

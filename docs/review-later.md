@@ -15,7 +15,7 @@ The owner answered all 12 questions from the triage. Questions 3 and 4 stay open
 | Q1 | Keep the unverified ingredients, starters and water presets public? | Yes, keep the values public and label the water presets (#270) | 21, 145, 225, 230 |
 | Q2 | Are the four dry-hop ranges right? | Dry-hop ranges are real; show total grams, not g/L (own issue) | 164 |
 | Q3 | Save a Grainfather recipe with baking soda and no acid? | The owner will save it; #24 stays open | 4, 6, 8 |
-| Q4 | Should FG keep following the lowest mash step? | "Do as best practice is"; being researched separately, stays open | 227 |
+| Q4 | Should FG keep following the lowest mash step? | Keep the lowest-step rule (wiki: fg-multi-step-mash) | 227 |
 | Q5 | A button that works out the salt grams for a target water? | No salt calculator | 3 |
 | Q6 | Send the permission emails to BJCP and the suppliers? | Later; the owner adds styles by hand when needed | 19, 20, 146 |
 | Q7 | Include the recipe creator prompts in "Download my data"? | Yes, include them (#270) | 159, 221 |

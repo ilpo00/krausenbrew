@@ -67,3 +67,6 @@ New [[recipe-model-deepseek-flash]]: the user chose `deepseek-flash` for the [[r
 
 ## [2026-12-27] decision | FG for multi-step mashes (proposed)
 New [[fg-multi-step-mash]] (draft, waiting for the user): sources and apps compared, seven rules run against the 48 golden recipes, recommendation to keep the lowest-step rule.
+
+## [2026-12-27] decision | FG multi-step mash rule accepted
+The user chose to keep the lowest-step rule ([[fg-multi-step-mash]]). No engine change.
