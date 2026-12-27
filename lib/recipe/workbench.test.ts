@@ -2,11 +2,13 @@ import { calculateRecipe, ebcToSrm } from "@krausenbrew/brew-calc";
 import { starters, type Starter } from "@krausenbrew/catalog";
 import { describe, expect, it } from "vitest";
 import { PRESET } from "../equipment/preset";
+import beer from "./beer-colours.json";
 import { toEngineInputs } from "./body";
 import { starterToBody } from "./starter";
 import { format } from "./style-fit";
 import {
   beerColour,
+  beerTone,
   formatGrams,
   formatKg,
   MAX_G,
@@ -232,5 +234,26 @@ describe("amount formatters", () => {
     expect(formatKg(0)).toBe("0.00\u00a0kg");
     expect(formatKg(4.4)).toBe("4.40\u00a0kg");
     expect(formatKg(5.156929)).toBe("5.16\u00a0kg");
+  });
+});
+
+describe("beer colour data", () => {
+  it("holds 40 hex colours and beerColour returns each by SRM", () => {
+    expect(beer.colours).toHaveLength(40);
+    beer.colours.forEach((colour, index) => {
+      expect(colour).toMatch(/^#[0-9A-F]{6}$/);
+      expect(beerColour(index + 1)).toBe(colour);
+    });
+  });
+
+  it.each([
+    [0, "pale"],
+    [14, "pale"],
+    [14.4, "pale"],
+    [14.5, "dark"],
+    [15, "dark"],
+    [400, "dark"],
+  ])("beerTone(%s) is %s", (srm, tone) => {
+    expect(beerTone(srm)).toBe(tone);
   });
 });

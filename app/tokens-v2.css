@@ -1,0 +1,40 @@
+/* Dark values appear twice (device setting and explicit choice); keep them identical. */
+:root[data-ui="2"] {
+  --v2-font: var(--font-gabarito), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --v2-text-huge: 8.25rem;
+  --v2-text-name: 4rem;
+  --v2-text-title: 2.875rem;
+  --v2-text-amount: 1.875rem;
+  --v2-text-lg: 1.375rem;
+  --v2-text-md: 1.125rem;
+  --v2-weight-medium: 500;
+  --v2-weight-semibold: 600;
+  --v2-weight-bold: 700;
+  --v2-weight-heavy: 800;
+
+  --v2-ink: #0a0601;
+  --v2-white: #ffffff;
+  --v2-foam: #ffffff;
+  --v2-on-foam: #0a0601;
+}
+
+:root[data-ui="2"] [data-beer="pale"] {
+  --v2-on-beer: var(--v2-ink);
+}
+
+:root[data-ui="2"] [data-beer="dark"] {
+  --v2-on-beer: var(--v2-white);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-ui="2"]:not([data-theme="light"]) {
+    --v2-foam: #14100b;
+    --v2-on-foam: #ffffff;
+  }
+}
+
+:root[data-ui="2"][data-theme="dark"] {
+  --v2-foam: #14100b;
+  --v2-on-foam: #ffffff;
+}
