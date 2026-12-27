@@ -89,4 +89,21 @@ test.describe("scaled amounts", () => {
     await expect(page.locator("#f1-mass")).toHaveValue(/^\d+(\.\d{1,2})?$/);
     await expect(page.locator("#m1-amount")).toHaveValue(/^\d+(\.\d)?$/);
   });
+
+  test("scales on a click right after tabbing out of the batch size", async ({ page, context }) => {
+    await signIn(page, "scale-quick");
+    await seed(page, context);
+
+    await page.locator("#recipe-batch").fill("17.3");
+    await page.locator("#recipe-batch").press("Tab");
+    await page.getByRole("button", { name: "Scale ingredients" }).click();
+
+    await expect(page.locator("#f1-mass")).toHaveValue("3.76");
+    await expect(page.locator("#m1-amount")).toHaveValue("1.5");
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.locator("#recipe-batch")).toHaveValue("17.3");
+    await expect(page.locator("#f1-mass")).toHaveValue("3.76");
+    await expect(page.locator("#m1-amount")).toHaveValue("1.5");
+  });
 });
