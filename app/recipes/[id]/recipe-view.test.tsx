@@ -407,13 +407,25 @@ describe("batch size scale question", () => {
 
   const text = (html: string) => html.replace(/<[^>]*>/g, " ");
 
-  it("opens only when a changed size is committed, and changes no amounts yet", () => {
+  it("saves a changed size at once when the question opens, and changes no amounts yet", () => {
+    const s = session();
+    const modes: string[] = [];
+    const staged = { ...OLD, batchSizeL: 20 };
+    commitBatchSize(IDLE, 23, 20, staged, (update, mode) => {
+      modes.push(mode);
+      s.edit(update);
+    });
+    expect(modes).toEqual(["now"]);
+    expect(s.edits).toEqual([staged]);
+  });
+
+  it("opens only when a changed size is committed", () => {
     const s = session();
     expect(commitBatchSize(IDLE, 23, 23, OLD, s.edit)).toBe(IDLE);
     expect(s.edits).toHaveLength(1);
     const staged = { ...OLD, batchSizeL: 20 };
     const state = commitBatchSize(IDLE, 23, 20, staged, s.edit);
-    expect(s.edits).toHaveLength(1);
+    expect(s.edits).toHaveLength(2);
     expect(isQuestionOpen(state, staged)).toBe(true);
     expect(isQuestionOpen(IDLE, OLD)).toBe(false);
     const html = renderToStaticMarkup(<BatchScaleQuestion onScale={() => undefined} onKeep={() => undefined} />);
@@ -428,10 +440,10 @@ describe("batch size scale question", () => {
     const staged = { ...OLD, batchSizeL: 20 };
     const open = commitBatchSize(IDLE, 23, 20, staged, s.edit);
     const next = scaleIngredients(open, s.edit, s.focus);
-    expect(s.edits).toHaveLength(1);
-    expect(s.edits[0]).toEqual(scaleBodyToBatch(OLD, 20));
+    expect(s.edits).toHaveLength(2);
+    expect(s.edits[1]).toEqual(scaleBodyToBatch(OLD, 20));
     expect(next).toEqual(IDLE);
-    expect(isNoteShown(next, s.edits[0])).toBe(false);
+    expect(isNoteShown(next, s.edits[1])).toBe(false);
   });
 
   it("keeps as is: only the size changes, one status note, OG differs", () => {
@@ -439,7 +451,7 @@ describe("batch size scale question", () => {
     const staged = { ...OLD, batchSizeL: 20 };
     const open = commitBatchSize(IDLE, 23, 20, staged, s.edit);
     const next = keepAsIs(open, s.edit, s.focus);
-    expect(s.edits).toEqual([{ ...OLD, batchSizeL: 20 }]);
+    expect(s.edits).toEqual([staged, staged]);
     expect(next.pending).toBeNull();
     expect(isQuestionOpen(next, s.edits[0])).toBe(false);
     const html = renderToStaticMarkup(<BatchScaleNote shown={isNoteShown(next, s.edits[0])} />);
