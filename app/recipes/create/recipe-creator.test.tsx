@@ -53,7 +53,7 @@ describe("CreatorForm selections", () => {
     expect(html).not.toContain("<fieldset");
     expect(html).toMatch(/<details(?![^>]* open)[^>]*><summary>Advanced<\/summary>/);
     const outside = html.replace(/<details[\s\S]*<\/details>/, "");
-    expect(html.match(/type="number"/g)).toHaveLength(2);
+    expect(html.match(/type="number"/g)).toHaveLength(1);
     expect(outside).not.toContain('type="number"');
     expect(outside).not.toContain("<select");
   });
@@ -82,20 +82,6 @@ describe("CreatorForm selections", () => {
     for (const prompt of ["a basic IPA", "an IPA ", "a"]) expect(shortcuts(formFor({ prompt }))).toEqual([]);
   });
 
-  it("disables the dry-hop style and rate with the reason while dry hop is out", () => {
-    const html = formFor({ prompt: "an IPA", choices: { dryHop: "out" } });
-    for (const id of ["creator-family", "creator-rate"]) {
-      expect(control(html, id)).toContain('disabled=""');
-      expect(control(html, id)).toContain("creator-dry-hop-unused");
-    }
-    expect(html).toContain('<p id="creator-dry-hop-unused"');
-    expect(html).toContain("Not used: dry hop is out.");
-    expect(control(html, "creator-boil")).not.toContain("disabled");
-    const lager = formFor({ prompt: "a lager", choices: { dryHop: "out" } });
-    expect(lager).not.toContain("Not used: dry hop is out.");
-    expect(control(lager, "creator-rate")).not.toContain("disabled");
-  });
-
   it("disables every shortcut, radio and Advanced field when switched off", () => {
     const html = formFor({ prompt: "an IPA" }, { off: true });
     expect(shortcuts(html)).toHaveLength(6);
@@ -103,11 +89,11 @@ describe("CreatorForm selections", () => {
     for (const tag of [...shortcuts(html), ...controls(html)]) expect(tag).toContain('disabled=""');
   });
 
-  it("follows the named beer's dry-hop family until the brewer edits it", () => {
-    const rate = (values: Partial<FormValues>) => control(formFor(values), "creator-rate").match(/value="([^"]*)"/)?.[1];
-    expect(rate({ prompt: "a hazy IPA" })).toBe("12");
-    expect(rate({ prompt: "a lager" })).toBe("1");
-    expect(rate({ prompt: "a stout", dryHop: { family: "hazy-ipa", rate: "7" } })).toBe("7");
+  it("offers no dry-hop style or rate and names no g/L for a hoppy prompt", () => {
+    const html = formFor({ prompt: "a hoppy beer" });
+    expect(html).toContain("<summary>Advanced</summary>");
+    for (const text of ["Dry-hop style", "Dry-hop rate", "g/L", "<select"]) expect(html).not.toContain(text);
+    expect(requestBody({ ...INITIAL_VALUES, prompt: "a hoppy beer" })).not.toHaveProperty("dryHopGPerL");
   });
 });
 
@@ -119,12 +105,6 @@ describe("requestBody", () => {
     expect(body({ prompt: "an IPA", choices }).selections).toEqual({ dryHop: "out", bitterness: "firmer" });
     expect(body({ prompt: "a stout", choices }).selections).toEqual({ body: "fuller" });
     expect(body({ prompt: "a stout" })).not.toHaveProperty("selections");
-  });
-
-  it("sends a valid default rate while dry hop is out, whatever was typed", () => {
-    const dryHop = { family: "hazy-ipa", rate: "99" };
-    expect(body({ prompt: "an IPA", dryHop, choices: { dryHop: "out" } }).dryHopGPerL).toBe(12);
-    expect(body({ prompt: "an IPA", dryHop: { family: "hazy-ipa", rate: "9" } }).dryHopGPerL).toBe(9);
   });
 });
 

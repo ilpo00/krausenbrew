@@ -3,15 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 import { getOutbox } from "../../../lib/outbox/browser";
-import { DRY_HOP_GUIDANCE, DRY_HOP_GUIDANCE_LABEL, defaultDryHopGPerL } from "../../../lib/recipe-gen/dry-hop";
 import { isCloneRequest } from "../../../lib/recipe-gen/request";
-import { SHORTCUTS, selectionsToSend, shownSelections, styleFamily, type SelectionChoices } from "../../../lib/recipe-gen/selections";
+import { SHORTCUTS, selectionsToSend, shownSelections, type SelectionChoices } from "../../../lib/recipe-gen/selections";
 import { SCHEMA_VERSION, TABLE } from "../../../lib/recipe/body";
 import recipes from "../recipes.module.css";
 import { DraftPreview } from "./draft-preview";
 import {
   CLONE_WARNING,
-  DRY_HOP_UNUSED,
   NOT_SWITCHED_ON,
   PROMPT_NOTICE,
   REFERENCE_HINT,
@@ -22,16 +20,11 @@ import {
 } from "./messages";
 import styles from "./recipe-creator.module.css";
 
-const UNUSED_ID = "creator-dry-hop-unused";
-
-type DryHopFields = { family: string; rate: string };
-
 export type FormValues = {
   prompt: string;
   text: string;
   boil: string;
   choices: SelectionChoices;
-  dryHop: DryHopFields | null;
 };
 
 export const INITIAL_VALUES: FormValues = {
@@ -39,19 +32,12 @@ export const INITIAL_VALUES: FormValues = {
   text: "",
   boil: "60",
   choices: {},
-  dryHop: null,
 };
-
-const defaultDryHop = (family: string): DryHopFields => ({ family, rate: String(defaultDryHopGPerL(family)) });
-
-const dryHopFields = ({ prompt, dryHop }: FormValues): DryHopFields => dryHop ?? defaultDryHop(styleFamily(prompt).dryHopFamily);
 
 export function requestBody(values: FormValues) {
   const selections = selectionsToSend(values.prompt, values.choices);
-  const fields = dryHopFields(values);
   return {
     prompt: values.prompt,
-    dryHopGPerL: Number(selections.dryHop === "out" ? defaultDryHop(fields.family).rate : fields.rate),
     boilTimeMin: Number(values.boil),
     ...(Object.keys(selections).length > 0 && { selections }),
     references: values.text === "" ? {} : { text: values.text },
@@ -72,8 +58,6 @@ type FormProps = {
 export function CreatorForm({ values, onChange, onGenerate, busy, off, message, notice, promptRef }: FormProps) {
   const set = (patch: Partial<FormValues>) => onChange({ ...values, ...patch });
   const shown = shownSelections(values.prompt, values.choices);
-  const dryHopOut = shown.some(({ id, value }) => id === "dryHop" && value === "out");
-  const { family, rate } = dryHopFields(values);
   const showShortcuts = values.prompt.trim() === "" || SHORTCUTS.some(({ text }) => text === values.prompt);
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -152,72 +136,24 @@ export function CreatorForm({ values, onChange, onGenerate, busy, off, message, 
       >
         <summary>Advanced</summary>
         <div className={styles.advancedFields}>
-          <div className={styles.grid}>
-            <div className={styles.field}>
-              <label htmlFor="creator-boil" className={styles.label}>
-                Boil time (min)
-              </label>
-              <input
-                id="creator-boil"
-                type="number"
-                inputMode="numeric"
-                className={styles.input}
-                min={30}
-                max={90}
-                step={1}
-                required
-                disabled={off}
-                value={values.boil}
-                onChange={(event) => set({ boil: event.target.value })}
-              />
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="creator-family" className={styles.label}>
-                Dry-hop style
-              </label>
-              <select
-                id="creator-family"
-                className={styles.input}
-                aria-describedby={dryHopOut ? UNUSED_ID : undefined}
-                disabled={off || dryHopOut}
-                value={family}
-                onChange={(event) => set({ dryHop: defaultDryHop(event.target.value) })}
-              >
-                {DRY_HOP_GUIDANCE.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="creator-rate" className={styles.label}>
-                Dry-hop rate (g/L)
-              </label>
-              <input
-                id="creator-rate"
-                type="number"
-                inputMode="decimal"
-                className={styles.input}
-                min={0.5}
-                max={20}
-                step="any"
-                required
-                aria-describedby={dryHopOut ? `creator-rate-hint ${UNUSED_ID}` : "creator-rate-hint"}
-                disabled={off || dryHopOut}
-                value={rate}
-                onChange={(event) => set({ dryHop: { family, rate: event.target.value } })}
-              />
-              <p id="creator-rate-hint" className={styles.help}>
-                {DRY_HOP_GUIDANCE_LABEL}
-              </p>
-            </div>
+          <div className={styles.field}>
+            <label htmlFor="creator-boil" className={styles.label}>
+              Boil time (min)
+            </label>
+            <input
+              id="creator-boil"
+              type="number"
+              inputMode="numeric"
+              className={styles.input}
+              min={30}
+              max={90}
+              step={1}
+              required
+              disabled={off}
+              value={values.boil}
+              onChange={(event) => set({ boil: event.target.value })}
+            />
           </div>
-          {dryHopOut && (
-            <p id={UNUSED_ID} className={styles.help}>
-              {DRY_HOP_UNUSED}
-            </p>
-          )}
           <div className={styles.field}>
             <label htmlFor="creator-text" className={styles.label}>
               Reference text (optional)

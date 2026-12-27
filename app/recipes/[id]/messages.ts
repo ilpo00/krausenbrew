@@ -142,6 +142,16 @@ export const TEXT = {
   historyNoUndo: "Nothing to undo.",
   historyNoRedo: "Nothing to redo.",
   nameError: "Give the recipe a name, up to 100 characters.",
+  dryHopTotal: "Dry hop",
+  dryHopTypical: "Typical for",
+  dryHopFamily: {
+    "hazy-ipa": "a hazy IPA",
+    "pale-ipa": "a pale ale",
+    dark: "a dark beer",
+    lager: "a lager",
+    wheat: "a wheat beer",
+    hoppy: "a hoppy beer",
+  },
 } as const;
 
 const REASONS: Record<string, string> = {

@@ -177,7 +177,6 @@ test.describe("signed in", () => {
     await generateButton(page).click();
     expect((await sent).postDataJSON()).toEqual({
       prompt: "a basic IPA",
-      dryHopGPerL: 4,
       boilTimeMin: 60,
       selections: { dryHop: "in" },
       references: {},
@@ -216,13 +215,11 @@ test.describe("signed in", () => {
     await prompt(page).fill("a basic IPA");
     await advanced(page).locator("summary").click();
     await page.getByLabel("Boil time (min)").fill("75");
-    await page.getByLabel("Dry-hop rate (g/L)").fill("6");
     await page.getByLabel("Reference text (optional)").fill("Resinous, from my notes.");
     const sent = page.waitForRequest("**/api/recipes/generate");
     await generateButton(page).click();
     expect((await sent).postDataJSON()).toEqual({
       prompt: "a basic IPA",
-      dryHopGPerL: 6,
       boilTimeMin: 75,
       selections: { dryHop: "in" },
       references: { text: "Resinous, from my notes." },
@@ -231,7 +228,6 @@ test.describe("signed in", () => {
     await expect(prompt(page)).toBeFocused();
     await expect(advanced(page)).not.toHaveAttribute("open");
     await expect(page.locator("#creator-boil")).toHaveValue("75");
-    await expect(page.locator("#creator-rate")).toHaveValue("6");
     await expect(page.locator("#creator-text")).toHaveValue("Resinous, from my notes.");
   });
 
@@ -254,22 +250,6 @@ test.describe("signed in", () => {
     expect(requests).toBe(0);
   });
 
-  test("the dry-hop rate follows the named beer until the brewer types one", async ({ page }) => {
-    await signIn(page, "creator-rate");
-    await page.goto("/recipes/create");
-    const rate = page.locator("#creator-rate");
-    await prompt(page).fill("a hazy IPA");
-    await expect(rate).toHaveValue("12");
-    await expect(advanced(page)).not.toHaveAttribute("open");
-    await prompt(page).fill("a stout");
-    await expect(rate).toHaveValue("1");
-    await prompt(page).fill("a hazy IPA");
-    await advanced(page).locator("summary").click();
-    await rate.fill("7");
-    await prompt(page).fill("a stout");
-    await expect(rate).toHaveValue("7");
-  });
-
   test("fits 393 x 852 with selections and Advanced open, with 44 px targets and no axe violations", async ({ page }) => {
     await signIn(page, "creator-phone");
     await page.setViewportSize({ width: 393, height: 852 });
@@ -283,7 +263,6 @@ test.describe("signed in", () => {
     await noOverflow(page);
     await noViolations(page);
     await option(page, "Dry hop", "Out").check();
-    await expect(page.getByText("Not used: dry hop is out.")).toBeVisible();
     await noOverflow(page);
     await noViolations(page);
   });

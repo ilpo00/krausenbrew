@@ -4,7 +4,6 @@ export type IngredientReference = { id: string; maxG?: number };
 export type RequestReferences = { text?: string; recipeIds?: string[]; ingredients?: IngredientReference[] };
 export type ParsedRequest = {
   prompt: string;
-  dryHopGPerL: number;
   boilTimeMin?: number;
   selections?: Selections;
   references: RequestReferences;
@@ -19,8 +18,6 @@ const INGREDIENTS_MAX = 20;
 const INGREDIENT_ID_MAX = 100;
 const MAX_G = 100_000;
 const REFERENCES_MAX_BYTES = 16_000;
-const DRY_HOP_G_PER_L_MIN = 0.5;
-const DRY_HOP_G_PER_L_MAX = 20;
 const BOIL_TIME_MIN = 30;
 const BOIL_TIME_MAX = 90;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -40,12 +37,9 @@ export function parseGenerateRequest(json: unknown): RequestParse {
   if (!isRecord(json)) return { ok: false, problems: [{ path: "", message: "Must be an object." }] };
   keys(json, "", ["prompt", "dryHopGPerL", "boilTimeMin", "selections", "references"]);
 
-  const { prompt, dryHopGPerL, boilTimeMin, selections } = json;
+  const { prompt, boilTimeMin, selections } = json;
   if (typeof prompt !== "string" || prompt.length > PROMPT_MAX || prompt.trim() === "") {
     problem("prompt", `Must be text of 1 to ${PROMPT_MAX} characters.`);
-  }
-  if (!finite(dryHopGPerL) || dryHopGPerL < DRY_HOP_G_PER_L_MIN || dryHopGPerL > DRY_HOP_G_PER_L_MAX) {
-    problem("dryHopGPerL", `Must be a number from ${DRY_HOP_G_PER_L_MIN} to ${DRY_HOP_G_PER_L_MAX}.`);
   }
   const wholeBoil = typeof boilTimeMin === "number" && Number.isInteger(boilTimeMin);
   if (boilTimeMin !== undefined && !(wholeBoil && boilTimeMin >= BOIL_TIME_MIN && boilTimeMin <= BOIL_TIME_MAX)) {
@@ -109,7 +103,6 @@ export function parseGenerateRequest(json: unknown): RequestParse {
     ok: true,
     request: {
       prompt: (prompt as string).trim(),
-      dryHopGPerL: dryHopGPerL as number,
       ...(boilTimeMin !== undefined && { boilTimeMin: boilTimeMin as number }),
       ...(selections !== undefined && { selections: selections as Selections }),
       references: references as RequestReferences,
