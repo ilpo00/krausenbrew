@@ -78,6 +78,13 @@ describe("page list", () => {
     for (const page of skipped) expect(page.reason).toContain("NEXT_PUBLIC_SUPABASE_URL");
   });
 
+  it("skips the signed-in pages when email sign-in is not switched on", () => {
+    const pages = buildPageList({ ...full, NEXT_PUBLIC_EMAIL_SIGN_IN: "" }, "citra-pale-ale");
+    const skipped = pages.filter((page: { skipped: boolean }) => page.skipped);
+    expect(skipped).toHaveLength(4);
+    for (const page of skipped) expect(page.reason).toContain("NEXT_PUBLIC_EMAIL_SIGN_IN");
+  });
+
   it("returns all seven pages unskipped with the env vars", () => {
     const pages = buildPageList(full, "citra-pale-ale");
     expect(pages).toHaveLength(7);

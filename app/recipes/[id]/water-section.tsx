@@ -166,6 +166,7 @@ export function WaterSection({
           onChange={(id) => setWater({ targetProfileId: id || null })}
         />
       </div>
+      {waterPresetById(water.targetProfileId) && <p className={styles.help}>{TEXT.waterPresetNote}</p>}
       <div>
         <Link href="/water" className={styles.waterLink}>
           {TEXT.waterManage}

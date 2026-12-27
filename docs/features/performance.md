@@ -5,13 +5,13 @@
 ## Run it
 
 ```
-npm run build        # set the Supabase env vars first to measure signed-in pages
+npm run build        # set the env vars below first to measure signed-in pages
 npm run perf
 ```
 
 The script starts `next start` on a free port with the fake recipe model, runs Lighthouse (mobile, 390 px wide, simulated slow 4G, 4x CPU) three times per page, takes the median, stops the server, writes `docs/performance/results.json` and prints a table. `PERF_RUNS` sets the number of runs and `PERF_OUT` the output path. It fails with a message when `.next` is missing. It needs the Playwright Chromium (`npx playwright install chromium`).
 
-Pages: `/`, `/ingredients` and the first starter, signed out. Signed in: the recipe list, one recipe editor, one batch and the dashboard. These need `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_MAILPIT_URL` from a local `supabase start` (as in [auth](auth.md)); without them they are listed as skipped. The script signs in with a throwaway `perf-*@example.test` account through the sign-in page and Mailpit, seeds a recipe and a batch, and never writes the account, cookies or ids anywhere: output holds path templates (`/recipes/:id`) and the metrics only. Never point it at production.
+Pages: `/`, `/ingredients` and the first starter, signed out. Signed in: the recipe list, one recipe editor, one batch and the dashboard. These need `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_MAILPIT_URL` from a local `supabase start` (as in [auth](auth.md)), and `NEXT_PUBLIC_EMAIL_SIGN_IN=1`, which is read at build time, so it must be set before `npm run build`; without them they are listed as skipped. The script signs in with a throwaway `perf-*@example.test` account through the sign-in page and Mailpit, seeds a recipe and a batch, and never writes the account, cookies or ids anywhere: output holds path templates (`/recipes/:id`) and the metrics only. Never point it at production.
 
 Recorded per page: LCP, CLS, TBT, INP (null when Lighthouse has none; a page load has no interaction), total transfer bytes, JavaScript bytes, request count.
 

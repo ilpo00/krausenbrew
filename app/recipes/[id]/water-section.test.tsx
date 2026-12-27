@@ -165,4 +165,18 @@ describe("water section", () => {
     expect(cell(html, "water-mash-calcium-diff")).toMatch(/^[+−]?\d/);
     expect(cell(html, "water-mash-so4-cl-target")).not.toBe("–");
   });
+
+  it("notes once that a built-in preset's values are typical, with and without a source water", () => {
+    for (const sourceProfileId of ["src", null]) {
+      const html = render(withWater({ sourceProfileId, targetProfileId: "preset:ipa" }));
+      expect(html.split("Typical values, not yet checked against a cited source.")).toHaveLength(2);
+    }
+  });
+
+  it("shows no preset note for no target, an own profile or an unknown preset", () => {
+    for (const targetProfileId of [null, "tgt", "preset:gone"]) {
+      const html = render(withWater({ sourceProfileId: "src", targetProfileId }));
+      expect(html).not.toContain("Typical values");
+    }
+  });
 });

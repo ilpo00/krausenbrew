@@ -31,12 +31,12 @@ If the call fails, the dialog stays open with an alert and nothing on the device
 
 ## Export
 
-Keys and tables: `exported_at`, `recipes` (`recipe`), `batches` (`batch`), `readings` (`reading`), `equipment` (`equipment_profile`), `water_profiles` (`water_profile`), `ingredients` (`custom_ingredient`), `styles` (`style`). Rows carry all their stored columns; an empty table is `[]`.
+Keys and tables: `exported_at`, `recipes` (`recipe`), `batches` (`batch`), `readings` (`reading`), `equipment` (`equipment_profile`), `water_profiles` (`water_profile`), `ingredients` (`custom_ingredient`), `styles` (`style`), `recipe_generations` (`recipe_generation`: the prompts typed into the recipe creator, pending ones included). Rows carry all their stored columns; an empty table is `[]`.
 
 - Soft-deleted rows (`deleted_at`) and readings of soft-deleted batches are left out.
 - Each table is read in pages ordered by `id`, continuing after the last id until a page is empty, so a server response cap cannot truncate it.
 - Any failed read means no file and an alert.
-- Not exported: `tap`, `document_revision`, `client_event`, `recipe_generation`, and edits still unsent on a device.
+- Not exported: `tap`, `document_revision`, `client_event`, and edits still unsent on a device.
 
 A new table that holds user data must be added here or listed as not exported.
 
