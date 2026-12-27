@@ -31,7 +31,6 @@ export const NOT_SWITCHED_ON = "The recipe creator is not switched on yet.";
 export const PROMPT_NOTICE =
   "Your description is sent to DeepSeek, an AI model provider, to write the draft. Don't include personal details.";
 export const REFERENCE_HINT = "Pasted links are kept as plain text; Krausenbrew never opens them.";
-export const DRY_HOP_UNUSED = "Not used: dry hop is out.";
 export const SAVE_FAILED = "Couldn't save the draft. Give it another go.";
 export const GENERIC_ERROR = "Something went wrong. Give it another go.";
 

@@ -4,11 +4,12 @@ import { listOwn } from "../library/repository";
 import { loadRecipe } from "../recipe/repository";
 import { createClient as createServerClient } from "../supabase/server";
 import { runAttempts } from "./attempts";
+import { defaultDryHopGPerL } from "./dry-hop";
 import type { GenerateReferences, ModelUsage } from "./model";
 import { selectFromEnv, type ModelSelection } from "./provider";
 import { DESCRIPTION_LIMIT, RATIONALE_LIMIT, removeFigures, shorten } from "./rationale";
 import { isCloneRequest, parseGenerateRequest } from "./request";
-import { choiceSentences } from "./selections";
+import { choiceSentences, styleFamily } from "./selections";
 
 export type GenerateDeps = {
   createClient?: () => Promise<SupabaseClient | null>;
@@ -39,7 +40,7 @@ export function createGenerateHandler({
     if (!read.ok) return fail(400, "invalid_request", { problems: [{ path: "", message: "Must be a JSON body." }] });
     const parsed = parseGenerateRequest(read.json);
     if (!parsed.ok) return fail(400, "invalid_request", { problems: parsed.problems });
-    const { prompt, dryHopGPerL, boilTimeMin, selections = {}, references } = parsed.request;
+    const { prompt, boilTimeMin, selections = {}, references } = parsed.request;
 
     const selection = selectModel();
     if (selection.status !== "ready") return fail(503, "not_configured", { reason: selection.reason });
@@ -71,7 +72,7 @@ export function createGenerateHandler({
       references: modelReferences,
       equipment: profile.body,
       own,
-      dryHopGPerL,
+      dryHopGPerL: defaultDryHopGPerL(styleFamily(prompt).dryHopFamily)!,
       boilTimeMin,
       choices: choiceSentences(selections),
       dryHop: selections.dryHop,
