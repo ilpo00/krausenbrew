@@ -55,6 +55,8 @@ test.describe("at 390 px", () => {
 
   test("every bar and footer link is at least 44 px high", async ({ page }) => {
     await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("navigation", { name: "Site" }).getByRole("button", { name: "Menu" }).click();
     const links = page.getByRole("navigation", { name: "Site" }).getByRole("link");
     const footerLinks = page.getByRole("navigation", { name: "Footer" }).getByRole("link");
     await expect(links).toHaveCount(5);
