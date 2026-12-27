@@ -4,6 +4,7 @@ export const TEXT = {
   loadFailed: "Couldn't load this batch. Reload the page to try again.",
   backToBatch: "Back to the batch",
   backToBatches: "Go to your recipes",
+  noteTitle: "Amounts",
   frozenNote: "Amounts come from the recipe frozen when you started this batch.",
   empty: "Nothing to buy: this recipe has no ingredients yet.",
   copy: "Copy",
