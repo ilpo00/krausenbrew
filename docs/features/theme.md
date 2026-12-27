@@ -5,11 +5,11 @@ The site has a light and a dark theme (tokens in `app/tokens.css`, the palette p
 - **Switch in the bar** (`app/theme-toggle.tsx`), signed in and signed out (below 600 px it is inside the Menu, see [Navigation](navigation.md)): a 44 px moon or sun button that switches to the other theme. Its accessible name says which ("Switch to dark theme" or "Switch to light theme"). CSS picks the icon and name, so the server render is right without JavaScript state.
 - **Appearance on `/account`** (`app/account/appearance.tsx`): Same as this device, Light or Dark. "Same as this device" clears the choice.
 - **Stored** per browser in the `theme` cookie (`light` or `dark`, one year, `SameSite=Lax`), not in the account. The root layout reads it and sets `data-theme` on `<html>`, so a reload never flashes the other theme (`lib/theme.ts`).
-- **Serving** has its own larger-contrast colours in `app/serving/serving.module.css`, in both themes.
+- **Serving** has its own larger-contrast colours in `app/serving/serving.module.css`, in both themes; with the New look switch on it uses the v2 tokens instead.
 
 ## v2 tokens
 
-`app/tokens-v2.css` holds the type and colour tokens of the [v2 design](../v3/ui/README.md). The brew-day page ([Brew day](brew-day.md)), the recipe page's [reading view](recipes.md#reading-view-v2) and [editing view](recipes.md#editing-view-v2), the [v2 navigation bar](navigation.md#v2-bar), the signed-out [footer](navigation.md) and the public pages ([Home](home.md), [Starters](starters.md), [Ingredients](ingredients.md), sign-in) and the [account page](account.md#new-look-view) use them.
+`app/tokens-v2.css` holds the type and colour tokens of the [v2 design](../v3/ui/README.md). The brew-day page ([Brew day](brew-day.md)), the recipe page's [reading view](recipes.md#reading-view-v2) and [editing view](recipes.md#editing-view-v2), the [v2 navigation bar](navigation.md#v2-bar), the signed-out [footer](navigation.md) and the public pages ([Home](home.md), [Starters](starters.md), [Ingredients](ingredients.md), sign-in), the [account page](account.md#new-look-view) and [serving](serving.md#new-look-view) use them.
 
 - Every rule starts with `:root[data-ui="2"]` and every property is named `--v2-*`. `data-ui="2"` is on every page when the switch is on, so a reused v1 name would restyle v1 pages.
 - Type: `--v2-font` is Gabarito, loaded in `app/layout.tsx` without preload; its class is on `<html>` only with `ui` 2.

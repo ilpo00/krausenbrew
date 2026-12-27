@@ -21,9 +21,9 @@ export const TEXT = {
 export const DISPLAY_ID = "serving-display";
 export const EXIT_ID = "serving-exit";
 
-const formatBrewDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+export const formatBrewDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
-type Props = {
+export type Props = {
   beers: TapBeer[];
   display: boolean;
   failed: boolean;
