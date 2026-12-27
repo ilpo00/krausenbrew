@@ -8,6 +8,7 @@ It shows the email and how the current session signed in: "Google" when the sess
 - **Display name** (#235, `app/account/display-name-form.tsx`): optional, at most 40 characters, see [Display name](#display-name).
 - Links to Equipment and Water.
 - **Appearance**: the same device, light or dark, see [Theme](theme.md).
+- **New look**: a checkbox directly after Appearance (`app/ui-switch.tsx`) that writes the `ui` cookie (`1` or `2`), which the root layout turns into `data-ui` on `<html>`; with no valid cookie it is `DEFAULT_UI` (`lib/ui-version.ts`). See [New look switch](navigation.md#new-look-switch). Tests: `app/account/page.test.tsx`, `app/ui-switch.test.tsx`, and `e2e/account.spec.ts` (switch, reload, 390 px).
 - **Download my data** (`app/account/download-button.tsx`) builds `krausenbrew-data-YYYY-MM-DD.json` in the browser (the date is UTC) through the user's own session and RLS, with `buildExport` (`lib/account/export.ts`).
 - **Delete account** (#235) is the last section, see [Delete account](#delete-account).
 

@@ -209,6 +209,36 @@ test.describe("account", () => {
     await expect(body).toHaveCSS("background-color", "rgb(25, 26, 20)");
   });
 
+  test("New look sets data-ui, survives a reload and switches back", async ({ page }) => {
+    await signIn(page, newAddress("account-ui"));
+    await page.waitForLoadState("networkidle");
+    const html = page.locator("html");
+    const newLook = page.getByRole("checkbox", { name: "New look" });
+    await expect(html).toHaveAttribute("data-ui", "1");
+    await expect(newLook).not.toBeChecked();
+
+    await newLook.check();
+    await expect(html).toHaveAttribute("data-ui", "2");
+    await page.reload();
+    await expect(html).toHaveAttribute("data-ui", "2");
+    await expect(newLook).toBeChecked();
+
+    await page.waitForLoadState("networkidle");
+    await newLook.uncheck();
+    await expect(html).toHaveAttribute("data-ui", "1");
+    await page.reload();
+    await expect(html).toHaveAttribute("data-ui", "1");
+    await expect(newLook).not.toBeChecked();
+  });
+
+  test("the New look row is 44 px high at 390 px without horizontal scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, newAddress("account-ui-narrow"));
+    const row = page.locator("main label").filter({ hasText: "New look" });
+    expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+
   test("deletes the account, removes the drafts on the device and signs out", async ({ page }) => {
     await signIn(page, newAddress("account-delete"));
     await page.goto("/recipes");
