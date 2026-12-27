@@ -291,7 +291,7 @@ test.describe("signed in", () => {
   test.describe("new look lines", () => {
     test.beforeEach(() => test.skip(!isNewLook(), "new look only"));
 
-    const LONG_NAME = "Extra long hop name ".repeat(5);
+    const LONG_NAME = "Extra long hop name ".repeat(5).replace(/ $/, "s");
 
     async function seedLines(page: Page, context: BrowserContext) {
       const api = await serverClient(context);
@@ -308,7 +308,7 @@ test.describe("signed in", () => {
         batchSizeL: 23,
         boilTimeMin: 60,
         fermentables: [malt("f1", "Pale malt"), malt("f2", "Wheat malt")],
-        hops: [hop("h1", LONG_NAME.trim()), hop("h2", "Second hop")],
+        hops: [hop("h1", LONG_NAME), hop("h2", "Second hop")],
         yeasts: [{ id: "y1", name: "Ale yeast", attenuation: 0.75 }],
       };
       const created = await api.from("recipe").insert({ id, name: body.name, schema_version: 1, equipment_profile_id: equipmentId, body });
