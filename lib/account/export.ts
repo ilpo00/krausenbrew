@@ -13,6 +13,7 @@ export type AccountExport = {
   water_profiles: Row[];
   ingredients: Row[];
   styles: Row[];
+  recipe_generations: Row[];
 };
 
 async function readAll(supabase: SupabaseClient, table: string, softDeletes = true): Promise<Row[]> {
@@ -46,6 +47,7 @@ export async function buildExport(supabase: SupabaseClient, now: Date): Promise<
       water_profiles: await readAll(supabase, "water_profile"),
       ingredients: await readAll(supabase, "custom_ingredient"),
       styles: await readAll(supabase, "style"),
+      recipe_generations: await readAll(supabase, "recipe_generation", false),
     };
   } catch {
     return null;

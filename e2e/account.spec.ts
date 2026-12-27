@@ -72,6 +72,7 @@ async function seed(context: BrowserContext, name: string) {
   await add("recipe", { name, body: {} });
   const batch = await add("batch", { engine_version: "e2e", body: { recipe_snapshot: {}, calc_snapshot: {}, notes: name } });
   await add("reading", { batch_id: batch, measured_at: new Date().toISOString(), gravity_sg: 1.05, note: name });
+  await add("recipe_generation", { prompt: `${name} prompt`, reference_inputs: [] });
 }
 
 test.describe("account", () => {
@@ -110,10 +111,11 @@ test.describe("account", () => {
     expect(file.suggestedFilename()).toMatch(/^krausenbrew-data-\d{4}-\d{2}-\d{2}\.json$/);
     const text = await readFile(await file.path(), "utf8");
     const data = JSON.parse(text) as Record<string, unknown>;
-    for (const key of ["recipes", "batches", "readings", "equipment", "water_profiles", "ingredients", "styles"]) {
+    for (const key of ["recipes", "batches", "readings", "equipment", "water_profiles", "ingredients", "styles", "recipe_generations"]) {
       expect(data[key], key).toHaveLength(1);
     }
     expect(text).toContain("My own");
+    expect(data.recipe_generations).toEqual([expect.objectContaining({ prompt: "My own prompt" })]);
     expect(text).not.toContain("Other brewer's");
   });
 
