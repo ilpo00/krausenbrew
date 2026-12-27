@@ -257,3 +257,144 @@ test.describe("signed in", () => {
     expect(await guarded()).toBe(false);
   });
 });
+
+test.describe("new look", () => {
+  test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
+  test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
+  test.use({ viewport: { width: 393, height: 852 } });
+
+  const toggle = (page: Page, title: "Mash" | "Boil and transfer") =>
+    page.getByRole("button", { name: new RegExp(`^${title} \\d`) });
+  const save = (page: Page) => page.getByRole("button", { name: "Save", exact: true });
+  const hiddenFields = ["mashDeadSpaceL", "mashRatioLPerKg", "grainAbsorptionLPerKg", "lossesL", "boilOffLPerHour"];
+  const fits = (page: Page) =>
+    page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+  async function newLook(page: Page, context: BrowserContext, baseURL: string, tag: string) {
+    await signIn(page, tag);
+    await context.addCookies([{ name: "ui", value: "2", url: baseURL }]);
+    await page.goto("/equipment");
+  }
+
+  test("fits the essentials and the preview on the first screen", async ({ page, context, baseURL }) => {
+    await newLook(page, context, baseURL!, "equipment-v2-first");
+    for (const target of [
+      page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 }),
+      page.locator("#batchSizeL"),
+      page.locator("#efficiency"),
+      save(page),
+      page.getByTestId("preview-preboil"),
+      page.getByTestId("preview-mash"),
+      page.getByTestId("preview-sparge"),
+    ]) {
+      await expect(target).toBeInViewport({ ratio: 1 });
+    }
+    for (const name of hiddenFields) await expect(page.locator(`#${name}`)).toBeHidden();
+    await toggle(page, "Mash").click();
+    await expect(toggle(page, "Mash")).toHaveAttribute("aria-expanded", "true");
+    for (const name of hiddenFields.slice(0, 3)) await expect(page.locator(`#${name}`)).toBeVisible();
+    await expect(page.locator("#lossesL")).toBeHidden();
+    await toggle(page, "Boil and transfer").click();
+    for (const name of hiddenFields) await expect(page.locator(`#${name}`)).toBeVisible();
+  });
+
+  test("saves a value edited in a disclosure and counts it when closed", async ({ page, context, baseURL }) => {
+    await newLook(page, context, baseURL!, "equipment-v2-save");
+    const mash = page.getByTestId("preview-mash");
+    const before = await mash.textContent();
+    await toggle(page, "Mash").click();
+    await page.locator("#mashRatioLPerKg").fill("3");
+    await save(page).click();
+    await expect(page.getByRole("status")).toHaveText(/^Saved\./);
+    await expect(page.getByRole("status")).toBeFocused();
+    await expect(mash).not.toHaveText(before!);
+    const after = await mash.textContent();
+
+    await page.reload();
+    await expect(toggle(page, "Mash")).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle(page, "Mash")).toHaveAccessibleName("Mash 1 changed");
+    await expect(toggle(page, "Boil and transfer")).toHaveAccessibleName("Boil and transfer 2 values");
+    await expect(page.locator("#mashRatioLPerKg")).toHaveValue("3");
+    await expect(mash).toHaveText(after!);
+  });
+
+  test("opens the disclosures with errors and focuses the first in page order", async ({ page, context, baseURL }) => {
+    await newLook(page, context, baseURL!, "equipment-v2-invalid");
+    const enterInClosed = async (values: Record<string, string>) => {
+      await toggle(page, "Mash").click();
+      await toggle(page, "Boil and transfer").click();
+      for (const [name, value] of Object.entries(values)) await page.locator(`#${name}`).fill(value);
+      await toggle(page, "Mash").click();
+      await toggle(page, "Boil and transfer").click();
+    };
+
+    await enterInClosed({ mashRatioLPerKg: "0", lossesL: "-1" });
+    await save(page).click();
+    await expect(toggle(page, "Mash")).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle(page, "Boil and transfer")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText("Mash thickness must be above 0 and at most 20 L/kg.")).toBeVisible();
+    await expect(page.getByText("Trub and chiller loss must be between 0 and 100 L.")).toBeVisible();
+    await expect(page.locator("#mashRatioLPerKg")).toBeFocused();
+
+    await page.locator("#batchSizeL").fill("0");
+    await page.locator("#efficiency").fill("101");
+    await save(page).click();
+    await expect(page.locator("#batchSizeL")).toBeFocused();
+  });
+
+  test("resets one field or all and drops Saved on the next edit", async ({ page, context, baseURL }) => {
+    await newLook(page, context, baseURL!, "equipment-v2-reset");
+    await toggle(page, "Boil and transfer").click();
+    await page.locator("#boilOffLPerHour").fill("3");
+    await page.getByRole("button", { name: "Reset Boil-off to preset" }).click();
+    await expect(page.locator("#boilOffLPerHour")).toHaveValue("3.6");
+    await expect(page.locator("#boilOffLPerHour")).toBeFocused();
+
+    await page.locator("#boilOffLPerHour").fill("3.1");
+    await page.locator("#efficiency").fill("80");
+    const resetAll = page.getByRole("button", { name: "Reset all to preset" });
+    await resetAll.click();
+    await expect(page.locator("#boilOffLPerHour")).toHaveValue("3.6");
+    await expect(page.locator("#efficiency")).toHaveValue("79.4");
+    await expect(resetAll).toBeFocused();
+
+    await save(page).click();
+    await expect(page.getByRole("status")).toHaveText(/^Saved\./);
+    await page.locator("#efficiency").fill("80");
+    await expect(page.getByRole("status")).toHaveCount(0);
+  });
+
+  test("shows a conflict and reloads the stored values", async ({ page, context, baseURL }) => {
+    await newLook(page, context, baseURL!, "equipment-v2-conflict");
+    const other = await context.newPage();
+    await other.goto("/equipment");
+    await other.locator("#efficiency").fill("75");
+    await save(other).click();
+    await expect(other.getByRole("status")).toHaveText(/^Saved\./);
+
+    await page.locator("#efficiency").fill("70");
+    await save(page).click();
+    await expect(page.getByRole("status")).toHaveText(/^This profile was changed somewhere else\./);
+    await expect(page.getByRole("status")).toBeFocused();
+    await page.getByRole("button", { name: "Reload" }).click();
+    await expect(page.locator("#efficiency")).toHaveValue("75");
+  });
+
+  for (const width of [393, 360]) {
+    test(`does not overflow at ${width} px`, async ({ page, context, baseURL }) => {
+      await page.setViewportSize({ width, height: 852 });
+      await newLook(page, context, baseURL!, `equipment-v2-width-${width}`);
+      await expect(toggle(page, "Mash")).toBeVisible();
+      expect(await fits(page)).toBe(true);
+      await toggle(page, "Mash").click();
+      await toggle(page, "Boil and transfer").click();
+      await page.locator("#batchSizeL").fill("25");
+      await page.locator("#mashRatioLPerKg").fill("0");
+      await page.locator("#grainAbsorptionLPerKg").fill("abc");
+      await page.locator("#lossesL").fill("-1");
+      await save(page).click();
+      await expect(page.getByText("Trub and chiller loss must be between 0 and 100 L.")).toBeVisible();
+      expect(await fits(page)).toBe(true);
+    });
+  }
+});
