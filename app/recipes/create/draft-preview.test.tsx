@@ -20,6 +20,7 @@ function draft(patch: Partial<Draft> = {}): Draft {
     findings: FINDINGS,
     clone: false,
     retryCount: 0,
+    description: STOUT.description,
     rationale: STOUT.rationale,
     targets: STOUT.targets,
     cloneOf: null,
@@ -45,6 +46,19 @@ describe("DraftPreview", () => {
     expect(markup).toContain("Aimed at");
     for (const value of ["1.045", "38.0 IBU", "70.0 EBC", "23.0 L"]) expect(markup).toContain(`<dd>${value}</dd>`);
     for (const finding of FINDINGS) expect(markup).toContain(escape(findingText(finding)));
+  });
+
+  it("shows the description under the name and the rationale under Why this recipe", () => {
+    const markup = html(draft());
+    expect(markup).toMatch(new RegExp(`Dry stout</h2><p>${escape(STOUT.description)}</p>`));
+    expect(markup).toMatch(new RegExp(`Why this recipe</h3><p>${escape(STOUT.rationale)}</p>`));
+    expect(markup.indexOf("Why this recipe")).toBeGreaterThan(markup.indexOf("Computed by the engine"));
+  });
+
+  it("shows neither a paragraph nor a heading for an empty description and rationale", () => {
+    const markup = html(draft({ description: "", rationale: "" }));
+    expect(markup).not.toContain("<p>");
+    expect(markup).not.toContain("Why this recipe");
   });
 
   it("lists the drier-than-yeast note under Notes from the engine", () => {

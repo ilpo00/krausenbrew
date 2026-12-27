@@ -8,7 +8,7 @@ export type GenerateReferences = {
   ingredients?: IngredientReference[];
 };
 
-export type GenerateRequest = { prompt: string; references: GenerateReferences; findings?: Finding[] };
+export type GenerateRequest = { prompt: string; references: GenerateReferences; choices?: string[]; findings?: Finding[] };
 
 export type ModelUsage = { inputTokens: number; outputTokens: number; costUsd: number };
 

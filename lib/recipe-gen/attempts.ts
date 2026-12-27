@@ -3,6 +3,7 @@ import type { OwnLibrary } from "../library/repository";
 import { assembleRecipe, type Assembly, type Finding } from "./assemble";
 import { validateIntent, type IntentProblem, type RecipeIntent } from "./intent";
 import { ModelTimeoutError, unwrapReply, type GenerateReferences, type ModelUsage, type RecipeModel } from "./model";
+import type { Selections } from "./selections";
 
 export type Attempt = { intent: RecipeIntent; assembly: Assembly } | { problems: IntentProblem[] } | { error: "model_failed" | "model_timeout" };
 
@@ -14,6 +15,8 @@ export type AttemptsInput = {
   own: OwnLibrary;
   dryHopGPerL: number;
   boilTimeMin?: number;
+  choices?: string[];
+  dryHop?: Selections["dryHop"];
 };
 
 export const RETRY_KINDS: Finding["kind"][] = ["target-miss", "unresolved", "unresolved-style"];
@@ -35,13 +38,17 @@ export async function runAttempts({
   own,
   dryHopGPerL,
   boilTimeMin,
+  choices = [],
+  dryHop,
 }: AttemptsInput): Promise<{ attempts: Attempt[]; usage: (ModelUsage | null)[] }> {
   const usage: (ModelUsage | null)[] = [];
 
   const attempt = async (findings?: Finding[]): Promise<Attempt> => {
     let output: unknown;
     try {
-      const reply = unwrapReply(await model.generate({ prompt, references, ...(findings && { findings }) }));
+      const reply = unwrapReply(
+        await model.generate({ prompt, references, ...(choices.length > 0 && { choices }), ...(findings && { findings }) }),
+      );
       output = reply.output;
       usage.push(reply.usage);
     } catch (error) {
@@ -50,7 +57,7 @@ export async function runAttempts({
     }
     const checked = validateIntent(output);
     if (!checked.ok) return { problems: checked.problems };
-    const assembly = assembleRecipe(withBoilTime(checked.intent, boilTimeMin), equipment, { dryHopGPerL }, own);
+    const assembly = assembleRecipe(withBoilTime(checked.intent, boilTimeMin), equipment, { dryHopGPerL, dryHop }, own);
     return { intent: checked.intent, assembly };
   };
 

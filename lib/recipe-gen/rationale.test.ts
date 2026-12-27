@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FIXTURES } from "./fixtures";
-import { removeFigures } from "./rationale";
+import { DESCRIPTION_LIMIT, RATIONALE_LIMIT, removeFigures, shorten } from "./rationale";
 
 describe("removeFigures", () => {
   it("keeps exactly the wording-only sentences of a mixed rationale, in order", () => {
@@ -98,5 +98,40 @@ describe("removeFigures", () => {
   it.each(Object.entries(FIXTURES))("leaves the fixture rationale of %s as it is", (_prompt, intent) => {
     expect(intent.rationale).not.toBe("");
     expect(removeFigures(intent.rationale)).toBe(intent.rationale);
+  });
+});
+
+describe("shorten", () => {
+  it("keeps the first three sentences of a description", () => {
+    expect(shorten("First one. Second one! Third one? Fourth one. Fifth one.", DESCRIPTION_LIMIT)).toBe("First one. Second one! Third one?");
+    expect(shorten("First one.\n\nSecond one.\n\nThird one.\n\nFourth one.", DESCRIPTION_LIMIT)).toBe("First one. Second one. Third one.");
+  });
+
+  it("keeps whole sentences within 400 characters", () => {
+    const sentence = `${"A".repeat(149)}.`;
+    expect(shorten([sentence, sentence, sentence].join(" "), RATIONALE_LIMIT)).toBe(`${sentence} ${sentence}`);
+    const exact = `${"A".repeat(199)}. ${"B".repeat(198)}.`;
+    expect(exact).toHaveLength(400);
+    expect(shorten(`${exact} More.`, RATIONALE_LIMIT)).toBe(exact);
+  });
+
+  it("cuts a single over-long sentence at a word end with an ellipsis within 400", () => {
+    const text = `Malt, ${"hops and yeast, ".repeat(40)}done.`;
+    const short = shorten(text, RATIONALE_LIMIT);
+    expect(short.length).toBeLessThanOrEqual(400);
+    expect(short).toMatch(/(hops|and|yeast)…$/);
+    expect(text.startsWith(short.slice(0, -1))).toBe(true);
+    expect(shorten("a".repeat(500), RATIONALE_LIMIT)).toBe(`${"a".repeat(399)}…`);
+  });
+
+  it("does not split at a decimal point", () => {
+    const text = "It rests for 1.5 hours. Then it cools. Then it ferments.";
+    expect(shorten(text, DESCRIPTION_LIMIT)).toBe(text);
+    expect(shorten(`${text} Then it is done.`, DESCRIPTION_LIMIT)).toBe(text);
+  });
+
+  it.each(["", "One short sentence.", "  Pale malt first.\n\nThen a late hop. "])("leaves short text unchanged: %j", (text) => {
+    expect(shorten(text, DESCRIPTION_LIMIT)).toBe(text);
+    expect(shorten(text, RATIONALE_LIMIT)).toBe(text);
   });
 });
