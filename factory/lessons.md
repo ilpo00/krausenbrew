@@ -34,4 +34,5 @@ spec writers read it.
 - Check an order test against what the step text promises, with two or more items of each kind (028)
 - In e2e, wait for the field to be editable before cutting the network: a value on screen may be the read-only server copy (029)
 - Text a brew-day step needs must have a default in every path that creates a recipe, not only when the brewer types it (030)
+- Keep a focus request until its target exists, and apply it only after a render made after the request (031)
 - A click is lost when the blur it causes commits something that moves the button: commit before the button appears, and click it at once after leaving the field in a test (032)

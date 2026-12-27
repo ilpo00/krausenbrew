@@ -36,6 +36,7 @@ import { openRecipe } from "./open-recipe";
 import { LOCK_NOTICE_ID, LockNotice, ReadOnlyFrame } from "./lock-notice";
 import { TEXT, statusView, type StatusView } from "./messages";
 import { createFermentationActions } from "./fermentation-section";
+import { useFocusRequest } from "./focus-request";
 import { createMashActions } from "./mash-section";
 import { createMiscActions } from "./misc-section";
 import { ReauthDialog } from "./reauth-dialog";
@@ -99,8 +100,8 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
   const deleteFlow = useRef<DeleteFlow | null>(null);
   const outboxRef = useRef<Outbox | null>(null);
   const lockRef = useRef<DocLock | null>(null);
-  const focusRef = useRef<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusRef = useFocusRequest(headingRef);
   const historyRef = useRef(history);
   const applying = useRef(false);
   const committing = useRef(0);
@@ -192,7 +193,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
       lock.release();
       lockRef.current = null;
     };
-  }, [recipeId, gate, setHistory, closePanels]);
+  }, [recipeId, gate, setHistory, closePanels, focusRef]);
 
   useEffect(() => {
     if (asked === 0) return;
@@ -296,15 +297,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
       void gate.flush();
       setHistory(clear());
     };
-  }, [writable, reopened, userId, recipeId, onStatus, gate, setHistory, closePanels]);
-
-  useEffect(() => {
-    const id = focusRef.current;
-    if (!id) return;
-    focusRef.current = null;
-    const target = id === "recipe-heading" ? headingRef.current : document.getElementById(id);
-    target?.focus();
-  });
+  }, [writable, reopened, userId, recipeId, onStatus, gate, setHistory, closePanels, focusRef]);
 
   const flushEdits = useCallback(() => gate.flush(), [gate]);
   const dismissReauth = useCallback(() => dispatchReauth({ type: "dismiss" }), []);
@@ -365,7 +358,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
           focusRef.current = "recipe-heading";
         },
       }),
-    [conflict, conflictOpen, restoreState, gate, edit, userId, recipeId],
+    [conflict, conflictOpen, restoreState, gate, edit, userId, recipeId, focusRef],
   );
 
   const putBack = () => {
@@ -402,7 +395,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
 
   const moveFocus = useCallback((id: string) => {
     focusRef.current = id;
-  }, []);
+  }, [focusRef]);
 
   const actions: Actions = useMemo(
     () => ({
@@ -504,7 +497,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
         if (edit((latest) => moveLine(latest, kind, id, offset), "now")) focusRef.current = `${id}-${button}`;
       },
     }),
-    [edit, moveFocus, gate],
+    [edit, moveFocus, gate, focusRef],
   );
 
   const brew = async (): Promise<BrewResult> => {
