@@ -52,7 +52,7 @@ Heading order: one h1 (hero), h2 per section, h3 per card.
 | Workbench | Result slider asks for the impossible (IBU with only dry hops, OG above the slider caps) | Slider snaps back to the reachable value; a one-line note under it says why |
 | Workbench | Reduced motion | No animation anyway; numbers swap in place |
 | Dashboard | First sign-in, no recipes | Continue panel becomes "Start your first recipe": New recipe + three starter cards |
-| Dashboard | Recipes, no batches | Batches panel: "No batches yet. Open a recipe and choose Brew this." |
+| Dashboard | Recipes, no batches | Batches panel: "No batches in progress. Open a recipe and choose Brew this." |
 | Dashboard | Outbox has an unsynced local draft newer than the server row | Continue shows the local name with the recipe editor's own status text (`app/recipes/[id]/messages.ts`, e.g. "Saving…"), never "Saved" |
 | Dashboard | Offline | Rendered from the last server response; Continue still opens the local draft |
 | Starter page | Signed out, clicks Start from this | `/sign-in?next=/starters/<slug>`; back on the starter, the copy runs once and opens the recipe |

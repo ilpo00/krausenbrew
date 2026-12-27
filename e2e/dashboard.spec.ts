@@ -134,7 +134,7 @@ test.describe("signed in", () => {
     await page.goto("/");
     await expect(panel(page, "Continue").getByRole("heading", { name: NAME, level: 3 })).toBeVisible();
     await expect(stripValue(page, "Continue", "OG")).toHaveText(editorOg);
-    await expect(panel(page, "Batches")).toContainText("No batches yet. Open a recipe and choose Brew this.");
+    await expect(panel(page, "Batches")).toContainText("No batches in progress. Open a recipe and choose Brew this.");
     await panel(page, "Continue").getByRole("link", { name: "Open recipe" }).click();
     await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
     await expect(page.locator("#recipe-name")).toBeEnabled();
@@ -178,6 +178,15 @@ test.describe("signed in", () => {
     await batches.getByRole("link", { name: "Brew day checklist" }).click();
     await expect(page).toHaveURL(new RegExp(`/batches/${batchId}/brew-day$`));
     await expect(page.getByRole("heading", { name: new RegExp(`Brew day checklist: ${NAME}`), level: 1 })).toBeVisible();
+
+    await page.goto(`/batches/${batchId}`);
+    await page.getByRole("button", { name: "Mark as finished" }).click();
+    await expect.poll(async () => (await api.from("batch").select("status").eq("id", batchId).single()).data?.status).toBe("done");
+    await page.goto("/");
+    await expect(batches).toContainText("No batches in progress");
+    await expect(batches.getByRole("heading", { level: 3 })).toHaveCount(0);
+    await expect(batches.getByRole("link", { name: "Finished batches" })).toHaveAttribute("href", "/batches/finished");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
   test("queues home_continue from Open recipe and ingredient_started from Build around", async ({ page, context }) => {
