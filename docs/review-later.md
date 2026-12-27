@@ -271,3 +271,7 @@ Work for an agent, not for the owner: rows 42, 48, 65, 102, 124, 148, 151, 180.
 
 | # | Date | Decision | Alternatives | Why this one | Where | Reversible by |
 |---|---|---|---|---|---|---|
+| 232 | 2026-12-27 | #263: below 600 px the signed-out bar shows Starters as its one primary link; Sign in moves into the menu (it stays in the footer) | Sign in as the primary link; both in the bar | Starters is what a visitor can use without an account | `app/public-nav.tsx` | Swap which item is passed in `bar` |
+| 233 | 2026-12-27 | #263: the menu is an in-flow list that pushes the page down, one item per row, behind a text "Menu" button; it does not close on an outside tap and needs JavaScript | An overlay or bottom sheet; a hamburger icon; a no-script layout | Smallest change with no new dependency; one code path | `app/nav-bar.tsx`, `app/nav.module.css` | Restyle `.menu`; remove `NavBar` |
+| 234 | 2026-12-27 | #263: the mobile menu gains Sign out (this browser only); "Sign out everywhere" stays on `/account`, and desktop has no Sign out in the bar | No Sign out in the menu; both sign-outs | Intake lists it among the menu's account items | `app/nav-links.tsx` | Drop the `sign-out` item |
+| 235 | 2026-12-27 | #263: left out: the sticky OG, IBU and colour strip in the recipe editor (issue criterion 2, follow-up issue), reordering the editor sections, a web app manifest and icons | Build them in the same change | Scope set at intake | Issue #263 | Open the follow-up issues |
