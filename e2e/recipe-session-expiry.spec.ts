@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { enterEditing } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -67,6 +68,7 @@ async function openSyncedRecipe(page: Page, context: BrowserContext, address: st
   await page.goto("/recipes");
   await page.getByRole("button", { name: "New recipe" }).click();
   await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue("Untitled recipe");
   const id = page.url().split("/").pop()!;
@@ -77,7 +79,7 @@ async function openSyncedRecipe(page: Page, context: BrowserContext, address: st
 }
 
 async function expireAndEdit(page: Page, context: BrowserContext, value: string) {
-  await context.clearCookies();
+  await context.clearCookies({ name: /-auth-token/ });
   await page.locator("#recipe-name").fill(value);
   await expect(dialog(page)).toBeVisible();
 }
@@ -107,7 +109,7 @@ test.describe("expired session in the recipe editor", () => {
     const editorUrl = page.url();
     await page.evaluate(() => ((window as unknown as { marker: number }).marker = 1));
 
-    await context.clearCookies();
+    await context.clearCookies({ name: /-auth-token/ });
     await page.locator("#recipe-name").fill("Expired ale");
     await recordStatus(page);
     await expect(dialog(page)).toBeVisible();

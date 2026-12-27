@@ -2,6 +2,7 @@ import { MASH_STEPS_MAX, MASH_STEPS_MIN, withMashSteps, type MashStepLine, type 
 import { LIMITS, parseLimited } from "../../../lib/recipe/fields";
 import { addMashStep, moveMashStep, removeMashStep, updateMashStep } from "../../../lib/recipe/mash";
 import { Field } from "./field";
+import { LineActions } from "./line-disclosure";
 import { TEXT, moveLabel, withUnit } from "./messages";
 import type { EditMode } from "./recipe-view";
 import styles from "./recipe-editor.module.css";
@@ -49,12 +50,14 @@ function StepItem({
   count,
   edit,
   actions,
+  menu,
 }: {
   step: MashStepLine;
   index: number;
   count: number;
   edit: Edit;
   actions: MashActions;
+  menu: boolean;
 }) {
   const name = stepName(index);
   const first = index === 0;
@@ -91,7 +94,7 @@ function StepItem({
           onCommit={(timeMin) => patch({ timeMin }, "now")}
         />
       </div>
-      <div className={styles.lineActions}>
+      <LineActions menu={menu ? { id: step.id, name: name } : undefined}>
         <button
           type="button"
           id={`${step.id}-up`}
@@ -135,12 +138,12 @@ function StepItem({
         >
           Remove
         </button>
-      </div>
+      </LineActions>
     </li>
   );
 }
 
-export function MashSection({ body, edit, actions }: { body: RecipeBody; edit: Edit; actions: MashActions }) {
+export function MashSection({ body, edit, actions, menu = false }: { body: RecipeBody; edit: Edit; actions: MashActions; menu?: boolean }) {
   const steps = withMashSteps(body).mashSteps;
   const full = steps.length >= MASH_STEPS_MAX;
   return (
@@ -150,7 +153,7 @@ export function MashSection({ body, edit, actions }: { body: RecipeBody; edit: E
       </h2>
       <ul className={styles.lines}>
         {steps.map((step, index) => (
-          <StepItem key={step.id} step={step} index={index} count={steps.length} edit={edit} actions={actions} />
+          <StepItem key={step.id} step={step} index={index} count={steps.length} edit={edit} actions={actions} menu={menu} />
         ))}
       </ul>
       <p className={styles.help}>{TEXT.mashTimeHint}</p>

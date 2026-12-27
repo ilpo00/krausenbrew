@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { calculateRecipe } from "../packages/brew-calc/src/index";
 import { PRESET } from "../lib/equipment/preset";
 import { toEngineInputs, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -97,6 +98,7 @@ test.describe("recipe editor keyboard only", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
     const id = page.url().split("/").pop()!;
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Untitled recipe");
 

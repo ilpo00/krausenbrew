@@ -11,11 +11,12 @@ import {
   type MiscUnit,
   type RecipeBody,
 } from "../../../lib/recipe/body";
-import { miscNumber } from "../../../lib/batch/format";
+import { miscAmount, miscNumber } from "../../../lib/batch/format";
 import { LIMITS, parseLimited, parseWhole } from "../../../lib/recipe/fields";
 import { addMiscLine, removeMiscLine, updateMiscLine } from "../../../lib/recipe/misc";
 import { Field } from "./field";
-import { TEXT } from "./messages";
+import { LineActions, LineFields, LineToggle, type LineState } from "./line-disclosure";
+import { TEXT, withUnit } from "./messages";
 import type { EditMode } from "./recipe-view";
 import { Select } from "./select";
 import styles from "./recipe-editor.module.css";
@@ -57,99 +58,121 @@ export function createMiscActions(
   };
 }
 
-function LineItem({ line, edit, actions }: { line: MiscLine; edit: Edit; actions: MiscActions }) {
+function LineItem({ line, edit, actions, lines }: { line: MiscLine; edit: Edit; actions: MiscActions; lines?: LineState }) {
   const patch = (value: Partial<Omit<MiscLine, "id">>, mode: EditMode) =>
     edit((body) => updateMiscLine(body, line.id, value), mode);
   const labelledBy = `${line.id}-title`;
+  const open = !lines || lines.openId === line.id;
+  const text = [STAGE_LABEL[line.stage], line.timeMin === null ? "" : withUnit(line.timeMin, "min"), line.notes.trim()]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <li className={styles.line} data-line-id={line.id}>
       <div className={styles.lineHead}>
-        <strong id={labelledBy}>{line.name}</strong>
-      </div>
-      <div className={styles.lineFields}>
-        <Field
-          id={miscNameId(line.id)}
-          label="Name"
-          labelledBy={labelledBy}
-          text
-          maxLength={MISC_NAME_MAX}
-          initial={line.name}
-          parse={(text) =>
-            text.trim().length > 0 && text.trim().length <= MISC_NAME_MAX
-              ? { ok: true, value: text.trim() }
-              : { ok: false, error: TEXT.miscNameError }
-          }
-          onStage={(name) => patch({ name }, "stage")}
-          onCommit={(name) => patch({ name }, "now")}
-        />
-        <Field
-          id={`${line.id}-amount`}
-          label="Amount"
-          labelledBy={labelledBy}
-          initial={miscNumber(line.amount)}
-          parse={(text) => parseLimited(text, "miscAmount")}
-          onStage={(amount) => patch({ amount }, "stage")}
-          onCommit={(amount) => patch({ amount }, "now")}
-        />
-        <Select<MiscUnit>
-          id={`${line.id}-unit`}
-          label="Unit"
-          labelledBy={labelledBy}
-          value={line.unit}
-          options={UNIT_OPTIONS}
-          onChange={(unit) => patch({ unit }, "now")}
-        />
-        <Select<MiscStage>
-          id={`${line.id}-stage`}
-          label="Stage"
-          labelledBy={labelledBy}
-          value={line.stage}
-          options={STAGE_OPTIONS}
-          onChange={(stage) => patch({ stage }, "now")}
-        />
-        {miscStageHasTime(line.stage) && (
-          <Field<number | null>
-            id={`${line.id}-time`}
-            label="Time (optional)"
-            labelledBy={labelledBy}
-            unit={LIMITS.miscTimeMin.unit}
-            initial={line.timeMin === null ? "" : String(line.timeMin)}
-            parse={(text) => (text.trim() === "" ? { ok: true, value: null } : parseWhole(text, "miscTimeMin"))}
-            onStage={(timeMin) => patch({ timeMin }, "stage")}
-            onCommit={(timeMin) => patch({ timeMin }, "now")}
-          />
+        {lines ? (
+          <>
+            <LineToggle
+              id={line.id}
+              nameId={labelledBy}
+              fieldId={`${line.id}-amount`}
+              amount={miscAmount(line.amount, line.unit)}
+              name={line.name}
+              lines={lines}
+            />
+            <span className={styles.facts}>{text}</span>
+          </>
+        ) : (
+          <strong id={labelledBy}>{line.name}</strong>
         )}
-        <div className={styles.fullRow}>
-          <Field
-            id={`${line.id}-notes`}
-            label="Notes"
-            labelledBy={labelledBy}
-            text
-            maxLength={MISC_NOTES_MAX}
-            initial={line.notes}
-            parse={(text) => (text.length <= MISC_NOTES_MAX ? { ok: true, value: text } : { ok: false, error: TEXT.miscNotesError })}
-            onStage={(notes) => patch({ notes }, "stage")}
-            onCommit={(notes) => patch({ notes }, "now")}
-          />
-        </div>
       </div>
-      <div className={styles.lineActions}>
-        <button
-          type="button"
-          id={`${line.id}-remove`}
-          className={styles.secondary}
-          aria-label={`Remove ${line.name}`}
-          onClick={() => actions.remove(line.id)}
-        >
-          Remove
-        </button>
-      </div>
+      {open && (
+        <>
+          <LineFields id={line.id} lines={lines}>
+            <Field
+              id={miscNameId(line.id)}
+              label="Name"
+              labelledBy={labelledBy}
+              text
+              maxLength={MISC_NAME_MAX}
+              initial={line.name}
+              parse={(text) =>
+                text.trim().length > 0 && text.trim().length <= MISC_NAME_MAX
+                  ? { ok: true, value: text.trim() }
+                  : { ok: false, error: TEXT.miscNameError }
+              }
+              onStage={(name) => patch({ name }, "stage")}
+              onCommit={(name) => patch({ name }, "now")}
+            />
+            <Field
+              id={`${line.id}-amount`}
+              label="Amount"
+              labelledBy={labelledBy}
+              initial={miscNumber(line.amount)}
+              parse={(text) => parseLimited(text, "miscAmount")}
+              onStage={(amount) => patch({ amount }, "stage")}
+              onCommit={(amount) => patch({ amount }, "now")}
+            />
+            <Select<MiscUnit>
+              id={`${line.id}-unit`}
+              label="Unit"
+              labelledBy={labelledBy}
+              value={line.unit}
+              options={UNIT_OPTIONS}
+              onChange={(unit) => patch({ unit }, "now")}
+            />
+            <Select<MiscStage>
+              id={`${line.id}-stage`}
+              label="Stage"
+              labelledBy={labelledBy}
+              value={line.stage}
+              options={STAGE_OPTIONS}
+              onChange={(stage) => patch({ stage }, "now")}
+            />
+            {miscStageHasTime(line.stage) && (
+              <Field<number | null>
+                id={`${line.id}-time`}
+                label="Time (optional)"
+                labelledBy={labelledBy}
+                unit={LIMITS.miscTimeMin.unit}
+                initial={line.timeMin === null ? "" : String(line.timeMin)}
+                parse={(text) => (text.trim() === "" ? { ok: true, value: null } : parseWhole(text, "miscTimeMin"))}
+                onStage={(timeMin) => patch({ timeMin }, "stage")}
+                onCommit={(timeMin) => patch({ timeMin }, "now")}
+              />
+            )}
+            <div className={styles.fullRow}>
+              <Field
+                id={`${line.id}-notes`}
+                label="Notes"
+                labelledBy={labelledBy}
+                text
+                maxLength={MISC_NOTES_MAX}
+                initial={line.notes}
+                parse={(text) => (text.length <= MISC_NOTES_MAX ? { ok: true, value: text } : { ok: false, error: TEXT.miscNotesError })}
+                onStage={(notes) => patch({ notes }, "stage")}
+                onCommit={(notes) => patch({ notes }, "now")}
+              />
+            </div>
+          </LineFields>
+          <LineActions menu={lines && { id: line.id, name: line.name }}>
+            <button
+              type="button"
+              id={`${line.id}-remove`}
+              className={styles.secondary}
+              aria-label={`Remove ${line.name}`}
+              onClick={() => actions.remove(line.id)}
+            >
+              Remove
+            </button>
+          </LineActions>
+        </>
+      )}
     </li>
   );
 }
 
-export function MiscSection({ body, edit, actions }: { body: RecipeBody; edit: Edit; actions: MiscActions }) {
+export function MiscSection({ body, edit, actions, lines }: { body: RecipeBody; edit: Edit; actions: MiscActions; lines?: LineState }) {
   const misc = withMisc(body).misc;
   const full = misc.length >= MISC_MAX_LINES;
   return (
@@ -162,7 +185,7 @@ export function MiscSection({ body, edit, actions }: { body: RecipeBody; edit: E
       ) : (
         <ul className={styles.lines}>
           {misc.map((line) => (
-            <LineItem key={line.id} line={line} edit={edit} actions={actions} />
+            <LineItem key={line.id} line={line} edit={edit} actions={actions} lines={lines} />
           ))}
         </ul>
       )}

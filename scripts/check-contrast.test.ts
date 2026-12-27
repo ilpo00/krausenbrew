@@ -70,3 +70,29 @@ describe("check-contrast v2", () => {
     expect(stdout).toContain("FAIL the two dark v2 blocks differ");
   });
 });
+
+describe("check-contrast v2 editing ground", () => {
+  const editor = readFileSync("app/recipes/[id]/recipe-editor.module.css", "utf8");
+
+  it("passes and prints the text and field-border pairs in light and dark", () => {
+    const { status, stdout } = run();
+    expect(status).toBe(0);
+    for (const theme of ["light", "dark"]) {
+      for (const [fg, bg] of [["ink", "surface"], ["mute", "surface"], ["mute", "surface-sunk"], ["warn", "surface"], ["danger", "surface"], ["line-strong", "field"]]) {
+        expect(stdout).toMatch(new RegExp(`^PASS ${theme} +editing-${fg} +on ${bg} `, "m"));
+      }
+    }
+  });
+
+  it.each([
+    ["--mute", "editing-mute"],
+    ["--line-strong", "editing-line-strong"],
+  ])("fails when %s is too weak on the ground", (token, pair) => {
+    const weak = editor.replace(new RegExp(`${token}: color-mix\\(in srgb, var\\(--v2-on-foam\\) \\d+%`), `${token}: color-mix(in srgb, var(--v2-on-foam) 20%`);
+    expect(weak).not.toBe(editor);
+    writeFileSync(join(dir, "editor.css"), weak);
+    const { status, stdout } = run("app/tokens.css", "app/tokens-v2.css", "lib/recipe/beer-colours.json", join(dir, "editor.css"));
+    expect(status).toBe(1);
+    expect(stdout).toMatch(new RegExp(`^FAIL light +${pair} `, "m"));
+  });
+});
