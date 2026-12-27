@@ -114,7 +114,9 @@ describe("Dashboard", () => {
   });
 
   it("shows the no-batches line when there are recipes but no batches", () => {
-    expect(section(render(), "batches-title")).toContain(">No batches yet. Open a recipe and choose Brew this.</p>");
+    const panel = section(render(), "batches-title");
+    expect(panel).toContain(">No batches in progress. Open a recipe and choose Brew this.</p>");
+    expect(panel).not.toContain("No batches yet");
   });
 
   it("lists batches with status, brew date, expected OG, latest gravity and links", () => {
@@ -180,13 +182,14 @@ describe("Dashboard", () => {
     const html = render(props);
     expect(section(html, "continue-title")).toMatch(/<p role="alert"[^>]*>Couldn't load your recipe\. Reload the page to try again\.<\/p>/);
     expect(html.match(/role="alert"/g)).toHaveLength(1);
-    expect(html).toContain(">No batches yet. Open a recipe and choose Brew this.</p>");
+    expect(html).toContain(">No batches in progress. Open a recipe and choose Brew this.</p>");
     expect(html).toContain(">Build around</h2>");
   });
 
   it("shows one alert in Batches when the batches load fails, and Continue still renders", () => {
     const html = render({ batches: null });
     expect(section(html, "batches-title")).toMatch(/<p role="alert"[^>]*>Couldn't load your batches\. Reload the page to try again\.<\/p>/);
+    expect(section(html, "batches-title")).not.toContain("No batches");
     expect(html.match(/role="alert"/g)).toHaveLength(1);
     expect(section(html, "continue-title")).toContain(">Pale ale</h3>");
     expect(html).toContain(">Build around</h2>");

@@ -66,7 +66,7 @@ function Batches({ batches }: { batches: RecentBatches | null }) {
           Couldn&apos;t load your batches. Reload the page to try again.
         </p>
       ) : batches.batches.length === 0 ? (
-        <p className={styles.text}>No batches yet. Open a recipe and choose Brew this.</p>
+        <p className={styles.text}>No batches in progress. Open a recipe and choose Brew this.</p>
       ) : (
         <ul className={styles.list}>
           {batches.batches.slice(0, 3).map((batch) => (
