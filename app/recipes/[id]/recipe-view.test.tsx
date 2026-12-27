@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import { toEngineEquipment } from "../../../lib/equipment/body";
 import { PRESET } from "../../../lib/equipment/preset";
 import type { DocStatus } from "../../../lib/outbox/types";
+import { NBSP } from "../../../lib/recipe/fields";
+import { DRY_HOP_GUIDANCE_LABEL } from "../../../lib/recipe-gen/dry-hop";
 import { newRecipeBody, toEngineRecipe, validateRecipeBody, type RecipeBody } from "../../../lib/recipe/body";
 import { computeNumbers } from "../../../lib/recipe/calc";
 import { addLine, moveLine, newLine, removeLine, searchSources, updateLine, type Line } from "../../../lib/recipe/edit";
@@ -570,5 +572,45 @@ describe("attenuation line", () => {
     expect(numberRows(computeNumbers(withMash(63), PRESET)).map((row) => row.id)).toEqual([
       "og", "fg", "abv", "ibu", "ebc", "pre-boil", "post-boil", "mash", "sparge",
     ]);
+  });
+});
+
+describe("Hops section dry hop", () => {
+  const PALE: StyleOption[] = [{ id: "s1", name: "American Pale Ale", body: STYLE_BODY }];
+  const dried = (massG: number, batchSizeL = 20): RecipeBody => {
+    const base = body();
+    const hop = { ...base.hops[0], id: "h2", use: "dryHop" as const, massG, timeMin: 0 };
+    return { ...base, batchSizeL, styleId: "s1", hops: [...base.hops, hop] };
+  };
+  const hopsSection = (current: RecipeBody, styles = PALE) =>
+    render(current, null, styles).match(/<section aria-labelledby="hops-title"[\s\S]*?<\/section>/)![0];
+
+  it("shows the total, the typical range and the guidance label", () => {
+    const html = hopsSection(dried(120));
+    expect(html).toContain(`Dry hop 120${NBSP}g.`);
+    expect(html).toContain(`Typical for a pale ale at 20${NBSP}L: 40-160${NBSP}g`);
+    expect(html).toContain(DRY_HOP_GUIDANCE_LABEL);
+    expect(html).not.toMatch(/g\/L|role="status"|aria-live/);
+  });
+
+  it("follows the amount and the batch size", () => {
+    const html = hopsSection(dried(90, 23));
+    expect(html).toContain(`Dry hop 90${NBSP}g.`);
+    expect(html).toContain(`Typical for a pale ale at 23${NBSP}L: 46-184${NBSP}g`);
+  });
+
+  it("shows nothing of it without a dry-hop line", () => {
+    const html = hopsSection({ ...body(), styleId: "s1" });
+    for (const text of ["Dry hop 0", "Typical for", DRY_HOP_GUIDANCE_LABEL]) expect(html).not.toContain(text);
+  });
+
+  it.each([
+    ["no style", null, PALE],
+    ["an unrecognised style name", "s1", STYLES],
+  ])("shows the total only with %s", (_case, styleId, styles) => {
+    const html = hopsSection({ ...dried(120), styleId }, styles);
+    expect(html).toContain(`Dry hop 120${NBSP}g.`);
+    expect(html).not.toContain("Typical for");
+    expect(html).not.toContain(DRY_HOP_GUIDANCE_LABEL);
   });
 });

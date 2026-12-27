@@ -12,8 +12,9 @@ import {
   type RecipeBody,
   type YeastLine,
 } from "../../../lib/recipe/body";
-import { hopGNumber, kgNumber } from "../../../lib/batch/format";
+import { hopAmount, hopGNumber, kgNumber } from "../../../lib/batch/format";
 import { attenuationInfo, type Numbers } from "../../../lib/recipe/calc";
+import { dryHopSummary } from "../../../lib/recipe/dry-hop-summary";
 import { HOP_USE_LABEL } from "../../../lib/recipe/hop-use";
 import { updateLine, type Line, type Source } from "../../../lib/recipe/edit";
 import type { Amount } from "../../../lib/recipe/substitute";
@@ -40,6 +41,7 @@ import { TasteSection } from "./taste-section";
 import { WaterSection } from "./water-section";
 import { TEXT, moveLabel, withUnit } from "./messages";
 import { CLONE_WARNING } from "../create/messages";
+import { DRY_HOP_GUIDANCE_LABEL } from "../../../lib/recipe-gen/dry-hop";
 import styles from "./recipe-editor.module.css";
 
 export type EditMode = "stage" | "now";
@@ -289,6 +291,7 @@ function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
   const style = styleOptions.find((option) => option.id === body.styleId);
   const { title, add, type } = SECTION[kind];
   const lines: Line[] = body[kind];
+  const dryHop = kind === "hops" ? dryHopSummary(body.hops, body.batchSizeL, style?.name) : null;
   return (
     <section aria-labelledby={`${kind}-title`} className={styles.group}>
       <h2 id={`${kind}-title`} className={styles.subtitle}>
@@ -329,6 +332,16 @@ function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
             />
           ))}
         </ul>
+      )}
+      {dryHop && (
+        <div>
+          <p className={styles.dryHop}>
+            {TEXT.dryHopTotal} {hopAmount(dryHop.totalG)}.
+            {dryHop.range &&
+              ` ${TEXT.dryHopTypical} ${TEXT.dryHopFamily[dryHop.range.family]} at ${withUnit(kgNumber(body.batchSizeL), "L")}: ${withUnit(`${dryHop.range.minG}-${dryHop.range.maxG}`, "g")}`}
+          </p>
+          {dryHop.range && <p className={styles.help}>{DRY_HOP_GUIDANCE_LABEL}</p>}
+        </div>
       )}
       {adding === kind ? (
         <AddPanel
