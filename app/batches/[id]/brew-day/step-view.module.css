@@ -85,6 +85,18 @@
   white-space: nowrap;
 }
 
+@media (max-width: 399.98px) {
+  .screen .barItem {
+    padding: 0 0.25rem;
+  }
+}
+
+@media (max-width: 379.98px) {
+  .screen .barItem {
+    font-size: 1rem;
+  }
+}
+
 .barItem:hover,
 .listItem:hover .listTitle {
   text-decoration: underline;

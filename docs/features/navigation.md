@@ -21,6 +21,8 @@ With `ui` 2, `AppNav` passes `v2` to `NavLinks` or `PublicNav`, and `NavBar` add
 
 A page with its own v2 top row marks it `data-v2-row` (the recipe reading view and the brew day). `body:has([data-v2-row])` then takes the bar out of the flow and shows only Menu, at the right end of that row; the menu opens as a panel with every destination, Krausenbrew, Recipes and Equipment included. The row's stylesheet sets `--v2-row-width` (its column width) and keeps 4rem free at its right end. Recipe editing and the brew day's loading and error states have no such row, so they show the full bar.
 
+Below 380 px the v2 links and list have narrower padding, so both full bars stay one row at 360 px; check widths with Linux fonts too, which are wider than macOS.
+
 The v2 styles are the `.v2` rules in `app/nav.module.css`: v2 tokens only (`--v2-font`, foam and on-foam), the current page underlined and heavier. Display mode still hides the bar, since the `nav` stays a direct child of `body`.
 
 Tests: `app/app-nav-v2.test.tsx` (bar and menu contents, current page, v1 markup unchanged) and `e2e/nav-v2.spec.ts` (393 px; the signed-in tests need local Supabase).

@@ -218,6 +218,20 @@
   pointer-events: auto;
 }
 
+@media (max-width: 379.98px) {
+  .v2 .list {
+    padding: 0 0.25rem;
+  }
+
+  .v2 .link {
+    padding: 0 0.25rem;
+  }
+
+  :global(body:has([data-v2-row])) .v2 {
+    font-size: 1rem;
+  }
+}
+
 :global(body:has([data-v2-row])) .v2 .list {
   flex-direction: column;
   flex-wrap: nowrap;

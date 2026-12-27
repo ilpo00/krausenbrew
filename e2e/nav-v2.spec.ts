@@ -166,6 +166,10 @@ test("the signed-out v2 bar is one row with 44 px targets and no horizontal scro
     await expectOneRow(row);
     await expectTall(row);
     expect(await overflow(page), path).toBeLessThanOrEqual(0);
+    for (const width of [360, 375, 393]) {
+      await page.setViewportSize({ width, height: 852 });
+      await expectOneRow(row);
+    }
     await button.click();
     await expectTall([
       bar.getByRole("link", { name: "How it works" }),
@@ -212,6 +216,9 @@ test.describe("signed in", () => {
     await expectTall(row);
     expect((await rect(bar)).height).toBeLessThanOrEqual(60);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 360, height: 852 });
+    await expectOneRow(row);
+    await page.setViewportSize({ width: 393, height: 852 });
     await button.click();
     await expect(bar.getByRole("link", { name: "Water" })).toBeFocused();
     await expectTall(menuItems(bar));
@@ -251,8 +258,12 @@ test.describe("signed in", () => {
       main.getByRole("button", { name: /^Step \d+ of \d+/ }),
     ];
     await expectEveryDestinationInRow(page, rowControls);
-    await page.setViewportSize({ width: 360, height: 740 });
-    await expectOneRow([...rowControls, menuButton(nav(page, "Main"))]);
+    await rowControls[2].click();
+    await page.locator("#all-steps button").last().click();
+    for (const width of [360, 375, 393]) {
+      await page.setViewportSize({ width, height: 740 });
+      await expectOneRow([...rowControls, menuButton(nav(page, "Main"))]);
+    }
 
     await menuButton(nav(page, "Main")).click();
     await nav(page, "Main").getByRole("link", { name: "Recipes", exact: true }).click();
