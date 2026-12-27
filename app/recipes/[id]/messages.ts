@@ -54,6 +54,8 @@ export const TEXT = {
   tasteUnset: "Not set",
   fermentationFirst: "This is the first step",
   fermentationFinal: "This is the last step",
+  more: "More",
+  moreName: (name: string) => `More actions for ${name}`,
   miscTitle: "Misc",
   miscAdd: "Add misc",
   miscEmpty: "No additions yet.",

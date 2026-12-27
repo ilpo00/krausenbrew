@@ -12,7 +12,7 @@ import {
   type RecipeBody,
   type YeastLine,
 } from "../../../lib/recipe/body";
-import { hopAmount, hopGNumber, kgNumber } from "../../../lib/batch/format";
+import { hopAmount, hopGNumber, kgAmount, kgNumber } from "../../../lib/batch/format";
 import { attenuationInfo, type Numbers } from "../../../lib/recipe/calc";
 import { dryHopSummary, type DryHopSummary } from "../../../lib/recipe/dry-hop-summary";
 import { HOP_USE_LABEL } from "../../../lib/recipe/hop-use";
@@ -29,6 +29,7 @@ import { AddPanel } from "./add-panel";
 import { BatchScaleNote, BatchScaleQuestion } from "./batch-scale-panel";
 import { BATCH_INPUT_ID, IDLE, commitBatchSize, focusBatchInput, isNoteShown, isQuestionOpen, keepAsIs, scaleIngredients } from "./batch-scale";
 import { Field } from "./field";
+import { LineActions, LineFields, LineToggle, type LineState } from "./line-disclosure";
 import { Select } from "./select";
 import { SubstitutePanel, substituteButtonId, type Substituting } from "./substitute-panel";
 import { PackFitPanel, packFitButtonId } from "./pack-fit-panel";
@@ -80,6 +81,7 @@ export type ViewProps = {
   fitting: string | null;
   targeting: boolean;
   actions: Actions;
+  lines?: LineState;
 };
 
 export const USE_LABEL: Record<FermentableUse | HopUse, string> = {
@@ -144,6 +146,7 @@ function LineItem({
   count,
   actions,
   panel,
+  lines,
 }: {
   kind: LineKind;
   line: Line;
@@ -151,16 +154,22 @@ function LineItem({
   count: number;
   actions: Actions;
   panel: React.ReactNode;
+  lines?: LineState;
 }) {
   const setSelect = (patch: Partial<Line>) => actions.edit((body) => updateLine(body, kind, line.id, patch), "now");
   const addAnother = () => actions.openAdd(kind);
   const unverified = line.verified === false;
 
+  const open = !lines || lines.openId === line.id;
   let facts = "";
+  let amount = "";
+  let values: string[] = [];
   let fields: React.ReactNode;
   if (kind === "fermentables") {
     const item = line as FermentableLine;
     facts = fermentableFacts(item).join(" · ");
+    amount = kgAmount(item.massKg);
+    values = [USE_LABEL[item.use]];
     fields = (
       <>
         <Select
@@ -184,6 +193,8 @@ function LineItem({
   } else if (kind === "hops") {
     const item = line as HopLine;
     facts = `α${NBSP}${item.alphaAcidPercent.toFixed(1)}${NBSP}%`;
+    amount = hopAmount(item.massG);
+    values = [FORM_LABEL[item.form], USE_LABEL[item.use], withUnit(item.timeMin, "min")];
     fields = (
       <>
         <Select
@@ -221,6 +232,7 @@ function LineItem({
     );
   } else {
     const item = line as YeastLine;
+    amount = `${withUnit(toDisplay("attenuation", item.attenuation), "%")} attenuation`;
     fields = numberField(actions, kind, item, {
       id: `${item.id}-attenuation`,
       label: "Attenuation",
@@ -231,73 +243,85 @@ function LineItem({
     });
   }
 
+  const text = lines ? [facts, ...values].filter(Boolean).join(" · ") : facts;
+
   return (
     <li className={styles.line} data-line-id={line.id}>
       <div className={styles.lineHead}>
-        <strong id={`${line.id}-name`}>{line.name}</strong>
+        {lines ? (
+          <LineToggle id={line.id} nameId={`${line.id}-name`} fieldId={firstFieldId(kind, line.id)} amount={amount} name={line.name} lines={lines} />
+        ) : (
+          <strong id={`${line.id}-name`}>{line.name}</strong>
+        )}
         {unverified && <span className={styles.marker}>unverified</span>}
-        {facts && <span className={styles.facts}>{facts}</span>}
+        {text && <span className={styles.facts}>{text}</span>}
       </div>
-      <div className={styles.lineFields}>{fields}</div>
-      <div className={styles.lineActions}>
-        <button
-          type="button"
-          id={`${line.id}-up`}
-          className={styles.secondary}
-          aria-disabled={index === 0 ? true : undefined}
-          aria-label={moveLabel(line.name, "up")}
-          onClick={() => actions.move(kind, line.id, -1, "up")}
-        >
-          Up
-        </button>
-        <button
-          type="button"
-          id={`${line.id}-down`}
-          className={styles.secondary}
-          aria-disabled={index === count - 1 ? true : undefined}
-          aria-label={moveLabel(line.name, "down")}
-          onClick={() => actions.move(kind, line.id, 1, "down")}
-        >
-          Down
-        </button>
-        <button
-          type="button"
-          className={styles.secondary}
-          aria-label={`Remove ${line.name}`}
-          onClick={() => actions.remove(kind, line.id)}
-        >
-          Remove
-        </button>
-        {kind !== "yeasts" && (
-          <button
-            type="button"
-            id={substituteButtonId(line.id)}
-            className={styles.secondary}
-            aria-label={`${TEXT.substitute} ${line.name}`}
-            onClick={() => actions.openSubstitute(kind, line.id)}
-          >
-            {TEXT.substitute}
-          </button>
-        )}
-        {kind === "hops" && (line as HopLine).massG > 0 && (
-          <button
-            type="button"
-            id={packFitButtonId(line.id)}
-            className={styles.secondary}
-            aria-label={`Fit ${line.name} to packs`}
-            onClick={() => actions.openPackFit(line.id)}
-          >
-            {TEXT.packFit}
-          </button>
-        )}
-      </div>
-      {panel}
+      {open && (
+        <>
+          <LineFields id={line.id} lines={lines}>
+            {fields}
+          </LineFields>
+          <LineActions menu={lines && { id: line.id, name: line.name }}>
+            <button
+              type="button"
+              id={`${line.id}-up`}
+              className={styles.secondary}
+              aria-disabled={index === 0 ? true : undefined}
+              aria-label={moveLabel(line.name, "up")}
+              onClick={() => actions.move(kind, line.id, -1, "up")}
+            >
+              Up
+            </button>
+            <button
+              type="button"
+              id={`${line.id}-down`}
+              className={styles.secondary}
+              aria-disabled={index === count - 1 ? true : undefined}
+              aria-label={moveLabel(line.name, "down")}
+              onClick={() => actions.move(kind, line.id, 1, "down")}
+            >
+              Down
+            </button>
+            <button
+              type="button"
+              className={styles.secondary}
+              aria-label={`Remove ${line.name}`}
+              onClick={() => actions.remove(kind, line.id)}
+            >
+              Remove
+            </button>
+            {kind !== "yeasts" && (
+              <button
+                type="button"
+                id={substituteButtonId(line.id)}
+                className={styles.secondary}
+                aria-label={`${TEXT.substitute} ${line.name}`}
+                onClick={() => actions.openSubstitute(kind, line.id)}
+              >
+                {TEXT.substitute}
+              </button>
+            )}
+            {kind === "hops" && (line as HopLine).massG > 0 && (
+              <button
+                type="button"
+                id={packFitButtonId(line.id)}
+                className={styles.secondary}
+                aria-label={`Fit ${line.name} to packs`}
+                onClick={() => actions.openPackFit(line.id)}
+              >
+                {TEXT.packFit}
+              </button>
+            )}
+          </LineActions>
+        </>
+      )}
+      {open && panel}
     </li>
   );
 }
 
 function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
-  const { body, ingredients, adding, substituting, fitting, actions, equipment, styleOptions } = props;
+  const { body, ingredients, adding, substituting, fitting, actions, equipment, styleOptions, lines: lineState } = props;
   const equipmentBody = equipment.find((profile) => profile.id === body.equipmentProfileId)?.body ?? null;
   const style = styleOptions.find((option) => option.id === body.styleId);
   const { title, add, type } = SECTION[kind];
@@ -318,6 +342,7 @@ function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
               index={index}
               count={lines.length}
               actions={actions}
+              lines={lineState}
               panel={
                 substituting?.id === line.id && kind !== "yeasts" ? (
                   <SubstitutePanel
@@ -538,16 +563,16 @@ export function RecipeView(props: ViewProps) {
 
       <WaterSection body={body} profiles={props.waterProfiles} numbers={numbers} edit={actions.edit} />
 
-      <MashSection body={body} edit={actions.edit} actions={actions.mash} />
+      <MashSection body={body} edit={actions.edit} actions={actions.mash} menu={props.lines !== undefined} />
 
-      <MiscSection body={body} edit={actions.edit} actions={actions.misc} />
+      <MiscSection body={body} edit={actions.edit} actions={actions.misc} lines={props.lines} />
 
       {anyUnverified && <p className={styles.notice}>{TEXT.unverifiedHelp}</p>}
       <Section kind="fermentables" props={props} />
       <Section kind="hops" props={props} />
       <Section kind="yeasts" props={props} />
 
-      <FermentationSection body={body} edit={actions.edit} actions={actions.fermentation} />
+      <FermentationSection body={body} edit={actions.edit} actions={actions.fermentation} menu={props.lines !== undefined} />
 
       <TasteSection body={body} edit={actions.edit} />
     </>
