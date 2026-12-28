@@ -67,6 +67,13 @@ export function BrewDayEditor({ ui, userId, batchId, server }: Props) {
     [edit],
   );
 
+  const changeBody = useCallback(
+    (change: (current: BatchBody) => BatchBody) => {
+      edit(change, "now");
+    },
+    [edit],
+  );
+
   if (deleted) {
     return (
       <>
@@ -108,6 +115,7 @@ export function BrewDayEditor({ ui, userId, batchId, server }: Props) {
         headingRef={headingRef}
         onToggle={toggle}
         onGrainTemperature={setGrainTemperature}
+        onChangeBody={changeBody}
       />
     );
   }
@@ -146,7 +154,7 @@ export function BrewDayEditor({ ui, userId, batchId, server }: Props) {
       </p>
       {!writable && <p className={styles.help}>{LOCK_TEXT.readOnlyCue}</p>}
       <ReadOnlyFrame writable={writable}>
-        <Checklist body={body} batchId={batchId} onToggle={toggle} onGrainTemperature={setGrainTemperature} />
+        <Checklist body={body} batchId={batchId} onToggle={toggle} onGrainTemperature={setGrainTemperature} onChangeBody={changeBody} />
       </ReadOnlyFrame>
     </>
   );

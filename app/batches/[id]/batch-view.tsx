@@ -7,6 +7,7 @@ import type { DocStatus } from "../../../lib/outbox/types";
 import { format } from "../../../lib/recipe/style-fit";
 import { NBSP } from "../../../lib/recipe/fields";
 import type { TapSlot } from "../../../lib/tap/repository";
+import { BatchChanges } from "./batch-changes";
 import { ReadingForm, type AddReading } from "./reading-form";
 import { TEXT, rowNote } from "./messages";
 import type { StatusActions } from "./status-actions";
@@ -333,6 +334,7 @@ export function BatchView({ body, batchId, recipeId, tapSlot, readings, actions 
         {brewDateField(body, actions)}
         {notesField(body, actions)}
       </section>
+      <BatchChanges body={body} />
       <NumbersTable body={body} readings={acceptedReadings(readings)} />
       <FermentationList body={body} />
       <ReadingsSection entries={readings} actions={actions} />

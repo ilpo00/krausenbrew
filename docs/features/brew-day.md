@@ -24,9 +24,15 @@ Every step that heats, cools or pitches shows a temperature in its title and, in
 
 The brewer can set the grain temperature (0 to 40 °C, default 20) on the mash water step; it is the optional `grainTemperatureC` in the batch body (no migration) and only changes the strike temperature. The formula does not model heat lost to the kettle.
 
-## Changing the recipe during a brew
+## Changing hops during a brew
 
-Not supported. A batch holds a frozen copy of the recipe, so later edits, including hop amounts and times, do not reach it. The workaround is to edit the recipe and press Brew this again, which makes a second batch with nothing ticked.
+A batch keeps a frozen copy of the recipe: later recipe edits do not reach it, and a batch never writes to the recipe. What was actually brewed is the optional `brewedHops` list in the batch body (absent means as planned; no migration). Decision: `wiki/decisions/batch-changes.md`.
+
+- Hop steps have "Change this hop" (hop, grams, alpha acid, minutes) and "Back to the plan"; the boil step (and in v2 each hop step) has "Add a hop". "Work out the grams" fills the amount that restores the planned IBU (`gramsToPlan`). A hop at 0 g reads "Leave out <name>".
+- After a change the brew day shows brewed and planned IBU and, for gaps of at least 1 IBU, suggestions: another amount, or an earlier time, for an addition that is not ticked and still fits the minutes of boil left, which the brewer types in (default: the whole boil). Nothing changes until "Use this".
+- Brew day steps and the shopping list read the brewed hops; the batch page lists the differences under "Changed on brew day". Its Numbers table stays the plan.
+- Solvers: `hopMassForTotalIbu`, `hopMinutesForTotalIbu` in `brew-calc`; logic in `lib/batch/changes.ts` (tests beside it); controls in `brew-day/hop-changes.tsx`.
+- Not covered: malt, yeast and volume changes, extending the boil.
 
 ## v2: one step at a time (#281)
 

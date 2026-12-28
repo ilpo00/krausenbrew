@@ -108,7 +108,7 @@ async function openBrewDay(page: Page, context: BrowserContext, tag: string, ui:
   await setUi(context, ui);
   await page.goto(`/batches/${batchId}/brew-day`);
   await expect(page.getByTestId("save-status")).toHaveText("Saved");
-  return { batchId, ticked };
+  return { api, batchId, ticked };
 }
 
 const checkboxes = (page: Page) => page.getByRole("checkbox");
@@ -435,3 +435,36 @@ test.describe("signed in", () => {
     });
   }
 });
+
+for (const ui of ["1", "2"]) {
+  test(`records less hop on brew day and offers a way back, ui ${ui}`, async ({ page, context }) => {
+    test.skip(!url || !anonKey || !mailpit, "needs Supabase env vars");
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { api, batchId } = await openBrewDay(page, context, `hop-change-${ui}`, ui);
+    if (ui === "2") {
+      await button(page, /all steps/).click();
+      await page.getByRole("button", { name: /Add Pellet hop 30/ }).click();
+    }
+    await page.getByText("Change this hop").first().click();
+    const panel = page.locator("details", { hasText: "Change this hop" }).first();
+    await panel.getByLabel("Grams").fill("20");
+    await panel.getByRole("button", { name: "Save change" }).click();
+    await expect(page.getByText(/Bitterness now [\d.]+ IBU, planned [\d.]+ IBU/)).toBeVisible();
+    await expect(page.getByText("Add Pellet hop 20").first()).toBeVisible();
+
+    await page.getByText("Add a hop").first().click();
+    const add = page.locator("details", { hasText: "Add a hop" }).first();
+    await add.getByRole("button", { name: "Work out the grams" }).click();
+    await expect(add.getByLabel("Grams")).not.toHaveValue("");
+    await page.screenshot({ path: `test-results/hop-change-ui${ui}.png`, fullPage: true });
+    await add.getByRole("button", { name: "Add to the brew" }).click();
+    await expect(page.getByTestId("save-status")).toHaveText("Saved");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    const stored = await api.from("batch").select("body").eq("id", batchId).single();
+    expect(stored.data?.body.brewedHops).toHaveLength(3);
+    expect(stored.data?.body.recipe_snapshot.recipe.hops[0].massG).toBe(30);
+    await page.goto(`/batches/${batchId}`);
+    await expect(page.getByRole("heading", { name: "Changed on brew day" })).toBeVisible();
+  });
+}
