@@ -4,7 +4,8 @@
 Usage:
   learn add --slug S --source X --class Y --area a,b --escape TEXT --prevention P
             [--why-not-automated TEXT] --status Z [--refs 76,78] --title TEXT [--body TEXT]
-                                 write the next NNN-S.md, print its path, re-render lessons.md
+                                 write the next NNN-S.md (counting job worktrees too), print
+                                 its path, re-render lessons.md
   learn list [--area A] [--class C]
                                  one line per entry: number, class, status, areas, title
   learn report                   counts by class and area; FLAG each class seen twice
@@ -191,6 +192,15 @@ def valid_entries():
     return entries
 
 
+def next_number(repo=REPO):
+    """One past the highest entry number here, in the main checkout or in any job worktree."""
+    main = repo.parent.parent if repo.parent.name == ".worktrees" else repo
+    checkouts = [repo, main, *(main / ".worktrees").glob("*")]
+    used = [int(m.group(1)) for c in checkouts for p in (c / "factory" / "learning").glob("*.md")
+            if (m := NAME_RE.match(p.name))]
+    return max(used, default=0) + 1
+
+
 def write_lessons():
     LESSONS.write_text(render(valid_entries()))
 
@@ -214,8 +224,8 @@ def cmd_add(args):
     if errors:
         print("\n".join(errors), file=sys.stderr)
         sys.exit(1)
-    entries = valid_entries()
-    number = max((int(e["number"]) for e in entries), default=0) + 1
+    valid_entries()
+    number = next_number()
     path = LEARNING / f"{number:03d}-{args.slug}.md"
     path.write_text(format_entry(fields, title, args.body))
     write_lessons()
