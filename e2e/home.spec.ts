@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { isNewLook } from "./editing";
 
 const HERO = "Turn a recipe you found into a brew day on your system.";
 
@@ -13,7 +14,9 @@ test("home page renders with the brew-calc package compiled in", async ({ page }
 
 test("the Site nav How it works link targets the #how section on the page", async ({ page }) => {
   await page.goto("/");
-  const link = page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "How it works" });
+  const bar = page.getByRole("navigation", { name: "Site" });
+  if (isNewLook()) await bar.getByRole("button", { name: "Menu" }).click();
+  const link = bar.getByRole("link", { name: "How it works" });
   await expect(link).toHaveAttribute("href", "/#how");
   await expect(page.locator("#how")).toHaveCount(1);
   await expect(page.locator("#how").getByRole("heading", { level: 2, name: "From a video to a brew day" })).toBeVisible();
@@ -59,6 +62,7 @@ test.describe("at 390 px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("the hero hint is visible and names no position", async ({ page }) => {
+    test.skip(isNewLook(), "v2 has no hero hint; public-v2 checks the workbench's Try it line");
     await page.goto("/");
     const hint = page.getByText("Drag a slider to test the real calculator.");
     await expect(hint).toBeVisible();

@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -69,6 +70,7 @@ async function finishedBatch(page: Page, context: BrowserContext, baseURL: strin
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await page.getByRole("button", { name: "Brew this" }).click();
   await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/);

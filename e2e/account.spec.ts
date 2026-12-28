@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { PRESET } from "../lib/equipment/preset";
+import { enterEditing, isNewLook } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -87,6 +88,7 @@ test.describe("account", () => {
 
   for (const ui of ["1", "2"] as const) {
     test.describe(`with ui=${ui}`, () => {
+      test.skip(() => isNewLook(), "runs with ui=1 and ui=2 itself; chromium runs both");
       test("returns to /account after an email-code sign-in and signs out", async ({ page }) => {
         await setLook(page, ui);
         const address = newAddress("account");
@@ -185,6 +187,7 @@ test.describe("account", () => {
   });
 
   test("greets the user by the saved display name and wraps a long one at 390 px", async ({ page }) => {
+    test.skip(isNewLook(), "the v2 dashboard has no greeting (docs/v3/ui/issues.md row 6), so there is no equivalent");
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, newAddress("account-name"));
     await page.waitForLoadState("networkidle");
@@ -208,23 +211,31 @@ test.describe("account", () => {
   test("Appearance sets the theme, survives a reload and can follow the device again", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await signIn(page, newAddress("account-theme"));
-    const body = page.locator("body");
+    // v2 keeps Appearance in Details, the switch in the menu, and paints its foam on the bar.
+    const ground = page.locator(isNewLook() ? "nav" : "body");
+    const open = async () => {
+      if (isNewLook()) await openDetails(page);
+    };
+    await open();
     await expect(page.getByRole("radio", { name: "Same as this device" })).toBeChecked();
 
     await page.getByRole("radio", { name: "Light" }).check();
-    await expect(body).toHaveCSS("background-color", "rgb(251, 247, 239)");
+    await expect(ground).toHaveCSS("background-color", isNewLook() ? "rgb(255, 255, 255)" : "rgb(251, 247, 239)");
     await page.reload();
+    await open();
     await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
 
+    if (isNewLook()) await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("button", { name: "Switch to dark theme" }).click();
     await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
 
     await page.getByRole("radio", { name: "Same as this device" }).check();
     await expect(page.locator("html")).not.toHaveAttribute("data-theme");
-    await expect(body).toHaveCSS("background-color", "rgb(25, 26, 20)");
+    await expect(ground).toHaveCSS("background-color", isNewLook() ? "rgb(20, 16, 11)" : "rgb(25, 26, 20)");
   });
 
   test("New look toggles both ways, keeps the checkbox visible and focused and survives a reload", async ({ page }) => {
+    test.skip(isNewLook(), "toggles between ui=1 and ui=2 itself; chromium runs it");
     await signIn(page, newAddress("account-ui"));
     await page.waitForLoadState("networkidle");
     const html = page.locator("html");
@@ -295,10 +306,12 @@ test.describe("account", () => {
 
   for (const ui of ["1", "2"] as const) {
     test.describe(`with ui=${ui}`, () => {
+      test.skip(() => isNewLook(), "runs with ui=1 and ui=2 itself; chromium runs both");
       test("deletes the account, removes the drafts on the device and signs out", async ({ page }) => {
         await signIn(page, newAddress("account-delete"));
         await page.goto("/recipes");
         await page.getByRole("button", { name: "New recipe" }).click();
+        await enterEditing(page);
         await expect(page.locator("#recipe-name")).toBeEnabled();
         expect(await draftDatabases(page)).toHaveLength(1);
 

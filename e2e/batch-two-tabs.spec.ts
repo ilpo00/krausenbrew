@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing, openBatchRows, openRow } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -72,6 +73,7 @@ async function seedRecipe(page: Page, context: BrowserContext) {
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(body.name);
   return { api, recipeId: id };
@@ -81,6 +83,7 @@ async function brewThis(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Brew this" }).click();
   await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Batch log ale", level: 1 })).toBeFocused();
+  await openBatchRows(page);
   return page.url().split("/").pop()!;
 }
 
@@ -101,6 +104,7 @@ test.describe("signed in", () => {
 
     const other = await context.newPage();
     await other.goto(page.url());
+    await openBatchRows(other);
     await expect(takeOver(other)).toBeVisible();
     await expect(other.locator("#batch-notes")).toBeDisabled();
     await expect(other.locator("#brew-date")).toBeDisabled();
@@ -119,6 +123,7 @@ test.describe("signed in", () => {
     await expect(page.locator("#batch-notes")).toBeDisabled();
     await expect(page.locator("#batch-lock-notice")).toBeFocused();
 
+    await openRow(other, "Notes");
     await other.locator("#batch-notes").fill("Second tab note");
     await expect(status(other)).toHaveText("Saved", { timeout: 15_000 });
     await expect(page.getByText(/conflict/i)).toHaveCount(0);
@@ -131,6 +136,7 @@ test.describe("signed in", () => {
     await expect.poll(async () => (await api.from("batch").select("id").eq("id", batchId)).data?.length).toBe(1);
     const other = await context.newPage();
     await other.goto(page.url());
+    await openBatchRows(other);
     await expect(takeOver(other)).toBeVisible();
 
     await page.close();

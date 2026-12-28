@@ -4,6 +4,7 @@ import { calculateRecipe } from "../packages/brew-calc/src/index";
 import { toEngineEquipment } from "../lib/equipment/body";
 import { PRESET } from "../lib/equipment/preset";
 import { sampleRecipe } from "../lib/equipment/preview";
+import { enterEditing, isNewLook } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -65,6 +66,15 @@ async function serverClient(context: BrowserContext) {
 
 const field = (page: Page, name: string) => page.locator(`[data-field="${name}"]`);
 
+// The new look keeps the mash and boil fields in disclosures.
+async function openDisclosures(page: Page) {
+  if (!isNewLook()) return;
+  for (const title of ["Mash", "Boil and transfer"]) {
+    const toggle = page.getByRole("button", { name: new RegExp(`^${title} \\d`) });
+    if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+  }
+}
+
 test("redirects to sign-in when signed out", async ({ page }) => {
   await page.goto("/equipment");
   await expect(page).toHaveURL(/\/sign-in$/);
@@ -80,6 +90,7 @@ test.describe("signed in", () => {
     expect((await api.from("equipment_profile").select("id")).data).toEqual([]);
     await page.getByRole("button", { name: "New recipe" }).click();
     await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+    await enterEditing(page);
     await expect(page.getByText("Set up your equipment to see the numbers.")).toHaveCount(0);
     await expect(page.getByText("Add a fermentable and a yeast to see the numbers.")).toBeVisible();
     await page.locator("#fermentables-add").click();
@@ -94,6 +105,7 @@ test.describe("signed in", () => {
     expect((await api.from("equipment_profile").select("name")).data).toEqual([{ name: "Brew Monk 30 L" }]);
 
     await page.goto("/equipment");
+    await openDisclosures(page);
     await expect(page.getByRole("heading", { name: "Brew Monk 30 L", level: 1 })).toBeVisible();
     for (const [name, value] of Object.entries(PRESET_TEXT)) {
       await expect(page.locator(`#${name}`)).toHaveValue(value);
@@ -101,14 +113,19 @@ test.describe("signed in", () => {
     }
     await expect(page.getByTestId("preview-preboil")).toHaveText(`${preBoilFor(3.6)} L`);
     await expect(page.getByText("Based on the Brew Monk 30 L preset · no values changed")).toBeVisible();
-    await expect(page.getByRole("region", { name: "Mash" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Boil and transfer" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Mash" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Boil and transfer" })).toBeVisible();
+    for (const title of ["Mash", "Boil and transfer"]) {
+      if (isNewLook()) {
+        await expect(page.getByRole("button", { name: new RegExp(`^${title} \\d`) })).toHaveAttribute("aria-expanded", "true");
+        continue;
+      }
+      await expect(page.getByRole("region", { name: title })).toBeVisible();
+      await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    }
     await expect(page.getByText("Not saved yet")).toHaveCount(0);
     expect((await api.from("equipment_profile").select("id")).data).toHaveLength(1);
 
     await page.reload();
+    await openDisclosures(page);
     await expect(page.locator("#boilOffLPerHour")).toHaveValue("3.6");
 
     await page.locator("#boilOffLPerHour").fill("3.0");
@@ -125,6 +142,7 @@ test.describe("signed in", () => {
     expect(Number(preBoilFor(3.6)) - Number(lowered)).toBeCloseTo(0.6, 10);
 
     await page.reload();
+    await openDisclosures(page);
     await expect(page.locator("#boilOffLPerHour")).toHaveValue("3");
     await expect(field(page, "boilOffLPerHour").getByText("changed", { exact: true })).toBeVisible();
     await expect(page.getByTestId("preview-preboil")).toHaveText(`${lowered} L`);
@@ -147,6 +165,7 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("status")).toHaveText(/^Saved\./);
     await page.reload();
+    await openDisclosures(page);
     await expect(page.locator("#boilOffLPerHour")).toHaveValue("3.6");
     await expect(page.getByText("changed", { exact: true })).toHaveCount(0);
   });
@@ -154,6 +173,7 @@ test.describe("signed in", () => {
   test("rejects out-of-range values inline, focuses the first one and writes nothing", async ({ page }) => {
     await signIn(page, "invalid");
     await page.goto("/equipment");
+    await openDisclosures(page);
     await page.locator("#lossesL").fill("-1");
     await page.locator("#efficiency").fill("101");
     await page.getByRole("button", { name: "Save" }).click();
@@ -166,6 +186,7 @@ test.describe("signed in", () => {
     await expect(page.getByText("Enter a number. Trub and chiller loss must be between 0 and 100 L.")).toBeVisible();
 
     await page.reload();
+    await openDisclosures(page);
     await expect(page.locator("#lossesL")).toHaveValue("0.2");
     await expect(page.locator("#efficiency")).toHaveValue("79.4");
   });
@@ -173,6 +194,7 @@ test.describe("signed in", () => {
   test("focuses the first invalid field in page order", async ({ page }) => {
     await signIn(page, "order");
     await page.goto("/equipment");
+    await openDisclosures(page);
     await page.locator("#boilOffLPerHour").fill("-1");
     await page.locator("#efficiency").fill("101");
     await page.getByRole("button", { name: "Save" }).click();
@@ -182,6 +204,7 @@ test.describe("signed in", () => {
   test("keeps focus on the right element after a failed save, a retry and a conflict", async ({ page, context }) => {
     await signIn(page, "focus");
     await page.goto("/equipment");
+    await openDisclosures(page);
     const save = page.getByRole("button", { name: "Save" });
 
     await page.route("**/equipment", (route) =>
@@ -205,6 +228,7 @@ test.describe("signed in", () => {
 
     const other = await context.newPage();
     await other.goto("/equipment");
+    await openDisclosures(other);
     await other.locator("#lossesL").fill("0.3");
     await other.getByRole("button", { name: "Save" }).click();
     await expect(other.getByRole("status")).toHaveText(/^Saved\./);
@@ -221,6 +245,7 @@ test.describe("signed in", () => {
   test("keeps the Save button focused while saving", async ({ page }) => {
     await signIn(page, "busy");
     await page.goto("/equipment");
+    await openDisclosures(page);
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => (release = resolve));
     await page.route("**/equipment", async (route) => {
@@ -248,6 +273,7 @@ test.describe("signed in", () => {
       });
     await signIn(page, "dirty");
     await page.goto("/equipment");
+    await openDisclosures(page);
     expect(await guarded()).toBe(false);
     await page.locator("#boilOffLPerHour").fill("3.3");
     await expect(page.getByText("Not saved yet")).toBeVisible();

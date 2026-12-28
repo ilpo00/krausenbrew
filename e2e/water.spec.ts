@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { bicarbonateToAlkalinity, calculateRecipe, calculateWater } from "../packages/brew-calc/src/index";
 import { PRESET } from "../lib/equipment/preset";
 import { newWater, noSalts, toEngineInputs, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing, isNewLook } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -62,6 +63,18 @@ const LABELS: Record<keyof Ions, string> = {
   bicarbonatePpm: "Bicarbonate (ppm)",
 };
 
+// The new look's fields drop the unit from each ion's label.
+const ion = (label: string) => (isNewLook() ? label.replace(" (ppm)", "") : label);
+
+async function openProfile(page: Page, name: string) {
+  if (isNewLook()) await page.getByRole("button", { name: `Edit ${name}`, exact: true }).click();
+}
+
+async function openRecipe(page: Page, id: string) {
+  await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
+}
+
 const SALT_LABELS = ["Gypsum", "Calcium chloride", "Epsom salt", "Canning salt", "Baking soda", "Slaked lime"];
 
 function source(ions: Ions) {
@@ -81,7 +94,7 @@ async function addProfile(page: Page, name: string, ions: Ions) {
   const card = page.getByRole("region", { name: "New profile" });
   await expect(card.getByLabel("Name")).toBeFocused();
   await card.getByLabel("Name").fill(name);
-  for (const [key, label] of Object.entries(LABELS)) await card.getByLabel(label).fill(String(ions[key as keyof Ions]));
+  for (const [key, label] of Object.entries(LABELS)) await card.getByLabel(ion(label)).fill(String(ions[key as keyof Ions]));
   await card.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("region", { name })).toBeVisible();
   await expect(page.getByRole("status")).toHaveText(/^Saved\./);
@@ -162,7 +175,7 @@ test.describe("water chemistry", () => {
     const second = await seedRecipe(api, equipmentId, "Second", water);
 
     for (const recipe of [first, second]) {
-      await page.goto(`/recipes/${recipe.id}`);
+      await openRecipe(page, recipe.id);
       await expect(cell(page, "mash-calcium")).toHaveText("50");
       await expect(cell(page, "mash-calcium-target")).toHaveText("100");
       await expect(cell(page, "mash-calcium-diff")).toHaveText("\u221250");
@@ -170,12 +183,13 @@ test.describe("water chemistry", () => {
 
     await page.goto("/water");
     const tap = page.getByRole("region", { name: "Tap" });
-    await tap.getByLabel("Calcium (ppm)").fill("80");
+    await openProfile(page, "Tap");
+    await tap.getByLabel(ion("Calcium (ppm)")).fill("80");
     await tap.getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("status")).toHaveText(/^Saved\./);
 
     for (const recipe of [first, second]) {
-      await page.goto(`/recipes/${recipe.id}`);
+      await openRecipe(page, recipe.id);
       await expect(cell(page, "mash-calcium")).toHaveText("80");
       await expect(cell(page, "sparge-calcium")).toHaveText("80");
       await expect(cell(page, "mash-calcium-diff")).toHaveText("\u221220");
@@ -195,7 +209,7 @@ test.describe("water chemistry", () => {
     const { id, body } = await seedRecipe(api, equipmentId, "Salted", water);
     const want = expected(body, TAP);
 
-    await page.goto(`/recipes/${id}`);
+    await openRecipe(page, id);
     for (const stage of ["mash", "sparge"] as const) {
       const result = want[stage];
       const rows: [string, string][] = [
@@ -218,7 +232,7 @@ test.describe("water chemistry", () => {
     await addProfile(page, "Tap", TAP);
     const ids = await profileIds(api);
     const { id, body } = await seedRecipe(api, equipmentId, "Typing", { ...newWater(), sourceProfileId: ids["Tap"] });
-    await page.goto(`/recipes/${id}`);
+    await openRecipe(page, id);
     await expect(cell(page, "mash-calcium")).toHaveText("50");
     await expect(page.getByLabel("Gypsum (g), mash")).toBeEditable();
 
@@ -238,7 +252,7 @@ test.describe("water chemistry", () => {
     const ids = await profileIds(api);
     const { id } = await seedRecipe(api, equipmentId, "Labels", { ...newWater(), sourceProfileId: ids["Tap"] });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`/recipes/${id}`);
+    await openRecipe(page, id);
     const section = page.getByRole("region", { name: "Water" });
     await expect(section).toBeVisible();
 
@@ -263,13 +277,14 @@ test.describe("water chemistry", () => {
     const { id } = await seedRecipe(api, equipmentId, "Orphan", { ...newWater(), sourceProfileId: ids["Tap"] });
 
     await page.goto("/water");
+    await openProfile(page, "Tap");
     await page.getByRole("button", { name: "Delete Tap" }).click();
     await expect(page.getByRole("button", { name: "Keep it" })).toBeFocused();
     await page.getByRole("button", { name: "Delete profile" }).click();
     await expect(page.getByRole("status")).toHaveText("Deleted \u201cTap\u201d.");
     await expect(page.getByRole("status")).toBeFocused();
 
-    await page.goto(`/recipes/${id}`);
+    await openRecipe(page, id);
     await expect(page.locator("#recipe-water-source")).toHaveValue("");
     await expect(page.getByText("Choose a source water to see the ions.")).toBeVisible();
     await expect(cell(page, "mash-calcium")).toHaveCount(0);
@@ -283,26 +298,26 @@ test.describe("water chemistry", () => {
     await page.getByRole("button", { name: "New profile" }).click();
     const card = page.getByRole("region", { name: "New profile" });
     await card.getByLabel("Name").fill("Bad");
-    await card.getByLabel("Calcium (ppm)").fill("1000.5");
-    await card.getByLabel("Magnesium (ppm)").fill("10");
-    await card.getByLabel("Sodium (ppm)").fill("10");
-    await card.getByLabel("Chloride (ppm)").fill("10");
-    await card.getByLabel("Sulfate (ppm)").fill("-1");
-    await card.getByLabel("Bicarbonate (ppm)").fill("10");
+    await card.getByLabel(ion("Calcium (ppm)")).fill("1000.5");
+    await card.getByLabel(ion("Magnesium (ppm)")).fill("10");
+    await card.getByLabel(ion("Sodium (ppm)")).fill("10");
+    await card.getByLabel(ion("Chloride (ppm)")).fill("10");
+    await card.getByLabel(ion("Sulfate (ppm)")).fill("-1");
+    await card.getByLabel(ion("Bicarbonate (ppm)")).fill("10");
     await card.getByRole("button", { name: "Create" }).click();
     await expect(page.getByText("Calcium must be between 0 and 1000 ppm.")).toBeVisible();
     await expect(page.getByText("Sulfate must be between 0 and 1000 ppm.")).toBeVisible();
-    await expect(card.getByLabel("Calcium (ppm)")).toBeFocused();
+    await expect(card.getByLabel(ion("Calcium (ppm)"))).toBeFocused();
     await expect(page.getByRole("status")).toHaveText(/out of range/);
     expect((await api.from("water_profile").select("id")).data).toHaveLength(0);
 
-    await card.getByLabel("Calcium (ppm)").fill("50");
-    await card.getByLabel("Sulfate (ppm)").fill("");
-    await card.getByLabel("Bicarbonate (ppm)").fill(" ");
+    await card.getByLabel(ion("Calcium (ppm)")).fill("50");
+    await card.getByLabel(ion("Sulfate (ppm)")).fill("");
+    await card.getByLabel(ion("Bicarbonate (ppm)")).fill(" ");
     await card.getByRole("button", { name: "Create" }).click();
     await expect(page.getByText("Enter a number for sulfate. Use 0 if your water report doesn't list it.")).toBeVisible();
     await expect(page.getByRole("status")).toHaveText("Some fields need a number. Fill in the marked fields, then save.");
-    await expect(card.getByLabel("Sulfate (ppm)")).toBeFocused();
+    await expect(card.getByLabel(ion("Sulfate (ppm)"))).toBeFocused();
     expect((await api.from("water_profile").select("id")).data).toHaveLength(0);
   });
 });

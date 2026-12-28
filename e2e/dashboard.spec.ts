@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing, isNewLook, openRow } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -106,7 +107,7 @@ test.describe("signed in", () => {
     await signIn(page, "dashboard");
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(isNewLook() ? "Home" : "Welcome back");
     await expect(page.getByRole("heading", { name: "Start your first recipe", level: 2 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Build around", level: 2 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Batches", level: 2 })).toHaveCount(0);
@@ -126,6 +127,7 @@ test.describe("signed in", () => {
     expect(created.error).toBeNull();
 
     await page.goto(`/recipes/${recipeId}`);
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue(NAME);
     const editorOg = (await page.getByTestId("number-og").textContent())!;
@@ -137,6 +139,7 @@ test.describe("signed in", () => {
     await expect(panel(page, "Batches")).toContainText("No batches in progress. Open a recipe and choose Brew this.");
     await panel(page, "Continue").getByRole("link", { name: "Open recipe" }).click();
     await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue(NAME);
 
@@ -144,6 +147,7 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/);
     const batchId = page.url().split("/").pop()!;
     await expect(page.getByRole("heading", { name: NAME, level: 1 })).toBeFocused();
+    await openRow(page, "Readings");
     await page.locator("#reading-kind").selectOption("og");
     await page.locator("#reading-gravity").fill("1.049");
     await page.getByRole("button", { name: "Add reading" }).click();
@@ -160,10 +164,11 @@ test.describe("signed in", () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(isNewLook() ? "Home" : "Welcome back");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     const targets = page.locator("main section").locator("a, button");
     expect(await targets.allTextContents()).toEqual([
+      ...(isNewLook() ? ["Brew day checklist"] : []),
       "Open recipe",
       "All recipes",
       "Batch log",
@@ -173,11 +178,12 @@ test.describe("signed in", () => {
       expect.stringMatching(/^Start a recipe with /),
     ]);
     for (const target of await targets.all()) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    expect((await page.locator("main header").getByRole("button", { name: "New recipe" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await page.locator(isNewLook() ? "main" : "main header").getByRole("button", { name: "New recipe" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
     await batches.getByRole("link", { name: "Brew day checklist" }).click();
     await expect(page).toHaveURL(new RegExp(`/batches/${batchId}/brew-day$`));
-    await expect(page.getByRole("heading", { name: new RegExp(`Brew day checklist: ${NAME}`), level: 1 })).toBeVisible();
+    const brewDayTitle = isNewLook() ? "Fill the mash water" : new RegExp(`Brew day checklist: ${NAME}`);
+    await expect(page.getByRole("heading", { name: brewDayTitle, level: 1 })).toBeVisible();
 
     await page.goto(`/batches/${batchId}`);
     await page.getByRole("button", { name: "Mark as finished" }).click();
@@ -207,6 +213,7 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(UUID);
     const startedId = page.url().match(UUID)![1];
     expect(startedId).not.toBe(recipeId);
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue(`${pick.name} recipe`);
     await events("ingredient_started").toEqual([{ kind: "ingredient_started", subject_table: "recipe", subject_id: startedId, payload: pick.payload }]);
@@ -223,6 +230,7 @@ test.describe("signed in", () => {
     await page.goto("/");
     await panel(page, "Continue").getByRole("link", { name: "Open recipe" }).click();
     await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue(NAME);
     await expect.poll(() => rejected).toBeGreaterThan(0);
@@ -233,6 +241,7 @@ test.describe("signed in", () => {
     await panel(page, "Build around").getByRole("button", { name: `Start a recipe with ${pick.name}` }).click();
     await expect(page).toHaveURL(UUID);
     const startedId = page.url().match(UUID)![1];
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue(`${pick.name} recipe`);
     await expect.poll(async () => (await api.from("recipe").select("id").eq("id", startedId)).data?.length, { timeout: 15_000 }).toBe(1);
@@ -246,6 +255,7 @@ test.describe("signed in", () => {
   test("shows the unsynced local name of the latest recipe in Continue", async ({ page, context }) => {
     const { api, recipeId } = await seedRecipe(page, context, "dashboard-draft");
     await page.goto(`/recipes/${recipeId}`);
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue(NAME);
     await expect(page.getByTestId("save-status")).toHaveText("Saved");
@@ -261,6 +271,7 @@ test.describe("signed in", () => {
     expect((await api.from("recipe").select("name").eq("id", recipeId).single()).data?.name).toBe(NAME);
     await continuePanel.getByRole("link", { name: "Open recipe" }).click();
     await expect(page).toHaveURL(new RegExp(`/recipes/${recipeId}$`));
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toBeEnabled();
     await expect(page.locator("#recipe-name")).toHaveValue("Renamed on this computer");
   });
@@ -278,6 +289,7 @@ async function openNewLookDashboard(
   const { api, recipeId } = await seedRecipe(page, context, tag, name);
   for (let count = 1; count <= batches; count++) {
     await page.goto(`/recipes/${recipeId}`);
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toHaveValue(name);
     await page.getByRole("button", { name: "Brew this" }).click();
     await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/);
@@ -296,6 +308,7 @@ test.describe("new look", () => {
   test("the recipe list and dashboard fit 390 px with 44 px targets", async ({ page, context, baseURL }) => {
     const { api, recipeId } = await seedRecipe(page, context, "dashboard-v2");
     await page.goto(`/recipes/${recipeId}`);
+    await enterEditing(page);
     await expect(page.locator("#recipe-name")).toHaveValue(NAME);
     await page.getByRole("button", { name: "Brew this" }).click();
     await expect(page).toHaveURL(/\/batches\/[0-9a-f-]{36}$/);

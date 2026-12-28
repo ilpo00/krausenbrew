@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { enterEditing, isNewLook } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -62,12 +63,14 @@ async function openFromList(page: Page): Promise<string> {
   await page.goto("/recipes");
   await page.getByRole("button", { name: "New recipe" }).click();
   await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+  await enterEditing(page);
   await expect(name(page)).toBeEnabled();
   await name(page).fill("Back ale");
   await expect(status(page)).toHaveText("Saved", { timeout: 15_000 });
   const id = page.url().split("/").pop()!;
   await page.goto("/recipes");
   await page.getByRole("link", { name: "Back ale" }).click();
+  await enterEditing(page);
   await expect(boil(page)).toBeEnabled();
   await expect(boil(page)).toHaveValue("60");
   return id;
@@ -104,6 +107,7 @@ test.describe("signed in", () => {
     await setBoil(page, api, id, 90);
     await goToList(page);
     await page.goBack();
+    await enterEditing(page);
     await expect(boil(page)).toBeEnabled();
     await expect(boil(page)).toHaveValue("90");
     await renameKeeps(page, api, id, 90);
@@ -117,6 +121,7 @@ test.describe("signed in", () => {
     await page.goBack();
     await expect(page.getByRole("heading", { name: "Recipes", level: 1 })).toBeVisible();
     await page.goForward();
+    await enterEditing(page);
     await expect(boil(page)).toBeEnabled();
     await expect(boil(page)).toHaveValue("90");
   });
@@ -131,17 +136,20 @@ test.describe("signed in", () => {
     const other = await browser.newContext({ storageState: await context.storageState() });
     const second = await other.newPage();
     await second.goto(recipeUrl);
+    await enterEditing(second);
     await expect(boil(second)).toBeEnabled();
     await setBoil(second, api, id, 75);
     await other.close();
 
     await page.goBack();
+    await enterEditing(page);
     await expect(boil(page)).toBeEnabled();
     await expect(boil(page)).toHaveValue("75");
     await renameKeeps(page, api, id, 75);
   });
 
   test("Back in the new look shows the saved boil time and a rename keeps it", async ({ page, context, baseURL }) => {
+    test.skip(isNewLook(), "starts in v1 and sets ui=2 itself; chromium runs it");
     await signIn(page, "backreading");
     const api = await serverClient(context);
     const id = await openFromList(page);

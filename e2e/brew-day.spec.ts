@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { newWater, type RecipeBody } from "../lib/recipe/body";
+import { enterEditing, isNewLook } from "./editing";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -79,6 +80,7 @@ async function seedRecipe(page: Page, context: BrowserContext) {
     .insert({ id, name: body.name, schema_version: 1, equipment_profile_id: body.equipmentProfileId, body });
   expect(created.error).toBeNull();
   await page.goto(`/recipes/${id}`);
+  await enterEditing(page);
   await expect(page.locator("#recipe-name")).toBeEnabled();
   await expect(page.locator("#recipe-name")).toHaveValue(body.name);
   return { api, recipeId: id };
@@ -122,6 +124,7 @@ test.describe("signed in", () => {
   test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
 
   test("walks the checklist, keeps ticks across reloads and shows no timer", async ({ page, context }) => {
+    test.skip(isNewLook(), "v1 checklist; 'walks v2 with Done, Undo and all steps' covers ticks across reloads in v2");
     await signIn(page, "brewday");
     await seedRecipe(page, context);
     const batchId = await brewThis(page);
@@ -182,7 +185,7 @@ test.describe("signed in", () => {
     const batchId = await brewThis(page);
     await expect.poll(async () => (await api.from("batch").select("id").eq("id", batchId)).data?.length).toBe(1);
     await page.goto(`/batches/${batchId}/brew-day`);
-    await expect(step(page, /^Mash at/)).toBeVisible();
+    await expect(isNewLook() ? button(page, "Done") : step(page, /^Mash at/)).toBeVisible();
     await expect(page.getByTestId("save-status")).toHaveText("Saved");
 
     let release: () => void = () => {};
@@ -195,7 +198,7 @@ test.describe("signed in", () => {
       await held;
       await route.continue();
     });
-    await step(page, /^Mash at/).check();
+    await (isNewLook() ? button(page, "Done").click() : step(page, /^Mash at/).check());
     await expect(page.getByTestId("save-status")).toHaveText("Saving…", { timeout: 500 });
     await expect.poll(() => calls, { timeout: 10_000 }).toBeGreaterThan(0);
     await page.waitForTimeout(2_000);
@@ -215,13 +218,19 @@ test.describe("signed in", () => {
     await seedRecipe(page, context);
     const batchId = await brewThis(page);
     await page.goto(`/batches/${batchId}/brew-day`);
+    if (isNewLook()) {
+      await button(page, /^Step \d+ of 14/).click();
+      await button(page, /^Record the original gravity/).click();
+    }
     await page.getByRole("link", { name: "Go to readings" }).last().click();
     await expect(page).toHaveURL(new RegExp(`/batches/${batchId}#readings-title$`));
-    await expect(page.getByRole("heading", { name: "Readings", level: 2 })).toBeFocused();
-    await expect(page.getByRole("heading", { name: "Readings", level: 2 })).toBeInViewport();
+    const readings = isNewLook() ? page.locator("summary#readings-title") : page.getByRole("heading", { name: "Readings", level: 2 });
+    await expect(readings).toBeFocused();
+    await expect(readings).toBeInViewport();
   });
 
   test("fits 390 px with targets of at least 44 px", async ({ page, context }) => {
+    test.skip(isNewLook(), "v1 checkboxes; 'v2 fits 390 px with large targets' covers v2");
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, "brewday-narrow");
     await seedRecipe(page, context);
@@ -237,6 +246,7 @@ test.describe("signed in", () => {
   });
 
   test("carries ticks from v1 to v2 and back", async ({ page, context }) => {
+    test.skip(isNewLook(), "sets ui=1 and ui=2 itself; chromium runs it");
     const { ticked } = await openBrewDay(page, context, "brewday-switch", "1");
     await step(page, /^Fill the mash water/).check();
     await expect.poll(ticked).toEqual(["mash-water"]);
@@ -391,6 +401,7 @@ test.describe("signed in", () => {
     const tickFirst = (page: Page) => (ui === "1" ? step(page, /^Fill the mash water/).check() : button(page, "Done").click());
 
     test.describe(`ui ${ui}`, () => {
+      test.skip(() => isNewLook(), "runs with ui=1 and ui=2 itself; chromium runs both");
       test("keeps a tick made offline and sends it once online", async ({ page, context }) => {
         const { ticked } = await openBrewDay(page, context, `brewday-offline-${ui}`, ui);
         await context.setOffline(true);
