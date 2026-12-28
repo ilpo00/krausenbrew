@@ -138,8 +138,8 @@ describe("v2 step view", () => {
     expect(buttons(view({ currentId: null })).map((item) => item.label)).toContain(TEXT.undo);
   });
 
-  it("has no timer, countdown or time element", () => {
-    for (const id of IDS) expect(openAt(id)).not.toMatch(/role="timer"|<time|countdown|timer/i);
+  it("runs no timer until one is started", () => {
+    for (const id of IDS) expect(openAt(id)).not.toMatch(/role="timer"|<time|countdown/i);
   });
 
   it("disables only Done and Undo when read-only", () => {

@@ -186,7 +186,7 @@ describe("generateSteps with mash steps", () => {
     const old = { ...b.recipe_snapshot.recipe } as Partial<RecipeBody>;
     delete old.mashSteps;
     expect(generateSteps(old as RecipeBody, b.calc_snapshot)).toEqual(explicit);
-    expect(explicit[2]).toEqual({ id: "mash", title: `Mash at 66${NB}°C for 60${NB}min`, details: [`Mash hop: Mash hop 5${NB}g`], amount: `66${NB}°C` });
+    expect(explicit[2]).toEqual({ id: "mash", title: `Mash at 66${NB}°C for 60${NB}min`, details: [`Mash hop: Mash hop 5${NB}g`], amount: `66${NB}°C`, minutes: 60 });
   });
 });
 

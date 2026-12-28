@@ -16,10 +16,12 @@ import {
   type Suggestion,
 } from "../../../../lib/batch/changes";
 import { hopAmount } from "../../../../lib/batch/format";
+import { boilMinutesLeft } from "../../../../lib/batch/timers";
 import { parseNumber } from "../../../../lib/library/body";
 import type { HopLine } from "../../../../lib/recipe/body";
 import { format } from "../../../../lib/recipe/style-fit";
 import { TEXT } from "./messages";
+import { useNow } from "./timers";
 import styles from "./hop-changes.module.css";
 
 export type ChangeBody = (change: (body: BatchBody) => BatchBody) => void;
@@ -170,7 +172,10 @@ function suggestionText({ kind, line, from, to }: Suggestion) {
 
 export function BitternessCheck({ body, onChange }: { body: BatchBody; onChange: ChangeBody }) {
   const boilTimeMin = body.recipe_snapshot.recipe.boilTimeMin;
-  const [left, setLeft] = useState(String(boilTimeMin));
+  const [typed, setTyped] = useState<string | null>(null);
+  const now = useNow(body.timers?.boil !== undefined);
+  const timed = boilMinutesLeft(body, now);
+  const left = typed ?? String(timed ?? boilTimeMin);
   const numbers = bitterness(body);
   if (!numbers || hopChanges(body).length === 0) return null;
   const parsed = parseNumber(left);
@@ -181,7 +186,7 @@ export function BitternessCheck({ body, onChange }: { body: BatchBody; onChange:
       {numbers.planned !== numbers.brewed && (
         <label>
           {TEXT.minutesLeft}
-          <input type="text" inputMode="numeric" value={left} onChange={(event) => setLeft(event.target.value)} />
+          <input type="text" inputMode="numeric" value={left} onChange={(event) => setTyped(event.target.value)} />
         </label>
       )}
       {found.length > 0 && (
