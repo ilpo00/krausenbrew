@@ -47,16 +47,16 @@ describe("generateSteps", () => {
   it("lists every step of a salted recipe with boil hops", () => {
     const b = batch(salted);
     expect(flat(generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot))).toEqual([
-      ["mash-water", `Fill the mash water: ${b.calc_snapshot.numbers.mashL.toFixed(1)}${NB}L`, `Mash salts: Gypsum 3${NB}g, Calcium chloride 0.25${NB}g`],
+      ["mash-water", `Fill the mash water: ${b.calc_snapshot.numbers.mashL.toFixed(1)}${NB}L, heat to 71${NB}°C`, `Mash salts: Gypsum 3${NB}g, Calcium chloride 0.25${NB}g`],
       ["grain", "Add the grain", `${base.fermentables[0].name} 5${NB}kg`],
       ["mash", `Mash at 66${NB}°C for 60${NB}min`],
-      ["sparge", `Sparge with ${b.calc_snapshot.numbers.spargeL.toFixed(1)}${NB}L`, `Sparge salts: Gypsum 1${NB}g`],
-      ["pre-boil", `Check the pre-boil volume: ${b.calc_snapshot.numbers.preBoilL.toFixed(1)}${NB}L`, "Take a gravity reading and record it on the batch page."],
-      ["boil", `Boil for 60${NB}min`],
+      ["sparge", `Sparge with ${b.calc_snapshot.numbers.spargeL.toFixed(1)}${NB}L at 75${NB}°C`, `Sparge salts: Gypsum 1${NB}g`],
+      ["pre-boil", `Check the pre-boil volume: ${b.calc_snapshot.numbers.preBoilL.toFixed(1)}${NB}L`, `Cool the sample to 20${NB}°C before reading a hydrometer, then record it on the batch page.`],
+      ["boil", `Boil for 60${NB}min at 100${NB}°C`],
       ["hop-h1", `Add ${base.hops[0].name} 30${NB}g at 60${NB}min`],
-      ["chill", `Chill and transfer ${b.calc_snapshot.numbers.postBoilL.toFixed(1)}${NB}L`],
-      ["record-og", `Record the original gravity: expected ${b.calc_snapshot.numbers.og.toFixed(3)}${NB}SG`],
-      ["pitch", "Pitch the yeast", base.yeasts[0].name],
+      ["chill", `Chill to 19${NB}°C and transfer ${b.calc_snapshot.numbers.postBoilL.toFixed(1)}${NB}L`],
+      ["record-og", `Record the original gravity: expected ${b.calc_snapshot.numbers.og.toFixed(3)}${NB}SG`, `Cool the sample to 20${NB}°C before reading a hydrometer.`],
+      ["pitch", `Pitch the yeast at 19${NB}°C`, base.yeasts[0].name],
     ]);
   });
 
@@ -83,7 +83,7 @@ describe("generateSteps", () => {
     expect(steps[5].title).toBe(`First wort hops: First wort 10${NB}g`);
     expect(steps[7].title).toBe(`Add Bittering 25.5${NB}g at 60${NB}min`);
     expect(steps[9].title).toBe(`Whirlpool: Whirlpool 50${NB}g for 20${NB}min at 80${NB}°C`);
-    expect(steps[13]).toEqual({ id: "hop-h-dry", title: `Dry hop: Dry hop 40${NB}g`, details: ["At the end of primary"], amount: `40${NB}g` });
+    expect(steps[13]).toEqual({ id: "hop-h-dry", title: `Dry hop: Dry hop 40${NB}g`, details: [`At the end of primary, at 19${NB}°C`], amount: `40${NB}g` });
   });
 
   it("omits salts, hop stand, dry hops and yeast when the recipe has none", () => {
@@ -318,7 +318,7 @@ describe("generateSteps fermentables, pitch, fermentation and dry hops", () => {
     expect(steps.find((step) => step.id === "pitch")?.details).toEqual([base.yeasts[0].name]);
     expect(steps.find((step) => step.id === "ferm-p")?.title).toBe(`Primary: 18${NB}°C for 10${NB}days`);
     expect(steps.find((step) => step.id === "ferm-c")?.title).toBe(`Cold crash: 2${NB}°C for 1${NB}day`);
-    expect(steps[o.indexOf("hop-h-dry")]).toEqual({ id: "hop-h-dry", title: `Dry hop: Dry 40${NB}g`, details: ["At the end of primary"], amount: `40${NB}g` });
+    expect(steps[o.indexOf("hop-h-dry")]).toEqual({ id: "hop-h-dry", title: `Dry hop: Dry 40${NB}g`, details: [`At the end of primary, at 18${NB}°C`], amount: `40${NB}g` });
   });
 
   it("puts fermentation and packaging misc after the last dry hop", () => {
@@ -392,5 +392,29 @@ describe("generateSteps fermentables, pitch, fermentation and dry hops", () => {
     const o = ids({ ...full, misc: [{ id: "m", name: "Moss", amount: 1, unit: "g", stage: "boil", timeMin: 15, notes: "" }] });
     expect(new Set(o).size).toBe(o.length);
     for (const id of ["grain", "grain-extract", "late-f-l", "pitch", "ferm-p", "ferm-c", "hop-h-dry", "misc-m"]) expect(o).toContain(id);
+  });
+});
+
+describe("generateSteps temperatures", () => {
+  const b = batch(rich);
+  const at = (id: string, grain?: number) =>
+    generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot, grain).find((step) => step.id === id)!;
+
+  it("shows the strike temperature and raises it for colder grain", () => {
+    const celsius = (grain: number) => Number(at("mash-water", grain).temperature!.split(NB)[0]);
+    expect(celsius(5)).toBeGreaterThan(celsius(20));
+    expect(celsius(20)).toBeGreaterThan(66);
+  });
+
+  it("gives a temperature for every heating, cooling and pitching step", () => {
+    for (const id of ["mash-water", "sparge", "boil", "hop-h-stand", "chill", "pitch"]) {
+      expect(at(id).temperature, id).toMatch(/°C$/);
+    }
+  });
+
+  it("shows the whirlpool temperature the bitterness was calculated at when none is set", () => {
+    const unset = batch({ ...rich, hops: rich.hops.map((line) => ({ ...line, temperatureC: null })) });
+    const step = generateSteps(unset.recipe_snapshot.recipe, unset.calc_snapshot).find((item) => item.id === "hop-h-stand")!;
+    expect(step.temperature).toBe(`90${NB}°C`);
   });
 });

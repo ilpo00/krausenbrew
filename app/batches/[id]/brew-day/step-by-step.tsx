@@ -16,11 +16,12 @@ type Props = {
   lockNotice: ReactNode;
   headingRef: RefObject<HTMLHeadingElement | null>;
   onToggle: (stepId: string, checked: boolean) => void;
+  onGrainTemperature: (value: number) => void;
 };
 
 export function StepByStep({ onToggle, ...props }: Props) {
   const { body, headingRef } = props;
-  const steps = generateSteps(body.recipe_snapshot.recipe, body.calc_snapshot);
+  const steps = generateSteps(body.recipe_snapshot.recipe, body.calc_snapshot, body.grainTemperatureC);
   const stepIds = steps.map((step) => step.id);
   const ticked = body.ticked ?? [];
   const [currentId, setCurrentId] = useState(() => firstUnticked(stepIds, ticked));

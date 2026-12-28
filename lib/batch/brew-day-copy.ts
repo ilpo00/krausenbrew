@@ -10,7 +10,7 @@ export const STEP_COPY = {
     help: "Measure the water shown into the kettle and start heating it.",
     how: [
       "Stir in any salts listed for this step.",
-      "Heat the water to the mash temperature, or a little above, before the grain goes in.",
+      "Heat the water to the temperature shown before the grain goes in. It drops to the mash temperature when the grain is added.",
       "Brewers call this the strike water.",
     ],
   },
@@ -137,7 +137,7 @@ export const STEP_COPY = {
     title: "Steep the hops off the boil",
     help: "Turn the heat off and let these hops sit in the hot wort.",
     how: [
-      "If a temperature is shown, cool the wort to it before adding the hops.",
+      "Cool the wort to the temperature shown before adding the hops.",
       "Stir gently to make a swirl.",
       "Leave them for the time shown before you start chilling.",
       "This is a hop stand, or whirlpool addition.",
@@ -188,7 +188,7 @@ export const STEP_COPY = {
     how: [
       "Clean and sanitise the chiller, tap, hose and fermenter.",
       "Run the chiller until the wort is cool enough for the yeast.",
-      "Move the wort into the fermenter.",
+      "Move the wort into the fermenter once it reaches the temperature shown.",
       "Keep anything unsanitised away from the cooled wort.",
     ],
   },
@@ -206,7 +206,7 @@ export const STEP_COPY = {
     title: "Pitch the yeast",
     help: "Add the yeast to the cooled wort in the fermenter and close the lid.",
     how: [
-      "Check that the wort has cooled to a temperature the yeast likes.",
+      "Check that the wort has cooled to the temperature shown.",
       "Sanitise the packet and scissors before opening it.",
       "Sprinkle or pour the yeast in.",
       "Fit the airlock.",

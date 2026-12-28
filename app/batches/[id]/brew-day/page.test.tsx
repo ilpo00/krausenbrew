@@ -41,7 +41,7 @@ describe("brew-day page", () => {
     const body = buildBatchBody({ recipeId: "r1", recipe: recipe(), equipment: EQUIPMENT, waterProfiles: WATER })!;
     const ticked = generateSteps(body.recipe_snapshot.recipe, body.calc_snapshot).map((step) => step.id);
     const page = renderToStaticMarkup(await BrewDayPage({ params: Promise.resolve({ id: "b1" }) }));
-    const checklist = renderToStaticMarkup(<Checklist body={{ ...body, ticked }} batchId="b1" onToggle={() => undefined} />);
+    const checklist = renderToStaticMarkup(<Checklist body={{ ...body, ticked }} batchId="b1" onToggle={() => undefined} onGrainTemperature={() => undefined} />);
     expect(checklist).toContain('type="checkbox"');
     expect(page + checklist).not.toContain("--level");
   });

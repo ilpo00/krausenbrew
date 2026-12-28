@@ -32,6 +32,8 @@ import { stepName } from "./mash-section";
 import { TEXT, withUnit } from "./messages";
 import { STAGE_LABEL } from "./misc-section";
 import { numberRows } from "./number-rows";
+import { WarningsList } from "./warnings-list";
+import { recipeWarnings } from "../../../lib/recipe/warnings";
 import { USE_LABEL, dryHopText, fermentableFacts } from "./recipe-view";
 import { useBrew, type BrewInput, type BrewRun } from "./use-brew";
 import { ResultTables, STAGES } from "./water-section";
@@ -388,6 +390,10 @@ export function RecipeReading({ body, numbers, styleOptions, equipment, waterPro
               <p className={styles.notes}>{body.notes}</p>
             </>
           )}
+          <WarningsList
+            warnings={recipeWarnings(body, equipment.find((profile) => profile.id === body.equipmentProfileId)?.body ?? null, numbers)}
+            className={styles.warnings}
+          />
           <BrewArea canBrew={numbers !== null} readOnly={readOnly} run={run} />
         </div>
       </div>

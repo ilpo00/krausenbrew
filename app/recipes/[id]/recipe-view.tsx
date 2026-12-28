@@ -38,6 +38,8 @@ import { FermentationSection, type FermentationActions } from "./fermentation-se
 import { MashSection, type MashActions } from "./mash-section";
 import { MiscSection, type MiscActions } from "./misc-section";
 import { numberRows } from "./number-rows";
+import { WarningsList } from "./warnings-list";
+import { recipeWarnings, type Warning } from "../../../lib/recipe/warnings";
 import { TasteSection } from "./taste-section";
 import { WaterSection } from "./water-section";
 import { TEXT, moveLabel, withUnit } from "./messages";
@@ -148,6 +150,7 @@ function LineItem({
   actions,
   panel,
   lines,
+  warnings,
 }: {
   kind: LineKind;
   line: Line;
@@ -155,6 +158,7 @@ function LineItem({
   count: number;
   actions: Actions;
   panel: React.ReactNode;
+  warnings: Warning[];
   lines?: LineState;
 }) {
   const setSelect = (patch: Partial<Line>) => actions.edit((body) => updateLine(body, kind, line.id, patch), "now");
@@ -317,6 +321,11 @@ function LineItem({
           </LineActions>
         </>
       )}
+      {warnings.map((warning) => (
+        <p key={warning.id} className={styles.lineWarning}>
+          {warning.text}
+        </p>
+      ))}
       {open && panel}
     </li>
   );
@@ -329,6 +338,7 @@ function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
   const { title, add, type } = SECTION[kind];
   const lines: Line[] = body[kind];
   const dryHop = kind === "hops" ? dryHopSummary(body.hops, body.batchSizeL, style?.name) : null;
+  const warnings = recipeWarnings(body, equipmentBody, null);
   return (
     <section aria-labelledby={`${kind}-title`} className={styles.group}>
       <h2 id={`${kind}-title`} className={styles.subtitle}>
@@ -345,6 +355,7 @@ function Section({ kind, props }: { kind: LineKind; props: ViewProps }) {
               count={lines.length}
               actions={actions}
               lines={lineState}
+              warnings={warnings.filter((warning) => warning.lineId === line.id)}
               panel={
                 substituting?.id === line.id && kind !== "yeasts" ? (
                   <SubstitutePanel
@@ -421,6 +432,7 @@ function Row({ id, label, value, fit, note, children }: { id: string; label: str
 export function RecipeView(props: ViewProps) {
   const { body, styleOptions, equipment, numbers, actions } = props;
   const fits = styleFits(numbers, styleOptions.find((style) => style.id === body.styleId)?.body);
+  const warnings = recipeWarnings(body, equipment.find((profile) => profile.id === body.equipmentProfileId)?.body ?? null, numbers);
   const attenuation = attenuationInfo(body, equipment.find((profile) => profile.id === body.equipmentProfileId)?.body ?? null);
   const anyUnverified = [...body.fermentables, ...body.hops, ...body.yeasts].some((line) => line.verified === false);
   const [scale, setScale] = useState(IDLE);
@@ -567,6 +579,7 @@ export function RecipeView(props: ViewProps) {
           ))}
         </dl>
         {!numbers && equipment.length > 0 && <p className={styles.help}>{TEXT.needMore}</p>}
+        <WarningsList warnings={warnings} className={styles.warnings} titleClassName={styles.warningsTitle} />
         {numbers && (
           <button type="button" id={fitTargetButtonId} className={styles.secondary} onClick={() => actions.openFitTarget()}>
             {TEXT.fitTarget}

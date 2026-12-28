@@ -1,12 +1,32 @@
 # Brew day
 
-Brew day (#17): `/batches/<id>/brew-day` (signed in) is a separate surface in `app/batches/[id]/brew-day/`, linked once from the batch page. `generateSteps` in `lib/batch/brew-day.ts` turns the frozen `recipe_snapshot` and `calc_snapshot` into ordered steps with stable ids (`mash-water`, `grain`, `grain-extract`, `late-<lineId>`, `pitch`, `ferm-<stepId>`, `hop-<lineId>`, `misc-<lineId>`); it computes nothing and states no gravity but the expected OG. Ticked step ids are the optional `ticked` array in the batch body (no migration; ids no longer in the list are ignored) and save through the outbox like other batch edits, so they work offline. `useWakeLock` keeps the screen on and re-acquires on `visibilitychange` (the `/serving` display, [Serving](serving.md), imports it from here); there are no timers. Core ESLint `no-restricted-imports` blocks (`eslint.config.mjs`) stop the folder importing `app/recipes/`, `batch-view` or `batch-editor` and stop `app/recipes/` importing the folder; `lib/isolation-rule.test.ts` proves it. It takes the same `doc:batch:<id>` lock as the batch page (#81): a read-only tab shows the notice and disabled tick boxes (`app/batches/[id]/brew-day/brew-day-lock.test.tsx`, `e2e/brew-day-two-tabs.spec.ts`, which also checks that a batch tab and a brew-day tab exclude each other). `e2e/brew-day.spec.ts` skips its signed-in tests without Supabase env vars and runs in the `supabase` CI job.
+Brew day (#17): `/batches/<id>/brew-day` (signed in) is a separate surface in `app/batches/[id]/brew-day/`, linked once from the batch page. `generateSteps` in `lib/batch/brew-day.ts` turns the frozen `recipe_snapshot` and `calc_snapshot` into ordered steps with stable ids (`mash-water`, `grain`, `grain-extract`, `late-<lineId>`, `pitch`, `ferm-<stepId>`, `hop-<lineId>`, `misc-<lineId>`); it states no gravity but the expected OG. Its one calculation is the strike temperature, from `brew-calc`. Ticked step ids are the optional `ticked` array in the batch body (no migration; ids no longer in the list are ignored) and save through the outbox like other batch edits, so they work offline. `useWakeLock` keeps the screen on and re-acquires on `visibilitychange` (the `/serving` display, [Serving](serving.md), imports it from here); there are no timers. Core ESLint `no-restricted-imports` blocks (`eslint.config.mjs`) stop the folder importing `app/recipes/`, `batch-view` or `batch-editor` and stop `app/recipes/` importing the folder; `lib/isolation-rule.test.ts` proves it. It takes the same `doc:batch:<id>` lock as the batch page (#81): a read-only tab shows the notice and disabled tick boxes (`app/batches/[id]/brew-day/brew-day-lock.test.tsx`, `e2e/brew-day-two-tabs.spec.ts`, which also checks that a batch tab and a brew-day tab exclude each other). `e2e/brew-day.spec.ts` skips its signed-in tests without Supabase env vars and runs in the `supabase` CI job.
 
 The hop-stand step title reads `Whirlpool: <hop> for <n> min at <temp>` (the hop line's use id stays `hopStand`; recipe view, creator preview, starter page and workbench label it "Whirlpool" too).
 
 Step order (#250): `mash-water`; `grain` (mash and steep fermentables with kg, omitted when none); mash steps (a first mash step with no time reads "for 60 min", the default, without changing the stored snapshot; later steps with no time show none) and mash misc; `sparge`; `pre-boil`; first wort hops; `grain-extract` (extract fermentables, only when present); `boil`; boil hops and misc by time; `late-<lineId>` ("Add <name> <amount> at flameout", every late fermentable, because the body stores no fermentable time); whirlpool; `chill`; `record-og`; `pitch` (yeast names; its id is unchanged, it now follows the OG reading); the first `ferm-<stepId>` (the primary); dry hops (`hop-<lineId>`, detail "At the end of primary", because the body has no dry-hop day; straight after `pitch` when the recipe has no fermentation steps); the other `ferm-<stepId>` ("<name>: <temp> °C for <n> days", recipe order); fermentation and packaging misc. Fermentable masses use `kgAmount` (2 decimals, #249; a small mass never reads 0). Old ticks on ids still in the list stay ticked.
 
 Step copy (#280): `lib/batch/brew-day-copy.ts` holds `STEP_COPY`, a plain title, one help sentence and "Show me how" lines per kind of step. `stepCopy(id, recipe)` looks it up; it needs the recipe because `hop-` and `misc-` ids do not say which use or stage they are. The copy holds no numbers (amounts, temperatures and times stay in the step titles and details); the v2 view below shows it, v1 does not. A new step kind in `generateSteps` needs a copy entry. Tests: `lib/batch/brew-day-copy.test.ts`.
+
+## Temperatures
+
+Every step that heats, cools or pitches shows a temperature in its title and, in v2, under the big figure (`Step.temperature`; `caption` replaces the title line there when the line would only repeat the figure). Constants are in `packages/brew-calc/src/temperatures.ts`.
+
+| Step | Temperature |
+|---|---|
+| Mash water | Strike temperature: Palmer's formula with mash water (dead space included) over mashed grain. No mashed grain, no temperature |
+| Sparge | 75 °C |
+| Mash steps, fermentation steps | The recipe's |
+| Boil | 100 °C |
+| Whirlpool | The line's, else 90 °C, which is what the IBU calculation assumes |
+| Chill, pitch, dry hop | The first fermentation step's, else 19 °C |
+| Gravity samples | Cool to 20 °C |
+
+The brewer can set the grain temperature (0 to 40 °C, default 20) on the mash water step; it is the optional `grainTemperatureC` in the batch body (no migration) and only changes the strike temperature. The formula does not model heat lost to the kettle.
+
+## Changing the recipe during a brew
+
+Not supported. A batch holds a frozen copy of the recipe, so later edits, including hop amounts and times, do not reach it. The workaround is to edit the recipe and press Brew this again, which makes a second batch with nothing ticked.
 
 ## v2: one step at a time (#281)
 

@@ -47,6 +47,11 @@ describe("validateBatchBody", () => {
     expect(STATUS_LABELS).toEqual({ planned: "Planned", brewing: "Brewing", fermenting: "Fermenting", done: "Finished" });
   });
 
+  it("accepts a grain temperature from 0 to 40 and rejects others", () => {
+    for (const grainTemperatureC of [0, 18.5, 40]) expect(validateBatchBody({ ...valid(), grainTemperatureC })).toBe(true);
+    for (const grainTemperatureC of [-1, 41, "20", Number.NaN]) expect(validateBatchBody({ ...valid(), grainTemperatureC })).toBe(false);
+  });
+
   it("accepts ticked step ids, an empty list and a missing field", () => {
     expect(validateBatchBody({ ...valid(), ticked: ["mash-water", "hop-h1"] })).toBe(true);
     expect(validateBatchBody({ ...valid(), ticked: [] })).toBe(true);

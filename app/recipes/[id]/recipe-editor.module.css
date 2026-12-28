@@ -815,3 +815,29 @@ body:has(.ground) {
     cursor: pointer;
   }
 }
+
+.warnings {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius-card);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: var(--text-sm);
+}
+
+.warnings ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+}
+
+.warningsTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.lineWarning {
+  margin: var(--space-2) 0 0;
+  color: var(--warn);
+  font-size: var(--text-sm);
+}

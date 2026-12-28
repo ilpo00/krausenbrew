@@ -41,7 +41,7 @@ const count = (haystack: string, needle: string) => haystack.split(needle).lengt
 const shared = { batchId: "b1", writable: true, view: { text: "Saved", signIn: false }, localStoreFailed: false, lockNotice: null };
 
 const open = (ticked: string[], body: BatchBody = BODY) =>
-  renderToStaticMarkup(<StepByStep {...shared} body={{ ...body, ticked }} headingRef={{ current: null }} onToggle={() => undefined} />);
+  renderToStaticMarkup(<StepByStep {...shared} body={{ ...body, ticked }} headingRef={{ current: null }} onToggle={() => undefined} onGrainTemperature={() => undefined} />);
 const openAt = (id: string) => open(IDS.filter((other) => other !== id));
 
 function view(props: Partial<ComponentProps<typeof StepView>> = {}) {
@@ -59,6 +59,7 @@ function view(props: Partial<ComponentProps<typeof StepView>> = {}) {
       onDone={noop}
       onNotDone={noop}
       onUndo={noop}
+      onGrainTemperature={noop}
       {...props}
     />,
   );
@@ -76,7 +77,7 @@ describe("v2 step view", () => {
       expect(decode(html)).toMatch(new RegExp(`<h1[^>]*>${copy.title}</h1>`));
       expect(html).toContain(`aria-label="Step ${index + 1} of ${STEPS.length}, all steps"`);
       expect(text(html)).toContain(`${index + 1} of ${STEPS.length}`);
-      expect(text(html).split("\n").filter((line) => line === step.title)).toHaveLength(1);
+      expect(text(html).split("\n").filter((line) => line === step.title)).toHaveLength(step.caption ? 0 : 1);
       for (const detail of step.details) expect(text(html)).toContain(detail);
       expect(text(html)).toContain(copy.help);
       for (const line of copy.how) expect(text(html)).toContain(line);

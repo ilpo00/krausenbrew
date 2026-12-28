@@ -30,6 +30,8 @@ export const TEXT = {
   notDone: "Mark as not done",
   undo: "Undo",
   allDone: "All steps are done",
+  grainTemperature: "Grain temperature, °C",
+  grainTemperatureError: (min: number, max: number) => `Enter a number from ${min} to ${max}.`,
 } as const;
 
 export type StatusView = { text: string; signIn: boolean };

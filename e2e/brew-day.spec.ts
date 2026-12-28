@@ -135,7 +135,7 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { name: /Brew day checklist: Batch log ale/, level: 1 })).toBeFocused();
     await expect(page.getByRole("link", { name: "Back to the batch" })).toHaveAttribute("href", `/batches/${batchId}`);
 
-    const titles = await page.locator("ol > li label").allTextContents();
+    const titles = await page.locator("ol > li > label").allTextContents();
     expect(titles[0]).toMatch(/^Fill the mash water: \d+(\.\d)?\s*L/);
     expect(titles[1]).toMatch(/^Add the grain/);
     expect(titles[2]).toMatch(/^Mash at 66\s*°C/);
