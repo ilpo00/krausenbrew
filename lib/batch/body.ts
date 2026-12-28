@@ -9,6 +9,8 @@ export const SCHEMA_VERSION = 1;
 export const TABLE = "batch";
 export const MAX_NOTES_LENGTH = 10_000;
 export const MAX_TICKED = 200;
+export const GRAIN_TEMPERATURE_MIN_C = 0;
+export const GRAIN_TEMPERATURE_MAX_C = 40;
 
 export const STATUSES = ["planned", "brewing", "fermenting", "done"] as const;
 export type BatchStatus = (typeof STATUSES)[number];
@@ -42,6 +44,7 @@ export type BatchBody = {
   recipe_snapshot: RecipeSnapshot;
   calc_snapshot: CalcSnapshot;
   ticked?: string[];
+  grainTemperatureC?: number;
   archived?: boolean;
   finishedFrom?: OpenStatus;
 };
@@ -56,6 +59,10 @@ export function validDate(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+export function validGrainTemperature(value: unknown): value is number {
+  return typeof value === "number" && value >= GRAIN_TEMPERATURE_MIN_C && value <= GRAIN_TEMPERATURE_MAX_C;
 }
 
 function validWaterProfile(value: unknown): boolean {
@@ -92,6 +99,7 @@ export function validateBatchBody(input: unknown): input is BatchBody {
     if (!Array.isArray(input.ticked) || input.ticked.length > MAX_TICKED) return false;
     if (!input.ticked.every((id) => typeof id === "string")) return false;
   }
+  if (input.grainTemperatureC !== undefined && !validGrainTemperature(input.grainTemperatureC)) return false;
   if (input.archived !== undefined && typeof input.archived !== "boolean") return false;
   if (input.finishedFrom !== undefined && !(OPEN_STATUSES as readonly unknown[]).includes(input.finishedFrom)) return false;
   return validRecipeSnapshot(input.recipe_snapshot) && validCalcSnapshot(input.calc_snapshot);

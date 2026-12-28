@@ -23,3 +23,16 @@ Three personas, `docs/v2/user-testing/personas.md`, on `7ab15df`, local build, n
 | 17 | Way back to the old look is hidden under Account "Details" | Fixed, #336 |
 
 Not tested: the real recipe model, Google sign-in, real phones, Safari, Linux fonts, a screen reader, full keyboard-only journeys, wake lock, offline recovery, session expiry, the tap display, print, library edit and delete, data download, account deletion, performance.
+
+## Brew day run (2026-12-28)
+
+A scripted Playwright run of the three personas' brew day on a local build with local Supabase: Aino (starter pale ale, 390 px, new look, grain temperature, every step), Mikko (IPA with whirlpool and two mash steps, old look, edited the recipe after starting the batch), Laura (abandoned a batch after three steps and started another, 360 px, new look). All three finished. No horizontal scroll. No real phone, wake lock or timed wait was tested.
+
+| # | Finding | State |
+|---|---|---|
+| 18 | No strike or sparge temperature; whirlpool, chill and pitch often had none | Fixed here |
+| 19 | A running batch cannot take a changed hop amount or schedule | Open |
+| 20 | An abandoned batch stays "Planned" beside the new one, and the dashboard shows two identical rows | Open |
+| 21 | No timers: the brewer times the mash, boil and hop additions elsewhere | Open |
+| 22 | A finished brew day still leaves the batch "Planned" (finding 7) | Open |
+

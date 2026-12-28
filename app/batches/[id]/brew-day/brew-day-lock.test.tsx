@@ -18,7 +18,7 @@ function page(writable: boolean) {
     <>
       {!writable && <LockNotice progress="idle" hasBatch onTakeOver={() => undefined} />}
       <ReadOnlyFrame writable={writable}>
-        <Checklist body={body()} batchId="b1" onToggle={() => undefined} />
+        <Checklist body={body()} batchId="b1" onToggle={() => undefined} onGrainTemperature={() => undefined} />
       </ReadOnlyFrame>
     </>,
   );

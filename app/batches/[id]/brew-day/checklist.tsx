@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { BatchBody } from "../../../../lib/batch/body";
 import { generateSteps } from "../../../../lib/batch/brew-day";
+import { GrainTemperature } from "./grain-temperature";
 import { TEXT } from "./messages";
 import styles from "./brew-day.module.css";
 
@@ -8,10 +9,11 @@ type Props = {
   body: BatchBody;
   batchId: string;
   onToggle: (stepId: string, checked: boolean) => void;
+  onGrainTemperature: (value: number) => void;
 };
 
-export function Checklist({ body, batchId, onToggle }: Props) {
-  const steps = generateSteps(body.recipe_snapshot.recipe, body.calc_snapshot);
+export function Checklist({ body, batchId, onToggle, onGrainTemperature }: Props) {
+  const steps = generateSteps(body.recipe_snapshot.recipe, body.calc_snapshot, body.grainTemperatureC);
   const ticked = new Set(body.ticked ?? []);
   const done = steps.filter((step) => ticked.has(step.id)).length;
   return (
@@ -42,6 +44,9 @@ export function Checklist({ body, batchId, onToggle }: Props) {
                 ))}
               </span>
             </label>
+            {step.id === "mash-water" && step.temperature && (
+              <GrainTemperature value={body.grainTemperatureC} className={styles.help} onChange={onGrainTemperature} />
+            )}
             {(step.id === "record-og" || step.id === "pre-boil") && (
               <Link className={styles.link} href={`/batches/${batchId}#readings-title`}>
                 {TEXT.readings}

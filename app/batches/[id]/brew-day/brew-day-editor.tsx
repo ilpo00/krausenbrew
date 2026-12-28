@@ -60,6 +60,13 @@ export function BrewDayEditor({ ui, userId, batchId, server }: Props) {
     [edit],
   );
 
+  const setGrainTemperature = useCallback(
+    (grainTemperatureC: number) => {
+      edit((current) => ({ ...current, grainTemperatureC }), "now");
+    },
+    [edit],
+  );
+
   if (deleted) {
     return (
       <>
@@ -100,6 +107,7 @@ export function BrewDayEditor({ ui, userId, batchId, server }: Props) {
         lockNotice={writable ? null : <LockNotice progress={progress} hasBatch onTakeOver={takeOver} />}
         headingRef={headingRef}
         onToggle={toggle}
+        onGrainTemperature={setGrainTemperature}
       />
     );
   }
@@ -138,7 +146,7 @@ export function BrewDayEditor({ ui, userId, batchId, server }: Props) {
       </p>
       {!writable && <p className={styles.help}>{LOCK_TEXT.readOnlyCue}</p>}
       <ReadOnlyFrame writable={writable}>
-        <Checklist body={body} batchId={batchId} onToggle={toggle} />
+        <Checklist body={body} batchId={batchId} onToggle={toggle} onGrainTemperature={setGrainTemperature} />
       </ReadOnlyFrame>
     </>
   );

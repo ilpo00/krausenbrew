@@ -7,6 +7,7 @@ import { stepCopy } from "../../../../lib/batch/brew-day-copy";
 import { LOCK_TEXT, ReadOnlyFrame } from "../../../../lib/batch/lock-notice";
 import { NBSP } from "../../../../lib/recipe/fields";
 import { beerColour, beerTone } from "../../../../lib/recipe/workbench";
+import { GrainTemperature } from "./grain-temperature";
 import { TEXT, type StatusView } from "./messages";
 import styles from "./step-view.module.css";
 
@@ -27,6 +28,7 @@ type Props = {
   onDone: (stepId: string) => void;
   onNotDone: (stepId: string) => void;
   onUndo: () => void;
+  onGrainTemperature: (value: number) => void;
 };
 
 const LIST_ID = "all-steps";
@@ -74,7 +76,7 @@ function BigFigure({ amount }: { amount: string }) {
 
 export function StepView(props: Props) {
   const { body, batchId, steps, currentId, canUndo, listOpen, writable, view, localStoreFailed, lockNotice, headingRef } = props;
-  const { onToggleList, onChoose, onDone, onNotDone, onUndo } = props;
+  const { onToggleList, onChoose, onDone, onNotDone, onUndo, onGrainTemperature } = props;
   const ticked = new Set(body.ticked ?? []);
   const index = steps.findIndex((step) => step.id === currentId);
   const step = index === -1 ? null : steps[index];
@@ -136,7 +138,17 @@ export function StepView(props: Props) {
             {title}
           </h1>
           {step?.amount && <BigFigure amount={step.amount} />}
-          {step && step.title !== title && <p className={styles.line}>{step.title}</p>}
+          {step?.temperature && (
+            <p className={styles.temperature} data-testid="step-temperature">
+              {step.caption ?? step.temperature}
+            </p>
+          )}
+          {step && !step.caption && step.title !== title && <p className={styles.line}>{step.title}</p>}
+          {step?.id === "mash-water" && step.temperature && (
+            <ReadOnlyFrame writable={writable}>
+              <GrainTemperature value={body.grainTemperatureC} className={styles.line} onChange={onGrainTemperature} />
+            </ReadOnlyFrame>
+          )}
           {step && step.details.length > 0 && (
             <ul className={step.amount ? styles.details : styles.mainDetails}>
               {step.details.map((detail, position) => (

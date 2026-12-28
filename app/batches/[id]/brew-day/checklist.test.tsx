@@ -29,7 +29,7 @@ function findAll(node: ReactNode, match: (element: ReactElement<Record<string, u
   return [...own, ...findAll(element.props.children as ReactNode, match)];
 }
 
-const html = (ticked?: string[]) => renderToStaticMarkup(<Checklist body={body(ticked)} batchId="b1" onToggle={() => undefined} />);
+const html = (ticked?: string[]) => renderToStaticMarkup(<Checklist body={body(ticked)} batchId="b1" onToggle={() => undefined} onGrainTemperature={() => undefined} />);
 
 describe("Checklist", () => {
   it("renders every step as a checkbox with a visible label", () => {
@@ -37,13 +37,13 @@ describe("Checklist", () => {
     const steps = generateSteps(b.recipe_snapshot.recipe, b.calc_snapshot);
     const markup = html();
     expect(markup.match(/type="checkbox"/g)).toHaveLength(steps.length);
-    expect(markup.match(/<label/g)).toHaveLength(steps.length);
+    expect(markup.match(/<label/g)).toHaveLength(steps.length + 1);
     for (const step of steps) expect(markup).toContain(step.title.replace("&", "&amp;"));
   });
 
   it("calls the tick action with the step id and the new state", () => {
     const onToggle = vi.fn();
-    const tree = Checklist({ body: body(), batchId: "b1", onToggle });
+    const tree = Checklist({ body: body(), batchId: "b1", onToggle, onGrainTemperature: () => undefined });
     const boxes = findAll(tree, (element) => element.type === "input");
     (boxes[2].props.onChange as (event: { target: { checked: boolean } }) => void)({ target: { checked: true } });
     expect(onToggle).toHaveBeenCalledExactlyOnceWith("mash", true);
@@ -63,7 +63,7 @@ describe("Checklist", () => {
   it("lists the dry hop of the Citra starter before its warm finish", () => {
     const citra = starters.find((starter) => starter.slug === "citra-pale-ale")!;
     const next = buildBatchBody({ recipeId: "r1", recipe: { ...starterToBody(citra), equipmentProfileId: base.equipmentProfileId }, equipment: EQUIPMENT, waterProfiles: WATER })!;
-    const text = renderToStaticMarkup(<Checklist body={next} batchId="b1" onToggle={() => undefined} />);
+    const text = renderToStaticMarkup(<Checklist body={next} batchId="b1" onToggle={() => undefined} onGrainTemperature={() => undefined} />);
     expect(text.indexOf("Primary: ")).toBeLessThan(text.indexOf("Dry hop: "));
     expect(text.indexOf("Dry hop: ")).toBeLessThan(text.indexOf("Warm finish: "));
   });

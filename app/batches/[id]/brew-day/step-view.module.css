@@ -346,3 +346,10 @@
   text-decoration: line-through;
   cursor: not-allowed;
 }
+
+.temperature {
+  margin: 0;
+  font-family: var(--font-num);
+  font-size: 2rem;
+  line-height: 1.2;
+}
