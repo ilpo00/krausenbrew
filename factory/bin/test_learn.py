@@ -25,6 +25,19 @@ def fields(**over):
     return {k: v for k, v in base.items() if v is not None}
 
 
+class NextNumberTest(unittest.TestCase):
+    def test_counts_entries_of_other_job_worktrees(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            main = Path(tmp)
+            for checkout, name in ((main, "001-a.md"), (main / ".worktrees" / "job-a", "002-b.md"),
+                                   (main / ".worktrees" / "job-b", "004-c.md")):
+                folder = checkout / "factory" / "learning"
+                folder.mkdir(parents=True)
+                (folder / name).write_text("")
+            self.assertEqual(learn.next_number(main / ".worktrees" / "job-a"), 5)
+            self.assertEqual(learn.next_number(main), 5)
+
+
 class ValidateTest(unittest.TestCase):
     def errors(self, **over):
         return learn.validate(fields(**over), "A lesson.")

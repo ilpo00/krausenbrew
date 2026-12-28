@@ -46,6 +46,18 @@ other jobs.
    you know the history. The feedback comes before the reviews and the spec
    where they disagree.
 
+## This machine is shared
+
+- Never print a process's arguments or environment (`pgrep -fl`, `ps e`, `env`,
+  `printenv`): the shell holds secrets and the output is kept in the transcript.
+  Find your own server by its port with `lsof -tiTCP:<port> -sTCP:LISTEN`.
+- Put temporary files in a folder of your own, named after the job, inside the
+  scratchpad. Other jobs write to the same scratchpad.
+- A script that edits files takes absolute paths under your worktree.
+- Start the local Supabase stack only from the main checkout: a job worktree is
+  removed later and takes the stack's mounted email templates with it. Don't
+  stop a stack you didn't start.
+
 ## Build
 
 - Run `cd <worktree> && git branch --show-current` first. It must print the

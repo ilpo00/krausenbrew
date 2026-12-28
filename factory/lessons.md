@@ -42,3 +42,8 @@ spec writers read it.
 - When a select changes what another field means, set that field in the same edit and remount its input (036)
 - An action that needs the server's copy sends the save and waits; it never refuses and tells the user to wait for a status (037)
 - A restyled page must put what the user came to change near the top at phone width, not keep the old section order (038)
+- Find your own process by its port: a process listing with arguments or environment prints secrets into the transcript (039)
+- A ledger number is taken as soon as any job worktree uses it (040)
+- A script that edits files takes absolute worktree paths: the shell may not be where you think (041)
+- Start the shared local Supabase stack from the main checkout, never from a job worktree (042)
+- A spec that adds a default which changes a computed number is wrong until an existing source gives that value (043)
