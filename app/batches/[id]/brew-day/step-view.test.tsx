@@ -41,7 +41,7 @@ const count = (haystack: string, needle: string) => haystack.split(needle).lengt
 const shared = { batchId: "b1", writable: true, view: { text: "Saved", signIn: false }, localStoreFailed: false, lockNotice: null };
 
 const open = (ticked: string[], body: BatchBody = BODY) =>
-  renderToStaticMarkup(<StepByStep {...shared} body={{ ...body, ticked }} headingRef={{ current: null }} onToggle={() => undefined} onGrainTemperature={() => undefined} />);
+  renderToStaticMarkup(<StepByStep {...shared} body={{ ...body, ticked }} headingRef={{ current: null }} onToggle={() => undefined} onGrainTemperature={() => undefined} onChangeBody={() => undefined} />);
 const openAt = (id: string) => open(IDS.filter((other) => other !== id));
 
 function view(props: Partial<ComponentProps<typeof StepView>> = {}) {
@@ -59,6 +59,7 @@ function view(props: Partial<ComponentProps<typeof StepView>> = {}) {
       onDone={noop}
       onNotDone={noop}
       onUndo={noop}
+      onChangeBody={noop}
       onGrainTemperature={noop}
       {...props}
     />,

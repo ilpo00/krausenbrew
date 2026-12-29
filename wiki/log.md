@@ -73,3 +73,6 @@ The user chose to keep the lowest-step rule ([[fg-multi-step-mash]]). No engine 
 
 ## [2026-12-27] decision | UI v2 direction "Pour"
 [[design-direction]] amended: the user delegated the pick; direction A, built behind a `ui` cookie, off by default.
+
+## [2026-12-28] decision | batch changes during a brew
+New [[batch-changes]]: the user chose recording plus suggestions; snapshots stay frozen, `brewedHops` is stored beside them.

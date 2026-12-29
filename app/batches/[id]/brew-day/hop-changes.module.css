@@ -1,0 +1,85 @@
+.panel summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.fields,
+.check {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+}
+
+.check p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.fields label,
+.check label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.fields :is(input, select),
+.check input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 18rem;
+  min-height: 48px;
+  padding: 0 0.75rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-input);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.fields button,
+.check button {
+  min-height: 48px;
+  padding: 0 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: 2px solid currentColor;
+  border-radius: 24px;
+  cursor: pointer;
+}
+
+.fields button:disabled,
+.check button:disabled {
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.check ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

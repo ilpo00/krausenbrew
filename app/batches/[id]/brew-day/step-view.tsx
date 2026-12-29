@@ -3,10 +3,12 @@ import type { CSSProperties, ReactNode, RefObject } from "react";
 import { ebcToSrm } from "@krausenbrew/brew-calc";
 import type { BatchBody } from "../../../../lib/batch/body";
 import type { Step } from "../../../../lib/batch/brew-day";
+import { brewedRecipe } from "../../../../lib/batch/changes";
 import { stepCopy } from "../../../../lib/batch/brew-day-copy";
 import { LOCK_TEXT, ReadOnlyFrame } from "../../../../lib/batch/lock-notice";
 import { NBSP } from "../../../../lib/recipe/fields";
 import { beerColour, beerTone } from "../../../../lib/recipe/workbench";
+import { AddHop, BitternessCheck, ChangeHop, type ChangeBody } from "./hop-changes";
 import { GrainTemperature } from "./grain-temperature";
 import { TEXT, type StatusView } from "./messages";
 import styles from "./step-view.module.css";
@@ -29,6 +31,7 @@ type Props = {
   onNotDone: (stepId: string) => void;
   onUndo: () => void;
   onGrainTemperature: (value: number) => void;
+  onChangeBody: ChangeBody;
 };
 
 const LIST_ID = "all-steps";
@@ -76,11 +79,11 @@ function BigFigure({ amount }: { amount: string }) {
 
 export function StepView(props: Props) {
   const { body, batchId, steps, currentId, canUndo, listOpen, writable, view, localStoreFailed, lockNotice, headingRef } = props;
-  const { onToggleList, onChoose, onDone, onNotDone, onUndo, onGrainTemperature } = props;
+  const { onToggleList, onChoose, onDone, onNotDone, onUndo, onGrainTemperature, onChangeBody } = props;
   const ticked = new Set(body.ticked ?? []);
   const index = steps.findIndex((step) => step.id === currentId);
   const step = index === -1 ? null : steps[index];
-  const copy = step ? stepCopy(step.id, body.recipe_snapshot.recipe) : undefined;
+  const copy = step ? stepCopy(step.id, brewedRecipe(body)) : undefined;
   const title = step ? (copy?.title ?? step.title) : TEXT.allDone;
   const isTicked = step !== null && ticked.has(step.id);
   const srm = ebcToSrm(body.calc_snapshot.numbers.ebc);
@@ -157,6 +160,13 @@ export function StepView(props: Props) {
             </ul>
           )}
           {copy && <p className={styles.help}>{copy.help}</p>}
+          {step && (step.id === "boil" || step.id.startsWith("hop-")) && (
+            <ReadOnlyFrame writable={writable}>
+              <BitternessCheck body={body} onChange={onChangeBody} />
+              <ChangeHop body={body} stepId={step.id} onChange={onChangeBody} />
+              <AddHop body={body} onChange={onChangeBody} />
+            </ReadOnlyFrame>
+          )}
           {step && (step.id === "record-og" || step.id === "pre-boil") && (
             <Link className={styles.link} href={`/batches/${batchId}#readings-title`}>
               {TEXT.readings}

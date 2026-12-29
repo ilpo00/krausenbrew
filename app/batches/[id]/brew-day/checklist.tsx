@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { BatchBody } from "../../../../lib/batch/body";
 import { generateSteps } from "../../../../lib/batch/brew-day";
+import { brewedRecipe } from "../../../../lib/batch/changes";
+import { AddHop, BitternessCheck, ChangeHop, type ChangeBody } from "./hop-changes";
 import { GrainTemperature } from "./grain-temperature";
 import { TEXT } from "./messages";
 import styles from "./brew-day.module.css";
@@ -10,10 +12,11 @@ type Props = {
   batchId: string;
   onToggle: (stepId: string, checked: boolean) => void;
   onGrainTemperature: (value: number) => void;
+  onChangeBody: ChangeBody;
 };
 
-export function Checklist({ body, batchId, onToggle, onGrainTemperature }: Props) {
-  const steps = generateSteps(body.recipe_snapshot.recipe, body.calc_snapshot, body.grainTemperatureC);
+export function Checklist({ body, batchId, onToggle, onGrainTemperature, onChangeBody }: Props) {
+  const steps = generateSteps(brewedRecipe(body), body.calc_snapshot, body.grainTemperatureC);
   const ticked = new Set(body.ticked ?? []);
   const done = steps.filter((step) => ticked.has(step.id)).length;
   return (
@@ -25,6 +28,7 @@ export function Checklist({ body, batchId, onToggle, onGrainTemperature }: Props
       <p className={styles.help} role="status">
         {TEXT.progress(done, steps.length)}
       </p>
+      <BitternessCheck body={body} onChange={onChangeBody} />
       <ol className={styles.steps}>
         {steps.map((step) => (
           <li key={step.id} className={styles.step}>
@@ -47,6 +51,8 @@ export function Checklist({ body, batchId, onToggle, onGrainTemperature }: Props
             {step.id === "mash-water" && step.temperature && (
               <GrainTemperature value={body.grainTemperatureC} className={styles.help} onChange={onGrainTemperature} />
             )}
+            <ChangeHop body={body} stepId={step.id} onChange={onChangeBody} />
+            {step.id === "boil" && <AddHop body={body} onChange={onChangeBody} />}
             {(step.id === "record-og" || step.id === "pre-boil") && (
               <Link className={styles.link} href={`/batches/${batchId}#readings-title`}>
                 {TEXT.readings}

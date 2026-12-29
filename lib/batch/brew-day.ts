@@ -30,6 +30,7 @@ function fermentableText(line: FermentableLine): string {
 }
 
 function hopStep(line: HopLine, title: string, details: string[]): Step {
+  if (line.massG === 0) return { id: `hop-${line.id}`, title: `Leave out ${line.name}`, details: [] };
   return { id: `hop-${line.id}`, title, details, amount: hopAmount(line.massG) };
 }
 
