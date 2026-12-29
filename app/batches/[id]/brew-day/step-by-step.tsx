@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { BatchBody } from "../../../../lib/batch/body";
 import { generateSteps } from "../../../../lib/batch/brew-day";
+import { brewedRecipe } from "../../../../lib/batch/changes";
+import type { ChangeBody } from "./hop-changes";
 import type { StatusView } from "./messages";
 import { firstUnticked, lastToUndo, nextUnticked } from "./step-selection";
 import { StepView } from "./step-view";
@@ -17,11 +19,12 @@ type Props = {
   headingRef: RefObject<HTMLHeadingElement | null>;
   onToggle: (stepId: string, checked: boolean) => void;
   onGrainTemperature: (value: number) => void;
+  onChangeBody: ChangeBody;
 };
 
 export function StepByStep({ onToggle, ...props }: Props) {
   const { body, headingRef } = props;
-  const steps = generateSteps(body.recipe_snapshot.recipe, body.calc_snapshot, body.grainTemperatureC);
+  const steps = generateSteps(brewedRecipe(body), body.calc_snapshot, body.grainTemperatureC);
   const stepIds = steps.map((step) => step.id);
   const ticked = body.ticked ?? [];
   const [currentId, setCurrentId] = useState(() => firstUnticked(stepIds, ticked));

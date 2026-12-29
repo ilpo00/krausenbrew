@@ -1,3 +1,4 @@
+import { brewedRecipe } from "../../../../lib/batch/changes";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { buildShoppingList } from "../../../../lib/batch/shopping-list";
@@ -23,7 +24,7 @@ export default async function ShoppingListPage({ params }: { params: Promise<{ i
   const View = v2 ? ShoppingListViewV2 : ShoppingListView;
   const content =
     batch.status === "found" ? (
-      <View name={batch.body.recipe_snapshot.recipe.name} batchId={id} list={buildShoppingList(batch.body.recipe_snapshot.recipe)} />
+      <View name={batch.body.recipe_snapshot.recipe.name} batchId={id} list={buildShoppingList(brewedRecipe(batch.body))} />
     ) : (
       <>
         <h1 className={styles.title}>{TEXT.title}</h1>

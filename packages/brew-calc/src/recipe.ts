@@ -91,3 +91,47 @@ export function hopMassForSameIbu(
   const massG = target / perGram;
   return perGram > 0 && Number.isFinite(massG) ? massG : null;
 }
+
+/**
+ * Mass in grams of hop line `index` that brings the recipe's total IBU to `targetIbu`, every other
+ * line unchanged. Returns null for a missing line, a line that adds no bitterness, or a target the
+ * other lines already exceed.
+ *
+ * @formula massG = (target - IBU(other lines)) / IBU(line at 1 g), Tinseth IBU being linear in mass
+ * @catalogue 2.1
+ * @source Tinseth, Glenn's Hop Utilization Numbers (1997)
+ */
+export function hopMassForTotalIbu(recipe: Recipe, equipment: Equipment, index: number, targetIbu: number): number | null {
+  const line = recipe.hops[index];
+  if (!line || !Number.isFinite(targetIbu)) return null;
+  const ibuWith = (massG: number) =>
+    calculateRecipe({ ...recipe, hops: recipe.hops.map((h, i) => (i === index ? { ...h, massG } : h)) }, equipment).ibu;
+  const others = ibuWith(0);
+  const perGram = ibuWith(1) - others;
+  const massG = (targetIbu - others) / perGram;
+  return perGram > 0 && Number.isFinite(massG) && massG >= 0 ? massG : null;
+}
+
+/**
+ * Fewest whole minutes, up to `maxMin`, at which hop line `index` brings the total IBU to within
+ * `tolerance` of `targetIbu` or above. Returns null when `maxMin` is not enough.
+ *
+ * @formula smallest t in 0..maxMin with IBU(recipe with line at t) >= target - tolerance
+ * @catalogue 2.1
+ * @source Tinseth, Glenn's Hop Utilization Numbers (1997)
+ */
+export function hopMinutesForTotalIbu(
+  recipe: Recipe,
+  equipment: Equipment,
+  index: number,
+  targetIbu: number,
+  maxMin: number,
+  tolerance = 0.5,
+): number | null {
+  if (!recipe.hops[index]) return null;
+  for (let timeMin = 0; timeMin <= maxMin; timeMin += 1) {
+    const hops = recipe.hops.map((h, i) => (i === index ? { ...h, timeMin } : h));
+    if (calculateRecipe({ ...recipe, hops }, equipment).ibu >= targetIbu - tolerance) return timeMin;
+  }
+  return null;
+}
