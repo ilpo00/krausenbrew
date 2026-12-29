@@ -34,6 +34,19 @@ describe("recipeWarnings", () => {
     );
   });
 
+  it("flags volumes above what the equipment takes, only when a limit is set", () => {
+    const big = { ...base, batchSizeL: 40 };
+    expect(warn({ ...base, batchSizeL: 23 })).not.toContain("pre-boil-volume");
+    expect(warn(big)).toContain("pre-boil-volume");
+    const unlimited = { ...PRESET };
+    delete unlimited.maxPreBoilL;
+    expect(recipeWarnings(big, unlimited, computeNumbers(big, unlimited)).map((w) => w.id)).not.toContain("pre-boil-volume");
+    const small = { ...PRESET, maxPreBoilL: 10 };
+    expect(recipeWarnings(base, small, computeNumbers(base, small)).map((w) => w.id)).toEqual(
+      expect.arrayContaining(["pre-boil-volume", "mash-volume"]),
+    );
+  });
+
   it("flags quantities far outside normal use", () => {
     const hop = base.hops[0];
     expect(warn({ ...base, hops: [{ ...hop, use: "dryHop", massG: 1000 }] })).toContain("dry-hop");

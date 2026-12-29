@@ -59,6 +59,21 @@ describe("validateBody", () => {
   });
 });
 
+describe("largest pre-boil volume", () => {
+  const without = { ...PRESET };
+  delete without.maxPreBoilL;
+
+  it("is optional, and dropped when empty", () => {
+    expect(validateBody(without)).toEqual({ ok: true, body: without });
+    expect(validateBody({ ...PRESET, maxPreBoilL: null })).toEqual({ ok: true, body: without });
+  });
+
+  it.each([0, -1, 1001, "30", Number.NaN])("rejects %s", (value) => {
+    const checked = validateBody({ ...PRESET, maxPreBoilL: value });
+    expect(checked).toEqual({ ok: false, errors: { maxPreBoilL: true } });
+  });
+});
+
 describe("percent and fraction", () => {
   it("round-trips efficiency exactly", () => {
     expect(toDisplay("efficiency", 0.794)).toBe(79.4);

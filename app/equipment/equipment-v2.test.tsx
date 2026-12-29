@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { FIELDS, type EquipmentBody } from "../../lib/equipment/body";
+import { ALL_FIELDS, type EquipmentBody } from "../../lib/equipment/body";
 import { PRESET } from "../../lib/equipment/preset";
 import { previewVolumes } from "../../lib/equipment/preview";
 import type { StoredProfile } from "../../lib/equipment/repository";
@@ -69,26 +69,27 @@ describe("equipment form, new look", () => {
       'id="group-boil-and-transfer-content" hidden=""',
       'id="lossesL"',
       'id="boilOffLPerHour"',
+      'id="maxPreBoilL"',
       "Reset all to preset",
       'id="reset-help"',
     ].map((part) => html.indexOf(part));
     expect(order).not.toContain(-1);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(html.match(/aria-expanded="false"/g)).toHaveLength(2);
-    for (const field of FIELDS) {
+    for (const field of ALL_FIELDS) {
       const { label, unit, help } = FIELD_COPY[field];
       expect(html.split(`id="${field}"`)).toHaveLength(2);
       expect(html.split(`>${label}</label>`)).toHaveLength(2);
       expect(html).toContain(`>${unit}</span>`);
       expect(html).toContain(help.replace("'", "&#x27;"));
     }
-    expect(html.match(/>preset</g)).toHaveLength(7);
+    expect(html.match(/>preset</g)).toHaveLength(8);
   });
 
   it("shows the field count at the preset and the changed count otherwise", () => {
     const preset = form();
     expect(preset).toMatch(toggle("Mash", "3 values"));
-    expect(preset).toMatch(toggle("Boil and transfer", "2 values"));
+    expect(preset).toMatch(toggle("Boil and transfer", "3 values"));
 
     const changed = form({ ...PRESET, mashDeadSpaceL: 5, lossesL: 1, boilOffLPerHour: 3 });
     expect(changed).toMatch(toggle("Mash", "1 changed"));

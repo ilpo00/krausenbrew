@@ -8,6 +8,11 @@ export const FIELD_COPY: Record<EquipmentField, { label: string; unit: string; h
   mashRatioLPerKg: { label: "Mash thickness", unit: "L/kg", help: "Water added for each kilogram of grain." },
   grainAbsorptionLPerKg: { label: "Grain absorption", unit: "L/kg", help: "Water the grain soaks up and keeps." },
   efficiency: { label: "Efficiency", unit: "%", help: "The share of the grain's sugar that ends up in your wort." },
+  maxPreBoilL: {
+    label: "Largest pre-boil volume",
+    unit: "L",
+    help: "The most your kettle takes before the boil. Leave empty for no warning.",
+  },
 };
 
 export const MESSAGES = {

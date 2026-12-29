@@ -11,7 +11,7 @@ const fixture = JSON.parse(
 
 const profile = fixture.recipes.map((r) => r.equipment_profile).find((p) => p?.name === "Brew Monk 30L")!;
 
-const MAPPING: Record<keyof EquipmentBody, string> = {
+const MAPPING: Record<Exclude<keyof EquipmentBody, "maxPreBoilL">, string> = {
   lossesL: "trub_and_chiller_loss",
   boilOffLPerHour: "boil_loss",
   mashRatioLPerKg: "mash_thickness",
@@ -31,6 +31,10 @@ describe("Brew Monk 30L preset", () => {
   });
 
   it("has no field the fixture mapping does not cover", () => {
-    expect(Object.keys(PRESET).sort()).toEqual(Object.keys(MAPPING).sort());
+    expect(Object.keys(PRESET).sort()).toEqual([...Object.keys(MAPPING), "maxPreBoilL"].sort());
+  });
+
+  it("takes 30 L before the boil, the owner's figure and not from the fixture (#294)", () => {
+    expect(PRESET.maxPreBoilL).toBe(30);
   });
 });

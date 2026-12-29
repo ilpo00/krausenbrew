@@ -14,6 +14,7 @@
 | Dry hop | over 20 g/L |
 | Water salts, mash and sparge together | over 1 g/L |
 | Batch size against the equipment's | over 1.2 times |
+| Pre-boil volume, or mash water, against the largest pre-boil volume set on the equipment | above it; off when the field is empty. Grain displacement in the mash is not counted |
 | Sparge volume | below zero |
 | Bitterness, original gravity | over 120 IBU, over 1.100 |
 

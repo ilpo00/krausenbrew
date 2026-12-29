@@ -18,6 +18,7 @@ const PRESET_TEXT = {
   mashRatioLPerKg: "2.7",
   grainAbsorptionLPerKg: "1.043",
   efficiency: "79.4",
+  maxPreBoilL: "30",
 };
 
 function preBoilFor(boilOff: number): string {
@@ -339,7 +340,7 @@ test.describe("new look", () => {
     await page.reload();
     await expect(toggle(page, "Mash")).toHaveAttribute("aria-expanded", "false");
     await expect(toggle(page, "Mash")).toHaveAccessibleName("Mash 1 changed");
-    await expect(toggle(page, "Boil and transfer")).toHaveAccessibleName("Boil and transfer 2 values");
+    await expect(toggle(page, "Boil and transfer")).toHaveAccessibleName("Boil and transfer 3 values");
     await expect(page.locator("#mashRatioLPerKg")).toHaveValue("3");
     await expect(mash).toHaveText(after!);
   });
