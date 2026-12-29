@@ -35,7 +35,7 @@ describe("computeWater", () => {
       water: {
         sourceProfileId: "src",
         targetProfileId: null,
-        mashSalts: { ...noSalts(), gypsum: 3, bakingSoda: 1.5 },
+        mashSalts: { ...noSalts(), gypsum: 3, bakingSoda: 1.5, slakedLime: 0.5 },
         spargeSalts: { ...noSalts(), calciumChloride: 2 },
       },
     };
@@ -43,7 +43,7 @@ describe("computeWater", () => {
     expect(outcome.result).toEqual(
       calculateWater({
         source: toEngineSource(SOURCE.body),
-        mashSalts: { ...noSalts(), gypsum: 3, bakingSoda: 1.5 },
+        mashSalts: { ...noSalts(), gypsum: 3, bakingSoda: 1.5, slakedLime: 0.5 },
         spargeSalts: { ...noSalts(), calciumChloride: 2 },
         mashVolumeL: numbers.mashL,
         spargeVolumeL: numbers.spargeL,
