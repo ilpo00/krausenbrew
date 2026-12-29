@@ -3,6 +3,7 @@ import type { BatchBody } from "../../../../lib/batch/body";
 import { generateSteps } from "../../../../lib/batch/brew-day";
 import { brewedRecipe } from "../../../../lib/batch/changes";
 import { AddHop, BitternessCheck, ChangeHop, type ChangeBody } from "./hop-changes";
+import { RunningTimers, StepTimer } from "./timers";
 import { GrainTemperature } from "./grain-temperature";
 import { TEXT } from "./messages";
 import styles from "./brew-day.module.css";
@@ -28,6 +29,7 @@ export function Checklist({ body, batchId, onToggle, onGrainTemperature, onChang
       <p className={styles.help} role="status">
         {TEXT.progress(done, steps.length)}
       </p>
+      <RunningTimers body={body} steps={steps} />
       <BitternessCheck body={body} onChange={onChangeBody} />
       <ol className={styles.steps}>
         {steps.map((step) => (
@@ -51,6 +53,7 @@ export function Checklist({ body, batchId, onToggle, onGrainTemperature, onChang
             {step.id === "mash-water" && step.temperature && (
               <GrainTemperature value={body.grainTemperatureC} className={styles.help} onChange={onGrainTemperature} />
             )}
+            <StepTimer body={body} step={step} onChange={onChangeBody} />
             <ChangeHop body={body} stepId={step.id} onChange={onChangeBody} />
             {step.id === "boil" && <AddHop body={body} onChange={onChangeBody} />}
             {(step.id === "record-og" || step.id === "pre-boil") && (

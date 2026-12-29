@@ -68,10 +68,10 @@ describe("Checklist", () => {
     expect(text.indexOf("Dry hop: ")).toBeLessThan(text.indexOf("Warm finish: "));
   });
 
-  it("has no timer, countdown or time element", () => {
+  it("runs no timer until one is started", () => {
     const markup = html();
     expect(markup).not.toMatch(/role="timer"|<time/);
-    expect(markup).not.toMatch(/countdown|timer/i);
+    expect(markup).not.toMatch(/countdown/i);
   });
 
   it("joins every number to its unit with a non-breaking space", () => {

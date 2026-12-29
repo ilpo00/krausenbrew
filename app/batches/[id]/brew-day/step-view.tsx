@@ -9,6 +9,7 @@ import { LOCK_TEXT, ReadOnlyFrame } from "../../../../lib/batch/lock-notice";
 import { NBSP } from "../../../../lib/recipe/fields";
 import { beerColour, beerTone } from "../../../../lib/recipe/workbench";
 import { AddHop, BitternessCheck, ChangeHop, type ChangeBody } from "./hop-changes";
+import { RunningTimers, StepTimer } from "./timers";
 import { GrainTemperature } from "./grain-temperature";
 import { TEXT, type StatusView } from "./messages";
 import styles from "./step-view.module.css";
@@ -136,6 +137,7 @@ export function StepView(props: Props) {
             {TEXT.noLocalStore}
           </p>
         )}
+        <RunningTimers body={body} steps={steps} />
         <div key={currentId}>
           <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
             {title}
@@ -150,6 +152,11 @@ export function StepView(props: Props) {
           {step?.id === "mash-water" && step.temperature && (
             <ReadOnlyFrame writable={writable}>
               <GrainTemperature value={body.grainTemperatureC} className={styles.line} onChange={onGrainTemperature} />
+            </ReadOnlyFrame>
+          )}
+          {step?.minutes !== undefined && (
+            <ReadOnlyFrame writable={writable}>
+              <StepTimer body={body} step={step} onChange={onChangeBody} />
             </ReadOnlyFrame>
           )}
           {step && step.details.length > 0 && (
