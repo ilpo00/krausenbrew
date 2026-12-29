@@ -175,7 +175,7 @@ function validFermentable(line: unknown): line is FermentableLine {
   );
 }
 
-function validHop(line: unknown): line is HopLine {
+export function validHop(line: unknown): line is HopLine {
   return (
     isRecord(line) &&
     validProvenance(line) &&

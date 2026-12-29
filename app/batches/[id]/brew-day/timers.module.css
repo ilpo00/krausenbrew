@@ -1,0 +1,61 @@
+.timer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.75rem 0 0.25rem;
+}
+
+.timer button {
+  min-height: 48px;
+  padding: 0 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: 2px solid currentColor;
+  border-radius: 24px;
+  cursor: pointer;
+}
+
+.timer button:disabled {
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.running {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 0 0;
+  list-style: none;
+}
+
+.running p {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 600;
+}
+
+.clock {
+  flex: none;
+  font-family: var(--font-num);
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.next {
+  font-size: 1rem;
+}

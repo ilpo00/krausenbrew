@@ -1,6 +1,7 @@
 import { validateBody as validateEquipment, type EquipmentBody } from "../equipment/body";
 import type { Numbers } from "../recipe/calc";
-import { validateRecipeBody, type RecipeBody } from "../recipe/body";
+import { LIMITS } from "../recipe/fields";
+import { validHop, validateRecipeBody, type HopLine, type RecipeBody } from "../recipe/body";
 import type { WaterOutcome, WaterProfileOption } from "../recipe/water";
 import { validateBody as validateWater } from "../water/body";
 import { localDate } from "./date-fields";
@@ -9,6 +10,8 @@ export const SCHEMA_VERSION = 1;
 export const TABLE = "batch";
 export const MAX_NOTES_LENGTH = 10_000;
 export const MAX_TICKED = 200;
+export const MAX_BREWED_HOPS = 40;
+export const MAX_TIMERS = 40;
 export const GRAIN_TEMPERATURE_MIN_C = 0;
 export const GRAIN_TEMPERATURE_MAX_C = 40;
 
@@ -45,6 +48,8 @@ export type BatchBody = {
   calc_snapshot: CalcSnapshot;
   ticked?: string[];
   grainTemperatureC?: number;
+  brewedHops?: HopLine[];
+  timers?: Record<string, number>;
   archived?: boolean;
   finishedFrom?: OpenStatus;
 };
@@ -63,6 +68,27 @@ export function validDate(value: unknown): value is string {
 
 export function validGrainTemperature(value: unknown): value is number {
   return typeof value === "number" && value >= GRAIN_TEMPERATURE_MIN_C && value <= GRAIN_TEMPERATURE_MAX_C;
+}
+
+export function validBrewedHop(line: unknown): line is HopLine {
+  if (!validHop(line)) return false;
+  const inside = (value: number, max: number) => value >= 0 && value <= max;
+  return inside(line.massG, LIMITS.massG.max) && inside(line.timeMin, LIMITS.timeMin.max) && inside(line.alphaAcidPercent, 100);
+}
+
+function validBrewedHops(value: unknown): value is HopLine[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= MAX_BREWED_HOPS &&
+    value.every(validBrewedHop) &&
+    new Set(value.map((line) => line.id)).size === value.length
+  );
+}
+
+function validTimers(value: unknown): value is Record<string, number> {
+  if (!isRecord(value)) return false;
+  const ends = Object.values(value);
+  return ends.length <= MAX_TIMERS && ends.every((end) => typeof end === "number" && Number.isFinite(end));
 }
 
 function validWaterProfile(value: unknown): boolean {
@@ -100,6 +126,8 @@ export function validateBatchBody(input: unknown): input is BatchBody {
     if (!input.ticked.every((id) => typeof id === "string")) return false;
   }
   if (input.grainTemperatureC !== undefined && !validGrainTemperature(input.grainTemperatureC)) return false;
+  if (input.brewedHops !== undefined && !validBrewedHops(input.brewedHops)) return false;
+  if (input.timers !== undefined && !validTimers(input.timers)) return false;
   if (input.archived !== undefined && typeof input.archived !== "boolean") return false;
   if (input.finishedFrom !== undefined && !(OPEN_STATUSES as readonly unknown[]).includes(input.finishedFrom)) return false;
   return validRecipeSnapshot(input.recipe_snapshot) && validCalcSnapshot(input.calc_snapshot);

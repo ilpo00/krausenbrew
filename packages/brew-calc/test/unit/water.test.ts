@@ -95,8 +95,8 @@ describe("derived quantities", () => {
     expect(r.sulfateToChlorideRatio).toBeCloseTo(r.sulfatePpm / r.chloridePpm, 9);
   });
 
-  it("raUnverified is true with baking soda or slaked lime and false for the other salts", () => {
-    expect(mash({ bakingSoda: 0.1 }).raUnverified).toBe(true);
+  it("raUnverified is true with slaked lime and false for the other salts", () => {
+    expect(mash({ bakingSoda: 0.1 }).raUnverified).toBe(false);
     expect(mash({ slakedLime: 0.1 }).raUnverified).toBe(true);
     for (const salt of ["gypsum", "calciumChloride", "epsomSalt", "canningSalt"] as const) {
       expect(mash({ [salt]: 1 }).raUnverified).toBe(false);
@@ -107,7 +107,7 @@ describe("derived quantities", () => {
   it("raUnverified is per target", () => {
     const r = calculateWater({
       source: RO,
-      mashSalts: { ...NONE, bakingSoda: 1 },
+      mashSalts: { ...NONE, slakedLime: 1 },
       spargeSalts: NONE,
       mashVolumeL: 10,
       spargeVolumeL: 10,

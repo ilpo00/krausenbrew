@@ -112,6 +112,7 @@ export const SALT_FRACTIONS = {
 export const GRAINFATHER_CALIBRATION = {
   gypsumSulfateFraction: 0.5557,
   bakingSodaAlkalinityFraction: 0.58917,
+  bakingSodaSodiumFraction: 0.2737,
 } as const;
 
 export const CALIBRATED_FRACTIONS = {
@@ -119,6 +120,7 @@ export const CALIBRATED_FRACTIONS = {
   gypsum: { ...SALT_FRACTIONS.gypsum, sulfate: GRAINFATHER_CALIBRATION.gypsumSulfateFraction },
   bakingSoda: {
     ...SALT_FRACTIONS.bakingSoda,
+    sodium: GRAINFATHER_CALIBRATION.bakingSodaSodiumFraction,
     alkalinityAsCaCO3: GRAINFATHER_CALIBRATION.bakingSodaAlkalinityFraction,
   },
 } as const;
@@ -153,7 +155,7 @@ function target(source: SourceWaterProfile, salts: SaltGrams, volumeL: number, c
     alkalinityPpmAsCaCO3: alkalinity,
     residualAlkalinityPpmAsCaCO3: alkalinity - calcium / 1.4 - magnesium / 1.7,
     sulfateToChlorideRatio: sulfate / chloride,
-    raUnverified: salts.bakingSoda !== 0 || salts.slakedLime !== 0,
+    raUnverified: salts.slakedLime !== 0,
   };
 }
 
@@ -163,7 +165,7 @@ function target(source: SourceWaterProfile, salts: SaltGrams, volumeL: number, c
  *
  * @formula ion_ppm = source_ppm + sum(salt_g x ion_fraction x 1000 / V_L); RA = alkalinity - Ca/1.4 - Mg/1.7; SO4:Cl = SO4 / Cl
  * @catalogue 6.2
- * @source Grainfather water calculator fixtures (8 of 9 snapshots); molar masses per catalogue 6.2
+ * @source Grainfather water calculator fixtures (8 of 9 snapshots, and baking soda readings without acid); molar masses per catalogue 6.2
  */
 export function calculateWater(input: WaterInput): WaterTargets {
   const caCl2 =

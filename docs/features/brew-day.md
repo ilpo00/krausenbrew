@@ -1,6 +1,6 @@
 # Brew day
 
-Brew day (#17): `/batches/<id>/brew-day` (signed in) is a separate surface in `app/batches/[id]/brew-day/`, linked once from the batch page. `generateSteps` in `lib/batch/brew-day.ts` turns the frozen `recipe_snapshot` and `calc_snapshot` into ordered steps with stable ids (`mash-water`, `grain`, `grain-extract`, `late-<lineId>`, `pitch`, `ferm-<stepId>`, `hop-<lineId>`, `misc-<lineId>`); it states no gravity but the expected OG. Its one calculation is the strike temperature, from `brew-calc`. Ticked step ids are the optional `ticked` array in the batch body (no migration; ids no longer in the list are ignored) and save through the outbox like other batch edits, so they work offline. `useWakeLock` keeps the screen on and re-acquires on `visibilitychange` (the `/serving` display, [Serving](serving.md), imports it from here); there are no timers. Core ESLint `no-restricted-imports` blocks (`eslint.config.mjs`) stop the folder importing `app/recipes/`, `batch-view` or `batch-editor` and stop `app/recipes/` importing the folder; `lib/isolation-rule.test.ts` proves it. It takes the same `doc:batch:<id>` lock as the batch page (#81): a read-only tab shows the notice and disabled tick boxes (`app/batches/[id]/brew-day/brew-day-lock.test.tsx`, `e2e/brew-day-two-tabs.spec.ts`, which also checks that a batch tab and a brew-day tab exclude each other). `e2e/brew-day.spec.ts` skips its signed-in tests without Supabase env vars and runs in the `supabase` CI job.
+Brew day (#17): `/batches/<id>/brew-day` (signed in) is a separate surface in `app/batches/[id]/brew-day/`, linked once from the batch page. `generateSteps` in `lib/batch/brew-day.ts` turns the frozen `recipe_snapshot` and `calc_snapshot` into ordered steps with stable ids (`mash-water`, `grain`, `grain-extract`, `late-<lineId>`, `pitch`, `ferm-<stepId>`, `hop-<lineId>`, `misc-<lineId>`); it states no gravity but the expected OG. Its one calculation is the strike temperature, from `brew-calc`. Ticked step ids are the optional `ticked` array in the batch body (no migration; ids no longer in the list are ignored) and save through the outbox like other batch edits, so they work offline. `useWakeLock` keeps the screen on and re-acquires on `visibilitychange` (the `/serving` display, [Serving](serving.md), imports it from here); timers are optional (below). Core ESLint `no-restricted-imports` blocks (`eslint.config.mjs`) stop the folder importing `app/recipes/`, `batch-view` or `batch-editor` and stop `app/recipes/` importing the folder; `lib/isolation-rule.test.ts` proves it. It takes the same `doc:batch:<id>` lock as the batch page (#81): a read-only tab shows the notice and disabled tick boxes (`app/batches/[id]/brew-day/brew-day-lock.test.tsx`, `e2e/brew-day-two-tabs.spec.ts`, which also checks that a batch tab and a brew-day tab exclude each other). `e2e/brew-day.spec.ts` skips its signed-in tests without Supabase env vars and runs in the `supabase` CI job.
 
 The hop-stand step title reads `Whirlpool: <hop> for <n> min at <temp>` (the hop line's use id stays `hopStand`; recipe view, creator preview, starter page and workbench label it "Whirlpool" too).
 
@@ -24,9 +24,19 @@ Every step that heats, cools or pitches shows a temperature in its title and, in
 
 The brewer can set the grain temperature (0 to 40 °C, default 20) on the mash water step; it is the optional `grainTemperatureC` in the batch body (no migration) and only changes the strike temperature. The formula does not model heat lost to the kettle.
 
-## Changing the recipe during a brew
+## Changing hops during a brew
 
-Not supported. A batch holds a frozen copy of the recipe, so later edits, including hop amounts and times, do not reach it. The workaround is to edit the recipe and press Brew this again, which makes a second batch with nothing ticked.
+A batch keeps a frozen copy of the recipe: later recipe edits do not reach it, and a batch never writes to the recipe. What was actually brewed is the optional `brewedHops` list in the batch body (absent means as planned; no migration). Decision: `wiki/decisions/batch-changes.md`.
+
+- Hop steps have "Change this hop" (hop, grams, alpha acid, minutes) and "Back to the plan"; the boil step (and in v2 each hop step) has "Add a hop". "Work out the grams" fills the amount that restores the planned IBU (`gramsToPlan`). A hop at 0 g reads "Leave out <name>".
+- After a change the brew day shows brewed and planned IBU and, for gaps of at least 1 IBU, suggestions: another amount, or an earlier time, for an addition that is not ticked and still fits the minutes of boil left, which the brewer types in (default: the whole boil). Nothing changes until "Use this".
+- Brew day steps and the shopping list read the brewed hops; the batch page lists the differences under "Changed on brew day". Its Numbers table stays the plan.
+- Solvers: `hopMassForTotalIbu`, `hopMinutesForTotalIbu` in `brew-calc`; logic in `lib/batch/changes.ts` (tests beside it); controls in `brew-day/hop-changes.tsx`.
+- Not covered: malt, yeast and volume changes, extending the boil.
+
+## Optional timers
+
+Mash steps, timed mash additions, the boil and a whirlpool stand offer "Start N min timer"; nothing starts by itself. `timers` in the batch body (optional, no migration) maps a step id to the wall-clock end time, so a reload or another device shows the same remaining time and nothing counts intervals. A tick does not stop a timer. Running timers show above the steps (v2 also while you are on another step), the boil timer names the next unticked addition, and its remaining time fills "Minutes of boil left". At zero it reads "Time is up", and beeps and vibrates once if the page is open and was tapped; there are no notifications. Finished timers older than 12 hours are not shown. Logic: `lib/batch/timers.ts`; UI: `brew-day/timers.tsx`.
 
 ## v2: one step at a time (#281)
 

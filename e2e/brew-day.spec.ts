@@ -108,7 +108,7 @@ async function openBrewDay(page: Page, context: BrowserContext, tag: string, ui:
   await setUi(context, ui);
   await page.goto(`/batches/${batchId}/brew-day`);
   await expect(page.getByTestId("save-status")).toHaveText("Saved");
-  return { batchId, ticked };
+  return { api, batchId, ticked };
 }
 
 const checkboxes = (page: Page) => page.getByRole("checkbox");
@@ -123,7 +123,7 @@ test.describe("signed in", () => {
   test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
   test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
 
-  test("walks the checklist, keeps ticks across reloads and shows no timer", async ({ page, context }) => {
+  test("walks the checklist, keeps ticks across reloads and runs no timer unasked", async ({ page, context }) => {
     test.skip(isNewLook(), "v1 checklist; 'walks v2 with Done, Undo and all steps' covers ticks across reloads in v2");
     await signIn(page, "brewday");
     await seedRecipe(page, context);
@@ -435,3 +435,63 @@ test.describe("signed in", () => {
     });
   }
 });
+
+for (const ui of ["1", "2"]) {
+  test(`records less hop on brew day and offers a way back, ui ${ui}`, async ({ page, context }) => {
+    test.skip(!url || !anonKey || !mailpit, "needs Supabase env vars");
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { api, batchId } = await openBrewDay(page, context, `hop-change-${ui}`, ui);
+    if (ui === "2") {
+      await button(page, /all steps/).click();
+      await page.getByRole("button", { name: /Add Pellet hop 30/ }).click();
+    }
+    await page.getByText("Change this hop").first().click();
+    const panel = page.locator("details", { hasText: "Change this hop" }).first();
+    await panel.getByLabel("Grams").fill("20");
+    await panel.getByRole("button", { name: "Save change" }).click();
+    await expect(page.getByText(/Bitterness now [\d.]+ IBU, planned [\d.]+ IBU/)).toBeVisible();
+    await expect(page.getByText("Add Pellet hop 20").first()).toBeVisible();
+
+    await page.getByText("Add a hop").first().click();
+    const add = page.locator("details", { hasText: "Add a hop" }).first();
+    await add.getByRole("button", { name: "Work out the grams" }).click();
+    await expect(add.getByLabel("Grams")).not.toHaveValue("");
+    await page.screenshot({ path: `test-results/hop-change-ui${ui}.png`, fullPage: true });
+    await add.getByRole("button", { name: "Add to the brew" }).click();
+    await expect(page.getByTestId("save-status")).toHaveText("Saved");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    const stored = await api.from("batch").select("body").eq("id", batchId).single();
+    expect(stored.data?.body.brewedHops).toHaveLength(3);
+    expect(stored.data?.body.recipe_snapshot.recipe.hops[0].massG).toBe(30);
+    await page.goto(`/batches/${batchId}`);
+    await expect(page.getByRole("heading", { name: "Changed on brew day" })).toBeVisible();
+  });
+}
+
+for (const ui of ["1", "2"]) {
+  test(`runs an optional boil timer that survives a reload, ui ${ui}`, async ({ page, context }) => {
+    test.skip(!url || !anonKey || !mailpit, "needs Supabase env vars");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install();
+    await openBrewDay(page, context, `timer-${ui}`, ui);
+    if (ui === "2") {
+      await button(page, /all steps/).click();
+      await page.getByRole("button", { name: /^Boil for 60/ }).click();
+    }
+    await expect(page.getByRole("timer")).toHaveCount(0);
+    const boil = ui === "2" ? page.getByRole("main") : page.locator("ol > li", { has: page.getByText(/^Boil for 60/) });
+    await boil.getByRole("button", { name: /^Start 60\s*min timer$/ }).click();
+    await expect(page.getByRole("timer")).toHaveText(/^(1:00:00|59:\d\d)$/);
+    await expect(page.getByText(/^Now: Add Pellet hop/)).toBeVisible();
+    await expect(page.getByTestId("save-status")).toHaveText("Saved");
+    await page.clock.fastForward("30:00");
+    await expect(page.getByRole("timer")).toHaveText(/^(30:00|29:\d\d)$/);
+    await page.reload();
+    await expect(page.getByRole("timer")).toHaveText(/^\d\d:\d\d$/);
+    await page.screenshot({ path: `test-results/timer-ui${ui}.png` });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.clock.fastForward("40:00");
+    await expect(page.getByRole("timer")).toHaveText("Time is up");
+  });
+}

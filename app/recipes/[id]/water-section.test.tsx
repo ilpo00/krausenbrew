@@ -90,21 +90,23 @@ describe("water section", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("shows the unverified marker only when baking soda or slaked lime is in the stage", () => {
+  it("shows the unverified marker only when slaked lime is in the stage", () => {
     const gypsumOnly = render(withWater({ sourceProfileId: "src", mashSalts: { ...noSalts(), gypsum: 4 } }));
     expect(gypsumOnly).not.toContain("unverified");
-    const soda = render(withWater({ sourceProfileId: "src", spargeSalts: { ...noSalts(), bakingSoda: 1 } }));
-    expect(soda.match(/>unverified</g)).toHaveLength(1);
-    expect(soda).toContain('aria-label="Unverified, ppm as CaCO₃"');
-    expect(soda).toContain(TEXT.waterUnverified.replace("'", "&#x27;"));
+    const bakingSoda = render(withWater({ sourceProfileId: "src", spargeSalts: { ...noSalts(), bakingSoda: 1 } }));
+    expect(bakingSoda).not.toContain("unverified");
+    const lime = render(withWater({ sourceProfileId: "src", spargeSalts: { ...noSalts(), slakedLime: 1 } }));
+    expect(lime.match(/>unverified</g)).toHaveLength(1);
+    expect(lime).toContain('aria-label="Unverified, ppm as CaCO₃"');
+    expect(lime).toContain(TEXT.waterUnverified.replace("'", "&#x27;"));
   });
 
   it("names a reference tool and not Grainfather in the unverified note", () => {
-    const soda = render(withWater({ sourceProfileId: "src", spargeSalts: { ...noSalts(), bakingSoda: 1 } }));
+    const lime = render(withWater({ sourceProfileId: "src", spargeSalts: { ...noSalts(), slakedLime: 1 } }));
     expect(TEXT.waterUnverified).toContain("a reference tool");
     expect(TEXT.waterUnverified).not.toMatch(/Grainfather/i);
-    expect(soda).toContain(TEXT.waterUnverified.replace("'", "&#x27;"));
-    expect(soda).not.toMatch(/Grainfather/i);
+    expect(lime).toContain(TEXT.waterUnverified.replace("'", "&#x27;"));
+    expect(lime).not.toMatch(/Grainfather/i);
   });
 
   it("shows result, target and signed difference per row at 0 dp from the engine", () => {

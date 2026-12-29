@@ -15,6 +15,7 @@ import {
   sg,
   type BatchViewProps,
 } from "./batch-view";
+import { BatchChanges } from "./batch-changes";
 import { TEXT } from "./messages";
 import { TAP_TITLE_ID, TapSection } from "./tap-section";
 import shared from "./batch.module.css";
@@ -78,6 +79,7 @@ export function BatchViewV2({ body, batchId, recipeId, tapSlot, readings, action
         </button>
       )}
       {cloneNote(body.recipe_snapshot)}
+      <BatchChanges body={body} />
       <div>
         <Row title={TEXT.linksTitle}>
           <p className={shared.meta}>

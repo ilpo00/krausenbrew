@@ -12,7 +12,7 @@ import { DEFAULT_MASH_TIME_MIN, SALTS, type FermentableLine, type HopLine, type 
 import type { CalcSnapshot } from "./body";
 import { SALT_NAME, amount, hopAmount, kgAmount, miscAmount } from "./format";
 
-export type Step = { id: string; title: string; details: string[]; amount?: string; temperature?: string; caption?: string };
+export type Step = { id: string; title: string; details: string[]; amount?: string; temperature?: string; caption?: string; minutes?: number };
 
 const degrees = (value: number) => amount(value, "°C", 0);
 
@@ -30,6 +30,7 @@ function fermentableText(line: FermentableLine): string {
 }
 
 function hopStep(line: HopLine, title: string, details: string[]): Step {
+  if (line.massG === 0) return { id: `hop-${line.id}`, title: `Leave out ${line.name}`, details: [] };
   return { id: `hop-${line.id}`, title, details, amount: hopAmount(line.massG) };
 }
 
@@ -80,10 +81,12 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot, grainTempe
       title: `Mash at ${temperature}${time}`,
       details: index === 0 ? mashHops.map((line) => `Mash hop: ${hopText(line)}`) : [],
       amount: temperature,
+      ...(timeMin !== null && timeMin > 0 && { minutes: timeMin }),
     });
   });
   for (const line of misc("mash")) {
-    steps.push(miscStep(line, line.timeMin === null ? "" : ` for ${amount(line.timeMin, "min", 0)}`));
+    const step = miscStep(line, line.timeMin === null ? "" : ` for ${amount(line.timeMin, "min", 0)}`);
+    steps.push(line.timeMin ? { ...step, minutes: line.timeMin } : step);
   }
   const spargeWater = amount(numbers.spargeL, "L");
   const spargeC = degrees(SPARGE_WATER_C);
@@ -111,7 +114,7 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot, grainTempe
   }
   const boilTime = amount(recipe.boilTimeMin, "min", 0);
   const boilC = degrees(BOIL_C);
-  steps.push({ id: "boil", title: `Boil for ${boilTime} at ${boilC}`, details: [], amount: boilTime, temperature: boilC, caption: `At ${boilC}` });
+  steps.push({ id: "boil", title: `Boil for ${boilTime} at ${boilC}`, details: [], amount: boilTime, temperature: boilC, caption: `At ${boilC}`, ...(recipe.boilTimeMin > 0 && { minutes: recipe.boilTimeMin }) });
 
   const boilMisc = misc("boil");
   for (const line of boilMisc.filter((item) => item.timeMin === null)) steps.push(miscStep(line, ""));
@@ -134,7 +137,7 @@ export function generateSteps(source: RecipeBody, calc: CalcSnapshot, grainTempe
   for (const line of recipe.hops.filter((hop) => hop.use === "hopStand")) {
     const at = degrees(line.temperatureC ?? DEFAULT_HOP_STAND_C);
     const title = `Whirlpool: ${hopText(line)} for ${amount(line.timeMin, "min", 0)} at ${at}`;
-    steps.push({ ...hopStep(line, title, []), temperature: at });
+    steps.push({ ...hopStep(line, title, []), temperature: at, ...(line.timeMin > 0 && line.massG > 0 && { minutes: line.timeMin }) });
   }
 
   for (const line of misc("whirlpool")) steps.push(miscStep(line, ""));
