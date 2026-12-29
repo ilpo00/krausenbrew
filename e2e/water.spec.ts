@@ -203,7 +203,7 @@ test.describe("water chemistry", () => {
     const water = {
       sourceProfileId: ids["Tap"],
       targetProfileId: null,
-      mashSalts: { ...noSalts(), gypsum: 3.5, calciumChloride: 1.2, bakingSoda: 1 },
+      mashSalts: { ...noSalts(), gypsum: 3.5, calciumChloride: 1.2, bakingSoda: 1, slakedLime: 0.5 },
       spargeSalts: { ...noSalts(), epsomSalt: 2, canningSalt: 0.8 },
     };
     const { id, body } = await seedRecipe(api, equipmentId, "Salted", water);
