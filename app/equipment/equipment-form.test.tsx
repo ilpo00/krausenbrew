@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { FIELDS } from "../../lib/equipment/body";
+import { ALL_FIELDS } from "../../lib/equipment/body";
 import { PRESET } from "../../lib/equipment/preset";
 import { previewVolumes } from "../../lib/equipment/preview";
 import { EquipmentForm } from "./equipment-form";
@@ -15,15 +15,23 @@ function render(body = PRESET) {
 describe("equipment form", () => {
   it("shows every field with its unit and the preset marker, and no reset action", () => {
     const html = render();
-    for (const field of FIELDS) {
+    for (const field of ALL_FIELDS) {
       expect(html).toContain(`id="${field}"`);
       expect(html).toContain(`>${FIELD_COPY[field].label}</label>`);
     }
-    expect(html.match(/>preset</g)).toHaveLength(7);
+    expect(html.match(/>preset</g)).toHaveLength(8);
     expect(html).not.toContain(">changed<");
     expect(html).not.toMatch(/>Reset</);
     expect(html).toContain('value="79.4"');
     expect(html).toContain("Reset all to preset");
+  });
+
+  it("marks a profile without a pre-boil limit as not set, not as changed", () => {
+    const body = { ...PRESET };
+    delete body.maxPreBoilL;
+    const html = render(body);
+    expect(html).toContain(">not set<");
+    expect(html).toContain("· no values changed");
   });
 
   it("groups the fields and summarises the changes against the preset", () => {

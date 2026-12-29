@@ -3,7 +3,8 @@
 import type { VolumeResult } from "@krausenbrew/brew-calc";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  FIELDS,
+  ALL_FIELDS,
+  OPTIONAL_FIELDS,
   inRange,
   parseInput,
   toDisplay,
@@ -28,15 +29,21 @@ type Props = {
 type Values = Record<EquipmentField, string>;
 type Focus = { kind: "notice" } | { kind: "field"; field: EquipmentField };
 
+const isOptional = (field: EquipmentField) => (OPTIONAL_FIELDS as readonly EquipmentField[]).includes(field);
+
+function displayText(field: EquipmentField, value: number | undefined): string {
+  return value === undefined ? "" : String(toDisplay(field, value));
+}
+
 function toValues(body: EquipmentBody): Values {
-  return Object.fromEntries(FIELDS.map((f) => [f, String(toDisplay(f, body[f]))])) as Values;
+  return Object.fromEntries(ALL_FIELDS.map((f) => [f, displayText(f, body[f])])) as Values;
 }
 
 const PRESET_VALUES = toValues(PRESET);
 
 const GROUPS: { id: string; title: string; fields: EquipmentField[] }[] = [
   { id: "group-mash", title: "Mash", fields: ["mashDeadSpaceL", "mashRatioLPerKg", "grainAbsorptionLPerKg", "efficiency"] },
-  { id: "group-boil-and-transfer", title: "Boil and transfer", fields: ["batchSizeL", "lossesL", "boilOffLPerHour"] },
+  { id: "group-boil-and-transfer", title: "Boil and transfer", fields: ["batchSizeL", "lossesL", "boilOffLPerHour", "maxPreBoilL"] },
 ];
 
 const ESSENTIALS: EquipmentField[] = ["batchSizeL", "efficiency"];
@@ -46,7 +53,7 @@ const FIELD_ORDER = GROUPS.flatMap((group) => group.fields);
 const V2_FIELD_ORDER = [...ESSENTIALS, ...V2_GROUPS.flatMap((group) => group.fields)];
 
 function isPreset(field: EquipmentField, text: string): boolean {
-  return parseInput(field, text) === PRESET[field];
+  return parseInput(field, text) === (PRESET[field] ?? null);
 }
 
 export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes, v2 }: Props) {
@@ -71,8 +78,10 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes,
     else fields.current[focus.field]?.focus();
   }, [focus]);
 
-  const changedCount = FIELDS.filter((f) => !isPreset(f, values[f])).length;
-  const dirty = FIELDS.some((f) => parseInput(f, values[f]) !== saved[f]);
+  const isUnset = (f: EquipmentField) => isOptional(f) && values[f].trim() === "";
+  const isChanged = (f: EquipmentField) => !isUnset(f) && !isPreset(f, values[f]);
+  const changedCount = ALL_FIELDS.filter(isChanged).length;
+  const dirty = ALL_FIELDS.some((f) => parseInput(f, values[f]) !== (saved[f] ?? null));
 
   useEffect(() => {
     if (!dirty) return;
@@ -89,6 +98,7 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes,
     const found: Partial<Record<EquipmentField, string>> = {};
     for (const field of fieldOrder) {
       const parsed = parseInput(field, values[field]);
+      if (isOptional(field) && values[field].trim() === "") continue;
       if (!inRange(field, parsed)) found[field] = fieldError(field, parsed !== null);
     }
     return found;
@@ -113,7 +123,7 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes,
       showErrors(found);
       return;
     }
-    const body = Object.fromEntries(FIELDS.map((f) => [f, parseInput(f, values[f])]));
+    const body = Object.fromEntries(ALL_FIELDS.map((f) => [f, parseInput(f, values[f])]));
     setBusy(true);
     setNotice(null);
     setErrors({});
@@ -136,7 +146,10 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes,
       const stored = result.body;
       setValues((current) =>
         Object.fromEntries(
-          FIELDS.map((f) => [f, parseInput(f, current[f]) === stored[f] ? current[f] : String(toDisplay(f, stored[f]))]),
+          ALL_FIELDS.map((f) => [
+            f,
+            parseInput(f, current[f]) === (stored[f] ?? null) ? current[f] : displayText(f, stored[f]),
+          ]),
         ) as Values,
       );
       setVersion(result.version);
@@ -182,8 +195,8 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes,
           <label htmlFor={field} className={styles.label}>
             {copy.label}
           </label>
-          <span className={preset ? styles.markerPreset : styles.markerChanged}>
-            {preset ? "preset" : "changed"}
+          <span className={preset || isUnset(field) ? styles.markerPreset : styles.markerChanged}>
+            {preset ? "preset" : isUnset(field) ? "not set" : "changed"}
           </span>
         </div>
         <div className={styles.control}>
@@ -254,7 +267,7 @@ export function EquipmentForm({ id, initialVersion, initialBody, initialVolumes,
 
   function renderGroup(group: (typeof V2_GROUPS)[number]) {
     const expanded = open[group.id] ?? false;
-    const changed = group.fields.filter((f) => !isPreset(f, values[f])).length;
+    const changed = group.fields.filter(isChanged).length;
     const contentId = `${group.id}-content`;
     return (
       <div key={group.id} className={v2Styles.group}>

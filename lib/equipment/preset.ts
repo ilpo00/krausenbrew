@@ -11,4 +11,5 @@ export const PRESET: EquipmentBody = {
   mashRatioLPerKg: 2.7,
   grainAbsorptionLPerKg: 1.043,
   efficiency: 0.794,
+  maxPreBoilL: 30,
 };

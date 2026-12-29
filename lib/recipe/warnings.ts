@@ -88,6 +88,15 @@ export function recipeWarnings(source: RecipeBody, equipment: EquipmentBody | nu
   }
 
   if (numbers) {
+    const max = equipment?.maxPreBoilL;
+    const preBoilL = Math.round(numbers.preBoilL * 10) / 10;
+    const mashL = Math.round(numbers.mashL * 10) / 10;
+    if (max !== undefined && preBoilL > max) {
+      add("pre-boil-volume", `The pre-boil volume is ${preBoilL} L, more than the ${max} L your equipment takes. Make the batch smaller.`);
+    }
+    if (max !== undefined && mashL > max) {
+      add("mash-volume", `The mash water is ${mashL} L, more than the ${max} L your equipment takes.`);
+    }
     if (numbers.spargeL < 0) add("sparge", "The mash water is more than the boil needs. Check the mash ratio and batch size.");
     if (numbers.ibu > WARN.ibu) add("ibu", "Bitterness is beyond what most people can taste. Check the hop amounts.");
     if (numbers.og > WARN.og) add("strong", "This is a very strong beer. One pack of yeast may not be enough.");

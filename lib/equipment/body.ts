@@ -12,8 +12,13 @@ export const FIELDS = [
   "efficiency",
 ] as const;
 
-export type EquipmentField = (typeof FIELDS)[number];
-export type EquipmentBody = Record<EquipmentField, number>;
+export const OPTIONAL_FIELDS = ["maxPreBoilL"] as const;
+export const ALL_FIELDS = [...FIELDS, ...OPTIONAL_FIELDS];
+
+type RequiredField = (typeof FIELDS)[number];
+type OptionalField = (typeof OPTIONAL_FIELDS)[number];
+export type EquipmentField = RequiredField | OptionalField;
+export type EquipmentBody = Record<RequiredField, number> & Partial<Record<OptionalField, number>>;
 
 export type Range = { min: number; minInclusive: boolean; max: number };
 
@@ -27,6 +32,7 @@ export const RANGES: Record<EquipmentField, Range> = {
   mashRatioLPerKg: { min: 0, minInclusive: false, max: 20 },
   grainAbsorptionLPerKg: { min: 0, minInclusive: true, max: 5 },
   efficiency: { min: 0, minInclusive: false, max: 1 },
+  maxPreBoilL: { min: 0, minInclusive: false, max: 1000 },
 };
 
 export type FieldErrors = Partial<Record<EquipmentField, true>>;
@@ -46,6 +52,12 @@ export function validateBody(input: unknown): Validation {
   const body = {} as EquipmentBody;
   for (const field of FIELDS) {
     const value = (source as Record<string, unknown>)[field];
+    if (inRange(field, value)) body[field] = value;
+    else errors[field] = true;
+  }
+  for (const field of OPTIONAL_FIELDS) {
+    const value = (source as Record<string, unknown>)[field];
+    if (value === undefined || value === null) continue;
     if (inRange(field, value)) body[field] = value;
     else errors[field] = true;
   }
