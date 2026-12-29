@@ -273,11 +273,12 @@ Ion added (ppm, mg/L) = `salt_g × fraction × 1000 / V_L`, with V rounded to 2 
 | Calcium chloride, anhydrous | CaCl₂ | 110.986 | Ca 0.36113, Cl 0.63887 | same | [PubChem: calcium chloride](https://pubchem.ncbi.nlm.nih.gov/compound/Calcium-chloride) [unverified] |
 | Epsom salt | MgSO₄·7H₂O | 246.499 | Mg 0.09862, SO₄ 0.38968 | same | [PubChem: magnesium sulfate heptahydrate](https://pubchem.ncbi.nlm.nih.gov/compound/Magnesium-sulfate-heptahydrate) [unverified] |
 | Canning salt | NaCl | 58.443 | Na 0.39337, Cl 0.60663 | same (stoichiometry only, no snapshot uses it) | [PubChem: sodium chloride](https://pubchem.ncbi.nlm.nih.gov/compound/Sodium-chloride) [unverified] |
-| Baking soda | NaHCO₃ | 84.008 | Na 0.27366, alkalinity 0.59536 (HCO₃ ÷ 1.22) | same Na, **alkalinity 0.58917** (calibrated) | [PubChem: sodium bicarbonate](https://pubchem.ncbi.nlm.nih.gov/compound/Sodium-bicarbonate) [unverified] |
+| Baking soda | NaHCO₃ | 84.008 | Na 0.27366, alkalinity 0.59536 (HCO₃ ÷ 1.22) | **Na 0.2737, alkalinity 0.58917** (calibrated) | [PubChem: sodium bicarbonate](https://pubchem.ncbi.nlm.nih.gov/compound/Sodium-bicarbonate) [unverified] |
 | Slaked lime | Ca(OH)₂ | 74.098 | Ca 0.54091, alkalinity 1.35064 (2 × 50.04 ÷ M) | same (stoichiometry only, only the unexplained `lactic88_2_1` round contains lime) | [PubChem: calcium hydroxide](https://pubchem.ncbi.nlm.nih.gov/compound/Calcium-hydroxide) [unverified] |
 
 **Calibrated values.** Grainfather is the oracle (see `wiki/decisions/grainfather-as-oracle.md`). Two of its stored results differ from stoichiometry, so the engine uses fractions fitted to its stored outputs, not copied data:
 - Gypsum sulfate 0.5557 (stoichiometry 0.5579, 0.4 % lower) and baking soda alkalinity 0.58917 (stoichiometry 0.59536, 1.0 % lower). Source snapshots: the `water_calculator.rangeMeter` values of recipes 1224172, 1241062, 1246211, 1253589, 1253600, 1263627, 1263645 and 1289903 (mash and sparge) in `fixtures/gf-user-recipes.json`. Per-target fits scatter within ±0.0001 for gypsum sulfate and ±0.0001 for baking soda alkalinity (rounding noise of the stored 2-decimal values).
+- Baking soda sodium 0.2737 (stoichiometry 0.27366, 0.015 % lower). Source: `unsaved_readings` in `fixtures/gf-probe-water.json`, where 30 g and 20 g doses separate the two.
 - The cause of the 0.4 % and 1.0 % gaps is not known. Recipe 1285904 is excluded (stale snapshot).
 
 ---

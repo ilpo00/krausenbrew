@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WATER_SNAPSHOTS_MATCHED } from "../../../../lib/home/proof";
 import { calculateRecipe, calculateWater, type SaltGrams } from "../../src/index";
+import probe from "../../../../docs/phase-2/fixtures/gf-probe-water.json";
 import { userRecipes } from "../adapters/fixtures";
 import { toEquipment, toRecipe } from "../adapters/grainfather";
 
@@ -112,5 +113,44 @@ describe("water calculator snapshots", () => {
     console.log(`water: ${passed}/${checked.length} (${ids.length - checked.length} excluded)`);
     expect(passed).toBe(checked.length);
     expect(checked).toHaveLength(WATER_SNAPSHOTS_MATCHED);
+  });
+});
+
+describe("water calculator readings with baking soda and no acid", () => {
+  const { source, mashL, spargeL, readings } = probe.unsaved_readings;
+  const HALF_DISPLAY_STEP = { ppm: 0.05 + TOLERANCE, ratio: 0.005 + TOLERANCE };
+
+  it.each(readings)("$name matches the displayed values", (reading) => {
+    const got = calculateWater({
+      source: {
+        calciumPpm: source.calcium,
+        magnesiumPpm: source.magnesium,
+        sodiumPpm: source.sodium,
+        chloridePpm: source.chloride,
+        sulfatePpm: source.sulfate,
+        alkalinityPpmAsCaCO3: source.alkalinity,
+      },
+      mashSalts: { epsomSalt: 0, canningSalt: 0, slakedLime: 0, ...reading.mashSalts },
+      spargeSalts: { epsomSalt: 0, canningSalt: 0, slakedLime: 0, ...reading.spargeSalts },
+      mashVolumeL: mashL,
+      spargeVolumeL: spargeL,
+    });
+    for (const stage of ["mash", "sparge"] as const) {
+      const g = got[stage];
+      const e = reading[stage];
+      const pairs: [string, number, number, number][] = [
+        ["calcium", g.calciumPpm, e.calcium, HALF_DISPLAY_STEP.ppm],
+        ["magnesium", g.magnesiumPpm, e.magnesium, HALF_DISPLAY_STEP.ppm],
+        ["alkalinity", g.alkalinityPpmAsCaCO3, e.alkalinity, HALF_DISPLAY_STEP.ppm],
+        ["sulfate", g.sulfatePpm, e.sulfate, HALF_DISPLAY_STEP.ppm],
+        ["chloride", g.chloridePpm, e.chloride, HALF_DISPLAY_STEP.ppm],
+        ["sodium", g.sodiumPpm, e.sodium, HALF_DISPLAY_STEP.ppm],
+        ["RA", g.residualAlkalinityPpmAsCaCO3, e.residualAlkalinity, HALF_DISPLAY_STEP.ppm],
+        ["SO4:Cl", g.sulfateToChlorideRatio, e.sulfateToChloride, HALF_DISPLAY_STEP.ratio],
+      ];
+      for (const [name, a, b, tolerance] of pairs) {
+        expect(Math.abs(a - b), `${stage} ${name}: got ${a}, shown ${b}`).toBeLessThanOrEqual(tolerance);
+      }
+    }
   });
 });

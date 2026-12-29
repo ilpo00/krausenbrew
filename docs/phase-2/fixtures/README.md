@@ -115,6 +115,9 @@ Nine user recipes carry a saved water-calculator result. That is the ion ppm, re
 
 "Exact" means ≤ 4.5e-13 on the total and every hop. **Correction to an earlier note:** the solubility limit is not reached in probe 05, because switching it off leaves 05 unchanged. It is reached in probe 02 (67.38 → 69.30 IBU when off), and that case also matches.
 
+## Water, baking soda without acid (2026-12-29)
+`unsaved_readings` in `gf-probe-water.json` holds two readings from the range meter of an unsaved recipe (issue #24): 3 g / 1 g and 30 g / 20 g of baking soda in mash and sparge, with gypsum and calcium chloride, no acid and no dilution. Nothing was saved, so the values have the display's 1 decimal. All 32 values match; sodium needed the fraction 0.2737. Baking soda is no longer marked unverified. Slaked lime still is.
+
 ## Water acids and dilution (2026-11-21)
 `gf-probe-water.json` holds KB-PROBE-M4 (1327412), given style 1A and the user's "Hanavesi" source water. It contains the water-calculator snapshot stored after each round: Calculate → Add Water Additions → Confirm → Save. Mash and sparge water are 19.15 L and 9.34 L.
 

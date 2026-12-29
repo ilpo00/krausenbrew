@@ -1259,5 +1259,87 @@
     }
    }
   }
+ },
+ "unsaved_readings": {
+  "read_on": "2026-12-29",
+  "note": "Read from the range meter of an unsaved recipe: nothing was saved, so there is no recipe id and the values are as displayed (1 decimal). Style 1A, source water, 5 kg mash, no dilution, acid type No Acid, acid 0 mL.",
+  "source": {
+   "calcium": 16,
+   "magnesium": 1.3,
+   "alkalinity": 40,
+   "sulfate": 8.1,
+   "chloride": 6.6,
+   "sodium": 6
+  },
+  "mashL": 20.5,
+  "spargeL": 11.52,
+  "readings": [
+   {
+    "name": "soda_3_1",
+    "mashSalts": {
+     "gypsum": 0.24,
+     "calciumChloride": 2.91,
+     "bakingSoda": 3
+    },
+    "spargeSalts": {
+     "gypsum": 0.13,
+     "calciumChloride": 1.63,
+     "bakingSoda": 1
+    },
+    "mash": {
+     "calcium": 57.4,
+     "magnesium": 1.3,
+     "alkalinity": 126.2,
+     "sulfate": 14.6,
+     "chloride": 75.1,
+     "sodium": 46.1,
+     "residualAlkalinity": 84.4,
+     "sulfateToChloride": 0.19
+    },
+    "sparge": {
+     "calcium": 57.2,
+     "magnesium": 1.3,
+     "alkalinity": 91.1,
+     "sulfate": 14.4,
+     "chloride": 74.8,
+     "sodium": 29.8,
+     "residualAlkalinity": 49.5,
+     "sulfateToChloride": 0.19
+    }
+   },
+   {
+    "name": "soda_30_20",
+    "mashSalts": {
+     "gypsum": 0.24,
+     "calciumChloride": 2.91,
+     "bakingSoda": 30
+    },
+    "spargeSalts": {
+     "gypsum": 0.13,
+     "calciumChloride": 1.63,
+     "bakingSoda": 20
+    },
+    "mash": {
+     "calcium": 57.4,
+     "magnesium": 1.3,
+     "alkalinity": 902.2,
+     "sulfate": 14.6,
+     "chloride": 75.1,
+     "sodium": 406.5,
+     "residualAlkalinity": 860.4,
+     "sulfateToChloride": 0.19
+    },
+    "sparge": {
+     "calcium": 57.2,
+     "magnesium": 1.3,
+     "alkalinity": 1062.9,
+     "sulfate": 14.4,
+     "chloride": 74.8,
+     "sodium": 481.2,
+     "residualAlkalinity": 1021.3,
+     "sulfateToChloride": 0.19
+    }
+   }
+  ]
  }
 }
