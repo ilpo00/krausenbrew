@@ -327,8 +327,10 @@ test.describe("signed in", () => {
       expect(await overflow(page), path).toBeLessThanOrEqual(0);
     };
     await openRecipe(page, recipeId);
-    await expect(page.getByText("Typical values, not yet checked against a cited source.")).toBeVisible();
     await expectFits("the recipe editor");
+    await page.getByRole("button", { name: "Water calculator" }).click();
+    await expect(page.getByText("Typical values, not yet checked against a cited source.")).toBeVisible();
+    await expectFits("the water calculator");
     for (const path of [
       "/",
       "/recipes",
