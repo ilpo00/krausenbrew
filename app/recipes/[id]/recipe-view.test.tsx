@@ -285,14 +285,12 @@ describe("form", () => {
     expect(none).not.toContain('id="recipe-equipment"');
   });
 
-  it("points to the library when there are no styles", () => {
-    const html = render(body());
-    expect(html).not.toContain(TEXT.noStyles);
-    const none = renderToStaticMarkup(
+  it("offers the typical styles and Other when the library has none", () => {
+    const html = renderToStaticMarkup(
       <RecipeView body={body()} styleOptions={[]} equipment={EQUIPMENT} waterProfiles={[]} ingredients={[]} numbers={null} adding={null} substituting={null} fitting={null} targeting={false} actions={NOOP} />,
     );
-    expect(none).toContain(TEXT.noStyles);
-    expect(none).toContain('href="/library"');
+    expect(html).toContain(">Other</option>");
+    expect(html).toContain('value="typical:Irish dry stout"');
   });
 
   it("says Enter needs a typed name in the empty search", () => {

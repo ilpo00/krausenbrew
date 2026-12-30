@@ -73,6 +73,7 @@ async function openProfile(page: Page, name: string) {
 async function openRecipe(page: Page, id: string) {
   await page.goto(`/recipes/${id}`);
   await enterEditing(page);
+  await page.getByRole("button", { name: "Water calculator" }).click();
 }
 
 const SALT_LABELS = ["Gypsum", "Calcium chloride", "Epsom salt", "Canning salt", "Baking soda", "Slaked lime"];
@@ -253,7 +254,7 @@ test.describe("water chemistry", () => {
     const { id } = await seedRecipe(api, equipmentId, "Labels", { ...newWater(), sourceProfileId: ids["Tap"] });
     await page.setViewportSize({ width: 390, height: 844 });
     await openRecipe(page, id);
-    const section = page.getByRole("region", { name: "Water" });
+    const section = page.getByRole("dialog", { name: "Water calculator" });
     await expect(section).toBeVisible();
 
     const names = await section.locator("input, select, button").evaluateAll((nodes) =>
@@ -268,6 +269,26 @@ test.describe("water chemistry", () => {
     expect(overflow).toBeLessThanOrEqual(0);
     await page.goto("/water");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test("calculates salts for a target and adds them to the recipe", async ({ page, context }) => {
+    const { api, equipmentId } = await setup(page, context, "water-add");
+    await addProfile(page, "Tap", TAP);
+    await addProfile(page, "Pale ale", TARGET);
+    const ids = await profileIds(api);
+    const water = { ...newWater(), sourceProfileId: ids["Tap"], targetProfileId: ids["Pale ale"] };
+    const { id } = await seedRecipe(api, equipmentId, "Added", water);
+    const stored = async () => ((await api.from("recipe").select("body").eq("id", id).single()).data!.body as RecipeBody).water;
+
+    await openRecipe(page, id);
+    const dialog = page.getByRole("dialog", { name: "Water calculator" });
+    await dialog.getByRole("button", { name: "Calculate additions" }).click();
+    await expect(dialog.getByLabel("Gypsum (g), mash")).not.toHaveValue("0");
+    expect((await stored()).mashSalts).toEqual(noSalts());
+    await dialog.getByRole("button", { name: "Add to recipe" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Water" })).toContainText("Gypsum");
+    await expect.poll(async () => (await stored()).mashSalts.gypsum).toBeGreaterThan(0);
   });
 
   test("shows None selected and no result when a profile was deleted, without rewriting the recipe", async ({ page, context }) => {

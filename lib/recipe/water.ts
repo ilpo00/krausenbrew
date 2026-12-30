@@ -1,5 +1,5 @@
 import { WATER_IONS, waterPresetById } from "@krausenbrew/catalog";
-import { calculateWater, type WaterTargets } from "@krausenbrew/brew-calc";
+import { calculateWater, suggestSalts, type IonTargets, type SuggestedSalt, type WaterTargets } from "@krausenbrew/brew-calc";
 import { noSalts, type RecipeBody } from "./body";
 import type { Numbers } from "./calc";
 import { toEngineSource, type WaterProfileBody } from "../water/body";
@@ -63,4 +63,28 @@ export function computeWater(
     ? calculateWater({ source: toEngineSource(target.option.body), mashSalts: noSalts(), spargeSalts: noSalts(), ...volumes })
     : null;
   return { result, target: targetResult, unsetRows: target?.unsetRows ?? [] };
+}
+
+const MASH_SALTS: SuggestedSalt[] = ["gypsum", "calciumChloride", "epsomSalt", "canningSalt", "bakingSoda"];
+const SPARGE_SALTS = MASH_SALTS.filter((salt) => salt !== "bakingSoda");
+
+export function suggestAdditions(
+  body: RecipeBody,
+  profiles: readonly WaterProfileOption[],
+  numbers: Numbers | null,
+): Pick<RecipeBody["water"], "mashSalts" | "spargeSalts"> | null {
+  const source = find(profiles, body.water.sourceProfileId);
+  const target = findTarget(profiles, body.water.targetProfileId);
+  if (!source || !target || !numbers) return null;
+  const wanted = toEngineSource(target.option.body);
+  const unset = target.unsetRows;
+  const ions: IonTargets = {};
+  for (const [ion, row] of Object.entries(ION_ROW) as [keyof typeof ION_ROW, string][]) {
+    if (unset.includes(row)) continue;
+    if (ion === "bicarbonatePpm") ions.alkalinityPpmAsCaCO3 = wanted.alkalinityPpmAsCaCO3;
+    else ions[ion] = wanted[ion];
+  }
+  const grams = (volumeL: number, salts: SuggestedSalt[]) =>
+    suggestSalts({ source: toEngineSource(source.body), target: ions, volumeL, salts });
+  return { mashSalts: grams(numbers.mashL, MASH_SALTS), spargeSalts: grams(numbers.spargeL, SPARGE_SALTS) };
 }

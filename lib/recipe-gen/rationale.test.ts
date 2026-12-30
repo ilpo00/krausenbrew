@@ -135,3 +135,10 @@ describe("shorten", () => {
     expect(shorten(text, RATIONALE_LIMIT)).toBe(text);
   });
 });
+
+describe("yeast products in a rationale", () => {
+  it("keeps a sentence naming products by their codes", () => {
+    const sentence = "Yeast to buy: SafLager W-34/70, WLP830 or Wyeast 2124.";
+    expect(removeFigures(sentence)).toBe(sentence);
+  });
+});
