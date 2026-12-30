@@ -33,9 +33,9 @@ describe("Workbench server markup", () => {
     expect(html).toContain(`>${format("ebc", result.ebc)}${NBSP}EBC</dd>`);
 
     const inputs = tags("input");
-    expect(inputs).toHaveLength(2 + starter.fermentables.length + starter.hops.length);
-    const malts = inputs.slice(2, 2 + starter.fermentables.length);
-    const hops = inputs.slice(2 + starter.fermentables.length);
+    expect(inputs).toHaveLength(3 + starter.fermentables.length + starter.hops.length);
+    const malts = inputs.slice(3, 3 + starter.fermentables.length);
+    const hops = inputs.slice(3 + starter.fermentables.length);
     for (const input of malts) expect(input).toMatch(/type="range".*min="0" max="8" step="0.05"/);
     for (const input of hops) expect(input).toMatch(/type="range".*min="0" max="150" step="1"/);
     for (const input of inputs) {
@@ -59,7 +59,7 @@ describe("Workbench server markup", () => {
     expect(tags("output").every((tag) => tag.includes('aria-live="off"'))).toBe(true);
     expect(html).toMatch(/<div class="[^"]*swatch[^"]*" aria-hidden="true" style="background:#[0-9A-F]{6}"/);
     const hopLabels = tags("input")
-      .slice(2 + starter.fermentables.length)
+      .slice(3 + starter.fermentables.length)
       .map((input) => labelText(input.match(/id="([^"]+)"/)![1]));
     expect(hopLabels).toEqual(["Citra Boil 60 min", "Citra Whirlpool 20 min", "Citra Dry hop"]);
     expect(tags("input").every((tag) => / hidden=""/.test(tag))).toBe(true);
@@ -67,7 +67,7 @@ describe("Workbench server markup", () => {
     expect(tags("button")[0]).toMatch(/type="button".* hidden=""/);
   });
 
-  it("has a Targets group with IBU and OG sliders over their reachable ranges at the engine's values, hidden, no EBC target and no reason line", () => {
+  it("has a Targets group with IBU and OG sliders over their reachable ranges at the engine's values, hidden, a disabled EBC target and no reason line", () => {
     const { recipe, equipment } = toEngineInputs(starterToBody(starter), PRESET);
     const result = calculateRecipe(recipe, equipment);
     const amounts = starterAmounts(starter);
@@ -92,8 +92,11 @@ describe("Workbench server markup", () => {
       expect(html).toContain(`<output for="${id}" aria-live="off">${text}</output>`);
     }
     expect(targetRange(starter, amounts, "ebc")).toBeNull();
-    expect(html).not.toMatch(/-target-ebc"/);
-    expect(html).not.toContain("Target EBC");
+    const ebc = tags("input")[2];
+    const ebcId = ebc.match(/id="([^"]+)"/)![1];
+    expect(ebcId).toMatch(/-target-ebc$/);
+    expect(ebc).toContain("disabled");
+    expect(labelText(ebcId)).toBe("Target EBC set by the malts");
     expect(html.match(/aria-live="polite"/g)).toHaveLength(1);
     for (const reason of [
       "No hops in this recipe can add bitterness.",

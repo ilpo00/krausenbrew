@@ -14,6 +14,7 @@ import {
   MAX_G,
   MAX_KG,
   solveTarget,
+  TARGET_RANGE,
   starterAmounts,
   targetPosition,
   targetRange,
@@ -31,10 +32,10 @@ const CELLS: { key: FitKey; label: string; unit: string | null }[] = [
   { key: "ebc", label: "EBC", unit: "EBC" },
 ];
 
-const TARGETS: { key: Target; label: string; unit: string | null }[] = [
-  { key: "ibu", label: "Target IBU", unit: "IBU" },
-  { key: "og", label: "Target OG", unit: null },
-  { key: "ebc", label: "Target EBC", unit: "EBC" },
+const TARGETS: { key: Target; label: string; unit: string | null; locked: string }[] = [
+  { key: "ibu", label: "Target IBU", unit: "IBU", locked: "set by the hops" },
+  { key: "og", label: "Target OG", unit: null, locked: "set by the malts" },
+  { key: "ebc", label: "Target EBC", unit: "EBC", locked: "set by the malts" },
 ];
 
 const subscribe = () => () => {};
@@ -44,6 +45,7 @@ const shown = (key: FitKey, unit: string | null) => (value: number) => `${format
 type Row = { line: string; name: string; when: string | null; min: number; max: number; step: number };
 
 type SliderProps = {
+  className?: string;
   id: string;
   row: Row;
   value: number;
@@ -53,9 +55,9 @@ type SliderProps = {
   onChange: (value: number) => void;
 };
 
-function Slider({ id, row, value, text, mounted, disabled, onChange }: SliderProps) {
+function Slider({ className, id, row, value, text, mounted, disabled, onChange }: SliderProps) {
   return (
-    <li className={styles.row}>
+    <li className={className ? `${styles.row} ${className}` : styles.row}>
       <label htmlFor={id}>
         <span className={styles.name}>{row.name}</span>
         {row.when && <span className={styles.when}> {row.when}</span>}
@@ -120,30 +122,31 @@ export function Workbench({ starter, v2 = false }: { starter: Starter; v2?: bool
       }}
     />
   );
-  const targets = TARGETS.flatMap((item) => {
-    const range = targetRange(starter, amounts, item.key);
-    return range ? [{ ...item, range }] : [];
-  });
-  const target = ({ key, label, unit, range }: (typeof targets)[number]) => (
-    <Slider
-      key={key}
-      id={`${id}-target-${key}`}
-      row={{ line: `target-${key}`, name: label, when: null, ...range }}
-      value={targetPosition(range, numbers ? numbers[key] : range.min)}
-      text={numbers ? shown(key, unit)(numbers[key]) : "–"}
-      mounted={mounted}
-      disabled={!numbers}
-      onChange={(value) => {
-        const result = solveTarget(starter, amounts, key, value);
-        if ("amounts" in result) {
-          setAmounts(result.amounts);
-          setReason(null);
-        } else {
-          setReason(result.reason);
-        }
-      }}
-    />
-  );
+  const target = ({ key, label, unit, locked }: (typeof TARGETS)[number]) => {
+    const reachable = targetRange(starter, amounts, key);
+    const range = reachable ?? TARGET_RANGE[key];
+    return (
+      <Slider
+        key={key}
+        className={styles.target}
+        id={`${id}-target-${key}`}
+        row={{ line: `target-${key}`, name: label, when: reachable ? null : locked, ...range }}
+        value={targetPosition(range, numbers ? numbers[key] : range.min)}
+        text={numbers ? shown(key, unit)(numbers[key]) : "–"}
+        mounted={mounted}
+        disabled={!numbers || !reachable}
+        onChange={(value) => {
+          const result = solveTarget(starter, amounts, key, value);
+          if ("amounts" in result) {
+            setAmounts(result.amounts);
+            setReason(null);
+          } else {
+            setReason(result.reason);
+          }
+        }}
+      />
+    );
+  };
 
   const ingredients = (
     <>
@@ -189,12 +192,8 @@ export function Workbench({ starter, v2 = false }: { starter: Starter; v2?: bool
         {numbers && <div className={styles.swatch} aria-hidden="true" style={{ background: beerColour(numbers.srm) }} />}
         {reason && <p className={styles.reason}>{reason}</p>}
       </div>
-      {targets.length > 0 && (
-        <>
-          <h3 className={styles.group}>Targets</h3>
-          <ul className={styles.list}>{targets.map(target)}</ul>
-        </>
-      )}
+      <h3 className={styles.group}>Targets</h3>
+      <ul className={styles.list}>{TARGETS.map(target)}</ul>
       {v2 ? (
         <details className={styles.fold}>
           <summary>Malt and hops</summary>

@@ -58,7 +58,7 @@
 .numbers {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
   margin: 0;
 }
@@ -78,6 +78,7 @@
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
   font-feature-settings: var(--num-features);
+  white-space: nowrap;
 }
 
 .swatch {
@@ -172,8 +173,10 @@
     grid-row: 2;
   }
 
-  .numbers {
-    grid-template-columns: repeat(3, 1fr);
+  .target label {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-2);
   }
 
   .numbers dd {
