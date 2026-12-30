@@ -68,7 +68,7 @@ export function buildSystemPrompt(findings?: Finding[]): string {
     `The JSON object has exactly these keys, all required, and no others:
 - name: trimmed text, 1 to ${MAX_NAME_LENGTH} characters.
 - description: two or three sentences, at most 500 characters in total, saying what the beer is and its style. State no figures in it.
-- rationale: text, at most ${RATIONALE_LIMIT.characters} characters, explaining the choices in words (for example "a bittering addition"). State no figures in it: no OG or FG, ABV, IBU, colour (EBC or SRM), volume, mass or temperature, and no percentages. Times in minutes are allowed.
+- rationale: text, at most ${RATIONALE_LIMIT.characters} characters, explaining the choices in words (for example "a bittering addition"). Start it with the sentence "Yeast to buy: ..." naming two or three real products from different yeast labs that match the chosen yeast and this style, with their product codes; name only products you are sure exist, and leave the sentence out otherwise. State no figures in it: no OG or FG, ABV, IBU, colour (EBC or SRM), volume, mass or temperature, and no percentages. Times in minutes are allowed.
 - style: { "kind": "text", "text": "<style name, 1 to ${MAX_NAME_LENGTH} characters>" }.
 - targets: { "og": above 1.000 and at most 1.150, "ibu": 0 to 150, "ebc": null or above 0 and at most 300, "batchSizeL": above 0 and at most 100 }.
 - boilTimeMin: whole minutes from 30 to 90.
