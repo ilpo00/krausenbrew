@@ -52,6 +52,7 @@ import { BatchSection } from "./batch-section";
 import { EDIT_BUTTON_ID, RecipeReading } from "./recipe-reading";
 import { SaveStatus } from "./save-status";
 import { useBrewRun, type BrewResult } from "./use-brew";
+import { beerGround } from "../../beer-ground";
 import styles from "./recipe-editor.module.css";
 
 type Props = {
@@ -755,5 +756,5 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
     </>
   );
 
-  return ui === "2" ? <div className={styles.ground}>{editor}</div> : editor;
+  return ui === "2" ? <div className={styles.ground} style={beerGround(numbers?.ebc ?? null).style}>{editor}</div> : editor;
 }

@@ -68,7 +68,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         return { font: getComputedStyle(element).fontFamily, background: getComputedStyle(ground!).backgroundColor };
       });
       expect(style.font, path).toContain("Gabarito");
-      expect(style.background, path).toBe(colorScheme === "light" ? "rgb(255, 255, 255)" : "rgb(20, 16, 11)");
+      expect(style.background, path).toBe(colorScheme === "light" ? "rgb(251, 247, 239)" : "rgb(26, 22, 16)");
       expect((await new AxeBuilder({ page }).analyze()).violations, path).toEqual([]);
     }
   });

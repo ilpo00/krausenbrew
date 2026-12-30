@@ -20,7 +20,7 @@ main:has(> .page) {
   --surface: var(--v2-foam);
   --surface-sunk: var(--v2-foam);
   --line: color-mix(in srgb, var(--v2-on-foam) 22%, transparent);
-  --line-strong: var(--v2-on-foam);
+  --line-strong: color-mix(in srgb, var(--v2-on-foam) 55%, var(--v2-foam));
   --accent: var(--v2-on-foam);
   --accent-hover: var(--v2-on-foam);
   --on-accent: var(--v2-foam);

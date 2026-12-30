@@ -55,9 +55,9 @@ main:has(> .reading) {
 .bar {
   display: flex;
   justify-content: space-between;
-  margin: 0 -0.5rem;
+  gap: var(--space-2);
   flex-wrap: wrap;
-  padding-right: 4rem;
+  padding-right: 5.5rem;
 }
 
 .bar a,
@@ -66,11 +66,14 @@ main:has(> .reading) {
   align-items: center;
   min-width: 48px;
   min-height: 48px;
-  padding: 0 0.5rem;
+  justify-content: center;
+  padding: 0 1rem;
   background: none;
-  border: 0;
+  border: 2px solid currentColor;
+  border-radius: 999px;
   color: inherit;
   font: inherit;
+  font-size: var(--v2-text-md);
   font-weight: var(--v2-weight-semibold);
   text-decoration: none;
   cursor: pointer;
