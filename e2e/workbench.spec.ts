@@ -84,7 +84,7 @@ test("Reset restores every slider, output and number, and keeps focus", async ({
   const values = await sliders.evaluateAll((all) => all.map((el) => (el as HTMLInputElement).value));
   const texts = await outputs.allTextContents();
   const numbers = await Promise.all(keys.map((key) => number(page, key).textContent()));
-  expect(values.slice(2)).toEqual([
+  expect(values.slice(3)).toEqual([
     ...starter.fermentables.map((line) => String(line.massKg)),
     ...starter.hops.map((line) => String(line.massG)),
   ]);
@@ -144,20 +144,20 @@ test("Target OG 1.060 sets the strip's OG, and a malt move carries the Target OG
   await expect(target(page, "OG")).toHaveAttribute("aria-valuetext", (await number(page, "og").textContent())!);
 });
 
-test("Target IBU and OG land at their own band edges without a reason, and Reset puts the numbers back and hides Target EBC", async ({
+test("Target IBU and OG land at their own band edges without a reason, and Reset puts the numbers back and disables Target EBC", async ({
   page,
 }) => {
   const wb = await open(page);
   const keys = ["og", "fg", "abv", "ibu", "ebc"];
   const numbers = await Promise.all(keys.map((key) => number(page, key).textContent()));
-  await expect(target(page, "EBC")).toHaveCount(0);
+  await expect(target(page, "EBC")).toBeDisabled();
   await landsAtEdges(page, "IBU", "ibu", 0.5);
   await landsAtEdges(page, "OG", "og", 0.001);
   await wheat(page).fill("3");
-  await expect(target(page, "EBC")).toHaveCount(1);
+  await expect(target(page, "EBC")).toBeEnabled();
   await wb.getByRole("button", { name: "Reset" }).click();
   for (const [index, key] of keys.entries()) await expect(number(page, key)).toHaveText(numbers[index]!);
-  await expect(target(page, "EBC")).toHaveCount(0);
+  await expect(target(page, "EBC")).toBeDisabled();
 });
 
 test("axe finds no violations after a band-edge target move", async ({ page }) => {
@@ -176,13 +176,13 @@ test("axe finds no violations", async ({ page }) => {
 test.describe("at 390 px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("Target EBC is absent at the starter's amounts, appears with 3 kg of wheat malt and lands at its band edges", async ({
+  test("Target EBC is disabled at the starter's amounts, enabled with 3 kg of wheat malt and lands at its band edges", async ({
     page,
   }) => {
     await open(page);
-    await expect(target(page, "EBC")).toHaveCount(0);
+    await expect(target(page, "EBC")).toBeDisabled();
     await wheat(page).fill("3");
-    await expect(target(page, "EBC")).toBeVisible();
+    await expect(target(page, "EBC")).toBeEnabled();
     await landsAtEdges(page, "EBC", "ebc", 0.5);
   });
 
@@ -206,11 +206,26 @@ test.describe("without JavaScript", () => {
     await expect(number(page, "og")).toHaveText(format("og", expected().og));
     await expect(bench(page).getByRole("heading", { name: starter.name })).toBeVisible();
     const controls = bench(page).locator('input[type="range"], button:text-is("Reset")');
-    await expect(controls).toHaveCount(2 + starter.fermentables.length + starter.hops.length + 1);
-    for (const name of ["IBU", "OG"]) {
+    await expect(controls).toHaveCount(3 + starter.fermentables.length + starter.hops.length + 1);
+    for (const name of ["IBU", "OG", "EBC"]) {
       await expect(bench(page).locator(`input[type="range"][id$="-target-${name.toLowerCase()}"]`)).toBeHidden();
     }
-    await expect(bench(page).locator('input[type="range"][id$="-target-ebc"]')).toHaveCount(0);
     for (const control of await controls.all()) await expect(control).toBeHidden();
   });
 });
+
+for (const width of [1280, 390, 360]) {
+  test(`the numbers strip and the card keep their height while sliders move, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    const height = () => bench(page).evaluate((card) => Math.round(card.getBoundingClientRect().height));
+    const start = await height();
+    for (const slider of await bench(page).locator('input[type="range"]:not([id*="-target-"])').all()) {
+      const before = await slider.inputValue();
+      for (const value of [await slider.getAttribute("min"), await slider.getAttribute("max"), before]) {
+        await slider.fill(value!);
+        expect(await height()).toBe(start);
+      }
+    }
+  });
+}
