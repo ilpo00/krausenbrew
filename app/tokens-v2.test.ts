@@ -37,8 +37,8 @@ describe("v2 tokens", () => {
         "--v2-weight-heavy: 800",
         "--v2-ink: #0a0601",
         "--v2-white: #ffffff",
-        "--v2-foam: #ffffff",
-        "--v2-on-foam: #0a0601",
+        "--v2-foam: #fbf7ef",
+        "--v2-on-foam: #2b2a22",
       ]),
     );
   });

@@ -527,6 +527,15 @@ export function RecipeView(props: ViewProps) {
               setScale(commitBatchSize(scale, base, batchSizeL, body, actions.edit));
             }}
           />
+          {isQuestionOpen(scale, body) && (
+            <BatchScaleQuestion
+              from={scale.pending?.base}
+              to={scale.pending?.size}
+              onScale={() => setScale(scaleIngredients(scale, actions.edit, actions.scaled))}
+              onKeep={() => setScale(keepAsIs(scale, actions.edit, focusBatchInput))}
+            />
+          )}
+          <BatchScaleNote shown={isNoteShown(scale, body)} />
           <Field
             id="recipe-boil"
             label="Boil time"
@@ -537,13 +546,6 @@ export function RecipeView(props: ViewProps) {
             onCommit={(boilTimeMin) => setBasic({ boilTimeMin }, "now")}
           />
         </div>
-        {isQuestionOpen(scale, body) && (
-          <BatchScaleQuestion
-            onScale={() => setScale(scaleIngredients(scale, actions.edit, actions.scaled))}
-            onKeep={() => setScale(keepAsIs(scale, actions.edit, focusBatchInput))}
-          />
-        )}
-        <BatchScaleNote shown={isNoteShown(scale, body)} />
         {styleOptions.length === 0 && (
           <p className={styles.notice}>
             {TEXT.noStyles} <Link href="/library">{TEXT.noStylesLink}</Link>

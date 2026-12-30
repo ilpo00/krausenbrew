@@ -7,7 +7,7 @@ const DARK = "rgb(25, 26, 20)";
 // v2 paints its foam on the bar, not on body, and keeps the switch in the menu.
 const ground = (page: Page) => (isNewLook() ? page.getByRole("navigation", { name: "Site" }) : page.locator("body"));
 const colour = (theme: "light" | "dark") =>
-  isNewLook() ? { light: "rgb(255, 255, 255)", dark: "rgb(20, 16, 11)" }[theme] : { light: LIGHT, dark: DARK }[theme];
+  isNewLook() ? { light: "rgb(251, 247, 239)", dark: "rgb(26, 22, 16)" }[theme] : { light: LIGHT, dark: DARK }[theme];
 
 async function switchTo(page: Page, theme: "light" | "dark") {
   if (isNewLook()) await page.getByRole("button", { name: "Menu" }).click();
