@@ -67,6 +67,8 @@ export const TEXT = {
   unverifiedHelp: "Lines marked unverified use typical catalogue values. Check them against your pack.",
   noStyles: "No styles yet. Add one in your library.",
   noStylesLink: "Go to library",
+  waterNoAdditions: "No water additions.",
+  waterCalculateHelp: "Fills in salt grams for the target. Salts only raise ions, so a value already above the target stays there.",
   waterNoProfiles: "No water profiles yet. Add the numbers from your water report on the",
   waterNoProfilesLink: "water page",
   waterManage: "Manage water profiles",

@@ -567,6 +567,15 @@
   box-shadow: var(--shadow-overlay);
 }
 
+.waterDialog {
+  width: min(40rem, calc(100% - 2 * var(--space-4)));
+  overflow-wrap: anywhere;
+}
+
+.waterDialog > * + * {
+  margin-top: var(--space-4);
+}
+
 .dialog::backdrop {
   background: rgb(0 0 0 / 0.5);
 }

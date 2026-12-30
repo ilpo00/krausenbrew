@@ -1,10 +1,13 @@
+"use client";
+
 import { WATER_PRESETS, waterPresetById } from "@krausenbrew/catalog";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import type { SaltGrams, WaterResult } from "@krausenbrew/brew-calc";
 import { SALTS, SALT_LABEL, type RecipeBody } from "../../../lib/recipe/body";
 import type { Numbers } from "../../../lib/recipe/calc";
 import { LIMITS, parseLimited } from "../../../lib/recipe/fields";
-import { computeWater, type WaterOutcome, type WaterProfileOption } from "../../../lib/recipe/water";
+import { computeWater, suggestAdditions, type WaterOutcome, type WaterProfileOption } from "../../../lib/recipe/water";
 import { Field } from "./field";
 import { TEXT } from "./messages";
 import { Select } from "./select";
@@ -121,7 +124,7 @@ export function ResultTables({ outcome }: { outcome: WaterOutcome }) {
   ));
 }
 
-export function WaterSection({
+export function WaterCalculator({
   body,
   profiles,
   numbers,
@@ -133,6 +136,7 @@ export function WaterSection({
   edit: Edit;
 }) {
   const { water } = body;
+  const [round, setRound] = useState(0);
   const known = (id: string | null) => (profiles.some((profile) => profile.id === id) ? (id as string) : "");
   const options = [{ value: "", label: "None selected" }, ...profiles.map((profile) => ({ value: profile.id, label: profile.name }))];
   const knownTarget = (id: string | null) => (waterPresetById(id) ? (id as string) : known(id));
@@ -147,11 +151,15 @@ export function WaterSection({
   const setSalt = (salts: "mashSalts" | "spargeSalts", salt: keyof SaltGrams, grams: number, mode: EditMode) =>
     edit((current) => ({ ...current, water: { ...current.water, [salts]: { ...current.water[salts], [salt]: grams } } }), mode);
 
+  const calculate = () => {
+    const salts = suggestAdditions(body, profiles, numbers);
+    if (!salts) return;
+    setWater(salts);
+    setRound((count) => count + 1);
+  };
+
   return (
-    <section aria-labelledby="water-title" className={styles.group}>
-      <h2 id="water-title" className={styles.subtitle}>
-        Water
-      </h2>
+    <>
       <div className={styles.grid}>
         <Select
           id="recipe-water-source"
@@ -182,7 +190,19 @@ export function WaterSection({
         </p>
       )}
 
-      <div className={styles.tableWrap}>
+      <div>
+        <button
+          type="button"
+          className={styles.secondary}
+          aria-disabled={suggestAdditions(body, profiles, numbers) ? undefined : true}
+          onClick={calculate}
+        >
+          Calculate additions
+        </button>
+        <p className={styles.help}>{TEXT.waterCalculateHelp}</p>
+      </div>
+
+      <div className={styles.tableWrap} key={round}>
         <table className={styles.table}>
           <caption>Salt additions</caption>
           <thead>
@@ -219,6 +239,106 @@ export function WaterSection({
         <ResultTables outcome={outcome} />
       ) : (
         <p className={styles.help}>{known(water.sourceProfileId) === "" ? TEXT.waterNoSource : TEXT.waterNeedMore}</p>
+      )}
+    </>
+  );
+}
+
+const additions = (salts: SaltGrams) =>
+  SALTS.filter((salt) => salts[salt] > 0)
+    .map((salt) => `${SALT_LABEL[salt]} ${salts[salt]} ${LIMITS.saltG.unit}`)
+    .join(", ");
+
+type SectionProps = { body: RecipeBody; profiles: WaterProfileOption[]; numbers: Numbers | null; edit: Edit };
+
+export function WaterDialog({ body, profiles, numbers, edit, onClose }: SectionProps & { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [draft, setDraft] = useState(body);
+
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-modal="true"
+      aria-labelledby="water-dialog-title"
+      className={`${styles.dialog} ${styles.waterDialog}`}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <h2 id="water-dialog-title" className={styles.subtitle}>
+        Water calculator
+      </h2>
+      <WaterCalculator body={draft} profiles={profiles} numbers={numbers} edit={(update) => setDraft(update)} />
+      <div className={styles.lineActions}>
+        <button
+          type="button"
+          className={styles.secondary}
+          onClick={() => {
+            edit((current) => ({ ...current, water: draft.water }), "now");
+            onClose();
+          }}
+        >
+          Add to recipe
+        </button>
+        <button type="button" className={styles.secondary} onClick={onClose}>
+          Cancel
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+export function WaterSection({ body, profiles, numbers, edit }: SectionProps) {
+  const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const { water } = body;
+  const name = (id: string | null) => waterPresetById(id ?? "")?.name ?? profiles.find((profile) => profile.id === id)?.name;
+  const source = name(water.sourceProfileId);
+  const target = name(water.targetProfileId);
+  const added = STAGES.map(({ title, salts }) => ({ title, text: additions(water[salts]) })).filter(({ text }) => text !== "");
+
+  return (
+    <section aria-labelledby="water-title" className={styles.group}>
+      <h2 id="water-title" className={styles.subtitle}>
+        Water
+      </h2>
+      {(source || target) && (
+        <p className={styles.help}>
+          {source ?? "No source water"} to {target ?? "no target water"}
+        </p>
+      )}
+      {added.length === 0 ? (
+        <p className={styles.help}>{TEXT.waterNoAdditions}</p>
+      ) : (
+        <ul className={styles.lines}>
+          {added.map(({ title, text }) => (
+            <li key={title}>
+              <strong>{title}:</strong> {text}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div>
+        <button ref={opener} id="recipe-water-open" type="button" className={styles.secondary} onClick={() => setOpen(true)}>
+          Water calculator
+        </button>
+      </div>
+      {open && (
+        <WaterDialog
+          body={body}
+          profiles={profiles}
+          numbers={numbers}
+          edit={edit}
+          onClose={() => {
+            setOpen(false);
+            opener.current?.focus();
+          }}
+        />
       )}
     </section>
   );

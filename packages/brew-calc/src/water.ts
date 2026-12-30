@@ -195,3 +195,69 @@ export function bicarbonateToAlkalinity(hco3Ppm: number): number {
 export function alkalinityToBicarbonate(alkalinityPpmAsCaCO3: number): number {
   return alkalinityPpmAsCaCO3 * HCO3_PER_ALKALINITY;
 }
+
+export type IonTargets = Partial<
+  Record<"calciumPpm" | "magnesiumPpm" | "sodiumPpm" | "chloridePpm" | "sulfatePpm" | "alkalinityPpmAsCaCO3", number>
+>;
+
+export type SuggestedSalt = Exclude<keyof SaltGrams, "slakedLime">;
+
+export const SALT_SEARCH = {
+  weights: {
+    calciumPpm: 0.25,
+    magnesiumPpm: 2,
+    sodiumPpm: 1,
+    chloridePpm: 1,
+    sulfatePpm: 1,
+    alkalinityPpmAsCaCO3: 0.5,
+  },
+  passes: 500,
+  decimals: 1,
+} as const;
+
+/**
+ * Grams of each allowed salt that bring one water closest to the target ions. Ions without a target are ignored.
+ * Salts only add ions, so an ion already above its target stays above it.
+ *
+ * @formula minimise sum(weight_ion x (target_ion - source_ion - sum(salt_g x ppm_per_g))^2), salt_g >= 0
+ * @catalogue 6.2
+ * @source non-negative least squares by coordinate descent over calculateWater's own linear salt model
+ */
+export function suggestSalts(input: {
+  source: SourceWaterProfile;
+  target: IonTargets;
+  volumeL: number;
+  salts: readonly SuggestedSalt[];
+}): SaltGrams {
+  const grams: SaltGrams = { gypsum: 0, calciumChloride: 0, epsomSalt: 0, canningSalt: 0, bakingSoda: 0, slakedLime: 0 };
+  if (!(input.volumeL > 0)) return grams;
+  const volume = round2(input.volumeL);
+  const caCl2 = CALIBRATED_FRACTIONS.calciumChlorideDihydrate;
+  const base = target(input.source, grams, volume, caCl2);
+  const ions = (Object.keys(SALT_SEARCH.weights) as (keyof typeof SALT_SEARCH.weights)[]).filter(
+    (ion) => input.target[ion] !== undefined,
+  );
+  const columns = input.salts.map((salt) => {
+    const one = target(input.source, { ...grams, [salt]: 1 }, volume, caCl2);
+    return { salt, ppm: ions.map((ion) => one[ion] - base[ion]) };
+  });
+  const residual = ions.map((ion) => (input.target[ion] as number) - base[ion]);
+  for (let pass = 0; pass < SALT_SEARCH.passes; pass++) {
+    for (const { salt, ppm } of columns) {
+      let top = 0;
+      let bottom = 0;
+      ions.forEach((ion, i) => {
+        top += SALT_SEARCH.weights[ion] * ppm[i] * residual[i];
+        bottom += SALT_SEARCH.weights[ion] * ppm[i] * ppm[i];
+      });
+      if (bottom === 0) continue;
+      const next = Math.max(0, grams[salt] + top / bottom);
+      const step = next - grams[salt];
+      ppm.forEach((value, i) => (residual[i] -= value * step));
+      grams[salt] = next;
+    }
+  }
+  const scale = 10 ** SALT_SEARCH.decimals;
+  for (const salt of input.salts) grams[salt] = Math.round(grams[salt] * scale) / scale;
+  return grams;
+}

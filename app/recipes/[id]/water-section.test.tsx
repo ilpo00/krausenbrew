@@ -9,7 +9,7 @@ import { addLine, newLine } from "../../../lib/recipe/edit";
 import { computeWater, type WaterProfileOption } from "../../../lib/recipe/water";
 import { toEngineSource } from "../../../lib/water/body";
 import { TEXT } from "./messages";
-import { WaterSection } from "./water-section";
+import { WaterCalculator, WaterSection } from "./water-section";
 
 const SOURCE: WaterProfileOption = {
   id: "src",
@@ -37,7 +37,7 @@ function withWater(patch: Partial<RecipeBody["water"]>): RecipeBody {
 
 function render(body: RecipeBody, profiles: WaterProfileOption[] = [SOURCE, TARGET]) {
   return renderToStaticMarkup(
-    <WaterSection body={body} profiles={profiles} numbers={computeNumbers(body, PRESET)} edit={() => undefined} />,
+    <WaterCalculator body={body} profiles={profiles} numbers={computeNumbers(body, PRESET)} edit={() => undefined} />,
   );
 }
 
@@ -53,8 +53,7 @@ describe("water section", () => {
     const expected = salts.flatMap((salt) => [`${salt} (g), mash`, `${salt} (g), sparge`]);
     expect(labels.filter((label) => label.includes("(g)"))).toEqual(expected);
     expect(html.match(/<tbody>/g)).toHaveLength(1);
-    expect(html).not.toMatch(/acid|dilution|\bph\b|recommend|suggest|solve/i);
-    expect(html).toContain(">Water</h2>");
+    expect(html).not.toMatch(/acid|dilution|\bph\b/i);
     expect(html).toContain('href="/water"');
   });
 
@@ -188,5 +187,19 @@ describe("water section", () => {
       const html = render(withWater({ sourceProfileId: "src", targetProfileId }));
       expect(html).not.toContain("Typical values");
     }
+  });
+});
+
+describe("water summary", () => {
+  const summary = (body: RecipeBody) =>
+    renderToStaticMarkup(<WaterSection body={body} profiles={[SOURCE, TARGET]} numbers={computeNumbers(body, PRESET)} edit={() => undefined} />);
+
+  it("lists only the added salts, with no inputs on the page", () => {
+    const html = summary(withWater({ sourceProfileId: "src", targetProfileId: "tgt", mashSalts: { ...noSalts(), gypsum: 4.2 } }));
+    expect(html).toContain("Tap to Pale ale");
+    expect(html).toContain("Gypsum 4.2 g");
+    expect(html).not.toContain("<input");
+    expect(html).toContain(">Water calculator</button>");
+    expect(summary(filled())).toContain(TEXT.waterNoAdditions);
   });
 });

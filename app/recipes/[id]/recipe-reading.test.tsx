@@ -13,6 +13,7 @@ import { CLONE_WARNING } from "../create/messages";
 import { TEXT } from "./messages";
 import { BrewArea, RecipeReading } from "./recipe-reading";
 import { RecipeView, type Actions } from "./recipe-view";
+import { WaterCalculator } from "./water-section";
 import { useBrewRun, type BrewResult } from "./use-brew";
 
 vi.mock("react", async (original) => ({ ...(await original<typeof import("react")>()), ...hooksOver(await original<typeof import("react")>()) }));
@@ -221,7 +222,7 @@ describe("parity with v1", () => {
   const NOOP = new Proxy({}, { get: () => () => undefined }) as Actions;
   const v1 = renderToStaticMarkup(
     <RecipeView body={FULL} styleOptions={STYLES} equipment={EQUIPMENT} waterProfiles={PROFILES} ingredients={[]} numbers={computeNumbers(FULL, PRESET)} adding={null} substituting={null} fitting={null} targeting={false} actions={NOOP} />,
-  );
+  ) + renderToStaticMarkup(<WaterCalculator body={FULL} profiles={PROFILES} numbers={computeNumbers(FULL, PRESET)} edit={() => undefined} />);
   const v2 = read(FULL);
   const [water, mash, fermentation, all] = rows(v2).map(plain);
   const marked = (html: string, id: string) => {

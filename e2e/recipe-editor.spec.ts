@@ -232,20 +232,8 @@ test.describe("signed in", () => {
         expect(await active()).toBe(expected);
       }
     }
-    const salts = ["gypsum", "calciumChloride", "epsomSalt", "canningSalt", "bakingSoda", "slakedLime"];
-    const waterStops = ["recipe-water-source", "recipe-water-target"];
-    for (const expected of waterStops) {
-      await page.keyboard.press("Tab");
-      expect(await active()).toBe(expected);
-    }
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "Manage water profiles" })).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "water page" })).toBeFocused();
-    for (const expected of salts.flatMap((salt) => [`water-mash-${salt}`, `water-sparge-${salt}`])) {
-      await page.keyboard.press("Tab");
-      expect(await active()).toBe(expected);
-    }
+    expect(await active()).toBe("recipe-water-open");
     const stepActions = isNewLook() ? ["mash-step-1-more"] : ["mash-step-1-up", "mash-step-1-down", "mash-step-1-remove"];
     for (const expected of ["mash-step-1-temperature", "mash-step-1-time", ...stepActions, "mash-add", "misc-add"]) {
       await page.keyboard.press("Tab");
