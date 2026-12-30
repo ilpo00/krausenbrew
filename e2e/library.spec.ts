@@ -590,7 +590,7 @@ test.describe("signed in", () => {
     await expect(line).toContainText("α 12.0 %");
     await expect(page.locator("#h1-mass")).toHaveValue("20");
     await expect(page.locator("#recipe-style")).toHaveValue("");
-    await expect(page.locator("#recipe-style option:checked")).toHaveText("No style");
+    await expect(page.locator("#recipe-style option:checked")).toHaveText("Other");
     await expect(page.locator("#recipe-style option", { hasText: style })).toHaveCount(0);
     await page.getByRole("button", { name: "Add a hop" }).click();
     await page.getByRole("searchbox").fill(hop);
@@ -776,5 +776,25 @@ test.describe("signed in", () => {
       await rowButton(page, "Delete", hop).click();
       expect(await page.getByRole("dialog").evaluate(colours)).toEqual(white);
     });
+  });
+});
+
+test.describe("typical styles", () => {
+  test.skip(!url || !anonKey, "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set");
+  test.skip(!mailpit, "SUPABASE_MAILPIT_URL is not set");
+  test("choosing a typical style in the recipe editor adds it to the library and keeps it on the recipe", async ({ page }) => {
+    await signIn(page, "typical-style");
+    await page.getByRole("button", { name: "New recipe" }).click();
+    await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}$/);
+    await enterEditing(page);
+    const select = page.locator("#recipe-style");
+    await select.selectOption({ label: "Irish dry stout" });
+    await expect(select.locator("option:checked")).toHaveText("Irish dry stout");
+    await expect(select).not.toHaveValue(/^typical:/);
+    await expect(page.getByTestId("save-status")).toHaveText("Saved");
+    await page.reload();
+    await enterEditing(page);
+    await expect(page.locator("#recipe-style option:checked")).toHaveText("Irish dry stout");
+    await expect(page.locator("#recipe-style option", { hasText: "Irish dry stout" })).toHaveCount(1);
   });
 });

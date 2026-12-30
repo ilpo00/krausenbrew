@@ -26,6 +26,7 @@ import { toDisplay } from "../../../lib/library/body";
 import { lovibondToEbc, oneDecimal } from "../../../lib/library/colour";
 import type { OwnIngredient } from "../../../lib/library/repository";
 import { AddPanel } from "./add-panel";
+import { TYPICAL_PREFIX, TYPICAL_STYLES } from "../../../lib/library/typical-styles";
 import { BatchScaleNote, BatchScaleQuestion } from "./batch-scale-panel";
 import { BATCH_INPUT_ID, IDLE, commitBatchSize, focusBatchInput, isNoteShown, isQuestionOpen, keepAsIs, scaleIngredients } from "./batch-scale";
 import { Field } from "./field";
@@ -54,6 +55,7 @@ export type Actions = {
   mash: MashActions;
   misc: MiscActions;
   fermentation: FermentationActions;
+  chooseStyle?: (value: string) => void;
   openAdd: (kind: LineKind) => void;
   closeAdd: (kind: LineKind) => void;
   pick: (kind: LineKind, source: Source) => void;
@@ -496,8 +498,14 @@ export function RecipeView(props: ViewProps) {
             id="recipe-style"
             label="Style"
             value={body.styleId ?? ""}
-            options={[{ value: "", label: "No style" }, ...styleOptions.map((style) => ({ value: style.id, label: style.name }))]}
-            onChange={(styleId) => setBasic({ styleId: styleId || null }, "now")}
+            options={[
+              { value: "", label: "Other" },
+              ...styleOptions.map((style) => ({ value: style.id, label: style.name })),
+              ...TYPICAL_STYLES.filter((typical) => !styleOptions.some((own) => own.name.toLowerCase() === typical.name.toLowerCase())).map(
+                (typical) => ({ value: TYPICAL_PREFIX + typical.name, label: typical.name, group: TEXT.typicalStyles }),
+              ),
+            ]}
+            onChange={actions.chooseStyle ?? ((styleId) => setBasic({ styleId: styleId || null }, "now"))}
           />
           {equipment.length > 0 && (
             <Select
@@ -546,11 +554,6 @@ export function RecipeView(props: ViewProps) {
             onCommit={(boilTimeMin) => setBasic({ boilTimeMin }, "now")}
           />
         </div>
-        {styleOptions.length === 0 && (
-          <p className={styles.notice}>
-            {TEXT.noStyles} <Link href="/library">{TEXT.noStylesLink}</Link>
-          </p>
-        )}
         {equipment.length === 0 && (
           <p className={styles.notice}>
             {TEXT.noEquipment} <Link href="/equipment">{TEXT.noEquipmentLink}</Link>

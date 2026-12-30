@@ -224,8 +224,6 @@ test.describe("signed in", () => {
       await page.keyboard.press("Tab");
       expect(await active()).toBe(expected);
     }
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "Go to library" })).toBeFocused();
     if (isNewLook()) {
       for (const expected of ["fermentables-add", "hops-add", "yeasts-add"]) {
         await page.keyboard.press("Tab");

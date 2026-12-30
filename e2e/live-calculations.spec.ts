@@ -173,7 +173,7 @@ test.describe("live calculations", () => {
     await expect(page.getByLabel(/^FG (above|below) style range/)).toHaveCount(0);
     await expect(page.getByTestId("range-og")).toContainText("Style 1.040 to 1.048");
 
-    await page.locator("#recipe-style").selectOption({ label: "No style" });
+    await page.locator("#recipe-style").selectOption({ label: "Other" });
     await expect(page.getByLabel(/style range/)).toHaveCount(0);
     await expect(page.getByTestId("range-og")).toHaveCount(0);
   });

@@ -53,6 +53,8 @@ import { EDIT_BUTTON_ID, RecipeReading } from "./recipe-reading";
 import { SaveStatus } from "./save-status";
 import { useBrewRun, type BrewResult } from "./use-brew";
 import { beerGround } from "../../beer-ground";
+import { createStyle } from "../../../lib/library/repository";
+import { TYPICAL_PREFIX, typicalStyle } from "../../../lib/library/typical-styles";
 import styles from "./recipe-editor.module.css";
 
 type Props = {
@@ -72,7 +74,7 @@ const ASKING_SLOW_MS = 4000;
 
 type Phase = "opening" | "ready" | "missing" | "invalid";
 
-export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions, equipment, waterProfiles, ingredients, batches, conflict: pageConflict }: Props) {
+export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions: ownStyles, equipment, waterProfiles, ingredients, batches, conflict: pageConflict }: Props) {
   const [phase, setPhase] = useState<Phase>("opening");
   const [body, setBody] = useState<RecipeBody | null>(null);
   const [view, setView] = useState<StatusView>({ text: TEXT.saved, signIn: false });
@@ -100,6 +102,12 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
   const [editing, setEditing] = useState(false);
   const [reopened, setReopened] = useState(0);
   const router = useRouter();
+  const [addedStyles, setAddedStyles] = useState<StyleOption[]>([]);
+  const [styleFailed, setStyleFailed] = useState(false);
+  const styleOptions = useMemo(
+    () => [...addedStyles, ...ownStyles.filter((own) => !addedStyles.some((added) => added.id === own.id))],
+    [addedStyles, ownStyles],
+  );
   const deleteFlow = useRef<DeleteFlow | null>(null);
   const outboxRef = useRef<Outbox | null>(null);
   const lockRef = useRef<DocLock | null>(null);
@@ -527,6 +535,21 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
     [edit, moveFocus, gate, focusRef, ui, showLine],
   );
 
+  const chooseStyle = async (value: string) => {
+    setStyleFailed(false);
+    if (!value.startsWith(TYPICAL_PREFIX)) {
+      actions.edit((latest) => ({ ...latest, styleId: value || null }), "now");
+      return;
+    }
+    const typical = typicalStyle(value.slice(TYPICAL_PREFIX.length));
+    const supabase = createClient();
+    const result = typical && supabase ? await createStyle(supabase, typical) : null;
+    if (result?.status !== "created") return setStyleFailed(true);
+    const { id, name, body: ranges } = result.item;
+    setAddedStyles((added) => [{ id, name, body: ranges }, ...added]);
+    actions.edit((latest) => ({ ...latest, styleId: id }), "now");
+  };
+
   const brew = async (): Promise<BrewResult> => {
     const outbox = outboxRef.current;
     if (!outbox || !gate.body() || !gate.writable()) return { ok: false, reason: "failed" };
@@ -724,6 +747,11 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
         onJump={onJump}
       />
       {notices}
+      {styleFailed && (
+        <p role="alert" className={styles.notice}>
+          {TEXT.styleFailed}
+        </p>
+      )}
       <ReadOnlyFrame writable={live}>
         <RecipeView
           key={`${fieldsKey}-${live}`}
@@ -737,7 +765,7 @@ export function RecipeEditor({ ui = "1", userId, recipeId, server, styleOptions,
           substituting={substituting}
           fitting={fitting}
           targeting={targeting}
-          actions={actions}
+          actions={{ ...actions, chooseStyle: (value) => void chooseStyle(value) }}
           lines={ui === "2" ? { openId: openLine, toggle: toggleLine } : undefined}
         />
       </ReadOnlyFrame>
