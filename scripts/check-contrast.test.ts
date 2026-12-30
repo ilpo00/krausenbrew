@@ -59,13 +59,13 @@ describe("check-contrast v2", () => {
   });
 
   it("fails when on-foam is too weak on foam", () => {
-    const { status, stdout } = runCopies(changed(/--v2-on-foam: #0a0601;/, "--v2-on-foam: #bbbbbb;"), beer);
+    const { status, stdout } = runCopies(changed(/--v2-on-foam: #2b2a22;/, "--v2-on-foam: #bbbbbb;"), beer);
     expect(status).toBe(1);
     expect(stdout).toMatch(/^FAIL light +v2-on-foam +on v2-foam /m);
   });
 
   it("fails when the two dark blocks differ", () => {
-    const { status, stdout } = runCopies(changed(/--v2-foam: #14100b;/, "--v2-foam: #000000;"), beer);
+    const { status, stdout } = runCopies(changed(/--v2-foam: #1a1610;/, "--v2-foam: #000000;"), beer);
     expect(status).toBe(1);
     expect(stdout).toContain("FAIL the two dark v2 blocks differ");
   });

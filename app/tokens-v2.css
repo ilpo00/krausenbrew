@@ -15,8 +15,8 @@
 
   --v2-ink: #0a0601;
   --v2-white: #ffffff;
-  --v2-foam: #ffffff;
-  --v2-on-foam: #0a0601;
+  --v2-foam: #fbf7ef;
+  --v2-on-foam: #2b2a22;
 }
 
 :root[data-ui="2"] [data-beer="pale"] {
@@ -29,12 +29,12 @@
 
 @media (prefers-color-scheme: dark) {
   :root[data-ui="2"]:not([data-theme="light"]) {
-    --v2-foam: #14100b;
-    --v2-on-foam: #ffffff;
+    --v2-foam: #1a1610;
+    --v2-on-foam: #ece6da;
   }
 }
 
 :root[data-ui="2"][data-theme="dark"] {
-  --v2-foam: #14100b;
-  --v2-on-foam: #ffffff;
+  --v2-foam: #1a1610;
+  --v2-on-foam: #ece6da;
 }

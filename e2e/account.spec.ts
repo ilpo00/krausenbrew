@@ -220,7 +220,7 @@ test.describe("account", () => {
     await expect(page.getByRole("radio", { name: "Same as this device" })).toBeChecked();
 
     await page.getByRole("radio", { name: "Light" }).check();
-    await expect(ground).toHaveCSS("background-color", isNewLook() ? "rgb(255, 255, 255)" : "rgb(251, 247, 239)");
+    await expect(ground).toHaveCSS("background-color", "rgb(251, 247, 239)");
     await page.reload();
     await open();
     await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
@@ -231,7 +231,7 @@ test.describe("account", () => {
 
     await page.getByRole("radio", { name: "Same as this device" }).check();
     await expect(page.locator("html")).not.toHaveAttribute("data-theme");
-    await expect(ground).toHaveCSS("background-color", isNewLook() ? "rgb(20, 16, 11)" : "rgb(25, 26, 20)");
+    await expect(ground).toHaveCSS("background-color", isNewLook() ? "rgb(26, 22, 16)" : "rgb(25, 26, 20)");
   });
 
   test("New look toggles both ways, keeps the checkbox visible and focused and survives a reload", async ({ page }) => {

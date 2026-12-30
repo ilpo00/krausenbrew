@@ -131,17 +131,23 @@
 }
 
 .v2 .link {
+  min-height: 56px;
   padding: 0 0.375rem;
   color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  text-decoration-thickness: 1px;
   font-weight: var(--v2-weight-semibold);
 }
 
 .v2 .link[aria-current="page"] {
+  text-decoration: none;
   border-bottom-color: currentColor;
   font-weight: var(--v2-weight-heavy);
 }
 
 .v2 :is(.home, .brand .link) {
+  text-decoration: none;
   font-weight: var(--v2-weight-heavy);
 }
 
@@ -182,8 +188,9 @@
 .v2 .menuButton {
   min-width: 48px;
   min-height: 48px;
-  padding: 0 0.5rem;
-  border: 0;
+  padding: 0 0.625rem;
+  border: 2px solid currentColor;
+  border-radius: 999px;
   color: inherit;
   font-weight: var(--v2-weight-semibold);
 }

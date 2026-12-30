@@ -48,10 +48,10 @@ test("at 390 px the switch is a 44 px row with a focus ring and no horizontal sc
 
 test("with ui=2 the foam token follows the theme, and without it is unset", async ({ page, baseURL }) => {
   const cases = [
-    { scheme: "light", cookies: { ui: "2" }, foam: "#ffffff" },
-    { scheme: "dark", cookies: { ui: "2" }, foam: "#14100b" },
-    { scheme: "light", cookies: { ui: "2", theme: "dark" }, foam: "#14100b" },
-    { scheme: "dark", cookies: { ui: "2", theme: "light" }, foam: "#ffffff" },
+    { scheme: "light", cookies: { ui: "2" }, foam: "#fbf7ef" },
+    { scheme: "dark", cookies: { ui: "2" }, foam: "#1a1610" },
+    { scheme: "light", cookies: { ui: "2", theme: "dark" }, foam: "#1a1610" },
+    { scheme: "dark", cookies: { ui: "2", theme: "light" }, foam: "#fbf7ef" },
     { scheme: "light", cookies: {}, foam: "" },
     { scheme: "dark", cookies: {}, foam: "" },
   ] as const;
@@ -86,7 +86,7 @@ for (const width of [360, 390]) {
     await setCookies(page, baseURL!, { ui: "2" });
     await page.goto("/");
     const footer = page.getByRole("contentinfo");
-    await expect(footer).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(footer).toHaveCSS("background-color", "rgb(251, 247, 239)");
     const targets = await footer.locator("a, label").all();
     expect(targets).toHaveLength(4);
     for (const target of targets) {

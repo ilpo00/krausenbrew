@@ -463,7 +463,7 @@ test.describe("signed in", () => {
           const found = [...ground.querySelectorAll("section")];
           return { foam, sections: found.length, backgrounds: [ground, ...found].map((node) => getComputedStyle(node).backgroundColor) };
         });
-        expect(foam).toBe(colorScheme === "light" ? "rgb(255, 255, 255)" : "rgb(20, 16, 11)");
+        expect(foam).toBe(colorScheme === "light" ? "rgb(251, 247, 239)" : "rgb(26, 22, 16)");
         expect(sections).toBeGreaterThan(5);
         for (const background of backgrounds) expect(background, colorScheme).toBe(foam);
         await expect(page.locator("[data-beer]")).toHaveCount(0);
