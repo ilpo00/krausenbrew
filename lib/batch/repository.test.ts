@@ -7,13 +7,16 @@ import { buildBatchBody } from "./snapshot";
 type Result = { data: unknown; error: unknown };
 type Call = { table: string; steps: [string, ...unknown[]][] };
 
-function fakeClient(tables: Record<string, Result>, calls: Call[]) {
+function fakeClient(tables: Record<string, Result | ((call: Call) => Result)>, calls: Call[]) {
   return {
     from(table: string) {
       const call: Call = { table, steps: [] };
       calls.push(call);
       const chain: Record<string, unknown> = {
-        then: (resolve: (value: Result) => void) => resolve(tables[table]),
+        then: (resolve: (value: Result) => void) => {
+          const result = tables[table]!;
+          resolve(typeof result === "function" ? result(call) : result);
+        },
       };
       for (const method of ["select", "is", "order", "limit", "in", "not", "neq", "eq", "or"]) {
         chain[method] = (...args: unknown[]) => (call.steps.push([method, ...args]), chain);
@@ -32,20 +35,15 @@ const batchRows = [
 ];
 
 describe("listRecentBatches", () => {
-  it("asks for three live batches by brew date, nulls last, then newest, and their gravity readings in one query", async () => {
+  it("asks for three live batches by brew date, nulls last, then newest, and each one's newest gravity reading", async () => {
     const calls: Call[] = [];
     const client = fakeClient(
       {
         batch: { data: batchRows, error: null },
-        reading: {
-          data: [
-            { id: "x1", batch_id: "b1", measured_at: "2026-12-05T10:00:00Z", gravity_sg: 1.04 },
-            { id: "x2", batch_id: "b1", measured_at: "2026-12-07T10:00:00Z", gravity_sg: 1.012 },
-            { id: "x3", batch_id: "b1", measured_at: "2026-12-06T10:00:00Z", gravity_sg: 1.02 },
-            { id: "x4", batch_id: "b1", measured_at: "2026-12-08T10:00:00Z", gravity_sg: null },
-          ],
+        reading: (call) => ({
+          data: call.steps.some((step) => step[0] === "eq" && step[2] === "b1") ? [{ id: "x2", measured_at: "2026-12-07T10:00:00Z", gravity_sg: 1.012 }] : [],
           error: null,
-        },
+        }),
       },
       calls,
     );
@@ -63,14 +61,16 @@ describe("listRecentBatches", () => {
           ["limit", 3],
         ],
       },
-      {
+      ...["b1", "b2"].map((id) => ({
         table: "reading",
         steps: [
-          ["select", "id, batch_id, measured_at, gravity_sg"],
-          ["in", "batch_id", ["b1", "b2"]],
+          ["select", "id, measured_at, gravity_sg"],
+          ["eq", "batch_id", id],
           ["not", "gravity_sg", "is", null],
+          ["order", "measured_at", { ascending: false }],
+          ["limit", 1],
         ],
-      },
+      })),
     ]);
     expect(result).toEqual({
       readingsLoaded: true,

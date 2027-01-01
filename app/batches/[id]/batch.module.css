@@ -338,3 +338,30 @@
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
 }
+
+.chart {
+  margin: 0 0 var(--space-3);
+  max-width: 32rem;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chartRange,
+.chartDates {
+  font-size: var(--text-sm);
+  color: var(--mute);
+}
+
+.chartDates {
+  display: flex;
+  justify-content: space-between;
+}
+
+.older {
+  padding: 0.75rem 0;
+  cursor: pointer;
+}

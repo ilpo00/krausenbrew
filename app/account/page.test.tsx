@@ -15,6 +15,7 @@ vi.mock("../../lib/supabase/server", () => ({
   createClient: async () =>
     auth.client
       ? {
+          from: () => ({ select: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
           auth: {
             getUser: async () => ({
               data: { user: auth.user && { ...auth.user, app_metadata: { provider: auth.provider } } },
@@ -151,5 +152,13 @@ describe("/account", () => {
 
     expect(after).toMatch(/^<h2[^>]*>Delete account<\/h2><div><button [^>]*>Delete account<\/button><\/div><\/div><\/main>$/);
     expect(html).not.toContain("<dialog");
+  });
+});
+
+describe("/account RAPT Pill", () => {
+  it("offers to connect when there is no link", async () => {
+    auth.client = true;
+    auth.user = { id: "u1", email: "brewer@example.com" };
+    expect(await render()).toContain("Connect RAPT Pill");
   });
 });
