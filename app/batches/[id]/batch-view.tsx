@@ -8,6 +8,7 @@ import { format } from "../../../lib/recipe/style-fit";
 import { NBSP } from "../../../lib/recipe/fields";
 import type { TapSlot } from "../../../lib/tap/repository";
 import { BatchChanges } from "./batch-changes";
+import { ReadingCharts } from "./reading-chart";
 import { ReadingForm, type AddReading } from "./reading-form";
 import { TEXT, rowNote } from "./messages";
 import type { StatusActions } from "./status-actions";
@@ -214,6 +215,8 @@ export function FermentationList({ body, inRow }: { body: BatchBody; inRow?: boo
   );
 }
 
+const AUTOMATIC_SHOWN = 5;
+
 function ReadingItem({ entry, dismiss }: { entry: ReadingEntry; dismiss: (id: string) => void }) {
   const { reading, status } = entry;
   const note = rowNote(status);
@@ -221,6 +224,7 @@ function ReadingItem({ entry, dismiss }: { entry: ReadingEntry; dismiss: (id: st
     <li id={`reading-${reading.id}`} tabIndex={-1} className={styles.reading}>
       <span className={styles.kind}>{reading.role ? KIND_LABEL[reading.role] : "Reading"}</span>
       {reading.gravitySg !== null && <span className={styles.value}>{sg(reading.gravitySg)}</span>}
+      {typeof reading.temperatureC === "number" && <span className={styles.value}>{`${reading.temperatureC}${NBSP}°C`}</span>}
       <time dateTime={reading.measuredAt} className={styles.when}>
         {formatWhen.format(new Date(reading.measuredAt))}
       </time>
@@ -241,6 +245,8 @@ function ReadingItem({ entry, dismiss }: { entry: ReadingEntry; dismiss: (id: st
 
 export function ReadingsSection({ entries, actions, inRow }: { entries: ReadingEntry[]; actions: Actions; inRow?: boolean }) {
   const sorted = [...entries].sort((a, b) => Date.parse(b.reading.measuredAt) - Date.parse(a.reading.measuredAt));
+  const older = new Set(sorted.filter((entry) => !entry.reading.role).slice(AUTOMATIC_SHOWN));
+  const item = (entry: ReadingEntry) => <ReadingItem key={entry.reading.id} entry={entry} dismiss={actions.dismiss} />;
   return (
     <section aria-labelledby="readings-title" className={styles.group}>
       {!inRow && (
@@ -249,14 +255,21 @@ export function ReadingsSection({ entries, actions, inRow }: { entries: ReadingE
         </h2>
       )}
       <p className={styles.help}>{TEXT.latestNote}</p>
+      <ReadingCharts readings={acceptedReadings(entries)} />
       {sorted.length === 0 ? (
         <p className={styles.help}>{TEXT.noReadings}</p>
       ) : (
-        <ul className={styles.readings}>
-          {sorted.map((entry) => (
-            <ReadingItem key={entry.reading.id} entry={entry} dismiss={actions.dismiss} />
-          ))}
-        </ul>
+        <>
+          <ul className={styles.readings}>
+            {sorted.filter((entry) => !older.has(entry)).map(item)}
+          </ul>
+          {older.size > 0 && (
+            <details>
+              <summary className={styles.older}>{`${older.size} older automatic readings`}</summary>
+              <ul className={styles.readings}>{sorted.filter((entry) => older.has(entry)).map(item)}</ul>
+            </details>
+          )}
+        </>
       )}
       <ReadingForm add={actions.addReading} />
     </section>

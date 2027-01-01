@@ -168,7 +168,7 @@ test.describe("account", () => {
       ...(await page.getByRole("navigation", { name: "Main" }).getByRole("link").all()),
       ...(await page.locator("main").locator("a, button").all()),
     ];
-    expect(controls).toHaveLength(15);
+    expect(controls).toHaveLength(16);
     for (const control of controls) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect((await page.getByLabel("Display name (optional)").boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
@@ -300,7 +300,7 @@ test.describe("account", () => {
     await expect(everywhere).toBeVisible();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
     const targets = await main.locator("summary, a, button, input:not([type=radio], [type=checkbox]), label:has(input)").all();
-    expect(targets).toHaveLength(13);
+    expect(targets).toHaveLength(14);
     for (const target of targets) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 

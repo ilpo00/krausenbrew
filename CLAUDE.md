@@ -43,6 +43,7 @@ One file per feature in `docs/features/`, moved from this file:
 - [Warnings](docs/features/warnings.md): non-blocking warnings on odd recipe settings
 - [Result solvers (#132)](docs/features/result-solvers.md): IBU, OG and colour solvers in `brew-calc`
 - [Serving (#190)](docs/features/serving.md): taps 1 and 2, `/serving` iPad display, Display mode, recipe taste scales
+- [RAPT Pill](docs/features/rapt.md): data stream to `POST /api/rapt`, key on `/account`, gravity and temperature charts on the batch
 - [Recipe creator (#140)](docs/features/recipe-creator.md): recipe intent, validator, `assembleRecipe`, `FakeModel`, `POST /api/recipes/generate`, `/recipes/create` page (DeepSeek Flash adapter, off until its env vars are set on Vercel; e2e test switch)
 - [Conflict notice (#65)](docs/features/conflict-notice.md): overwritten version, Compare, Restore
 - [Re-auth dialog (#83)](docs/features/re-auth.md): sign in again from the recipe editor

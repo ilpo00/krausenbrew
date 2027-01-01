@@ -10,6 +10,7 @@ import { Appearance } from "./appearance";
 import { DeleteAccount } from "./delete-account";
 import { DisplayNameForm } from "./display-name-form";
 import { DownloadButton } from "./download-button";
+import { RaptSection } from "./rapt-section";
 import { SignOutButton } from "./sign-out-button";
 import styles from "./account.module.css";
 import v2Styles from "./account-v2.module.css";
@@ -40,6 +41,10 @@ export default async function AccountPage() {
       </Link>
     </div>
   );
+  const link = await supabase.from("rapt_link").select("last_seen_at, last_result").maybeSingle();
+  const rapt = link.error ? null : (
+    <RaptSection userId={user.id} initial={link.data ? { lastSeenAt: link.data.last_seen_at, lastResult: link.data.last_result } : null} />
+  );
   const deletion = (
     <>
       <h2 className={styles.subtitle}>Delete account</h2>
@@ -68,6 +73,7 @@ export default async function AccountPage() {
         <UiSwitch initial={ui} />
         <h2 className={styles.subtitle}>Your data</h2>
         <DownloadButton />
+        {rapt}
         {deletion}
       </main>
     );
@@ -95,6 +101,7 @@ export default async function AccountPage() {
           </dl>
           {signOutEverywhere}
           {setupLinks}
+          {rapt}
           <Appearance />
         </details>
         {deletion}

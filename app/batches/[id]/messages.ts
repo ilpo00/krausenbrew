@@ -47,6 +47,8 @@ export const TEXT = {
   fermentationTitle: "Fermentation",
   fermentationNote: "Frozen when you started this batch.",
   noFermentation: "No fermentation steps in this recipe.",
+  chartGravity: "Gravity",
+  chartTemperature: "Temperature",
   readingsTitle: "Readings",
   noReadings: "No readings yet. Add the gravity you measured.",
   addTitle: "Add a reading",

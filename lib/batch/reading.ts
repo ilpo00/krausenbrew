@@ -7,7 +7,7 @@ export type ReadingRole = (typeof ROLES)[number];
 export const GRAVITY_MIN = 0.99;
 export const GRAVITY_MAX = 1.2;
 
-export type Reading = { id: string; measuredAt: string; gravitySg: number | null; role: ReadingRole | null };
+export type Reading = { id: string; measuredAt: string; gravitySg: number | null; role: ReadingRole | null; temperatureC?: number };
 
 export type Parsed = { ok: true; value: number } | { ok: false };
 
@@ -30,7 +30,8 @@ export function toReading(row: Record<string, unknown>, id: string): Reading | n
   if (typeof row.measured_at !== "string" || Number.isNaN(Date.parse(row.measured_at))) return null;
   const gravity = typeof row.gravity_sg === "number" ? row.gravity_sg : null;
   const role = ROLES.find((candidate) => candidate === row.role) ?? null;
-  return { id, measuredAt: row.measured_at, gravitySg: gravity, role };
+  const temperature = typeof row.temperature_c === "number" ? { temperatureC: row.temperature_c } : {};
+  return { id, measuredAt: row.measured_at, gravitySg: gravity, role, ...temperature };
 }
 
 export function latestByRole(readings: readonly Reading[]): Record<ReadingRole, Reading | null> {

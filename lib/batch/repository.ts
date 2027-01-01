@@ -27,14 +27,23 @@ export async function loadBatch(supabase: SupabaseClient, id: string): Promise<L
   return { status: "found", version: Number(data.version), recipeId: data.recipe_id, body: data.body };
 }
 
+const READING_PAGE = 1000;
+
 export async function listReadings(supabase: SupabaseClient, batchId: string): Promise<Reading[] | null> {
-  const { data, error } = await supabase
-    .from("reading")
-    .select("id, measured_at, gravity_sg, role")
-    .eq("batch_id", batchId)
-    .order("measured_at", { ascending: false });
-  if (error) return null;
-  return data.flatMap((row) => toReading(row, row.id) ?? []);
+  const readings: Reading[] = [];
+  // A RAPT Pill can send more rows than one response holds.
+  for (let from = 0; ; from += READING_PAGE) {
+    const { data, error } = await supabase
+      .from("reading")
+      .select("id, measured_at, gravity_sg, temperature_c, role")
+      .eq("batch_id", batchId)
+      .order("measured_at", { ascending: false })
+      .order("id")
+      .range(from, from + READING_PAGE - 1);
+    if (error) return null;
+    readings.push(...data.flatMap((row) => toReading(row, row.id) ?? []));
+    if (data.length < READING_PAGE) return readings;
+  }
 }
 
 export async function listBatchesForRecipe(supabase: SupabaseClient, recipeId: string): Promise<BatchSummary[] | null> {
@@ -81,26 +90,28 @@ export async function listRecentBatches(supabase: SupabaseClient): Promise<Recen
   if (error) return null;
   const rows = data.filter((row) => validateBatchBody(row.body));
   if (rows.length === 0) return { batches: [], readingsLoaded: true };
-  const readings = await supabase
-    .from("reading")
-    .select("id, batch_id, measured_at, gravity_sg")
-    .in("batch_id", rows.map((row) => row.id))
-    .not("gravity_sg", "is", null);
-  const latest = new Map<string, Reading>();
-  for (const row of readings.error ? [] : readings.data) {
-    const reading = toReading(row, row.id);
-    const current = latest.get(row.batch_id);
-    if (!reading || reading.gravitySg === null) continue;
-    if (!current || Date.parse(reading.measuredAt) > Date.parse(current.measuredAt)) latest.set(row.batch_id, reading);
-  }
+  const newest = await Promise.all(
+    rows.map((row) =>
+      supabase
+        .from("reading")
+        .select("id, measured_at, gravity_sg")
+        .eq("batch_id", row.id)
+        .not("gravity_sg", "is", null)
+        .order("measured_at", { ascending: false })
+        .limit(1),
+    ),
+  );
   return {
-    batches: rows.map((row) => ({
-      id: row.id,
-      brewDate: row.brew_date,
-      body: row.body,
-      latestGravity: latest.get(row.id)?.gravitySg ?? null,
-    })),
-    readingsLoaded: !readings.error,
+    batches: rows.map((row, index) => {
+      const found = newest[index]?.data?.[0];
+      return {
+        id: row.id,
+        brewDate: row.brew_date,
+        body: row.body,
+        latestGravity: found ? (toReading(found, found.id)?.gravitySg ?? null) : null,
+      };
+    }),
+    readingsLoaded: newest.every((result) => !result.error),
   };
 }
 
@@ -120,7 +131,8 @@ export async function listArchivedBatches(supabase: SupabaseClient): Promise<Arc
     .from("reading")
     .select("id, batch_id, measured_at, gravity_sg, role")
     .in("batch_id", rows.map((row) => row.id))
-    .not("gravity_sg", "is", null);
+    .not("gravity_sg", "is", null)
+    .not("role", "is", null);
   const byBatch = new Map<string, Reading[]>();
   for (const row of readings.error ? [] : readings.data) {
     const reading = toReading(row, row.id);
